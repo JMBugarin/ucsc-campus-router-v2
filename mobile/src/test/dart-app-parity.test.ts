@@ -244,4 +244,23 @@ describe('the Flutter app and the port give the same answer', () => {
       };
     }));
 
+  it('scheduling a reminder far ahead', async () => {
+    const all = cases('reminderApplies');
+    expect(all.length).toBeGreaterThan(0);
+    for (const c of all) {
+      const scheduler = new FakeReminderScheduler();
+      const prefs = new MapPrefs({});
+      let applied: unknown = null;
+      try {
+        await new ReminderSync(scheduler, prefs).apply(
+          [{ stage: 'soon', key: 'k|class', inSeconds: Number(c.input), title: 't', body: 'b' }],
+          0,
+        );
+      } catch (e) {
+        applied = { throws: errorName(e) };
+      }
+      const calls = [...scheduler.scheduled].map(([key, at]) => ['schedule', key, at]);
+      expect([c.input, { applied, calls, stored: prefs.getString('reminders_v1') }]).toEqual([c.input, c.out]);
+    }
+  });
 });

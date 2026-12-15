@@ -73,6 +73,19 @@ class _NoScheduler implements ReminderScheduler {
   Future<void> cancel(String key) async {}
 }
 
+class _Recorder implements ReminderScheduler {
+  final calls = <List<Object?>>[];
+  @override
+  Future<bool> requestPermission() async => true;
+  @override
+  Future<void> show(Reminder reminder) async => calls.add(['show', reminder.key]);
+  @override
+  Future<void> schedule(Reminder reminder, DateTime at) async =>
+      calls.add(['schedule', reminder.key, at.millisecondsSinceEpoch]);
+  @override
+  Future<void> cancel(String key) async => calls.add(['cancel', key]);
+}
+
 String data(String name) => File('assets/data/$name.json').readAsStringSync();
 
 void main() {
@@ -422,6 +435,24 @@ void main() {
       });
     }
 
+    final reminderApplies = <Map<String, Object?>>[];
+    for (final seconds in ['600', '0.0004', '8640000000000', '8640000000001', '1e20', '9.2e15']) {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final recorder = _Recorder();
+      final applied = await asyncOutcome(() async {
+        await ReminderSync(recorder, prefs).apply(
+          [Reminder(stage: 'soon', key: 'k|class', inSeconds: double.parse(seconds), title: 't', body: 'b')],
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        );
+        return null;
+      });
+      reminderApplies.add({
+        'input': seconds,
+        'out': {'applied': applied, 'calls': recorder.calls, 'stored': prefs.getString('reminders_v1')},
+      });
+    }
+
     File(out).writeAsStringSync(
       '${const JsonEncoder.withIndent('  ').convert({
         'meetings': meetings,
@@ -444,6 +475,7 @@ void main() {
         'reminderLoads': reminderLoads,
         'termEnds': termEnds,
         'campusFiles': campusFiles,
+        'reminderApplies': reminderApplies,
       })}\n',
     );
   });
