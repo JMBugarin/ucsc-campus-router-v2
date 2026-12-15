@@ -1,0 +1,1761 @@
+{
+  "meetings": [
+    {
+      "input": "{}",
+      "out": {
+        "course": "",
+        "title": "",
+        "section": "",
+        "component": "",
+        "class_nbr": "",
+        "days": [],
+        "start": "",
+        "end": "",
+        "location": "",
+        "start_date": "",
+        "end_date": ""
+      }
+    },
+    {
+      "input": "{\"course\":null,\"title\":null,\"days\":null,\"skip_dates\":null}",
+      "out": {
+        "course": "",
+        "title": "",
+        "section": "",
+        "component": "",
+        "class_nbr": "",
+        "days": [],
+        "start": "",
+        "end": "",
+        "location": "",
+        "start_date": "",
+        "end_date": ""
+      }
+    },
+    {
+      "input": "{\"course\":\"XYZ 10\",\"days\":[0,2,4],\"start\":\"14:40\",\"end\":\"15:45\",\"skip_dates\":[\"2026-10-12\"]}",
+      "out": {
+        "course": "XYZ 10",
+        "title": "",
+        "section": "",
+        "component": "",
+        "class_nbr": "",
+        "days": [
+          0,
+          2,
+          4
+        ],
+        "start": "14:40",
+        "end": "15:45",
+        "location": "",
+        "start_date": "",
+        "end_date": "",
+        "skip_dates": [
+          "2026-10-12"
+        ]
+      }
+    },
+    {
+      "input": "{\"days\":[1.5,2]}",
+      "out": {
+        "course": "",
+        "title": "",
+        "section": "",
+        "component": "",
+        "class_nbr": "",
+        "days": [
+          1,
+          2
+        ],
+        "start": "",
+        "end": "",
+        "location": "",
+        "start_date": "",
+        "end_date": ""
+      }
+    },
+    {
+      "input": "{\"days\":[null]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"days\":[\"1\"]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"days\":{}}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"days\":[1e400]}",
+      "out": {
+        "throws": "UnsupportedError"
+      }
+    },
+    {
+      "input": "{\"skip_dates\":\"2026-10-12\"}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"skip_dates\":[1]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"course\":7}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"location\":true}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"start\":[\"14:40\"]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    }
+  ],
+  "locationInfos": [
+    {
+      "input": "{}",
+      "out": {
+        "kind": "unknown",
+        "building_name": null,
+        "room_known": null
+      }
+    },
+    {
+      "input": "{\"kind\":\"building\",\"building_name\":\"Kresge\",\"room_known\":true}",
+      "out": {
+        "kind": "building",
+        "building_name": "Kresge",
+        "room_known": true
+      }
+    },
+    {
+      "input": "{\"kind\":null,\"room_known\":null}",
+      "out": {
+        "kind": "unknown",
+        "building_name": null,
+        "room_known": null
+      }
+    },
+    {
+      "input": "{\"room_known\":\"false\"}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"kind\":3}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"building_name\":[\"x\"]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    }
+  ],
+  "importResults": [
+    {
+      "input": "{}",
+      "out": {
+        "meetings": [],
+        "notes": [],
+        "locations": []
+      }
+    },
+    {
+      "input": "{\"meetings\":[{\"course\":\"A\"}]}",
+      "out": {
+        "meetings": [
+          {
+            "course": "A",
+            "title": "",
+            "section": "",
+            "component": "",
+            "class_nbr": "",
+            "days": [],
+            "start": "",
+            "end": "",
+            "location": "",
+            "start_date": "",
+            "end_date": ""
+          }
+        ],
+        "notes": [],
+        "locations": []
+      }
+    },
+    {
+      "input": "{\"notes\":[\"a\",\"b\"],\"locations\":[{\"kind\":\"online\"}]}",
+      "out": {
+        "meetings": [],
+        "notes": [
+          "a",
+          "b"
+        ],
+        "locations": [
+          {
+            "kind": "online",
+            "building_name": null,
+            "room_known": null
+          }
+        ]
+      }
+    },
+    {
+      "input": "{\"notes\":[1]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"meetings\":{}}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"meetings\":[[]]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"locations\":[{\"room_known\":0}]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    }
+  ],
+  "buildings": [
+    {
+      "input": "{\"id\":\"x\",\"name\":\"X\"}",
+      "out": {
+        "id": "x",
+        "name": "X",
+        "osmName": null,
+        "aliases": [],
+        "exactNames": {},
+        "knownRooms": [],
+        "roomPoints": {},
+        "centroid": null,
+        "entrances": []
+      }
+    },
+    {
+      "input": "{\"name\":\"X\"}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":7}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"X\",\"osm_name\":\"O\",\"aliases\":[\"a\"],\"exact_names\":{\"A\":\"101\"},\"known_rooms\":[\"101\"],\"room_points\":{\"101\":{\"lat\":1,\"lon\":2,\"level\":\"1\"}},\"centroid\":{\"lat\":3,\"lon\":4},\"entrances\":[{\"lat\":5,\"lon\":6,\"kind\":\"main\"},{\"lat\":7,\"lon\":8}]}",
+      "out": {
+        "id": "x",
+        "name": "X",
+        "osmName": "O",
+        "aliases": [
+          "a"
+        ],
+        "exactNames": {
+          "A": "101"
+        },
+        "knownRooms": [
+          "101"
+        ],
+        "roomPoints": {
+          "101": [
+            1.0,
+            2.0,
+            "1"
+          ]
+        },
+        "centroid": [
+          3.0,
+          4.0
+        ],
+        "entrances": [
+          [
+            5.0,
+            6.0,
+            "main"
+          ],
+          [
+            7.0,
+            8.0,
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"X\",\"centroid\":[1,2]}",
+      "out": {
+        "id": "x",
+        "name": "X",
+        "osmName": null,
+        "aliases": [],
+        "exactNames": {},
+        "knownRooms": [],
+        "roomPoints": {},
+        "centroid": null,
+        "entrances": []
+      }
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"X\",\"centroid\":{\"lat\":1}}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"X\",\"entrances\":[[1,2]]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"X\",\"entrances\":[{\"lat\":1,\"lon\":2,\"kind\":3}]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"X\",\"room_points\":{\"101\":{\"lat\":1}}}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"X\",\"room_points\":{\"101\":[1,2]}}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"X\",\"exact_names\":{\"A\":1}}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"X\",\"aliases\":\"a\"}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"id\":\"x\",\"name\":\"X\",\"known_rooms\":[1]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    }
+  ],
+  "floors": [
+    {
+      "input": "{}",
+      "out": {}
+    },
+    {
+      "input": "{\"rooms\":{\"x:1\":{\"floor\":\"2\",\"where\":\"up\",\"source\":\"s\"}},\"sources\":{\"s\":{\"name\":\"N\",\"url\":\"U\"}}}",
+      "out": {
+        "x:1": [
+          "2",
+          "up",
+          "N",
+          "U"
+        ]
+      }
+    },
+    {
+      "input": "{\"rooms\":{\"x:1\":{\"floor\":2}}}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"rooms\":{\"x:1\":{\"floor\":\"2\",\"source\":5}},\"sources\":{\"5\":{\"name\":\"N\"}}}",
+      "out": {
+        "x:1": [
+          "2",
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "input": "{\"rooms\":{\"x:1\":{\"floor\":\"2\",\"source\":\"s\"}},\"sources\":{\"s\":\"oops\"}}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"rooms\":{\"x:1\":{\"floor\":\"2\",\"source\":\"t\"}},\"sources\":{\"s\":{\"name\":\"N\"}}}",
+      "out": {
+        "x:1": [
+          "2",
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "input": "{\"rooms\":{\"x:1\":[\"2\"]}}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"rooms\":[]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    }
+  ],
+  "places": [
+    {
+      "input": "{\"building_id\":\"a\",\"building_name\":\"A\",\"label\":\"A 1\",\"query\":\"A 1\"}",
+      "out": [
+        "a",
+        "A",
+        "A 1",
+        "A 1",
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "input": "{\"building_id\":\"a\",\"building_name\":\"A\",\"label\":\"A 1\",\"query\":\"A 1\",\"room\":\"1\",\"room_known\":true,\"floor\":\"2\",\"point\":{\"lat\":37,\"lon\":-122}}",
+      "out": [
+        "a",
+        "A",
+        "A 1",
+        "A 1",
+        "1",
+        true,
+        "2",
+        [
+          37.0,
+          -122.0
+        ]
+      ]
+    },
+    {
+      "input": "{\"building_id\":\"a\",\"building_name\":\"A\",\"label\":\"A 1\",\"query\":\"A 1\",\"point\":{\"lat\":37}}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"building_id\":\"a\",\"building_name\":\"A\",\"label\":\"A 1\",\"query\":\"A 1\",\"room_known\":\"yes\"}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"building_id\":\"a\",\"building_name\":\"A\",\"label\":\"A 1\",\"query\":\"A 1\",\"point\":[37,-122]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"building_id\":\"a\",\"building_name\":\"A\",\"label\":\"A 1\"}",
+      "out": {
+        "throws": "TypeError"
+      }
+    }
+  ],
+  "housing": [
+    {
+      "input": "{\"buildings\":[]}",
+      "out": []
+    },
+    {
+      "input": "{\"buildings\":[{\"id\":\"h\",\"name\":\"H\",\"area\":\"A\",\"lat\":1,\"lon\":2,\"short\":\"S\",\"known_as\":\"K\",\"aliases\":[\"a\"]}]}",
+      "out": [
+        [
+          "h",
+          "H",
+          "A",
+          1.0,
+          2.0,
+          "S",
+          "K",
+          [
+            "a"
+          ]
+        ]
+      ]
+    },
+    {
+      "input": "{\"buildings\":[{\"id\":\"h\",\"name\":\"H\",\"area\":\"A\",\"lat\":1}]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"buildings\":[{\"id\":\"h\",\"name\":\"H\",\"area\":\"A\",\"lat\":1,\"lon\":2,\"aliases\":[1]}]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"buildings\":{}}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{}",
+      "out": {
+        "throws": "TypeError"
+      }
+    }
+  ],
+  "terms": [
+    {
+      "input": "{}",
+      "out": []
+    },
+    {
+      "input": "{\"terms\":[{\"name\":null,\"start\":\"b\",\"end\":\"c\"},{\"start\":\"a\",\"end\":\"b\",\"holidays\":[\"x\"]}]}",
+      "out": [
+        [
+          "",
+          "a",
+          "b",
+          [
+            "x"
+          ]
+        ],
+        [
+          "",
+          "b",
+          "c",
+          []
+        ]
+      ]
+    },
+    {
+      "input": "{\"terms\":[{\"start\":\"2026-01-01\"}]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"terms\":[{\"start\":\"a\",\"end\":\"b\",\"holidays\":[1]}]}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"terms\":{}}",
+      "out": {
+        "throws": "TypeError"
+      }
+    }
+  ],
+  "ocr": [
+    {
+      "name": "dotted capital I in a day name",
+      "reading": {
+        "width": 1200,
+        "height": 1600,
+        "lines": [
+          {
+            "text": "ART 20 FRİDAY 1:20 PM - 2:25 PM BE 152",
+            "confidence": 1.0,
+            "x": 0.03333333333333333,
+            "y": 0.0625,
+            "w": 0.7766666666666666,
+            "h": 0.015,
+            "words": [
+              {
+                "text": "ART",
+                "x": 0.03333333333333333,
+                "y": 0.0625,
+                "w": 0.03,
+                "h": 0.015
+              },
+              {
+                "text": "20",
+                "x": 0.07333333333333333,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "FRİDAY",
+                "x": 0.20833333333333334,
+                "y": 0.0625,
+                "w": 0.06,
+                "h": 0.015
+              },
+              {
+                "text": "1:20",
+                "x": 0.43333333333333335,
+                "y": 0.0625,
+                "w": 0.04,
+                "h": 0.015
+              },
+              {
+                "text": "PM",
+                "x": 0.48333333333333334,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "-",
+                "x": 0.5133333333333333,
+                "y": 0.0625,
+                "w": 0.01,
+                "h": 0.015
+              },
+              {
+                "text": "2:25",
+                "x": 0.5333333333333333,
+                "y": 0.0625,
+                "w": 0.04,
+                "h": 0.015
+              },
+              {
+                "text": "PM",
+                "x": 0.5833333333333334,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "BE",
+                "x": 0.75,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "152",
+                "x": 0.78,
+                "y": 0.0625,
+                "w": 0.03,
+                "h": 0.015
+              }
+            ]
+          }
+        ]
+      },
+      "rows": [
+        {
+          "course": "ART 20",
+          "component": "",
+          "days": [
+            4
+          ],
+          "start": "13:20",
+          "end": "14:25",
+          "location": "BE 152",
+          "confidence": 0.92,
+          "reasons": [],
+          "needsReview": false
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "dotted capital I in online",
+      "reading": {
+        "width": 1200,
+        "height": 1600,
+        "lines": [
+          {
+            "text": "ART 20 MWF 1:20 PM - 2:25 PM ONLİNE",
+            "confidence": 1.0,
+            "x": 0.03333333333333333,
+            "y": 0.0625,
+            "w": 0.7766666666666666,
+            "h": 0.015,
+            "words": [
+              {
+                "text": "ART",
+                "x": 0.03333333333333333,
+                "y": 0.0625,
+                "w": 0.03,
+                "h": 0.015
+              },
+              {
+                "text": "20",
+                "x": 0.07333333333333333,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "MWF",
+                "x": 0.20833333333333334,
+                "y": 0.0625,
+                "w": 0.03,
+                "h": 0.015
+              },
+              {
+                "text": "1:20",
+                "x": 0.43333333333333335,
+                "y": 0.0625,
+                "w": 0.04,
+                "h": 0.015
+              },
+              {
+                "text": "PM",
+                "x": 0.48333333333333334,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "-",
+                "x": 0.5133333333333333,
+                "y": 0.0625,
+                "w": 0.01,
+                "h": 0.015
+              },
+              {
+                "text": "2:25",
+                "x": 0.5333333333333333,
+                "y": 0.0625,
+                "w": 0.04,
+                "h": 0.015
+              },
+              {
+                "text": "PM",
+                "x": 0.5833333333333334,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "ONLİNE",
+                "x": 0.75,
+                "y": 0.0625,
+                "w": 0.06,
+                "h": 0.015
+              }
+            ]
+          }
+        ]
+      },
+      "rows": [
+        {
+          "course": "ART 20",
+          "component": "",
+          "days": [
+            0,
+            2,
+            4
+          ],
+          "start": "13:20",
+          "end": "14:25",
+          "location": "",
+          "confidence": 0.8924,
+          "reasons": [
+            "No room was found."
+          ],
+          "needsReview": false
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "dotless i in a day name",
+      "reading": {
+        "width": 1200,
+        "height": 1600,
+        "lines": [
+          {
+            "text": "ART 20 Frıday 1:20 PM - 2:25 PM BE 152",
+            "confidence": 1.0,
+            "x": 0.03333333333333333,
+            "y": 0.0625,
+            "w": 0.7766666666666666,
+            "h": 0.015,
+            "words": [
+              {
+                "text": "ART",
+                "x": 0.03333333333333333,
+                "y": 0.0625,
+                "w": 0.03,
+                "h": 0.015
+              },
+              {
+                "text": "20",
+                "x": 0.07333333333333333,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "Frıday",
+                "x": 0.20833333333333334,
+                "y": 0.0625,
+                "w": 0.06,
+                "h": 0.015
+              },
+              {
+                "text": "1:20",
+                "x": 0.43333333333333335,
+                "y": 0.0625,
+                "w": 0.04,
+                "h": 0.015
+              },
+              {
+                "text": "PM",
+                "x": 0.48333333333333334,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "-",
+                "x": 0.5133333333333333,
+                "y": 0.0625,
+                "w": 0.01,
+                "h": 0.015
+              },
+              {
+                "text": "2:25",
+                "x": 0.5333333333333333,
+                "y": 0.0625,
+                "w": 0.04,
+                "h": 0.015
+              },
+              {
+                "text": "PM",
+                "x": 0.5833333333333334,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "BE",
+                "x": 0.75,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "152",
+                "x": 0.78,
+                "y": 0.0625,
+                "w": 0.03,
+                "h": 0.015
+              }
+            ]
+          }
+        ]
+      },
+      "rows": [
+        {
+          "course": "ART 20",
+          "component": "",
+          "days": [],
+          "start": "13:20",
+          "end": "14:25",
+          "location": "BE 152",
+          "confidence": 0.552,
+          "reasons": [
+            "No days were found."
+          ],
+          "needsReview": true
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "final sigma and sharp s",
+      "reading": {
+        "width": 1200,
+        "height": 1600,
+        "lines": [
+          {
+            "text": "ART 20 MWF 1:20 PM - 2:25 PM Σtraße 1",
+            "confidence": 1.0,
+            "x": 0.03333333333333333,
+            "y": 0.0625,
+            "w": 0.7966666666666666,
+            "h": 0.015,
+            "words": [
+              {
+                "text": "ART",
+                "x": 0.03333333333333333,
+                "y": 0.0625,
+                "w": 0.03,
+                "h": 0.015
+              },
+              {
+                "text": "20",
+                "x": 0.07333333333333333,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "MWF",
+                "x": 0.20833333333333334,
+                "y": 0.0625,
+                "w": 0.03,
+                "h": 0.015
+              },
+              {
+                "text": "1:20",
+                "x": 0.43333333333333335,
+                "y": 0.0625,
+                "w": 0.04,
+                "h": 0.015
+              },
+              {
+                "text": "PM",
+                "x": 0.48333333333333334,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "-",
+                "x": 0.5133333333333333,
+                "y": 0.0625,
+                "w": 0.01,
+                "h": 0.015
+              },
+              {
+                "text": "2:25",
+                "x": 0.5333333333333333,
+                "y": 0.0625,
+                "w": 0.04,
+                "h": 0.015
+              },
+              {
+                "text": "PM",
+                "x": 0.5833333333333334,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "Σtraße",
+                "x": 0.75,
+                "y": 0.0625,
+                "w": 0.06,
+                "h": 0.015
+              },
+              {
+                "text": "1",
+                "x": 0.82,
+                "y": 0.0625,
+                "w": 0.01,
+                "h": 0.015
+              }
+            ]
+          }
+        ]
+      },
+      "rows": [
+        {
+          "course": "ART 20",
+          "component": "",
+          "days": [
+            0,
+            2,
+            4
+          ],
+          "start": "13:20",
+          "end": "14:25",
+          "location": "Σtraße 1",
+          "confidence": 0.92,
+          "reasons": [],
+          "needsReview": false
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "plain capitals",
+      "reading": {
+        "width": 1200,
+        "height": 1600,
+        "lines": [
+          {
+            "text": "ART 20 FRIDAY 1:20 PM - 2:25 PM ONLINE",
+            "confidence": 1.0,
+            "x": 0.03333333333333333,
+            "y": 0.0625,
+            "w": 0.7766666666666666,
+            "h": 0.015,
+            "words": [
+              {
+                "text": "ART",
+                "x": 0.03333333333333333,
+                "y": 0.0625,
+                "w": 0.03,
+                "h": 0.015
+              },
+              {
+                "text": "20",
+                "x": 0.07333333333333333,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "FRIDAY",
+                "x": 0.20833333333333334,
+                "y": 0.0625,
+                "w": 0.06,
+                "h": 0.015
+              },
+              {
+                "text": "1:20",
+                "x": 0.43333333333333335,
+                "y": 0.0625,
+                "w": 0.04,
+                "h": 0.015
+              },
+              {
+                "text": "PM",
+                "x": 0.48333333333333334,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "-",
+                "x": 0.5133333333333333,
+                "y": 0.0625,
+                "w": 0.01,
+                "h": 0.015
+              },
+              {
+                "text": "2:25",
+                "x": 0.5333333333333333,
+                "y": 0.0625,
+                "w": 0.04,
+                "h": 0.015
+              },
+              {
+                "text": "PM",
+                "x": 0.5833333333333334,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "ONLINE",
+                "x": 0.75,
+                "y": 0.0625,
+                "w": 0.06,
+                "h": 0.015
+              }
+            ]
+          }
+        ]
+      },
+      "rows": [
+        {
+          "course": "ART 20",
+          "component": "",
+          "days": [
+            4
+          ],
+          "start": "13:20",
+          "end": "14:25",
+          "location": "ONLINE",
+          "confidence": 0.92,
+          "reasons": [],
+          "needsReview": false
+        }
+      ],
+      "notes": []
+    },
+    {
+      "name": "Greek capital Mu for M",
+      "reading": {
+        "width": 1200,
+        "height": 1600,
+        "lines": [
+          {
+            "text": "ART 20 ΜWF 1:20 PM - 2:25 PM BE 152",
+            "confidence": 1.0,
+            "x": 0.03333333333333333,
+            "y": 0.0625,
+            "w": 0.7766666666666666,
+            "h": 0.015,
+            "words": [
+              {
+                "text": "ART",
+                "x": 0.03333333333333333,
+                "y": 0.0625,
+                "w": 0.03,
+                "h": 0.015
+              },
+              {
+                "text": "20",
+                "x": 0.07333333333333333,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "ΜWF",
+                "x": 0.20833333333333334,
+                "y": 0.0625,
+                "w": 0.03,
+                "h": 0.015
+              },
+              {
+                "text": "1:20",
+                "x": 0.43333333333333335,
+                "y": 0.0625,
+                "w": 0.04,
+                "h": 0.015
+              },
+              {
+                "text": "PM",
+                "x": 0.48333333333333334,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "-",
+                "x": 0.5133333333333333,
+                "y": 0.0625,
+                "w": 0.01,
+                "h": 0.015
+              },
+              {
+                "text": "2:25",
+                "x": 0.5333333333333333,
+                "y": 0.0625,
+                "w": 0.04,
+                "h": 0.015
+              },
+              {
+                "text": "PM",
+                "x": 0.5833333333333334,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "BE",
+                "x": 0.75,
+                "y": 0.0625,
+                "w": 0.02,
+                "h": 0.015
+              },
+              {
+                "text": "152",
+                "x": 0.78,
+                "y": 0.0625,
+                "w": 0.03,
+                "h": 0.015
+              }
+            ]
+          }
+        ]
+      },
+      "rows": [
+        {
+          "course": "ART 20",
+          "component": "",
+          "days": [],
+          "start": "13:20",
+          "end": "14:25",
+          "location": "BE 152",
+          "confidence": 0.552,
+          "reasons": [
+            "No days were found."
+          ],
+          "needsReview": true
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "resolves": [
+    {
+      "input": "ONLİNE",
+      "out": [
+        "online",
+        null,
+        null
+      ]
+    },
+    {
+      "input": "online",
+      "out": [
+        "online",
+        null,
+        null
+      ]
+    },
+    {
+      "input": "KRESGE ACAD 3201",
+      "out": [
+        "building",
+        "kresge-academic",
+        "3201"
+      ]
+    },
+    {
+      "input": "Kresge Acad 3201",
+      "out": [
+        "building",
+        "kresge-academic",
+        "3201"
+      ]
+    },
+    {
+      "input": "İ",
+      "out": [
+        "unknown",
+        null,
+        null
+      ]
+    },
+    {
+      "input": "Σ",
+      "out": [
+        "tba",
+        null,
+        null
+      ]
+    },
+    {
+      "input": "BE 152ß",
+      "out": [
+        "unknown",
+        null,
+        null
+      ]
+    },
+    {
+      "input": "ﬁ 1",
+      "out": [
+        "unknown",
+        null,
+        null
+      ]
+    },
+    {
+      "input": "Baskin Engr 156",
+      "out": [
+        "building",
+        "baskin-engineering",
+        "156"
+      ]
+    }
+  ],
+  "normals": [
+    {
+      "input": "ÉCOLE İSTANBUL",
+      "out": "cole istanbul"
+    },
+    {
+      "input": "ΑΣ ΑΣΑ Σ",
+      "out": ""
+    },
+    {
+      "input": "straße",
+      "out": "stra e"
+    },
+    {
+      "input": "ǅ",
+      "out": ""
+    },
+    {
+      "input": "K",
+      "out": "k"
+    },
+    {
+      "input": "𐐀x",
+      "out": "x"
+    }
+  ],
+  "calendars": [
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:PT1H\r\nRRULE:FREQ=WEEKLY;COUNT=9223372036854775808\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "meetings": [
+          {
+            "course": "ABC 5",
+            "title": "",
+            "section": "",
+            "component": "Lecture",
+            "class_nbr": "",
+            "days": [
+              0
+            ],
+            "start": "09:00",
+            "end": "10:00",
+            "location": "Cowell Acad 113",
+            "start_date": "2026-10-12",
+            "end_date": "2027-02-01"
+          }
+        ],
+        "notes": [
+          "\"ABC 5 Lecture\" repeats with no end date, so I stopped it after 16 weeks."
+        ]
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:PT1H\r\nRRULE:FREQ=WEEKLY;COUNT=9223372036854775807\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "meetings": [
+          {
+            "course": "ABC 5",
+            "title": "",
+            "section": "",
+            "component": "Lecture",
+            "class_nbr": "",
+            "days": [
+              0
+            ],
+            "start": "09:00",
+            "end": "10:00",
+            "location": "Cowell Acad 113",
+            "start_date": "2026-10-12",
+            "end_date": "2029-10-08"
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:PT1H\r\nRRULE:FREQ=WEEKLY;COUNT=9007199254740993\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "meetings": [
+          {
+            "course": "ABC 5",
+            "title": "",
+            "section": "",
+            "component": "Lecture",
+            "class_nbr": "",
+            "days": [
+              0
+            ],
+            "start": "09:00",
+            "end": "10:00",
+            "location": "Cowell Acad 113",
+            "start_date": "2026-10-12",
+            "end_date": "2029-10-08"
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:PT1H\r\nRRULE:FREQ=WEEKLY;COUNT=0x10\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "meetings": [
+          {
+            "course": "ABC 5",
+            "title": "",
+            "section": "",
+            "component": "Lecture",
+            "class_nbr": "",
+            "days": [
+              0
+            ],
+            "start": "09:00",
+            "end": "10:00",
+            "location": "Cowell Acad 113",
+            "start_date": "2026-10-12",
+            "end_date": "2027-01-25"
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:PT9223372036854775808H\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "throws": "FormatException"
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:PT9223372036854775807H\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "meetings": [],
+        "notes": [
+          "Skipped \"ABC 5 Lecture\" (couldn't read when it ends)."
+        ]
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:PT2562047788H\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "throws": "RangeError"
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:P1W\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "meetings": [],
+        "notes": [
+          "Skipped \"ABC 5 Lecture\" (it runs past midnight, so it isn't a class)."
+        ]
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:-PT1H\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "meetings": [],
+        "notes": [
+          "Skipped \"ABC 5 Lecture\" (couldn't read when it ends)."
+        ]
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:PT50M\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "meetings": [
+          {
+            "course": "ABC 5",
+            "title": "",
+            "section": "",
+            "component": "Lecture",
+            "class_nbr": "",
+            "days": [
+              0
+            ],
+            "start": "09:00",
+            "end": "09:50",
+            "location": "Cowell Acad 113",
+            "start_date": "2026-10-12",
+            "end_date": "2026-10-26"
+          }
+        ],
+        "notes": []
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:PT1H\r\nRRULE:FREQ=WEEKLY;INTERVAL=01\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "meetings": [],
+        "notes": [
+          "Skipped \"ABC 5 Lecture\" (it repeats weekly every 01, and I only handle every week)."
+        ]
+      }
+    }
+  ],
+  "boundaries": [
+    {
+      "now": 1791820199999,
+      "summary": "Next: XYZ 10 Lecture at 9:00 AM in 10 min.",
+      "reminders": [
+        [
+          "2026-10-12T09:00:00-07:00|class",
+          0.001
+        ]
+      ]
+    },
+    {
+      "now": 1791820200000,
+      "summary": "Next: XYZ 10 Lecture at 9:00 AM in 10 min.",
+      "reminders": [
+        [
+          "2026-10-12T09:00:00-07:00|class",
+          0.0
+        ]
+      ]
+    },
+    {
+      "now": 1791820200001,
+      "summary": "Next: XYZ 10 Lecture at 9:00 AM in 10 min.",
+      "reminders": []
+    },
+    {
+      "now": 1791820769999,
+      "summary": "Next: XYZ 10 Lecture at 9:00 AM in 1 min.",
+      "reminders": []
+    },
+    {
+      "now": 1791820770000,
+      "summary": "Next: XYZ 10 Lecture at 9:00 AM in 1 min.",
+      "reminders": []
+    },
+    {
+      "now": 1791820770001,
+      "summary": "Next: XYZ 10 Lecture at 9:00 AM in less than a minute.",
+      "reminders": []
+    },
+    {
+      "now": 1791820799999,
+      "summary": "Next: XYZ 10 Lecture at 9:00 AM in less than a minute.",
+      "reminders": []
+    },
+    {
+      "now": 1791820800000,
+      "summary": "In XYZ 10 Lecture until 10:00 AM (1 h left). Next: Mon 9:00 AM, XYZ 10 Lecture.",
+      "reminders": []
+    },
+    {
+      "now": 1791824369999,
+      "summary": "In XYZ 10 Lecture until 10:00 AM (1 min left). Next: Mon 9:00 AM, XYZ 10 Lecture.",
+      "reminders": []
+    },
+    {
+      "now": 1791824370000,
+      "summary": "In XYZ 10 Lecture until 10:00 AM (1 min left). Next: Mon 9:00 AM, XYZ 10 Lecture.",
+      "reminders": []
+    },
+    {
+      "now": 1791824399999,
+      "summary": "In XYZ 10 Lecture until 10:00 AM (less than a minute left). Next: Mon 9:00 AM, XYZ 10 Lecture.",
+      "reminders": []
+    }
+  ],
+  "dayTexts": [
+    {
+      "reason": "weekend",
+      "otherDay": "No classes: weekend.",
+      "today": "No classes on weekends."
+    },
+    {
+      "reason": "holiday",
+      "otherDay": "No classes: holiday.",
+      "today": "No classes today (holiday)."
+    },
+    {
+      "reason": "no_classes",
+      "otherDay": "No classes.",
+      "today": "No classes today."
+    },
+    {
+      "reason": "no_schedule",
+      "otherDay": "No classes yet.",
+      "today": "Add your classes to see what is next."
+    },
+    {
+      "reason": "unrecognized",
+      "otherDay": "No classes.",
+      "today": "No classes today."
+    },
+    {
+      "reason": "toString",
+      "otherDay": "No classes.",
+      "today": "No classes today."
+    },
+    {
+      "reason": "__proto__",
+      "otherDay": "No classes.",
+      "today": "No classes today."
+    },
+    {
+      "reason": null,
+      "otherDay": "No classes.",
+      "today": "No classes today."
+    }
+  ],
+  "participantCodes": [
+    {
+      "input": "0123456789abcdef",
+      "out": "01234567"
+    },
+    {
+      "input": "01234567",
+      "out": "01234567"
+    },
+    {
+      "input": "abc",
+      "out": {
+        "throws": "RangeError"
+      }
+    },
+    {
+      "input": "",
+      "out": {
+        "throws": "RangeError"
+      }
+    }
+  ],
+  "draftDays": [
+    {
+      "input": [],
+      "out": ""
+    },
+    {
+      "input": [
+        0,
+        2,
+        4
+      ],
+      "out": "MoWeFr"
+    },
+    {
+      "input": [
+        6
+      ],
+      "out": "Su"
+    },
+    {
+      "input": [
+        7
+      ],
+      "out": {
+        "throws": "RangeError"
+      }
+    },
+    {
+      "input": [
+        -1
+      ],
+      "out": {
+        "throws": "RangeError"
+      }
+    }
+  ],
+  "searchLimits": [
+    {
+      "input": "campus kresge 2",
+      "out": [
+        "Kresge College Academic Building",
+        "Kresge College Classroom Building"
+      ]
+    },
+    {
+      "input": "campus kresge 0",
+      "out": []
+    },
+    {
+      "input": "campus kresge -1",
+      "out": {
+        "throws": "RangeError"
+      }
+    },
+    {
+      "input": "campus empty query -1",
+      "out": []
+    },
+    {
+      "input": "empty campus x -1",
+      "out": {
+        "throws": "RangeError"
+      }
+    },
+    {
+      "input": "housing c9 apt 2 1",
+      "out": [
+        "college-nine-apartment-building-2"
+      ]
+    },
+    {
+      "input": "housing c9 apt 2 -1",
+      "out": {
+        "throws": "RangeError"
+      }
+    },
+    {
+      "input": "housing empty query -1",
+      "out": []
+    },
+    {
+      "input": "empty housing x -1",
+      "out": {
+        "throws": "RangeError"
+      }
+    }
+  ],
+  "reminderLoads": [
+    {
+      "input": "{\"a|class\":5,\"b|class\":20}",
+      "out": [
+        true,
+        [
+          "a|class"
+        ]
+      ]
+    },
+    {
+      "input": "{\"x|class\":1e400}",
+      "out": [
+        false,
+        []
+      ]
+    },
+    {
+      "input": "{\"a|class\":1,\"b|class\":\"x\"}",
+      "out": [
+        false,
+        []
+      ]
+    },
+    {
+      "input": "{\"a|class\":1.5,\"b|class\":2.9}",
+      "out": [
+        true,
+        [
+          "a|class",
+          "b|class"
+        ]
+      ]
+    },
+    {
+      "input": "{\"a|class\":-1e300}",
+      "out": [
+        true,
+        [
+          "a|class"
+        ]
+      ]
+    },
+    {
+      "input": "[1]",
+      "out": [
+        false,
+        []
+      ]
+    },
+    {
+      "input": "null",
+      "out": [
+        false,
+        []
+      ]
+    },
+    {
+      "input": "not json",
+      "out": [
+        false,
+        []
+      ]
+    }
+  ]
+}
