@@ -2,6 +2,7 @@ import { getRandomBytes } from 'expo-crypto';
 
 import { dartDateTimeParse } from '@/lib/dart/date';
 import { dartEncodeQueryComponent } from '@/lib/dart/num';
+import { dartSubstring } from '@/lib/dart/string';
 import type { Prefs } from '@/lib/storage/prefs';
 import { Store } from '@/lib/store';
 import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
@@ -64,6 +65,7 @@ export class HttpActivitySender implements ActivitySender {
       const headers: Record<string, string> = { 'User-Agent': 'classmap' };
       if (body !== undefined) headers['Content-Type'] = 'application/json; charset=utf-8';
       const response = await this.fetchImpl(url, { method, headers, body, signal: abort.signal });
+      await response.arrayBuffer();
       if (response.status === 204) return 'ok';
       if (response.status === 400) return 'rejected';
       return 'failed';
@@ -93,7 +95,7 @@ export type ActivityState = {
 export const activityOn = (s: ActivityState) => s.install !== null;
 
 /** What a student reads out so the consent record can name their install without their name. */
-export const participantCode = (s: ActivityState) => s.install?.substring(0, 8) ?? null;
+export const participantCode = (s: ActivityState) => (s.install === null ? null : dartSubstring(s.install, 0, 8));
 
 const kInstall = 'activity_install';
 const kSent = 'activity_sent_week';

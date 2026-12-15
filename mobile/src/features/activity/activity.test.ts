@@ -18,6 +18,14 @@ function rig({ prefs = {} as Record<string, PrefValue>, counting = true } = {}) 
   return { activity, sender, stored, setNow: (t: number) => (now = t) };
 }
 
+describe('participant codes', () => {
+  it('are the first eight characters, and a shorter install id fails as Dart substring does', () => {
+    expect(participantCode({ install: '0123456789' })).toBe('01234567');
+    expect(participantCode({ install: null })).toBeNull();
+    expect(() => participantCode({ install: 'abc' })).toThrow(RangeError);
+  });
+});
+
 describe('weeks', () => {
   it('start on Monday, Pacific time, across both clock changes', () => {
     expect(pacificWeek(utcMs(2026, 11, 23, 7, 30))).toBe('2026-11-16');
@@ -133,14 +141,21 @@ describe('the weekly count', () => {
 });
 
 describe('the HTTP sender', () => {
-  const answering = (status: number | Error) => {
+  const answering = (status: number | Error, body: () => Promise<ArrayBuffer> = async () => new ArrayBuffer(0)) => {
     const calls: { url: string; init: RequestInit }[] = [];
+    let read = 0;
     const fetchImpl = (async (url: string, init: RequestInit) => {
       calls.push({ url, init });
       if (status instanceof Error) throw status;
-      return { status } as Response;
+      return {
+        status,
+        arrayBuffer: () => {
+          read++;
+          return body();
+        },
+      } as unknown as Response;
     }) as unknown as typeof fetch;
-    return { calls, fetchImpl };
+    return { calls, fetchImpl, reads: () => read };
   };
 
   it('posts the install and week as JSON', async () => {
@@ -159,6 +174,23 @@ describe('the HTTP sender', () => {
     expect(calls[0]!.url).toBe('https://transit.example/v1/activity?install=a+b#top');
     expect(calls[0]!.init.method).toBe('DELETE');
     expect(calls[0]!.init.body).toBeUndefined();
+  });
+
+  it('reads the answer before judging it, and a broken answer is a failure to retry', async () => {
+    const fine = answering(400);
+    expect(await new HttpActivitySender('https://transit.example/v1/activity', fine.fetchImpl).record('a', 'w')).toBe('rejected');
+    expect(fine.reads()).toBe(1);
+    for (const status of [204, 400]) {
+      const broken = answering(status, () => Promise.reject(new TypeError('connection reset')));
+      expect(await new HttpActivitySender('https://transit.example/v1/activity', broken.fetchImpl).record('a', 'w')).toBe('failed');
+      expect(await new HttpActivitySender('https://transit.example/v1/activity', broken.fetchImpl).withdraw('a')).toBe('failed');
+    }
+  });
+
+  it('sends a lone surrogate in an install as U+FFFD, as Dart encodes it', async () => {
+    const { calls, fetchImpl } = answering(204);
+    await new HttpActivitySender('https://transit.example/v1/activity', fetchImpl).withdraw('a\ud800b');
+    expect(calls[0]!.url).toBe('https://transit.example/v1/activity?install=a%EF%BF%BDb');
   });
 
   it.each([
