@@ -1,3 +1,4 @@
+import { asListOrNull, asMap, asMapOrNull, asNum, asString, asStringOrNull, isJsonMap, notNull, stringList, type JsonMap } from '../dart/json';
 import { dartTrim } from '../dart/num';
 import { compareNum, compareStr, dartSort } from '../dart/sort';
 import { dartToLowerCase, dartToUpperCase } from '../dart/string';
@@ -42,20 +43,6 @@ export class RoomPoint {
   }
 }
 
-type PointJson = { lat: number; lon: number };
-
-export type BuildingJson = {
-  id: string;
-  name: string;
-  osm_name?: string | null;
-  aliases?: string[] | null;
-  exact_names?: Record<string, string> | null;
-  known_rooms?: string[] | null;
-  room_points?: Record<string, { lat: number; lon: number; level?: string | null }> | null;
-  centroid?: PointJson | null;
-  entrances?: (PointJson & { kind?: string | null })[] | null;
-};
-
 export class Building {
   readonly id: string;
   readonly name: string;
@@ -90,23 +77,32 @@ export class Building {
     this.entrances = b.entrances ?? [];
   }
 
-  static fromJson(json: BuildingJson): Building {
+  /** Throws a TypeError for a missing or mistyped field, as the Dart casts do. */
+  static fromJson(json: JsonMap): Building {
     const point = (v: unknown) =>
-      v !== null && typeof v === 'object' ? new GeoPoint((v as PointJson).lat, (v as PointJson).lon) : null;
+      isJsonMap(v) ? new GeoPoint(asNum(v.lat, 'lat'), asNum(v.lon, 'lon')) : null;
+    const entries = (v: unknown, what: string) => Object.entries(asMapOrNull(v, what) ?? {});
     return new Building({
-      id: json.id,
-      name: json.name,
-      osmName: json.osm_name ?? null,
-      aliases: [...(json.aliases ?? [])],
-      exactNames: new Map(Object.entries(json.exact_names ?? {})),
-      knownRooms: [...(json.known_rooms ?? [])],
+      id: asString(json.id, 'id'),
+      name: asString(json.name, 'name'),
+      osmName: asStringOrNull(json.osm_name, 'osm_name'),
+      aliases: stringList(json.aliases, 'aliases'),
+      exactNames: new Map(entries(json.exact_names, 'exact_names').map(([k, v]) => [k, asString(v, 'exact_names')])),
+      knownRooms: stringList(json.known_rooms, 'known_rooms'),
       roomPoints: new Map(
-        Object.entries(json.room_points ?? {}).map(([k, v]) => [k, new RoomPoint(v.lat, v.lon, v.level ?? null)]),
+        entries(json.room_points, 'room_points').map(([k, v]) => {
+          const p = asMap(v, 'room_points');
+          return [k, new RoomPoint(asNum(p.lat, 'lat'), asNum(p.lon, 'lon'), asStringOrNull(p.level, 'level'))];
+        }),
       ),
       centroid: point(json.centroid),
-      entrances: (json.entrances ?? []).map((e) => ({ point: point(e)!, kind: e.kind ?? '' })),
+      entrances: (asListOrNull(json.entrances, 'entrances') ?? []).map((e) => ({
+        point: notNull(point(e), 'entrances'),
+        kind: asStringOrNull(asMap(e, 'entrances').kind, 'kind') ?? '',
+      })),
     });
   }
+
 }
 
 /** A room checked on foot: how you get in and what to look for. Read from `data/rooms.json`. */

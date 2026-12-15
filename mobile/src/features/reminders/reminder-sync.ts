@@ -1,4 +1,5 @@
-import { dartRound } from '@/lib/dart/num';
+import { asMap, asNum } from '@/lib/dart/json';
+import { dartRound, dartToInt } from '@/lib/dart/num';
 import { compareNum, dartSort } from '@/lib/dart/sort';
 import type { Prefs } from '@/lib/storage/prefs';
 
@@ -28,14 +29,7 @@ export class ReminderSync {
     try {
       const raw = this.prefs.getString(prefsKey);
       if (raw === null) return new Map();
-      const json: unknown = JSON.parse(raw);
-      if (json === null || typeof json !== 'object' || Array.isArray(json)) return new Map();
-      return new Map(
-        Object.entries(json).map(([k, v]) => {
-          if (typeof v !== 'number') throw new TypeError(`${k} is not a number`);
-          return [k, Math.trunc(v)];
-        }),
-      );
+      return new Map(Object.entries(asMap(JSON.parse(raw), prefsKey)).map(([k, v]) => [k, dartToInt(asNum(v, k))]));
     } catch {
       return new Map();
     }

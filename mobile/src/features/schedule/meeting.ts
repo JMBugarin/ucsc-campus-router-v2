@@ -1,3 +1,5 @@
+import { asBoolOrNull, asListOrNull, asMap, asNum, asStringOrNull, stringList, type JsonMap } from '@/lib/dart/json';
+import { dartToInt } from '@/lib/dart/num';
 import { dayCodes, clockFromHhmm } from '@/lib/format';
 import { compareStr, dartSort } from '@/lib/dart/sort';
 
@@ -67,21 +69,22 @@ export class Meeting {
     this.skipDates = f.skipDates ?? [];
   }
 
-  static fromJson(json: Record<string, unknown>): Meeting {
-    const text = (key: string) => (json[key] as string | null | undefined) ?? '';
+  /** Throws a TypeError for a value of the wrong type, as the Dart casts do. */
+  static fromJson(json: JsonMap): Meeting {
+    const text = (key: string) => asStringOrNull(json[key], key) ?? '';
     return new Meeting({
       course: text('course'),
       title: text('title'),
       section: text('section'),
       component: text('component'),
       classNbr: text('class_nbr'),
-      days: ((json.days as number[] | null | undefined) ?? []).map((d) => Math.trunc(d)),
+      days: (asListOrNull(json.days, 'days') ?? []).map((d) => dartToInt(asNum(d, 'days'))),
       start: text('start'),
       end: text('end'),
       location: text('location'),
       startDate: text('start_date'),
       endDate: text('end_date'),
-      skipDates: [...((json.skip_dates as string[] | null | undefined) ?? [])],
+      skipDates: stringList(json.skip_dates, 'skip_dates'),
     });
   }
 
@@ -189,11 +192,11 @@ export type LocationInfo = {
   readonly roomKnown: boolean | null;
 };
 
-export function locationInfoFromJson(json: Record<string, unknown>): LocationInfo {
+export function locationInfoFromJson(json: JsonMap): LocationInfo {
   return {
-    kind: (json.kind as string | null | undefined) ?? 'unknown',
-    buildingName: (json.building_name as string | null | undefined) ?? null,
-    roomKnown: (json.room_known as boolean | null | undefined) ?? null,
+    kind: asStringOrNull(json.kind, 'kind') ?? 'unknown',
+    buildingName: asStringOrNull(json.building_name, 'building_name'),
+    roomKnown: asBoolOrNull(json.room_known, 'room_known'),
   };
 }
 
@@ -205,3 +208,11 @@ export type ImportResult = {
   readonly notes: readonly string[];
   readonly locations: readonly LocationInfo[];
 };
+
+export function importResultFromJson(json: JsonMap): ImportResult {
+  return {
+    meetings: (asListOrNull(json.meetings, 'meetings') ?? []).map((m) => Meeting.fromJson(asMap(m, 'meetings'))),
+    notes: stringList(json.notes, 'notes'),
+    locations: (asListOrNull(json.locations, 'locations') ?? []).map((l) => locationInfoFromJson(asMap(l, 'locations'))),
+  };
+}

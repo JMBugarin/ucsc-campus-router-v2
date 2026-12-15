@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { Meeting } from '@/features/schedule/meeting';
 import { campusFromJson } from '@/lib/campus/campus-data';
+import { asMap } from '@/lib/dart/json';
 import { HousingIndex, housingFromJson } from '@/lib/campus/housing';
 import { termsFromJson } from '@/lib/campus/terms';
 import { utcMs } from '@/lib/time/tz-date-time';
@@ -26,7 +27,7 @@ export const testCampus = campusFromJson({
 
 export const testHousing = new HousingIndex(housingFromJson(data('housing')));
 
-export const testTerms = termsFromJson(JSON.parse(data('holidays')));
+export const testTerms = termsFromJson(asMap(JSON.parse(data('holidays')), 'holidays'));
 
 /** A class in the fall 2026 term, with defaults like the Flutter tests' `meeting()`. */
 export const meeting = ({

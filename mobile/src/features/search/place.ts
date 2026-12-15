@@ -1,3 +1,4 @@
+import { asBoolOrNull, asMapOrNull, asNum, asString, asStringOrNull, type JsonMap } from '@/lib/dart/json';
 import { Campus, SearchHit } from '@/lib/campus/campus';
 import { GeoPoint } from '@/lib/campus/geo';
 import { Housing, housingSubtitle } from '@/lib/campus/housing';
@@ -60,28 +61,18 @@ export function placeFromHit(hit: SearchHit): Place {
   });
 }
 
-export type PlaceJson = {
-  building_id: string;
-  building_name: string;
-  label: string;
-  query: string;
-  room?: string | null;
-  room_known?: boolean | null;
-  floor?: string | null;
-  point?: { lat: number; lon: number } | null;
-};
-
-export function placeFromJson(json: PlaceJson): Place {
-  const point = json.point ?? null;
+/** Throws a TypeError for a missing or mistyped field, as the Dart casts do. */
+export function placeFromJson(json: JsonMap): Place {
+  const point = asMapOrNull(json.point, 'point');
   return place({
-    buildingId: json.building_id,
-    buildingName: json.building_name,
-    label: json.label,
-    query: json.query,
-    room: json.room ?? null,
-    roomKnown: json.room_known ?? null,
-    floor: json.floor ?? null,
-    point: point === null ? null : new GeoPoint(point.lat, point.lon),
+    buildingId: asString(json.building_id, 'building_id'),
+    buildingName: asString(json.building_name, 'building_name'),
+    label: asString(json.label, 'label'),
+    query: asString(json.query, 'query'),
+    room: asStringOrNull(json.room, 'room'),
+    roomKnown: asBoolOrNull(json.room_known, 'room_known'),
+    floor: asStringOrNull(json.floor, 'floor'),
+    point: point === null ? null : new GeoPoint(asNum(point.lat, 'lat'), asNum(point.lon, 'lon')),
   });
 }
 

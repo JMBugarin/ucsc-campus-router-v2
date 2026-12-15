@@ -1,43 +1,51 @@
-import { Building, BuildingJson, Campus, RoomFloor } from './campus';
+import { asList, asMap, asMapOrNull, asString, asStringOrNull, type JsonMap } from '../dart/json';
+
+import { Building, Campus, RoomFloor } from './campus';
 import { HousingIndex, housingFromJson } from './housing';
 import { Term, termsFromJson } from './terms';
 
-type FloorsJson = {
-  sources?: Record<string, { name?: string | null; url?: string | null }> | null;
-  rooms?: Record<string, { floor: string; where?: string | null; source?: string | null }> | null;
-};
+/** JSON text, or what `JSON.parse` made of it (a `require`d file). */
+type Json = string | object;
 
-const parse = <T>(v: string | T): T => (typeof v === 'string' ? (JSON.parse(v) as T) : v);
+const parse = (v: Json): unknown => (typeof v === 'string' ? JSON.parse(v) : v);
 
-/** The campus from the bundled files, given as JSON text or as the parsed objects. */
-export function campusFromJson(files: {
-  buildings: string | { buildings: BuildingJson[] };
-  rooms?: string | { overrides?: Record<string, unknown> | null } | null;
-  aliases?: string | Record<string, string[]> | null;
-  floors?: string | FloorsJson | null;
-}): Campus {
-  const list = parse(files.buildings).buildings;
-  const overrides = files.rooms == null ? {} : (parse(files.rooms).overrides ?? {});
-  const aliases = files.aliases == null ? {} : parse(files.aliases);
+/** The campus from the bundled files. Throws a TypeError for a mistyped file, as the Dart casts do. */
+export function campusFromJson(files: { buildings: Json; rooms?: Json | null; aliases?: Json | null; floors?: Json | null }): Campus {
+  const list = asList(asMap(parse(files.buildings), 'buildings').buildings, 'buildings');
+  const overrides = files.rooms == null ? {} : (asMapOrNull(asMap(parse(files.rooms), 'rooms').overrides, 'overrides') ?? {});
+  const aliases =
+    files.aliases == null
+      ? new Map<string, string[]>()
+      : new Map(
+          Object.entries(asMap(parse(files.aliases), 'aliases')).map(([k, v]) => [k, asList(v, k).map((a) => asString(a, k))]),
+        );
   return new Campus(
-    list.map((b) => Building.fromJson(b)),
+    list.map((b) => Building.fromJson(asMap(b, 'buildings'))),
     overrides,
     files.floors == null ? new Map() : floorsFromJson(files.floors),
-    new Map(Object.entries(aliases).map(([k, v]) => [k, [...v]])),
+    aliases,
   );
 }
 
 /** `data/floors.json`: each confirmed floor with the published source it came from. */
-export function floorsFromJson(text: string | FloorsJson): Map<string, RoomFloor> {
-  const json = parse(text);
-  const sources = json.sources ?? {};
-  const source = (id: string | null | undefined) =>
-    id != null && Object.hasOwn(sources, id) ? sources[id] : undefined;
+export function floorsFromJson(text: Json): Map<string, RoomFloor> {
+  const json = asMap(parse(text), 'floors');
+  const sources = asMapOrNull(json.sources, 'sources') ?? {};
+  const source = (id: unknown): JsonMap | null =>
+    asMapOrNull(typeof id === 'string' && Object.hasOwn(sources, id) ? sources[id] : null, 'sources');
   return new Map(
-    Object.entries(json.rooms ?? {}).map(([key, v]) => [
-      key,
-      new RoomFloor(v.floor, v.where ?? null, source(v.source)?.name ?? null, source(v.source)?.url ?? null),
-    ]),
+    Object.entries(asMapOrNull(json.rooms, 'rooms') ?? {}).map(([key, v]) => {
+      const room = asMap(v, key);
+      return [
+        key,
+        new RoomFloor(
+          asString(room.floor, 'floor'),
+          asStringOrNull(room.where, 'where'),
+          asStringOrNull(source(room.source)?.name, 'name'),
+          asStringOrNull(source(room.source)?.url, 'url'),
+        ),
+      ];
+    }),
   );
 }
 
@@ -57,5 +65,5 @@ export function bundledHousing(): HousingIndex {
 }
 
 export function bundledTerms(): Term[] {
-  return termsFromJson(require('../../../assets/data/holidays.json'));
+  return termsFromJson(asMap(require('../../../assets/data/holidays.json'), 'holidays'));
 }

@@ -1,3 +1,4 @@
+import { asList, asMap, asNum, asString, asStringOrNull, stringList } from '../dart/json';
 import { compareNum, dartSort } from '../dart/sort';
 import { normalize } from './campus';
 import { GeoPoint } from './geo';
@@ -22,28 +23,21 @@ export function housingSubtitle(h: Housing): string {
   return ['Housing', h.area, ...(h.knownAs === null ? [] : [h.knownAs])].join(' · ');
 }
 
-type HousingJson = {
-  id: string;
-  name: string;
-  area: string;
-  lat: number;
-  lon: number;
-  short?: string | null;
-  known_as?: string | null;
-  aliases?: string[] | null;
-};
-
-export function housingFromJson(json: string | { buildings: HousingJson[] }): Housing[] {
-  const data = typeof json === 'string' ? (JSON.parse(json) as { buildings: HousingJson[] }) : json;
-  return data.buildings.map((b) => ({
-    id: b.id,
-    name: b.name,
-    area: b.area,
-    point: new GeoPoint(b.lat, b.lon),
-    short: b.short ?? null,
-    knownAs: b.known_as ?? null,
-    aliases: [...(b.aliases ?? [])],
-  }));
+/** `data/housing.json`. Throws a TypeError for a missing or mistyped field, as the Dart casts do. */
+export function housingFromJson(json: string | object): Housing[] {
+  const data = asMap(typeof json === 'string' ? JSON.parse(json) : json, 'housing');
+  return asList(data.buildings, 'buildings').map((raw) => {
+    const b = asMap(raw, 'buildings');
+    return {
+      id: asString(b.id, 'id'),
+      name: asString(b.name, 'name'),
+      area: asString(b.area, 'area'),
+      point: new GeoPoint(asNum(b.lat, 'lat'), asNum(b.lon, 'lon')),
+      short: asStringOrNull(b.short, 'short'),
+      knownAs: asStringOrNull(b.known_as, 'known_as'),
+      aliases: stringList(b.aliases, 'aliases'),
+    };
+  });
 }
 
 /** Finds where someone lives from how they say it: "c9 apt 2", "galileo", "casa primera". */
