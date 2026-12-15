@@ -273,6 +273,15 @@ void main() {
       return {'meetings': [for (final m in r.meetings) m.toJson()], 'notes': r.notes};
     });
 
+    const weekly = 'DTSTART:20261012T090000\r\nDURATION:PT1H\r\nRRULE:FREQ=WEEKLY';
+    final termEnds = cases(
+      ['2026-12-11', '20261211', '2026-10-01', '2026', '2026-02-30', '2026-13-01', '2026-1-1', 'abcd-ef-gh'],
+      (end) {
+        final r = parseIcs(ics(weekly), term: Term(name: 'Fall', start: '2026-09-01', end: end));
+        return {'meetings': [for (final m in r.meetings) m.toJson()], 'notes': r.notes};
+      },
+    );
+
     final mondayClass = Meeting(
       course: 'XYZ 10',
       component: 'Lecture',
@@ -386,6 +395,7 @@ void main() {
         'draftDays': draftDays,
         'searchLimits': searchLimits,
         'reminderLoads': reminderLoads,
+        'termEnds': termEnds,
       })}\n',
     );
   });

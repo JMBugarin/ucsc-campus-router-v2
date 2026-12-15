@@ -1757,5 +1757,112 @@
         []
       ]
     }
+  ],
+  "termEnds": [
+    {
+      "input": "2026-12-11",
+      "out": {
+        "meetings": [
+          {
+            "course": "ABC 5",
+            "title": "",
+            "section": "",
+            "component": "Lecture",
+            "class_nbr": "",
+            "days": [
+              0
+            ],
+            "start": "09:00",
+            "end": "10:00",
+            "location": "Cowell Acad 113",
+            "start_date": "2026-10-12",
+            "end_date": "2026-12-11"
+          }
+        ],
+        "notes": [
+          "\"ABC 5 Lecture\" repeats with no end date, so I ended it with the term."
+        ]
+      }
+    },
+    {
+      "input": "20261211",
+      "out": {
+        "meetings": [
+          {
+            "course": "ABC 5",
+            "title": "",
+            "section": "",
+            "component": "Lecture",
+            "class_nbr": "",
+            "days": [
+              0
+            ],
+            "start": "09:00",
+            "end": "10:00",
+            "location": "Cowell Acad 113",
+            "start_date": "2026-10-12",
+            "end_date": "2026-12-11"
+          }
+        ],
+        "notes": [
+          "\"ABC 5 Lecture\" repeats with no end date, so I ended it with the term."
+        ]
+      }
+    },
+    {
+      "input": "2026-10-01",
+      "out": {
+        "meetings": [
+          {
+            "course": "ABC 5",
+            "title": "",
+            "section": "",
+            "component": "Lecture",
+            "class_nbr": "",
+            "days": [
+              0
+            ],
+            "start": "09:00",
+            "end": "10:00",
+            "location": "Cowell Acad 113",
+            "start_date": "2026-10-12",
+            "end_date": "2026-10-12"
+          }
+        ],
+        "notes": [
+          "\"ABC 5 Lecture\" repeats with no end date, so I ended it with the term."
+        ]
+      }
+    },
+    {
+      "input": "2026",
+      "out": {
+        "throws": "RangeError"
+      }
+    },
+    {
+      "input": "2026-02-30",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "2026-13-01",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "2026-1-1",
+      "out": {
+        "throws": "RangeError"
+      }
+    },
+    {
+      "input": "abcd-ef-gh",
+      "out": {
+        "throws": "FormatException"
+      }
+    }
   ]
 }

@@ -217,4 +217,14 @@ describe('the Flutter app and the port give the same answer', () => {
       const sync = new ReminderSync(new FakeReminderScheduler(), new MapPrefs({ reminders_v1: stored }));
       return [sync.hasAny, sync.firedKeys(10)];
     }));
+
+  const noEnd = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\n';
+  const weekly = `${noEnd}DTSTART:20261012T090000\r\nDURATION:PT1H\r\nRRULE:FREQ=WEEKLY\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+
+  it('ending a repeating class with the term, for any term end', () =>
+    expectSame('termEnds', (end: string) => {
+      const r = parseIcs(weekly, { name: 'Fall', start: '2026-09-01', end, holidays: [] });
+      return { meetings: r.meetings.map((m) => m.toJson()), notes: r.notes };
+    }));
+
 });

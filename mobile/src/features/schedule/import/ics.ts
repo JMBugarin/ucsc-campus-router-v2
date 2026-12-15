@@ -1,8 +1,9 @@
 import { Term } from '@/lib/campus/terms';
 import { maxMs } from '@/lib/dart/date';
+import { notNull } from '@/lib/dart/json';
 import { dartIntParse, dartIntParseBig, dartIntTryParse, dartTrim } from '@/lib/dart/num';
 import { compareNum, compareStr, dartSort } from '@/lib/dart/sort';
-import { dartToLowerCase, dartToUpperCase } from '@/lib/dart/string';
+import { dartSubstring, dartToLowerCase, dartToUpperCase } from '@/lib/dart/string';
 import { pacific, YearMonthDay } from '@/lib/time/pacific';
 import { TZDateTime } from '@/lib/time/tz-date-time';
 import { getLocation, Location, UTC } from '@/lib/time/zone';
@@ -92,9 +93,9 @@ const iso = (d: YearMonthDay) =>
   `${String(d.year).padStart(4, '0')}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`;
 
 function ymd(s: string): TZDateTime | null {
-  const y = dartIntParse(s.substring(0, 4));
-  const m = dartIntParse(s.substring(4, 6));
-  const d = dartIntParse(s.substring(6, 8));
+  const y = dartIntParse(dartSubstring(s, 0, 4));
+  const m = dartIntParse(dartSubstring(s, 4, 6));
+  const d = dartIntParse(dartSubstring(s, 6, 8));
   const date = TZDateTime.of(UTC, y, m, d);
   return date.year === y && date.month === m && date.day === d ? date : null;
 }
@@ -255,7 +256,7 @@ function eventToMeeting(props: readonly Prop[], term: Term | null, reader: Reade
     }
     if (until === null) {
       if (term !== null) {
-        const termEnd = ymd(term.end.replaceAll('-', ''))!;
+        const termEnd = notNull(ymd(term.end.replaceAll('-', '')), 'termEnd');
         until = termEnd.isAfter(startDay) ? termEnd : startDay;
         notes.push(`"${name}" repeats with no end date, so I ended it with the term.`);
       } else {
