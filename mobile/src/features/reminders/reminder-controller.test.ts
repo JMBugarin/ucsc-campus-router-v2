@@ -1,0 +1,71 @@
+import { utcMs } from '@/lib/time/tz-date-time';
+import { meeting, mondayNoon } from '@/test/helpers';
+import { TestRig } from '@/test/rig';
+
+import { reminderProblem } from './reminder-controller';
+
+describe('reminders kept in step with the schedule', () => {
+  it('with reminders on, the next classes are scheduled ahead of time', async () => {
+    const rig = new TestRig({ stored: [meeting()], remindersOn: true, now: mondayNoon });
+    const { reminders } = rig.services();
+    await reminders.settled();
+
+    expect(reminders.state).toBeNull();
+    expect([...rig.scheduler.scheduled.keys()][0]).toBe('2026-10-12T14:40:00-07:00|class');
+    expect(rig.scheduler.scheduled.get('2026-10-12T14:40:00-07:00|class')).toBe(utcMs(2026, 10, 12, 21, 30));
+  });
+
+  it('the lead time in the settings is used', async () => {
+    const rig = new TestRig({ stored: [meeting()], remindersOn: true, now: mondayNoon, prefs: { remind_lead_v2: 30 } });
+    await rig.services().reminders.settled();
+    expect(rig.scheduler.scheduled.get('2026-10-12T14:40:00-07:00|class')).toBe(utcMs(2026, 10, 12, 21, 10));
+  });
+
+  it('with reminders off nothing is scheduled', async () => {
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    await rig.services().reminders.settled();
+    expect(rig.scheduler.scheduled.size).toBe(0);
+    expect(rig.scheduler.scheduleCalls).toBe(0);
+  });
+
+  it('switching reminders off cancels the ones planned', async () => {
+    const rig = new TestRig({ stored: [meeting()], remindersOn: true, now: mondayNoon });
+    const { reminders, settings } = rig.services();
+    await reminders.settled();
+    expect(rig.scheduler.scheduled.size).toBeGreaterThan(0);
+
+    await settings.setRemindersOn(false);
+    await reminders.settled();
+    expect(rig.scheduler.scheduled.size).toBe(0);
+    expect(rig.scheduler.cancelled.length).toBeGreaterThan(0);
+  });
+
+  it('removing every class cancels the reminders', async () => {
+    const rig = new TestRig({ stored: [meeting()], remindersOn: true, now: mondayNoon });
+    const { reminders, schedule } = rig.services();
+    await reminders.settled();
+    await schedule.clear();
+    await reminders.settled();
+    expect(rig.scheduler.scheduled.size).toBe(0);
+  });
+
+  it('a notification failure is reported and does not hide the schedule', async () => {
+    const rig = new TestRig({ stored: [meeting()], remindersOn: true, now: mondayNoon });
+    rig.scheduler.failing = true;
+    const { reminders, schedule } = rig.services();
+    await reminders.settled();
+    expect(reminders.state).toBe(reminderProblem);
+    expect(await schedule.meetings()).toHaveLength(1);
+  });
+
+  it('after changes during a plan, the last plan follows the latest settings', async () => {
+    const rig = new TestRig({ stored: [meeting()], remindersOn: true, now: mondayNoon });
+    const { reminders, settings } = rig.services();
+    const first = reminders.replan();
+    void settings.setRemindLead(30);
+    void settings.setRemindLead(20);
+    await first;
+    await reminders.settled();
+    expect(rig.scheduler.scheduled.get('2026-10-12T14:40:00-07:00|class')).toBe(utcMs(2026, 10, 12, 21, 20));
+  });
+});

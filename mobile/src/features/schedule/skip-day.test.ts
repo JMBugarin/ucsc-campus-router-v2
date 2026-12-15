@@ -1,5 +1,6 @@
 import { isoDate, utcDay } from '@/lib/time/pacific';
 import { meeting } from '@/test/helpers';
+import { TestRig } from '@/test/rig';
 
 import { Meeting } from './meeting';
 
@@ -34,5 +35,32 @@ describe('a class that skips days', () => {
     expect(m.meetingOn('2026-10-14').skipDates).toEqual(['2026-10-21']);
     expect(m.skips('2026-10-21')).toBe(true);
     expect(m.meetingOn('2026-10-21').skips('2026-10-21')).toBe(false);
+  });
+});
+
+describe('the schedule', () => {
+  it('skipping and restoring change the saved class', async () => {
+    const rig = new TestRig({ stored: [meeting()] });
+    const { schedule } = rig.services();
+    await schedule.meetings();
+
+    expect(await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12')).toBe(true);
+    expect(rig.schedule.stored[0]!.skipDates).toEqual(['2026-10-14']);
+
+    await schedule.restoreDay(meeting(), '2026-10-14');
+    expect(rig.schedule.stored[0]!.skipDates).toEqual([]);
+
+    await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12');
+    await schedule.skipDay(meeting(), '2026-10-16', '2026-10-12');
+    await schedule.restoreAllDays(meeting());
+    expect(rig.schedule.stored.map((m) => m.skipDates)).toEqual([[]]);
+  });
+
+  it('a class that is no longer there cannot be skipped', async () => {
+    const rig = new TestRig({ stored: [meeting({ course: 'ABC 20' })] });
+    const { schedule } = rig.services();
+    await schedule.meetings();
+    expect(await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12')).toBe(false);
+    expect(rig.schedule.stored.map((m) => m.skipDates)).toEqual([[]]);
   });
 });

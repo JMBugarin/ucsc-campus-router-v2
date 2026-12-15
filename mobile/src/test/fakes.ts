@@ -1,5 +1,7 @@
 import type { ActivitySender, Sent } from '@/features/activity/activity';
 import type { Reminder, ReminderScheduler } from '@/features/reminders/reminder';
+import type { ImportResult, Meeting } from '@/features/schedule/meeting';
+import type { ScheduleRepository } from '@/features/schedule/schedule-repository';
 
 /** Records what would have been shown, scheduled and cancelled on the phone. */
 export class FakeReminderScheduler implements ReminderScheduler {
@@ -50,5 +52,61 @@ export class FakeActivitySender implements ActivitySender {
   async withdraw(install: string): Promise<Sent> {
     if (this.next === 'ok') this.withdrawn.push(install);
     return this.next;
+  }
+}
+
+/** Stands in for the phone's storage and the schedule reader. */
+export class FakeScheduleRepository implements ScheduleRepository {
+  stored: Meeting[];
+  nextImport: ImportResult | null = null;
+  failWith: unknown = null;
+  readonly calls: string[] = [];
+  /** When set, imports wait for it, like a slow reader. */
+  hold: Promise<void> | null = null;
+  /** When set, saving waits for it; [saveFails] makes saving throw. */
+  saveHold: Promise<void> | null = null;
+  saveFails: unknown = null;
+
+  constructor(stored: readonly Meeting[] = []) {
+    this.stored = [...stored];
+  }
+
+  private async result(): Promise<ImportResult> {
+    await this.hold;
+    if (this.failWith !== null) throw this.failWith;
+    return this.nextImport ?? { meetings: [], notes: [], locations: [] };
+  }
+
+  async load(): Promise<Meeting[]> {
+    return [...this.stored];
+  }
+
+  async save(meetings: readonly Meeting[]): Promise<void> {
+    await this.saveHold;
+    if (this.saveFails !== null) throw this.saveFails;
+    this.stored = [...meetings];
+  }
+
+  async importText(text: string): Promise<ImportResult> {
+    this.calls.push(`text:${text}`);
+    return this.result();
+  }
+
+  async importCalendar(text: string): Promise<ImportResult> {
+    this.calls.push(`ics:${text}`);
+    return this.result();
+  }
+
+  async clean(meetings: readonly Meeting[]): Promise<ImportResult> {
+    this.calls.push(`clean:${meetings.length}`);
+    await this.hold;
+    if (this.failWith !== null) throw this.failWith;
+    return (
+      this.nextImport ?? {
+        meetings,
+        notes: [],
+        locations: meetings.map(() => ({ kind: 'building', buildingName: 'Some Hall', roomKnown: null })),
+      }
+    );
   }
 }
