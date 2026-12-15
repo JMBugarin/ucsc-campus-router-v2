@@ -1,4 +1,5 @@
 import { ArgumentError, FormatException } from './errors';
+import { exactInt, wrap64 } from './num';
 
 const parseFormat =
   /^([+-]?\d{4,6})-?(\d\d)-?(\d\d)(?:[ T](\d\d)(?::?(\d\d)(?::?(\d\d)(?:[.,](\d+))?)?)?( ?[zZ]| ?([-+])(\d\d)(?::?(\d\d))?)?)?$/;
@@ -37,6 +38,29 @@ export function dartUtcMs(year: number, month = 1, day = 1, hour = 0, minute = 0
     throw new ArgumentError(`(${year}, ${month}, ${day}, ${hour}, ${minute}, ${second}, ${millisecond}, 0)`);
   }
   return ms === 0 ? 0 : ms;
+}
+
+const thousand = BigInt(1000);
+
+/** `Duration(milliseconds: ms).inMicroseconds`: the product wraps at 64 bits, as Dart's ints do. */
+export const durationMicros = (ms: number): bigint => wrap64(exactInt(ms) * thousand);
+
+/**
+ * `DateTime.add` on an instant in whole milliseconds: the sum in microseconds wraps at 64 bits, then the range is
+ * checked as Dart checks it. Returns the new instant floored to milliseconds.
+ */
+export function dartAddMicros(ms: number, micros: bigint): number {
+  const value = wrap64(BigInt(ms) * thousand + micros);
+  let whole = value / thousand;
+  if (value % thousand < BigInt(0)) whole -= BigInt(1);
+  const msOut = Number(whole);
+  if (!(Math.abs(msOut) <= maxMs)) {
+    throw new RangeError(`millisecondsSinceEpoch: Not in inclusive range -${maxMs}..${maxMs}: ${whole}`);
+  }
+  if (msOut === maxMs && value !== whole * thousand) {
+    throw new ArgumentError(`microsecond: Time including microseconds is outside valid range`);
+  }
+  return msOut === 0 ? 0 : msOut;
 }
 
 export type DartDateTime = { readonly ms: number; readonly isUtc: boolean };

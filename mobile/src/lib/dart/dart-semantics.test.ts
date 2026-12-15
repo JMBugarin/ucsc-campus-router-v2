@@ -1,5 +1,5 @@
 import fixture from './dart-semantics.fixture.json';
-import { dartDateTimeParse, dartDateTimeTryParse, dartUtcMs } from './date';
+import { dartAddMicros, dartDateTimeParse, dartDateTimeTryParse, dartUtcMs, durationMicros } from './date';
 import { ArgumentError, FormatException, IntegerDivisionByZeroException, UnsupportedError } from './errors';
 import {
   dartDoubleTryParse,
@@ -142,7 +142,7 @@ describe('Dart semantics, against outputs recorded from the Dart SDK', () => {
     for (const [label, want] of fixture.divisions as [string, string | Thrown][]) {
       const [a, op, b] = label.split(' ') as [string, string, string];
       const run = op === '%' ? () => dartMod(Number(a), Number(b)) : () => truncDiv(Number(a), Number(b));
-      expect([label, shown(run)]).toEqual([label, want]);
+      expect([label, outcome(run, (n) => n)]).toEqual([label, asDouble(want)]);
     }
   });
 
@@ -206,5 +206,22 @@ describe('Dart semantics, against outputs recorded from the Dart SDK', () => {
   it('knows the same zone names', () => {
     for (const name of fixture.unknownZones) expect(() => getLocation(name)).toThrow(LocationNotFoundError);
     expect(() => getLocation('America/New_York')).not.toThrow();
+  });
+
+  it('a time in a zone whose local time leaves the range throws, also after add', () => {
+    for (const [zone, ms, addMs, want] of fixture.tzEdges as [string, number, number, string | Thrown][]) {
+      const got = outcome(
+        () => TZDateTime.from(ms, getLocation(zone)).add(addMs),
+        (t) => `${t.millisecondsSinceEpoch} ${t.year}-${t.month}-${t.day} ${t.hour}:${t.minute}`,
+      );
+      expect([zone, ms, addMs, got]).toEqual([zone, ms, addMs, want]);
+    }
+  });
+
+  it('DateTime.add wraps the duration at 64 bits, then checks the range', () => {
+    for (const [ms, addMs, want] of fixture.durationAdds as [number, string, string | Thrown][]) {
+      const got = outcome(() => dartAddMicros(ms, durationMicros(Number(addMs))), (n) => n);
+      expect([ms, addMs, got]).toEqual([ms, addMs, asDouble(want)]);
+    }
   });
 });

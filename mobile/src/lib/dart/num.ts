@@ -27,9 +27,12 @@ export function dartMod(a: number, b: number): number {
   return r < 0 ? (b < 0 ? r - b : r + b) : r;
 }
 
-/** Dart's `~/`: division truncated toward zero. */
+/** Dart's `~/`: division truncated toward zero. The smallest int divided by -1 wraps to itself, as in Dart. */
 export function truncDiv(a: number, b: number): number {
-  if (b === 0 && wholeNumbers(a, b)) throw new IntegerDivisionByZeroException();
+  if (wholeNumbers(a, b)) {
+    if (b === 0) throw new IntegerDivisionByZeroException();
+    if (b === -1 && a === minInt) return minInt;
+  }
   return dartToInt(a / b);
 }
 
@@ -58,6 +61,15 @@ export function dartTrimRight(s: string): string {
 
 const twoTo63 = BigInt(2) ** BigInt(63);
 const twoTo64 = BigInt(2) ** BigInt(64);
+
+/** The exact 64-bit value that a port int (a double) stands for. Past the range it is held at the end, as toInt() is. */
+export const exactInt = (x: number): bigint => (x >= maxInt ? twoTo63 - BigInt(1) : x <= minInt ? -twoTo63 : BigInt(x));
+
+/** [v] wrapped to 64 bits, as Dart's int arithmetic wraps. */
+export function wrap64(v: bigint): bigint {
+  const r = (v + twoTo63) % twoTo64;
+  return (r < BigInt(0) ? r + twoTo64 : r) - twoTo63;
+}
 
 /**
  * The 64-bit value of a Dart integer literal, or null when it does not fit. Hex with `0x` may run to

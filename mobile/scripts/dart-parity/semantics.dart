@@ -168,6 +168,8 @@ void main() {
       ('7 ~/ -3', () => 7 ~/ -3),
       ('7.5 ~/ 2', () => 7.5 ~/ 2),
       ('-7.5 % 2', () => -7.5 % 2),
+      ('-9223372036854775808 ~/ -1', () => int.parse('-9223372036854775808') ~/ -1),
+      ('9223372036854775807 ~/ -1', () => int.parse('9223372036854775807') ~/ -1),
     ])
       [label, _outcome(run)],
   ];
@@ -212,6 +214,31 @@ void main() {
     'pastMin': _outcome(() => tz.TZDateTime.fromMillisecondsSinceEpoch(tz.UTC, -8640000000000001).millisecondsSinceEpoch),
     'pacificPastMax': _outcome(() => tz.TZDateTime.fromMillisecondsSinceEpoch(tz.getLocation('America/Los_Angeles'), 8640000000000001).millisecondsSinceEpoch),
   };
+  final tzEdges = [
+    for (final (zone, ms, addMs) in <(String, int, int)>[
+      ('America/Los_Angeles', -8640000000000000, 0),
+      ('America/Los_Angeles', -8639999971200000, 0),
+      ('America/Los_Angeles', -8639999971200000, -1),
+      ('America/Los_Angeles', 8640000000000000, 0),
+      ('Pacific/Kiritimati', 8640000000000000, 0),
+      ('Pacific/Kiritimati', 8639999949600000, 0),
+      ('Pacific/Kiritimati', 8639999949600000, 1),
+      ('Pacific/Kiritimati', 8639999949600001, -1),
+      ('Etc/UTC', 8640000000000000, 0),
+    ])
+      [zone, ms, addMs, _outcome(() {
+        final t = tz.TZDateTime.fromMillisecondsSinceEpoch(tz.getLocation(zone), ms).add(Duration(milliseconds: addMs));
+        return '${t.millisecondsSinceEpoch} ${t.year}-${t.month}-${t.day} ${t.hour}:${t.minute}';
+      })],
+  ];
+  final durationAdds = [
+    for (final (ms, addMs) in <(int, String)>[
+      (0, '8640000000000000'), (0, '8640000000000001'), (0, '9223372036854775807'), (10, '-9223372036854775808'),
+      (8640000000000000, '1'), (-8640000000000000, '-1'), (0, '9223372036854776'), (0, '9200000000000000000'),
+      (0, '-9200000000000000000'), (1791820800000, '600000'),
+    ])
+      [ms, addMs, _outcome(() => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).add(Duration(milliseconds: int.parse(addMs))).millisecondsSinceEpoch)],
+  ];
   final names = tz.timeZoneDatabase.locations.keys.toList()..sort();
   print(const JsonEncoder.withIndent(null).convert({
     'sorts': sorts,
@@ -237,5 +264,7 @@ void main() {
     'dateEdges': dateEdges,
     'utcConstructs': utcConstructs,
     'utcZone': utcZone,
+    'tzEdges': tzEdges,
+    'durationAdds': durationAdds,
   }));
 }
