@@ -2,6 +2,7 @@ import { asyncData, asyncError, asyncLoading, type AsyncValue } from '@/lib/asyn
 import { holidaysOf, type Term } from '@/lib/campus/terms';
 import { Store } from '@/lib/store';
 
+import type { Meeting } from '../schedule/meeting';
 import type { ScheduleController } from '../schedule/schedule-controller';
 import type { SettingsController } from '../settings/settings';
 import { planReminders } from './reminder-planner';
@@ -52,22 +53,20 @@ export class ReminderController extends Store<AsyncValue<string | null>> {
   private async loop(): Promise<void> {
     try {
       while (this.again) {
-        this.again = false;
         if (this.state.kind !== 'loading') this.state = asyncLoading(this.state);
-        this.state = await this.plan();
+        // Read the latest snapshot after waking, even if a save or reload superseded the awaited result.
+        await this.schedule.meetings().catch(() => undefined);
+        const schedule = this.schedule.state;
+        if (schedule.kind === 'loading') continue;
+        this.again = false;
+        this.state = schedule.kind === 'error' ? asyncError(schedule.error, this.state) : await this.plan(schedule.value);
       }
     } finally {
       this.running = null;
     }
   }
 
-  private async plan(): Promise<AsyncValue<string | null>> {
-    let meetings;
-    try {
-      meetings = await this.schedule.meetings();
-    } catch (error) {
-      return asyncError(error);
-    }
+  private async plan(meetings: readonly Meeting[]): Promise<AsyncValue<string | null>> {
     const settings = this.settings.state;
     const now = this.clock();
     try {

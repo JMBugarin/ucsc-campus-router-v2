@@ -68,6 +68,52 @@ describe('reminders kept in step with the schedule', () => {
     expect(reminders.state).toEqual({ kind: 'data', value: reminderProblem });
   });
 
+  it.each(['settings', 'reload', 'save'])('plans once after a %s change during the first read', async (change) => {
+    const rig = new TestRig({ remindersOn: true, now: mondayNoon });
+    rig.schedule.holdLoads = true;
+    rig.scheduler.scheduleFails = true;
+    const { schedule, settings, reminders } = rig.services();
+    const classes = [meeting({ start: '12:10', end: '13:00' })];
+    if (change === 'settings') {
+      await settings.setRemindLead(5);
+      await settings.setRemindLead(10);
+      rig.schedule.pendingLoads[0]!.resolve(classes);
+    } else if (change === 'reload') {
+      void schedule.reload();
+      rig.schedule.pendingLoads[1]!.resolve(classes);
+    } else {
+      await schedule.addChecked(classes);
+    }
+
+    await reminders.settled();
+    expect(rig.scheduler.shown).toEqual(['2026-10-12T12:10:00-07:00|class']);
+    expect(rig.scheduler.scheduleAttempts).toBe(1);
+    expect(reminders.state).toEqual({ kind: 'data', value: reminderProblem });
+  });
+
+  it('changes while the scheduler is busy trigger one follow-up with the final lead', async () => {
+    const rig = new TestRig({ stored: [meeting({ days: [0] })], remindersOn: true, now: mondayNoon });
+    let entered = () => {};
+    let release = () => {};
+    const busy = new Promise<void>((resolve) => (entered = resolve));
+    const hold = new Promise<void>((resolve) => (release = resolve));
+    const schedule = rig.scheduler.schedule.bind(rig.scheduler);
+    jest.spyOn(rig.scheduler, 'schedule').mockImplementationOnce(async (reminder, at) => {
+      entered();
+      await hold;
+      await schedule(reminder, at);
+    });
+    const { reminders, settings } = rig.services();
+    await busy;
+    await settings.setRemindLead(5);
+    await settings.setRemindLead(30);
+    expect(rig.scheduler.schedule).toHaveBeenCalledTimes(1);
+    release();
+    await reminders.settled();
+    expect(rig.scheduler.scheduleCalls).toBe(2);
+    expect([...rig.scheduler.scheduled.values()]).toEqual([utcMs(2026, 10, 12, 21, 10)]);
+  });
+
   it('a schedule that cannot be read is the error of the reminders too, and nothing is planned', async () => {
     const rig = new TestRig({ stored: [meeting()], remindersOn: true, now: mondayNoon });
     const error = new TypeError('unreadable');
