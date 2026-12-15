@@ -1,5 +1,5 @@
 import { TZDateTime } from './tz-date-time';
-import { getLocation, Location } from './zone';
+import { getLocation, Location, UTC } from './zone';
 
 /** UCSC's clock. Classes are on Pacific time wherever the phone happens to be set. */
 export function pacific(): Location {
@@ -12,6 +12,11 @@ export function pacificTime(moment: number | Date): TZDateTime {
 }
 
 export type YearMonthDay = { readonly year: number; readonly month: number; readonly day: number };
+
+/** A calendar date as midnight UTC, like Dart's `DateTime.utc(year, month, day)`. Out-of-range fields roll over. */
+export function utcDay(year: number, month: number, day: number): TZDateTime {
+  return TZDateTime.of(UTC, year, month, day);
+}
 
 const two = (n: number) => String(n).padStart(2, '0');
 

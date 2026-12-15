@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { Meeting } from '@/features/schedule/meeting';
 import { campusFromJson } from '@/lib/campus/campus-data';
 import { HousingIndex, housingFromJson } from '@/lib/campus/housing';
 import { termsFromJson } from '@/lib/campus/terms';
+import { utcMs } from '@/lib/time/tz-date-time';
 
 export const repoRoot = join(__dirname, '../../..');
 
@@ -25,3 +27,16 @@ export const testCampus = campusFromJson({
 export const testHousing = new HousingIndex(housingFromJson(data('housing')));
 
 export const testTerms = termsFromJson(JSON.parse(data('holidays')));
+
+/** A class in the fall 2026 term, with defaults like the Flutter tests' `meeting()`. */
+export const meeting = ({
+  course = 'XYZ 10',
+  component = 'Lecture',
+  days = [0, 2, 4] as readonly number[],
+  start = '14:40',
+  end = '15:45',
+  location = 'Kresge Acad 3201',
+} = {}) => new Meeting({ course, component, days, start, end, location, startDate: '2026-09-24', endDate: '2026-12-04' });
+
+/** Monday 2026-10-12, noon Pacific. */
+export const mondayNoon = utcMs(2026, 10, 12, 19);
