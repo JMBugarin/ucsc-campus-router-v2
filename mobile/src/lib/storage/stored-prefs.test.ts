@@ -88,4 +88,18 @@ describe('stored prefs', () => {
     const prefs = await StoredPrefs.load(new FakeStorage());
     expect(() => prefs.setInt('remind_lead_v2', 1.5)).toThrow(PrefTypeError);
   });
+
+  it('take only the whole numbers they read back after a restart', async () => {
+    const storage = new FakeStorage();
+    const prefs = await StoredPrefs.load(storage);
+    await prefs.setInt('largest', Number.MAX_SAFE_INTEGER);
+    await prefs.setInt('smallest', Number.MIN_SAFE_INTEGER);
+    expect(() => prefs.setInt('remind_lead_v2', 2 ** 53)).toThrow(RangeError);
+    expect(() => prefs.setInt('remind_lead_v2', -(2 ** 53))).toThrow(RangeError);
+    expect(prefs.getInt('remind_lead_v2')).toBeNull();
+    const reopened = await StoredPrefs.load(storage);
+    expect(reopened.getInt('largest')).toBe(Number.MAX_SAFE_INTEGER);
+    expect(reopened.getInt('smallest')).toBe(Number.MIN_SAFE_INTEGER);
+    expect(reopened.getInt('remind_lead_v2')).toBeNull();
+  });
 });

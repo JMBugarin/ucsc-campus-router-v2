@@ -65,8 +65,10 @@ export class MapPrefs implements Prefs {
   setBool(key: string, value: boolean): Promise<void> {
     return this.write(key, value);
   }
+  /** Only whole numbers a JavaScript number holds exactly; the store reads back nothing else. */
   setInt(key: string, value: number): Promise<void> {
     if (!Number.isInteger(value)) throw new PrefTypeError(key, 'int');
+    if (!Number.isSafeInteger(value)) throw new RangeError(`The value of ${key} is too large to store: ${value}`);
     return this.write(key, value);
   }
   setStringList(key: string, value: readonly string[]): Promise<void> {
