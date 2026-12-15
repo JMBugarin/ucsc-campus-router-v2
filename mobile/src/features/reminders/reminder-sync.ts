@@ -1,9 +1,18 @@
-import { asMap, asNum } from '@/lib/dart/json';
+import { dartAddMicros, durationMicros } from '@/lib/dart/date';
+import { asMap, asNum, jsonDecode } from '@/lib/dart/json';
 import { dartRound, dartToInt } from '@/lib/dart/num';
 import { compareNum, dartSort } from '@/lib/dart/sort';
 import type { Prefs } from '@/lib/storage/prefs';
 
 import type { Reminder, ReminderScheduler } from './reminder';
+
+/**
+ * The saved `reminders_v1` map, read as the Flutter app read it: reminder key -> when it is (or was) due, in
+ * milliseconds since 1970. Throws for anything else, and the whole map then counts as empty.
+ */
+export function readReminderLedger(raw: string): Map<string, number> {
+  return new Map(Object.entries(asMap(jsonDecode(raw), prefsKey)).map(([k, v]) => [k, dartToInt(asNum(v, k))]));
+}
 
 /** iOS keeps at most 64 pending notifications and silently drops the rest, so fewer are scheduled. */
 export const maxPendingReminders = 60;
@@ -28,8 +37,7 @@ export class ReminderSync {
   private load(): Map<string, number> {
     try {
       const raw = this.prefs.getString(prefsKey);
-      if (raw === null) return new Map();
-      return new Map(Object.entries(asMap(JSON.parse(raw), prefsKey)).map(([k, v]) => [k, dartToInt(asNum(v, k))]));
+      return raw === null ? new Map() : readReminderLedger(raw);
     } catch {
       return new Map();
     }
@@ -72,7 +80,7 @@ export class ReminderSync {
         await this.scheduler.show(r);
         due.set(r.key, nowMs);
       } else {
-        const at = nowMs + dartRound(r.inSeconds * 1000);
+        const at = dartAddMicros(nowMs, durationMicros(dartRound(r.inSeconds * 1000)));
         const already = due.get(r.key);
         if (already !== undefined && already > nowMs && Math.abs(already - at) < sameMomentMs) continue;
         await this.scheduler.schedule(r, at);

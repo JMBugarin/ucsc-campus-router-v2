@@ -168,6 +168,8 @@ void main() {
       ('7 ~/ -3', () => 7 ~/ -3),
       ('7.5 ~/ 2', () => 7.5 ~/ 2),
       ('-7.5 % 2', () => -7.5 % 2),
+      ('-9223372036854775808 ~/ -1', () => int.parse('-9223372036854775808') ~/ -1),
+      ('9223372036854775807 ~/ -1', () => int.parse('9223372036854775807') ~/ -1),
     ])
       [label, _outcome(run)],
   ];
@@ -189,7 +191,8 @@ void main() {
       '-271821-04-20T00:00:00Z', '-271821-04-19T23:59:59.999999Z', '-271821-04-20T00:00:00.000001Z',
       '-271821-04-19T00:00:00Z', '275760-09-13T00:00:00.001Z', '-271821-04-20T00:00:00-24:00',
       '275760-09-12T23:59:59.999999Z', '1969-12-31T23:59:59.0005Z', '1970-01-01T00:00:00.0009999Z',
-      '-0001-12-31T23:59:59.9999995Z', '2026-10-12T08:00:00.999999999-07:00',
+      '-0001-12-31T23:59:59.9999995Z', '2026-10-12T08:00:00.999999999-07:00', '999999-12-31T00:00:00Z',
+      '-999999-01-01T00:00:00Z', '+300000-01-01T00:00:00Z', '-300000-01-01T00:00:00.000001Z',
     ])
       [s, _outcome(() => DateTime.parse(s).millisecondsSinceEpoch), _outcome(() => DateTime.parse(s).microsecondsSinceEpoch)],
   ];
@@ -197,7 +200,8 @@ void main() {
     for (final f in <List<int>>[
       [275760, 9, 13], [275760, 9, 13, 0, 0, 0, 1], [-271821, 4, 20], [-271821, 4, 19, 23, 59, 59, 999],
       [2026, 13, 1], [2026, 1, 0], [2026, 2, 29], [2026, 10, 12, 24, 30], [275760, 9, 12, 48], [2026, -11, 1],
-      [-271821, 4, 20, 0, 0, 0, -1], [1970, 1, 1, 0, 0, 0, -1],
+      [-271821, 4, 20, 0, 0, 0, -1], [1970, 1, 1, 0, 0, 0, -1], [999999, 12, 31], [-999999, 1, 1], [300000, 1, 1],
+      [2026, 1, 1, 0, 0, 0, 9000000000000000], [1970, 1, 106751991167301],
     ])
       [f, _outcome(() => DateTime.utc(f[0], f.length > 1 ? f[1] : 1, f.length > 2 ? f[2] : 1, f.length > 3 ? f[3] : 0, f.length > 4 ? f[4] : 0, f.length > 5 ? f[5] : 0, f.length > 6 ? f[6] : 0).millisecondsSinceEpoch)],
   ];
@@ -212,6 +216,31 @@ void main() {
     'pastMin': _outcome(() => tz.TZDateTime.fromMillisecondsSinceEpoch(tz.UTC, -8640000000000001).millisecondsSinceEpoch),
     'pacificPastMax': _outcome(() => tz.TZDateTime.fromMillisecondsSinceEpoch(tz.getLocation('America/Los_Angeles'), 8640000000000001).millisecondsSinceEpoch),
   };
+  final tzEdges = [
+    for (final (zone, ms, addMs) in <(String, int, int)>[
+      ('America/Los_Angeles', -8640000000000000, 0),
+      ('America/Los_Angeles', -8639999971200000, 0),
+      ('America/Los_Angeles', -8639999971200000, -1),
+      ('America/Los_Angeles', 8640000000000000, 0),
+      ('Pacific/Kiritimati', 8640000000000000, 0),
+      ('Pacific/Kiritimati', 8639999949600000, 0),
+      ('Pacific/Kiritimati', 8639999949600000, 1),
+      ('Pacific/Kiritimati', 8639999949600001, -1),
+      ('Etc/UTC', 8640000000000000, 0),
+    ])
+      [zone, ms, addMs, _outcome(() {
+        final t = tz.TZDateTime.fromMillisecondsSinceEpoch(tz.getLocation(zone), ms).add(Duration(milliseconds: addMs));
+        return '${t.millisecondsSinceEpoch} ${t.year}-${t.month}-${t.day} ${t.hour}:${t.minute}';
+      })],
+  ];
+  final durationAdds = [
+    for (final (ms, addMs) in <(int, String)>[
+      (0, '8640000000000000'), (0, '8640000000000001'), (0, '9223372036854775807'), (10, '-9223372036854775808'),
+      (8640000000000000, '1'), (-8640000000000000, '-1'), (0, '9223372036854776'), (0, '9200000000000000000'),
+      (0, '-9200000000000000000'), (1791820800000, '600000'),
+    ])
+      [ms, addMs, _outcome(() => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).add(Duration(milliseconds: int.parse(addMs))).millisecondsSinceEpoch)],
+  ];
   final names = tz.timeZoneDatabase.locations.keys.toList()..sort();
   print(const JsonEncoder.withIndent(null).convert({
     'sorts': sorts,
@@ -237,5 +266,7 @@ void main() {
     'dateEdges': dateEdges,
     'utcConstructs': utcConstructs,
     'utcZone': utcZone,
+    'tzEdges': tzEdges,
+    'durationAdds': durationAdds,
   }));
 }

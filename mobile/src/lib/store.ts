@@ -15,10 +15,18 @@ export class Store<T> {
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
+    this.onListen();
     return () => {
       this.listeners.delete(listener);
     };
   };
+
+  /** Called each time a listener is added. */
+  protected onListen(): void {}
+
+  protected get listened(): boolean {
+    return this.listeners.size > 0;
+  }
 
   readonly getSnapshot = (): T => this.current;
 }

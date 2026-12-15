@@ -22,6 +22,14 @@ export class IntegerDivisionByZeroException extends Error {
   }
 }
 
+/** Dart's `StateError`. */
+export class StateError extends Error {
+  constructor(message: string) {
+    super(`Bad state: ${message}`);
+    this.name = 'StateError';
+  }
+}
+
 /** Dart's `ArgumentError`, thrown by `DateTime.utc` for an instant outside the range. */
 export class ArgumentError extends Error {
   constructor(message: string) {

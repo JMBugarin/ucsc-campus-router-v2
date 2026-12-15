@@ -1,13 +1,13 @@
-import { asList, asMap, asMapOrNull, asString, asStringOrNull, type JsonMap } from '../dart/json';
+import { asList, asMap, asMapOrNull, asString, asStringOrNull, jsonDecode, type JsonMap } from '../dart/json';
 
 import { Building, Campus, RoomFloor } from './campus';
 import { HousingIndex, housingFromJson } from './housing';
 import { Term, termsFromJson } from './terms';
 
-/** JSON text, or what `JSON.parse` made of it (a `require`d file). */
+/** JSON text, or what was decoded from it (a `require`d file). */
 type Json = string | object;
 
-const parse = (v: Json): unknown => (typeof v === 'string' ? JSON.parse(v) : v);
+const parse = (v: Json): unknown => (typeof v === 'string' ? jsonDecode(v) : v);
 
 /** The campus from the bundled files. Throws a TypeError for a mistyped file, as the Dart casts do. */
 export function campusFromJson(files: { buildings: Json; rooms?: Json | null; aliases?: Json | null; floors?: Json | null }): Campus {

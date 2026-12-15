@@ -1,4 +1,5 @@
 import { ArgumentError, FormatException } from './errors';
+import { exactInt, wrap64 } from './num';
 
 const parseFormat =
   /^([+-]?\d{4,6})-?(\d\d)-?(\d\d)(?:[ T](\d\d)(?::?(\d\d)(?::?(\d\d)(?:[.,](\d+))?)?)?( ?[zZ]| ?([-+])(\d\d)(?::?(\d\d))?)?)?$/;
@@ -14,6 +15,34 @@ const daysUntilMonth = [
   [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334],
   [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335],
 ] as const;
+
+const big = (n: number) => BigInt(n);
+const thousand = big(1000);
+const floorBig = (a: bigint, b: bigint) => (a % b < big(0) ? a / b - big(1) : a / b);
+
+/** [micros] floored to whole milliseconds, as Dart's `millisecondsSinceEpoch` is. */
+export const floorMs = (micros: bigint): number => Number(floorBig(micros, thousand));
+
+/**
+ * The Dart VM's instant for UTC fields: exact microseconds wrapped at 64 bits, as its int arithmetic wraps, or null
+ * outside the range. A far year can wrap back into the range.
+ */
+function utcMicros(year: number, month: number, day: number, hour: number, minute: number, second: number, ms: number, us: number): bigint | null {
+  let m = month - 1;
+  let y = year;
+  if (m >= 12 || m < 0) {
+    y += floorDiv(m, 12);
+    m = mod(m, 12);
+  }
+  const by = big(y);
+  const dayFromYear =
+    big(365) * (by - big(1970)) + floorBig(by - big(1969), big(4)) - floorBig(by - big(1901), big(100)) + floorBig(by - big(1601), big(400));
+  const days = big(day - 1 + daysUntilMonth[isLeapYear(y) ? 1 : 0][m]!) + dayFromYear;
+  const value = wrap64(
+    days * big(86_400_000_000) + big(hour) * big(3_600_000_000) + big(minute) * big(60_000_000) + big(second) * big(1_000_000) + big(ms) * thousand + big(us),
+  );
+  return value > maxMicros || value < -maxMicros ? null : value;
+}
 
 /** Days from 1970-01-01 to the date, with months and days past their range carried over as Dart does. */
 function daysSinceEpoch(year: number, month: number, day: number): number {
@@ -33,11 +62,34 @@ function daysSinceEpoch(year: number, month: number, day: number): number {
  */
 export function dartUtcMs(year: number, month = 1, day = 1, hour = 0, minute = 0, second = 0, millisecond = 0): number {
   const ms = daysSinceEpoch(year, month, day) * 86_400_000 + hour * 3_600_000 + minute * 60_000 + second * 1000 + millisecond;
-  if (!(Math.abs(ms) <= maxMs)) {
-    throw new ArgumentError(`(${year}, ${month}, ${day}, ${hour}, ${minute}, ${second}, ${millisecond}, 0)`);
-  }
-  return ms === 0 ? 0 : ms;
+  const exact = [year, month, day, hour, minute, second, millisecond].every((f) => Math.abs(f) <= 1_000_000);
+  if (exact && Math.abs(ms) <= maxMs) return ms === 0 ? 0 : ms;
+  const micros = utcMicros(year, month, day, hour, minute, second, millisecond, 0);
+  if (micros === null) throw new ArgumentError(`(${year}, ${month}, ${day}, ${hour}, ${minute}, ${second}, ${millisecond}, 0)`);
+  return floorMs(micros);
 }
+
+/** `Duration(milliseconds: ms).inMicroseconds`: the product wraps at 64 bits, as Dart's ints do. */
+export const durationMicros = (ms: number): bigint => wrap64(exactInt(ms) * thousand);
+
+/**
+ * `DateTime.add` on an instant in whole milliseconds, in microseconds: the sum wraps at 64 bits, then the range is
+ * checked as Dart checks it.
+ */
+export function dartAddMicrosExact(ms: number, micros: bigint): bigint {
+  const value = wrap64(big(ms) * thousand + micros);
+  const whole = floorMs(value);
+  if (!(Math.abs(whole) <= maxMs)) {
+    throw new RangeError(`millisecondsSinceEpoch: Not in inclusive range -${maxMs}..${maxMs}: ${whole}`);
+  }
+  if (whole === maxMs && value !== big(maxMs) * thousand) {
+    throw new ArgumentError('microsecond: Time including microseconds is outside valid range');
+  }
+  return value;
+}
+
+/** `DateTime.add` on an instant in whole milliseconds, floored to milliseconds. */
+export const dartAddMicros = (ms: number, micros: bigint): number => floorMs(dartAddMicrosExact(ms, micros));
 
 export type DartDateTime = { readonly ms: number; readonly isUtc: boolean };
 
@@ -58,10 +110,8 @@ export function dartDateTimeTryParse(text: string): DartDateTime | null {
   const millisecond = Math.trunc(fraction / 1000);
   const microsecond = fraction % 1000;
   if (isUtc) {
-    const ms = daysSinceEpoch(year, month, day) * 86_400_000 + hour * 3_600_000 + minute * 60_000 + second * 1000 + millisecond;
-    const micros = BigInt(ms) * BigInt(1000) + BigInt(microsecond);
-    if (micros > maxMicros || micros < -maxMicros) return null;
-    return { ms: ms === 0 ? 0 : ms, isUtc };
+    const micros = utcMicros(year, month, day, hour, minute, second, millisecond, microsecond);
+    return micros === null ? null : { ms: floorMs(micros), isUtc };
   }
   const date = new Date(2000, 0);
   date.setFullYear(year, month - 1, day);

@@ -9,11 +9,11 @@ import { parseSchedule } from '@/features/schedule/ocr/schedule-parser';
 import { ClassDraft } from '@/features/schedule/review/class-draft';
 import { placeFromJson } from '@/features/search/place';
 import { DayPlan, daySummary, noClassesOnOtherDayText, planDay, type NoClassesReason } from '@/features/today/day-plan';
-import { Building, Campus, normalize } from '@/lib/campus/campus';
-import { floorsFromJson } from '@/lib/campus/campus-data';
+import { Building, Campus, normalize, type RoomGuide } from '@/lib/campus/campus';
+import { campusFromJson, floorsFromJson } from '@/lib/campus/campus-data';
 import { HousingIndex, housingFromJson } from '@/lib/campus/housing';
 import { termsFromJson } from '@/lib/campus/terms';
-import { ArgumentError, FormatException, IntegerDivisionByZeroException, UnsupportedError } from '@/lib/dart/errors';
+import { ArgumentError, FormatException, IntegerDivisionByZeroException, StateError, UnsupportedError } from '@/lib/dart/errors';
 import { asMap } from '@/lib/dart/json';
 import type { GeoPoint } from '@/lib/campus/geo';
 import { MapPrefs } from '@/lib/storage/prefs';
@@ -38,6 +38,7 @@ function errorName(e: unknown): string {
   if (e instanceof FormatException) return 'FormatException';
   if (e instanceof UnsupportedError) return 'UnsupportedError';
   if (e instanceof ArgumentError) return 'ArgumentError';
+  if (e instanceof StateError) return 'StateError';
   if (e instanceof TypeError) return /is not a subtype of type|Null check operator/.test(e.message) ? 'TypeError' : `engine: ${e.message}`;
   if (e instanceof RangeError) return /Invalid array length|call stack|Invalid time value/.test(e.message) ? `engine: ${e.message}` : 'RangeError';
   return `unknown: ${String(e)}`;
@@ -217,4 +218,49 @@ describe('the Flutter app and the port give the same answer', () => {
       const sync = new ReminderSync(new FakeReminderScheduler(), new MapPrefs({ reminders_v1: stored }));
       return [sync.hasAny, sync.firedKeys(10)];
     }));
+
+  const noEnd = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\n';
+  const weekly = `${noEnd}DTSTART:20261012T090000\r\nDURATION:PT1H\r\nRRULE:FREQ=WEEKLY\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+
+  it('ending a repeating class with the term, for any term end', () =>
+    expectSame('termEnds', (end: string) => {
+      const r = parseIcs(weekly, { name: 'Fall', start: '2026-09-01', end, holidays: [] });
+      return { meetings: r.meetings.map((m) => m.toJson()), notes: r.notes };
+    }));
+
+  const guide = (g: RoomGuide | null) =>
+    g === null ? null : [g.checked, g.source, g.url, g.cite, g.access, g.doorLabel, g.wing, g.note, g.steps, g.stepFree, g.elevator];
+
+  it('reading the campus files and their room overrides', () =>
+    expectSame('campusFiles', (t: string) => {
+      const f = json(t);
+      const c = campusFromJson({ buildings: f.buildings as string, rooms: f.rooms as string | null });
+      return {
+        resolve: outcome(() => {
+          const r = c.resolve('X 1');
+          return [r.kind, r.buildingId, r.room, r.floor, r.note, r.entrances.map((e) => [e.point.lat, e.point.lon, e.kind]), guide(r.guide)];
+        }),
+        roomFloor: outcome(() => c.roomFloor('x', '1')?.label ?? null),
+      };
+    }));
+
+  it('scheduling a reminder far ahead', async () => {
+    const all = cases('reminderApplies');
+    expect(all.length).toBeGreaterThan(0);
+    for (const c of all) {
+      const scheduler = new FakeReminderScheduler();
+      const prefs = new MapPrefs({});
+      let applied: unknown = null;
+      try {
+        await new ReminderSync(scheduler, prefs).apply(
+          [{ stage: 'soon', key: 'k|class', inSeconds: Number(c.input), title: 't', body: 'b' }],
+          0,
+        );
+      } catch (e) {
+        applied = { throws: errorName(e) };
+      }
+      const calls = [...scheduler.scheduled].map(([key, at]) => ['schedule', key, at]);
+      expect([c.input, { applied, calls, stored: prefs.getString('reminders_v1') }]).toEqual([c.input, c.out]);
+    }
+  });
 });

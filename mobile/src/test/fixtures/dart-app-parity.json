@@ -1473,6 +1473,30 @@
           "Skipped \"ABC 5 Lecture\" (it repeats weekly every 01, and I only handle every week)."
         ]
       }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:PT17690427566687460S\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "meetings": [],
+        "notes": [
+          "Skipped \"ABC 5 Lecture\": ABC 5: the end time must be after the start time."
+        ]
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:PT9000000000000S\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "throws": "RangeError"
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:-PT17690427566687460S\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "meetings": [],
+        "notes": [
+          "Skipped \"ABC 5 Lecture\" (couldn't read when it ends)."
+        ]
+      }
     }
   ],
   "boundaries": [
@@ -1756,6 +1780,366 @@
         false,
         []
       ]
+    }
+  ],
+  "termEnds": [
+    {
+      "input": "2026-12-11",
+      "out": {
+        "meetings": [
+          {
+            "course": "ABC 5",
+            "title": "",
+            "section": "",
+            "component": "Lecture",
+            "class_nbr": "",
+            "days": [
+              0
+            ],
+            "start": "09:00",
+            "end": "10:00",
+            "location": "Cowell Acad 113",
+            "start_date": "2026-10-12",
+            "end_date": "2026-12-11"
+          }
+        ],
+        "notes": [
+          "\"ABC 5 Lecture\" repeats with no end date, so I ended it with the term."
+        ]
+      }
+    },
+    {
+      "input": "20261211",
+      "out": {
+        "meetings": [
+          {
+            "course": "ABC 5",
+            "title": "",
+            "section": "",
+            "component": "Lecture",
+            "class_nbr": "",
+            "days": [
+              0
+            ],
+            "start": "09:00",
+            "end": "10:00",
+            "location": "Cowell Acad 113",
+            "start_date": "2026-10-12",
+            "end_date": "2026-12-11"
+          }
+        ],
+        "notes": [
+          "\"ABC 5 Lecture\" repeats with no end date, so I ended it with the term."
+        ]
+      }
+    },
+    {
+      "input": "2026-10-01",
+      "out": {
+        "meetings": [
+          {
+            "course": "ABC 5",
+            "title": "",
+            "section": "",
+            "component": "Lecture",
+            "class_nbr": "",
+            "days": [
+              0
+            ],
+            "start": "09:00",
+            "end": "10:00",
+            "location": "Cowell Acad 113",
+            "start_date": "2026-10-12",
+            "end_date": "2026-10-12"
+          }
+        ],
+        "notes": [
+          "\"ABC 5 Lecture\" repeats with no end date, so I ended it with the term."
+        ]
+      }
+    },
+    {
+      "input": "2026",
+      "out": {
+        "throws": "RangeError"
+      }
+    },
+    {
+      "input": "2026-02-30",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "2026-13-01",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "2026-1-1",
+      "out": {
+        "throws": "RangeError"
+      }
+    },
+    {
+      "input": "abcd-ef-gh",
+      "out": {
+        "throws": "FormatException"
+      }
+    }
+  ],
+  "campusFiles": [
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"checked\\\":\\\"2026-01-01\\\",\\\"source\\\":\\\"map\\\",\\\"url\\\":\\\"u\\\",\\\"cite\\\":\\\"c\\\",\\\"access\\\":\\\"a\\\",\\\"entrance\\\":{\\\"lat\\\":37,\\\"lon\\\":-122,\\\"label\\\":\\\"Main door\\\"},\\\"wing\\\":\\\"w\\\",\\\"note\\\":\\\"n\\\",\\\"steps\\\":[\\\"Go up\\\"],\\\"step_free\\\":true,\\\"elevator\\\":\\\"e\\\",\\\"floor\\\":\\\"2\\\"}}}\"}",
+      "out": {
+        "resolve": [
+          "building",
+          "x",
+          "1",
+          "2",
+          "n",
+          [
+            [
+              37.0,
+              -122.0,
+              "override"
+            ]
+          ],
+          [
+            "2026-01-01",
+            "map",
+            "u",
+            "c",
+            "a",
+            "Main door",
+            "w",
+            "n",
+            [
+              "Go up"
+            ],
+            true,
+            "e"
+          ]
+        ],
+        "roomFloor": "2"
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"checked\\\":\\\"x\\\",\\\"steps\\\":\\\"up\\\"}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"entrance\\\":{\\\"lat\\\":37}}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"floor\\\":2}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":true}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": {
+          "throws": "TypeError"
+        }
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"checked\\\":\\\"x\\\",\\\"steps\\\":[1]}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"steps\\\":[1]}}}\"}",
+      "out": {
+        "resolve": [
+          "building",
+          "x",
+          "1",
+          null,
+          null,
+          [],
+          null
+        ],
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"checked\\\":\\\"x\\\",\\\"step_free\\\":\\\"yes\\\"}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"checked\\\":\\\"x\\\",\\\"entrance\\\":{\\\"lat\\\":1,\\\"lon\\\":2,\\\"label\\\":5}}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"checked\\\":5,\\\"entrance\\\":[1,2]}}}\"}",
+      "out": {
+        "resolve": [
+          "building",
+          "x",
+          "1",
+          null,
+          null,
+          [],
+          null
+        ],
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"note\\\":7}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\",\"rooms\":null}",
+      "out": {
+        "throws": "FormatException"
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"[\"}",
+      "out": {
+        "throws": "FormatException"
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":[]}\"}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"},{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"Y\\\"}]}\",\"rooms\":null}",
+      "out": {
+        "throws": "StateError"
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"a\\\",\\\"name\\\":\\\"İn\\\"},{\\\"id\\\":\\\"b\\\",\\\"name\\\":\\\"in\\\"}]}\",\"rooms\":null}",
+      "out": {
+        "throws": "StateError"
+      }
+    }
+  ],
+  "reminderApplies": [
+    {
+      "input": "600",
+      "out": {
+        "applied": null,
+        "calls": [
+          [
+            "schedule",
+            "k|class",
+            600000
+          ]
+        ],
+        "stored": "{\"k|class\":600000}"
+      }
+    },
+    {
+      "input": "0.0004",
+      "out": {
+        "applied": null,
+        "calls": [
+          [
+            "schedule",
+            "k|class",
+            0
+          ]
+        ],
+        "stored": "{\"k|class\":0}"
+      }
+    },
+    {
+      "input": "8640000000000",
+      "out": {
+        "applied": null,
+        "calls": [
+          [
+            "schedule",
+            "k|class",
+            8640000000000000
+          ]
+        ],
+        "stored": "{\"k|class\":8640000000000000}"
+      }
+    },
+    {
+      "input": "8640000000001",
+      "out": {
+        "applied": {
+          "throws": "RangeError"
+        },
+        "calls": [],
+        "stored": null
+      }
+    },
+    {
+      "input": "1e20",
+      "out": {
+        "applied": null,
+        "calls": [
+          [
+            "schedule",
+            "k|class",
+            -1
+          ]
+        ],
+        "stored": "{\"k|class\":-1}"
+      }
+    },
+    {
+      "input": "9.2e15",
+      "out": {
+        "applied": null,
+        "calls": [
+          [
+            "schedule",
+            "k|class",
+            -4925292781066257
+          ]
+        ],
+        "stored": "{\"k|class\":-4925292781066257}"
+      }
     }
   ]
 }

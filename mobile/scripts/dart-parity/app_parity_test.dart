@@ -73,6 +73,19 @@ class _NoScheduler implements ReminderScheduler {
   Future<void> cancel(String key) async {}
 }
 
+class _Recorder implements ReminderScheduler {
+  final calls = <List<Object?>>[];
+  @override
+  Future<bool> requestPermission() async => true;
+  @override
+  Future<void> show(Reminder reminder) async => calls.add(['show', reminder.key]);
+  @override
+  Future<void> schedule(Reminder reminder, DateTime at) async =>
+      calls.add(['schedule', reminder.key, at.millisecondsSinceEpoch]);
+  @override
+  Future<void> cancel(String key) async => calls.add(['cancel', key]);
+}
+
 String data(String name) => File('assets/data/$name.json').readAsStringSync();
 
 void main() {
@@ -268,9 +281,68 @@ void main() {
       ics('DTSTART:20261012T090000\r\nDURATION:-PT1H\r\nRRULE:FREQ=WEEKLY;COUNT=3'),
       ics('DTSTART:20261012T090000\r\nDURATION:PT50M\r\nRRULE:FREQ=WEEKLY;COUNT=3'),
       ics('DTSTART:20261012T090000\r\nDURATION:PT1H\r\nRRULE:FREQ=WEEKLY;INTERVAL=01'),
+      ics('DTSTART:20261012T090000\r\nDURATION:PT17690427566687460S'),
+      ics('DTSTART:20261012T090000\r\nDURATION:PT9000000000000S'),
+      ics('DTSTART:20261012T090000\r\nDURATION:-PT17690427566687460S'),
     ], (t) {
       final r = parseIcs(t);
       return {'meetings': [for (final m in r.meetings) m.toJson()], 'notes': r.notes};
+    });
+
+    const weekly = 'DTSTART:20261012T090000\r\nDURATION:PT1H\r\nRRULE:FREQ=WEEKLY';
+    final termEnds = cases(
+      ['2026-12-11', '20261211', '2026-10-01', '2026', '2026-02-30', '2026-13-01', '2026-1-1', 'abcd-ef-gh'],
+      (end) {
+        final r = parseIcs(ics(weekly), term: Term(name: 'Fall', start: '2026-09-01', end: end));
+        return {'meetings': [for (final m in r.meetings) m.toJson()], 'notes': r.notes};
+      },
+    );
+
+    const xBuilding = '{"buildings":[{"id":"x","name":"X"}]}';
+    String files(String buildings, [String? rooms]) => jsonEncode({'buildings': buildings, 'rooms': rooms});
+    String override(String o) => files(xBuilding, '{"overrides":{"x:1":$o}}');
+    Object? guide(RoomGuide? g) => g == null
+        ? null
+        : [g.checked, g.source, g.url, g.cite, g.access, g.doorLabel, g.wing, g.note, g.steps, g.stepFree, g.elevator];
+    final campusFiles = cases([
+      override(
+        '{"checked":"2026-01-01","source":"map","url":"u","cite":"c","access":"a",'
+        '"entrance":{"lat":37,"lon":-122,"label":"Main door"},"wing":"w","note":"n","steps":["Go up"],'
+        '"step_free":true,"elevator":"e","floor":"2"}',
+      ),
+      override('{"checked":"x","steps":"up"}'),
+      override('{"entrance":{"lat":37}}'),
+      override('{"floor":2}'),
+      override('true'),
+      override('{"checked":"x","steps":[1]}'),
+      override('{"steps":[1]}'),
+      override('{"checked":"x","step_free":"yes"}'),
+      override('{"checked":"x","entrance":{"lat":1,"lon":2,"label":5}}'),
+      override('{"checked":5,"entrance":[1,2]}'),
+      override('{"note":7}'),
+      files('{'),
+      files(xBuilding, '['),
+      files(xBuilding, '{"overrides":[]}'),
+      files('{"buildings":[{"id":"x","name":"X"},{"id":"x","name":"Y"}]}'),
+      files('{"buildings":[{"id":"a","name":"İn"},{"id":"b","name":"in"}]}'),
+    ], (t) {
+      final f = json(t);
+      final c = campusFromJson(buildings: f['buildings'] as String, rooms: f['rooms'] as String?);
+      return {
+        'resolve': outcome(() {
+          final r = c.resolve('X 1');
+          return [
+            r.kind,
+            r.buildingId,
+            r.room,
+            r.floor,
+            r.note,
+            [for (final e in r.entrances) [e.point.lat, e.point.lon, e.kind]],
+            guide(r.guide),
+          ];
+        }),
+        'roomFloor': outcome(() => c.roomFloor('x', '1')?.label),
+      };
     });
 
     final mondayClass = Meeting(
@@ -366,6 +438,24 @@ void main() {
       });
     }
 
+    final reminderApplies = <Map<String, Object?>>[];
+    for (final seconds in ['600', '0.0004', '8640000000000', '8640000000001', '1e20', '9.2e15']) {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final recorder = _Recorder();
+      final applied = await asyncOutcome(() async {
+        await ReminderSync(recorder, prefs).apply(
+          [Reminder(stage: 'soon', key: 'k|class', inSeconds: double.parse(seconds), title: 't', body: 'b')],
+          DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        );
+        return null;
+      });
+      reminderApplies.add({
+        'input': seconds,
+        'out': {'applied': applied, 'calls': recorder.calls, 'stored': prefs.getString('reminders_v1')},
+      });
+    }
+
     File(out).writeAsStringSync(
       '${const JsonEncoder.withIndent('  ').convert({
         'meetings': meetings,
@@ -386,6 +476,9 @@ void main() {
         'draftDays': draftDays,
         'searchLimits': searchLimits,
         'reminderLoads': reminderLoads,
+        'termEnds': termEnds,
+        'campusFiles': campusFiles,
+        'reminderApplies': reminderApplies,
       })}\n',
     );
   });

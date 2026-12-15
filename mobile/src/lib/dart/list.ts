@@ -11,3 +11,9 @@ export function dartTake<T>(list: readonly T[], count: number): T[] {
   if (count < 0) throw new RangeError(`takeCount: Invalid value: Not greater than or equal to 0: ${count}`);
   return list.slice(0, count);
 }
+
+/** A copy of [list] without the item at [i], or a RangeError like Dart's `removeAt`. */
+export function dartRemoveAt<T>(list: readonly T[], i: number): T[] {
+  dartIndex(list, i);
+  return list.filter((_, k) => k !== i);
+}

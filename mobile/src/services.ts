@@ -1,0 +1,65 @@
+import { ActivityController, defaultActivitySender, type ActivitySender } from '@/features/activity/activity';
+import { HomePlace } from '@/features/home/home-place';
+import type { ReminderScheduler } from '@/features/reminders/reminder';
+import { ReminderController } from '@/features/reminders/reminder-controller';
+import { ReminderSync } from '@/features/reminders/reminder-sync';
+import { LocationInfoStore, ScheduleController } from '@/features/schedule/schedule-controller';
+import { LocalScheduleRepository, type ScheduleRepository } from '@/features/schedule/schedule-repository';
+import { SettingsController } from '@/features/settings/settings';
+import { MinuteClock, ViewedDay } from '@/features/today/today-controller';
+import type { Campus } from '@/lib/campus/campus';
+import { bundledCampus, bundledHousing, bundledTerms } from '@/lib/campus/campus-data';
+import type { HousingIndex } from '@/lib/campus/housing';
+import type { Term } from '@/lib/campus/terms';
+import type { Prefs } from '@/lib/storage/prefs';
+
+export type ServiceOptions = {
+  prefs: Prefs;
+  scheduler: ReminderScheduler;
+  /** Milliseconds since 1970. Tests pin it. */
+  clock?: () => number;
+  campus?: () => Campus;
+  housing?: () => HousingIndex;
+  terms?: readonly Term[];
+  repository?: ScheduleRepository;
+  /** Null is a build without the weekly count. */
+  activitySender?: ActivitySender | null;
+  /** How often Today's clock ticks; null stops it (tests). */
+  refreshIntervalMs?: number | null;
+};
+
+const once = <T>(make: () => T): (() => T) => {
+  let made: { value: T } | null = null;
+  return () => (made ??= { value: make() }).value;
+};
+
+/** Everything the screens use, made once at start. It stands where the Flutter app's Riverpod providers were. */
+export function createServices(o: ServiceOptions) {
+  const clock = o.clock ?? Date.now;
+  const terms = o.terms ?? bundledTerms();
+  const campus = once(o.campus ?? bundledCampus);
+  const housing = once(o.housing ?? bundledHousing);
+  const repository =
+    o.repository ?? new LocalScheduleRepository(o.prefs, async () => campus(), async () => terms, clock);
+  const schedule = new ScheduleController(repository);
+  const settings = new SettingsController(o.prefs);
+  return {
+    prefs: o.prefs,
+    clock,
+    terms,
+    campus,
+    housing,
+    repository,
+    schedule,
+    locations: new LocationInfoStore(schedule, repository),
+    settings,
+    home: new HomePlace(o.prefs),
+    viewedDay: new ViewedDay(clock),
+    now: new MinuteClock(clock, o.refreshIntervalMs === undefined ? 60_000 : o.refreshIntervalMs),
+    scheduler: o.scheduler,
+    reminders: new ReminderController(schedule, settings, terms, new ReminderSync(o.scheduler, o.prefs), clock),
+    activity: new ActivityController(o.prefs, clock, o.activitySender === undefined ? defaultActivitySender() : o.activitySender),
+  };
+}
+
+export type Services = ReturnType<typeof createServices>;

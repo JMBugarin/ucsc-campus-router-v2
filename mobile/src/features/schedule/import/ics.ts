@@ -1,8 +1,9 @@
 import { Term } from '@/lib/campus/terms';
-import { maxMs } from '@/lib/dart/date';
-import { dartIntParse, dartIntParseBig, dartIntTryParse, dartTrim } from '@/lib/dart/num';
+import { dartAddMicrosExact, floorMs } from '@/lib/dart/date';
+import { notNull } from '@/lib/dart/json';
+import { dartIntParse, dartIntParseBig, dartIntTryParse, dartTrim, wrap64 } from '@/lib/dart/num';
 import { compareNum, compareStr, dartSort } from '@/lib/dart/sort';
-import { dartToLowerCase, dartToUpperCase } from '@/lib/dart/string';
+import { dartSubstring, dartToLowerCase, dartToUpperCase } from '@/lib/dart/string';
 import { pacific, YearMonthDay } from '@/lib/time/pacific';
 import { TZDateTime } from '@/lib/time/tz-date-time';
 import { getLocation, Location, UTC } from '@/lib/time/zone';
@@ -92,9 +93,9 @@ const iso = (d: YearMonthDay) =>
   `${String(d.year).padStart(4, '0')}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`;
 
 function ymd(s: string): TZDateTime | null {
-  const y = dartIntParse(s.substring(0, 4));
-  const m = dartIntParse(s.substring(4, 6));
-  const d = dartIntParse(s.substring(6, 8));
+  const y = dartIntParse(dartSubstring(s, 0, 4));
+  const m = dartIntParse(dartSubstring(s, 4, 6));
+  const d = dartIntParse(dartSubstring(s, 6, 8));
   const date = TZDateTime.of(UTC, y, m, d);
   return date.year === y && date.month === m && date.day === d ? date : null;
 }
@@ -136,25 +137,21 @@ class Reader {
 }
 
 /** A duration in milliseconds, or null. */
-const int64 = (v: bigint) => BigInt.asIntN(64, v);
 
 /** A Dart `Duration` in microseconds. Its sums wrap at 64 bits, as Dart's ints do. */
 function parseDuration(value: string): bigint | null {
   const m = durationPattern.exec(dartTrim(value));
   if (m === null || [2, 3, 4, 5, 6].every((i) => m[i] === undefined)) return null;
   const g = (i: number) => dartIntParseBig(m[i] ?? '0');
-  const days = int64(g(2) * BigInt(7) + g(3));
-  const span = int64(days * BigInt(86_400_000_000) + g(4) * BigInt(3_600_000_000) + g(5) * BigInt(60_000_000) + g(6) * BigInt(1_000_000));
-  return m[1] === '-' ? int64(-span) : span;
+  const days = wrap64(g(2) * BigInt(7) + g(3));
+  const span = wrap64(days * BigInt(86_400_000_000) + g(4) * BigInt(3_600_000_000) + g(5) * BigInt(60_000_000) + g(6) * BigInt(1_000_000));
+  return m[1] === '-' ? wrap64(-span) : span;
 }
 
-/** `start.add(duration)`: the sum wraps at 64 bits and must land in Dart's range, or it throws a RangeError. */
-function addDuration(start: TZDateTime, micros: bigint): TZDateTime {
-  const value = int64(BigInt(start.millisecondsSinceEpoch) * BigInt(1000) + micros);
-  const limit = BigInt(maxMs) * BigInt(1000);
-  if (value > limit || value < -limit) throw new RangeError(`microsecondsSinceEpoch: Not in inclusive range: ${value}`);
-  const ms = value / BigInt(1000) - (value % BigInt(1000) < 0 ? BigInt(1) : BigInt(0));
-  return TZDateTime.from(Number(ms), start.location);
+/** `start.add(duration)`, and whether that end is after the start to the microsecond, as Dart compares them. */
+function addDuration(start: TZDateTime, micros: bigint): { end: TZDateTime; after: boolean } {
+  const value = dartAddMicrosExact(start.millisecondsSinceEpoch, micros);
+  return { end: TZDateTime.from(floorMs(value), start.location), after: value > BigInt(start.millisecondsSinceEpoch) * BigInt(1000) };
 }
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -192,14 +189,16 @@ function eventToMeeting(props: readonly Prop[], term: Term | null, reader: Reade
   }
   const startZone = startProp!.params.has('TZID') ? reader.zone(startProp!.params.get('TZID')!) : null;
   let end: TZDateTime | null = null;
+  let after = false;
   const endProp = first('DTEND');
   const durationProp = first('DURATION');
   if (endProp !== null) {
     end = reader.moment(endProp.value, endProp.params, startZone)?.at ?? null;
+    after = end !== null && end.isAfter(start);
   } else if (durationProp !== null && parseDuration(durationProp.value) !== null) {
-    end = addDuration(start, parseDuration(durationProp.value)!);
+    ({ end, after } = addDuration(start, parseDuration(durationProp.value)!));
   }
-  if (end === null || !end.isAfter(start)) {
+  if (end === null || !after) {
     notes.push(`Skipped "${name}" (couldn't read when it ends).`);
     return null;
   }
@@ -255,7 +254,7 @@ function eventToMeeting(props: readonly Prop[], term: Term | null, reader: Reade
     }
     if (until === null) {
       if (term !== null) {
-        const termEnd = ymd(term.end.replaceAll('-', ''))!;
+        const termEnd = notNull(ymd(term.end.replaceAll('-', '')), 'termEnd');
         until = termEnd.isAfter(startDay) ? termEnd : startDay;
         notes.push(`"${name}" repeats with no end date, so I ended it with the term.`);
       } else {

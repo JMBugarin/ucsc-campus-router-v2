@@ -41,3 +41,7 @@ yarn-error.*
 
 # Dart parity scripts
 scripts/dart-parity/.dart_tool/
+
+# native build output
+/build
+modules/*/android/build/

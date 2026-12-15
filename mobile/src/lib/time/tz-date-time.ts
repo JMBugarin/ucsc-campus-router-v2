@@ -35,7 +35,11 @@ export class TZDateTime {
       throw new RangeError(`millisecondsSinceEpoch: Not in inclusive range -${maxMs}..${maxMs}: ${millisecondsSinceEpoch}`);
     }
     this.timeZone = location.timeZone(millisecondsSinceEpoch);
-    this.local = new Date(millisecondsSinceEpoch + this.timeZone.offset);
+    const local = millisecondsSinceEpoch + this.timeZone.offset;
+    if (!(Math.abs(local) <= maxMs)) {
+      throw new RangeError(`millisecondsSinceEpoch: Not in inclusive range -${maxMs}..${maxMs}: ${local}`);
+    }
+    this.local = new Date(local);
   }
 
   /** `TZDateTime.from` / `fromMillisecondsSinceEpoch`. */

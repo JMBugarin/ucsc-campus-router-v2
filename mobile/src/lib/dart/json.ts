@@ -1,8 +1,19 @@
+import { FormatException } from './errors';
+
 /**
  * Dart's `as` casts on decoded JSON. Each throws a TypeError where Dart would, so a reader fails on the same input.
  * A missing key reads as null, as in Dart.
  */
 export type JsonMap = Record<string, unknown>;
+
+/** `jsonDecode`: text that is not JSON is a FormatException, as in Dart. */
+export function jsonDecode(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    throw e instanceof SyntaxError ? new FormatException(e.message) : e;
+  }
+}
 
 export const isJsonMap = (v: unknown): v is JsonMap => typeof v === 'object' && v !== null && !Array.isArray(v);
 
