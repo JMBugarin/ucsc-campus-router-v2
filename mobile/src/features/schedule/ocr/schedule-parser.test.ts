@@ -254,6 +254,7 @@ describe('days, times and rooms in the forms schedules use', () => {
     'Humanities Lecture Hall',
   ])('rooms as the schedule or a student writes them: %s', (room) => {
     const result = parse(oneRow('MWF', '1:20 PM - 2:25 PM', { room }));
+    expect(result.rows).toHaveLength(1);
     expect(result.rows[0]!.location).toBe(room);
     expect(result.rows[0]!.issues.has('noRoom')).toBe(false);
   });
@@ -262,6 +263,7 @@ describe('days, times and rooms in the forms schedules use', () => {
     'online and to-be-announced classes keep what the page says and need no room: %s',
     (room) => {
       const result = parse(oneRow('TuTh', '9:50 AM - 11:25 AM', { room }));
+      expect(result.rows).toHaveLength(1);
       expect(result.rows[0]!.location).toBe(room);
       expect(needsReview(result.rows[0]!)).toBe(false);
     },
