@@ -87,3 +87,6 @@ export function getLocation(name: string): Location {
   cache.set(name, location);
   return location;
 }
+
+/** package:timezone's `UTC`: no transitions, offset 0. */
+export const UTC = new Location('UTC', [], [], []);

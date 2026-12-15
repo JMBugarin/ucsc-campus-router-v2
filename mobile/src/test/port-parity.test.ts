@@ -1,4 +1,7 @@
 import { holidaysOf, termFor } from '@/lib/campus/terms';
+import { cleanMeetingJson, ScheduleError } from '@/features/schedule/import/clean';
+import { parseIcs } from '@/features/schedule/import/ics';
+import { parsePasted } from '@/features/schedule/import/paste';
 
 import { fixture, testCampus as campus, testTerms as terms } from './helpers';
 
@@ -74,6 +77,43 @@ describe('port parity', () => {
     }
   });
 
+  it('cleaning matches', () => {
+    for (const c of cases<Record<string, unknown>, { error?: string; meeting?: unknown }>('clean')) {
+      const label = JSON.stringify(c.input);
+      if (c.out.error !== undefined) {
+        expect([label, errorOf(() => cleanMeetingJson(c.input))]).toEqual([label, c.out.error]);
+      } else {
+        expect([label, cleanMeetingJson(c.input).toJson()]).toEqual([label, c.out.meeting]);
+      }
+    }
+  });
+
+  it('pasted schedules match', () => {
+    for (const c of cases<string, { meetings: unknown[]; notes: string[] }>('paste')) {
+      const got = parsePasted(c.input, campus);
+      expect([c.input, got.meetings.map((m) => m.toJson())]).toEqual([c.input, c.out.meetings]);
+      expect([c.input, got.notes]).toEqual([c.input, c.out.notes]);
+    }
+  });
+
+  it('calendar files match, with and without a term', () => {
+    type Want = { error?: string; meetings?: unknown[]; notes?: string[] };
+    for (const c of golden.ics as { input: string; with_term: Want; no_term: Want }[]) {
+      for (const withTerm of [true, false]) {
+        const want = withTerm ? c.with_term : c.no_term;
+        const label = `${withTerm ? 'term' : 'no term'}: ${c.input.substring(0, 80)}`;
+        const term = withTerm ? terms[0]! : null;
+        if (want.error !== undefined) {
+          expect([label, errorOf(() => parseIcs(c.input, term))]).toEqual([label, want.error]);
+          continue;
+        }
+        const got = parseIcs(c.input, term);
+        expect([label, got.meetings.map((m) => m.toJson())]).toEqual([label, want.meetings]);
+        expect([label, got.notes]).toEqual([label, want.notes]);
+      }
+    }
+  });
+
   it('terms pick the right term and holidays', () => {
     const t = (golden.term as { terms: { name: string }[] }).terms;
     expect(terms.map((x) => x.name)).toEqual(t.map((x) => x.name));
@@ -82,4 +122,25 @@ describe('port parity', () => {
     expect(termFor(terms, '2030-01-01')!.name).toBe('Spring 2027');
     expect(holidaysOf(terms).has('2026-11-26')).toBe(true);
   });
+
+  it('a pasted row with an impossible time is named, not dropped silently', () => {
+    const got = parsePasted(
+      'XYZ 10 - Sample Status Units Grading Grade Deadlines Enrolled 5.00 Graded ' +
+        '10008 03 Seminar Th 25:00AM - 8:00AM TBA Staff 09/24/2026 - 12/04/2026',
+      campus,
+    );
+    expect(got.meetings).toEqual([]);
+    expect(got.notes).toHaveLength(1);
+    expect(got.notes[0]!.startsWith("Couldn't read XYZ 10 Seminar")).toBe(true);
+  });
 });
+
+function errorOf(run: () => unknown): string | null {
+  try {
+    run();
+    return null;
+  } catch (e) {
+    if (e instanceof ScheduleError) return e.message;
+    throw e;
+  }
+}
