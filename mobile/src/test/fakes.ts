@@ -1,3 +1,4 @@
+import type { ActivitySender, Sent } from '@/features/activity/activity';
 import type { Reminder, ReminderScheduler } from '@/features/reminders/reminder';
 
 /** Records what would have been shown, scheduled and cancelled on the phone. */
@@ -35,3 +36,19 @@ export class FakeReminderScheduler implements ReminderScheduler {
   }
 }
 
+/** Records the weekly pings and withdrawals that went through, and answers with [next]. */
+export class FakeActivitySender implements ActivitySender {
+  readonly recorded: [string, string][] = [];
+  readonly withdrawn: string[] = [];
+  next: Sent = 'ok';
+
+  async record(install: string, week: string): Promise<Sent> {
+    if (this.next === 'ok') this.recorded.push([install, week]);
+    return this.next;
+  }
+
+  async withdraw(install: string): Promise<Sent> {
+    if (this.next === 'ok') this.withdrawn.push(install);
+    return this.next;
+  }
+}
