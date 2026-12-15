@@ -195,7 +195,11 @@ const noClassesOnOtherDays: Record<NoClassesReason, string> = {
   no_classes: 'No classes.',
 };
 
-export const noClassesOnOtherDayText = (reason: NoClassesReason | null) => noClassesOnOtherDays[reason ?? 'no_classes'];
+/** The message for [reason], or the plain one for a reason it does not know, as the Dart map lookup falls back. */
+const reasonText = (table: Record<NoClassesReason, string>, reason: string | null): string =>
+  reason !== null && Object.hasOwn(table, reason) ? table[reason as NoClassesReason] : table.no_classes;
+
+export const noClassesOnOtherDayText = (reason: string | null) => reasonText(noClassesOnOtherDays, reason);
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -242,7 +246,7 @@ export function daySummary(plan: DayPlan, nowUtcInstant: number): string {
     case 'doneForToday':
       return next === null ? 'Done for today.' : `Done for today. Next class: ${nextClassText(next, now)}.`;
     case 'noClasses': {
-      const why = noClassesReasons[plan.reason ?? 'no_classes'];
+      const why = reasonText(noClassesReasons, plan.reason);
       return next === null ? why : `${why} Next class: ${nextClassText(next, now)}.`;
     }
   }
