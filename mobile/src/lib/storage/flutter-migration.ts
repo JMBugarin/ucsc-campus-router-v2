@@ -1,5 +1,7 @@
 import type { FlutterPrefEntry, FlutterPrefsSource } from '../../../modules/flutter-prefs';
-import { asMap, asNum } from '../dart/json';
+import { notificationId } from '@/features/reminders/reminder';
+import { readReminderLedger } from '@/features/reminders/reminder-sync';
+
 import type { PrefValue } from './prefs';
 import { encodePref, type KeyValueStorage } from './stored-prefs';
 
@@ -49,37 +51,38 @@ function decode(entry: FlutterPrefEntry, platform: 'ios' | 'android'): { kind: K
   return { kind: 'string', value };
 }
 
-/** Only the reminders already shown: the Flutter app's pending ones are cancelled and planned again. */
-function firedReminders(text: string, nowMs: number): string | undefined {
+/** The saved reminders as the Flutter app read them, or null when it would have read none. */
+function ledgerOf(text: string): Map<string, number> | null {
   try {
-    const due = Object.entries(asMap(JSON.parse(text), 'reminders_v1')).filter(([k, at]) => asNum(at, k) <= nowMs);
-    return JSON.stringify(Object.fromEntries(due));
+    return readReminderLedger(text);
   } catch {
-    return undefined;
+    return null;
   }
 }
 
 /**
  * Copies the values the Flutter build saved into this app's store, once. A key this app already has is left as it
- * is. The Flutter app's notifications still waiting are cancelled, so this app plans them again with its own ids.
- * The Flutter values stay where they are. Returns how many values were copied.
+ * is, and the Flutter values stay where they are. The Flutter app's notifications still waiting are cancelled first,
+ * so this app plans them again under its own ids; of its saved reminders only those already shown are kept.
+ *
+ * The copied values and the marker are stored in one transaction, after the cancelling. Anything that fails throws
+ * and nothing is stored, so the next try starts from the same place. Until this succeeds the app must not let anyone
+ * change their data: a value saved first would hide the Flutter one for good. Returns how many values were copied.
  */
 export async function migrateFlutterPrefs({
   source,
   storage,
   platform,
   nowMs,
-  cancelPendingNotifications,
 }: {
   source: FlutterPrefsSource | null;
   storage: KeyValueStorage;
   platform: 'ios' | 'android';
   nowMs: number;
-  cancelPendingNotifications: () => Promise<void>;
 }): Promise<number> {
   if (source === null || (await storage.getItemAsync(migratedKey)) !== null) return 0;
-  let copied = 0;
-  let hadReminders = false;
+  const rows: [string, string][] = [];
+  const legacyIds = new Set<number>();
   for (const entry of await source.readAll()) {
     if (!entry.key.startsWith('flutter.')) continue;
     const name = entry.key.slice('flutter.'.length);
@@ -87,16 +90,15 @@ export async function migrateFlutterPrefs({
     if (decoded === undefined || known[name] !== decoded.kind) continue;
     let value = decoded.value;
     if (name === 'reminders_v1') {
-      hadReminders = true;
-      const fired = firedReminders(value as string, nowMs);
-      if (fired === undefined) continue;
-      value = fired;
+      const ledger = ledgerOf(value as string);
+      if (ledger === null) continue;
+      for (const key of ledger.keys()) legacyIds.add(notificationId(key));
+      value = JSON.stringify(Object.fromEntries([...ledger].filter(([, at]) => at <= nowMs)));
     }
     if ((await storage.getItemAsync(name)) !== null) continue;
-    await storage.setItemAsync(name, encodePref(value));
-    copied++;
+    rows.push([name, encodePref(value)]);
   }
-  if (hadReminders) await cancelPendingNotifications();
-  await storage.setItemAsync(migratedKey, encodePref(true));
-  return copied;
+  await source.cancelLegacyNotifications([...legacyIds]);
+  await storage.multiSet([...rows, [migratedKey, encodePref(true)]]);
+  return rows.length;
 }

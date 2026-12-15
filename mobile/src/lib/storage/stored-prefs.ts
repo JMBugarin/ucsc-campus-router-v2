@@ -6,6 +6,8 @@ export interface KeyValueStorage {
   getItemAsync(key: string): Promise<string | null>;
   setItemAsync(key: string, value: string): Promise<void>;
   removeItemAsync(key: string): Promise<boolean>;
+  /** Stores every pair in one transaction: all of them or none. */
+  multiSet(pairs: [string, string][]): Promise<void>;
 }
 
 /** Each value is kept as JSON, which keeps the SharedPreferences types apart: text, true/false, a whole number, a list of text. */

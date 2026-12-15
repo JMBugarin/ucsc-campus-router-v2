@@ -118,6 +118,8 @@ export class FakeStorage implements KeyValueStorage {
   readonly writes: string[] = [];
   readonly delays: number[] = [];
   failing = false;
+  /** Keys whose next write fails, once each. A transaction with one of them stores nothing. */
+  readonly failNext = new Set<string>();
   private gate: Promise<void> | null = null;
   private open = () => {};
 
@@ -149,8 +151,15 @@ export class FakeStorage implements KeyValueStorage {
   }
   async setItemAsync(key: string, value: string): Promise<void> {
     await this.pause();
+    if (this.failNext.delete(key)) throw new Error(`could not write ${key}`);
     this.writes.push(`set ${key}=${value}`);
     this.rows.set(key, value);
+  }
+  async multiSet(pairs: [string, string][]): Promise<void> {
+    await this.pause();
+    for (const [key] of pairs) if (this.failNext.delete(key)) throw new Error(`could not write ${key}`);
+    this.writes.push(`multiSet ${pairs.map(([k]) => k).join(',')}`);
+    for (const [key, value] of pairs) this.rows.set(key, value);
   }
   async removeItemAsync(key: string): Promise<boolean> {
     await this.pause();
