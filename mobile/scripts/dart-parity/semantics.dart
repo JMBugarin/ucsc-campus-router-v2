@@ -7,6 +7,15 @@ import 'dart:math';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+// Copied from app/lib/features/reminders/reminder_scheduler.dart, which imports Flutter plugins.
+int notificationId(String key) {
+  var hash = 0x811c9dc5; // FNV-1a
+  for (final unit in key.codeUnits) {
+    hash = ((hash ^ unit) * 0x01000193) & 0x7fffffff;
+  }
+  return hash;
+}
+
 void main() {
   tz_data.initializeTimeZones();
   final random = Random(7);
@@ -99,6 +108,10 @@ void main() {
     ])
       [s, DateTime.tryParse(s)?.millisecondsSinceEpoch, DateTime.tryParse(s)?.isUtc],
   ];
+  final notificationIds = [
+    for (final k in ['', 'a', 'b', '2026-10-12T14:40:00-07:00|class', 'x' * 500, '\u00e9\u{1F600}', '\uffff\u0000'])
+      [k, notificationId(k)],
+  ];
   final names = tz.timeZoneDatabase.locations.keys.toList()..sort();
   print(const JsonEncoder.withIndent(null).convert({
     'sorts': sorts,
@@ -110,6 +123,7 @@ void main() {
     'trims': trims,
     'randoms': randoms,
     'dateParses': dateParses,
+    'notificationIds': notificationIds,
     'zones': zones,
     'zoneNameCount': names.length,
     'unknownZones': [for (final n in ['US/Pacific', 'Mars/Olympus', 'Pacific Standard Time', 'PST8PDT', 'UTC', 'Etc/UTC', 'GMT']) if (!names.contains(n)) n],
