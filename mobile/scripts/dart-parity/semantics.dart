@@ -89,6 +89,16 @@ void main() {
         };
       }(),
   ];
+  final dateParses = [
+    for (final s in [
+      '2026-09-24T00:00:00Z', '2026-02-30T00:00:00Z', '2026-13-01T00:00:00Z', '2026-00-00T00:00:00Z',
+      'T00:00:00Z', '20260924T00:00:00Z', '2026-9-24T00:00:00Z', '+2026-09-24T00:00:00Z', '-0001-01-01T00:00:00Z',
+      '2026-09-24 T00:00:00Z', '275760-09-13T00:00:00Z', '275760-09-14T00:00:00Z', '2026-09-24T24:30:00Z',
+      ' 2026-09-24T00:00:00Z', '2026-09-24T00:00:00z', '2026-09-24T00:00:00+05:30', '0026-09-24T00:00:00Z',
+      '2026-10-12T08:00:00-07:00', '2026-10-12T08:00:00.1234567-07:00', '٢026-09-24T00:00:00Z',
+    ])
+      [s, DateTime.tryParse(s)?.millisecondsSinceEpoch, DateTime.tryParse(s)?.isUtc],
+  ];
   final names = tz.timeZoneDatabase.locations.keys.toList()..sort();
   print(const JsonEncoder.withIndent(null).convert({
     'sorts': sorts,
@@ -99,6 +109,7 @@ void main() {
     'doubleParses': doubleParses,
     'trims': trims,
     'randoms': randoms,
+    'dateParses': dateParses,
     'zones': zones,
     'zoneNameCount': names.length,
     'unknownZones': [for (final n in ['US/Pacific', 'Mars/Olympus', 'Pacific Standard Time', 'PST8PDT', 'UTC', 'Etc/UTC', 'GMT']) if (!names.contains(n)) n],

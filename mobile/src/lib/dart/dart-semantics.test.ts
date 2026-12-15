@@ -1,4 +1,5 @@
 import fixture from './dart-semantics.fixture.json';
+import { dartDateTimeTryParse } from './date';
 import { dartDoubleTryParse, dartIntTryParse, dartMod, dartRound, dartTrim, dartTrimLeft, dartTrimRight, doubleToString, truncDiv } from './num';
 import { DartRandom } from './random';
 import { compareNum, dartSort } from './sort';
@@ -60,6 +61,13 @@ describe('Dart semantics, against outputs recorded from the Dart SDK', () => {
       const r = new DartRandom(seed);
       expect([seed, maxes.map((max) => r.nextInt(max))]).toEqual([seed, ints]);
       expect([seed, doubles.map(() => r.nextDouble())]).toEqual([seed, doubles]);
+    }
+  });
+
+  it('DateTime.tryParse', () => {
+    for (const [text, ms, isUtc] of fixture.dateParses) {
+      const got = dartDateTimeTryParse(text as string);
+      expect([text, got?.ms ?? null, got?.isUtc ?? null]).toEqual([text, ms, isUtc]);
     }
   });
 
