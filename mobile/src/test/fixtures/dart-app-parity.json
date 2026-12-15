@@ -1473,6 +1473,30 @@
           "Skipped \"ABC 5 Lecture\" (it repeats weekly every 01, and I only handle every week)."
         ]
       }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:PT17690427566687460S\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "meetings": [],
+        "notes": [
+          "Skipped \"ABC 5 Lecture\": ABC 5: the end time must be after the start time."
+        ]
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:PT9000000000000S\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "throws": "RangeError"
+      }
+    },
+    {
+      "input": "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:ABC 5 Lecture\r\nLOCATION:Cowell Acad 113\r\nDTSTART:20261012T090000\r\nDURATION:-PT17690427566687460S\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+      "out": {
+        "meetings": [],
+        "notes": [
+          "Skipped \"ABC 5 Lecture\" (couldn't read when it ends)."
+        ]
+      }
     }
   ],
   "boundaries": [
