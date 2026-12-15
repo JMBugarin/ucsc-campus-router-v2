@@ -218,6 +218,29 @@ describe('schedule reads and what depends on them', () => {
     expect(plan.kind).toBe('data');
   });
 
+  it('a failed refresh reports the error but retains classes and rooms for the next edit', async () => {
+    const { rig, s } = held();
+    rig.schedule.pendingLoads[0]!.resolve([meeting()]);
+    const rooms = await s.locations.infos();
+    expect(rooms).toHaveLength(1);
+
+    const error = new Error('refresh failed');
+    void s.schedule.reload();
+    rig.schedule.pendingLoads[1]!.reject(error);
+    await expect(s.schedule.meetings()).rejects.toBe(error);
+    await expect(s.locations.infos()).rejects.toBe(error);
+    expect(valueOf(s.locations.state)).toEqual(rooms);
+    expect(dayPlanOf(s.schedule.state, s.terms, null, s.now.state)).toEqual({ kind: 'error', error });
+    await expect(s.schedule.meetings()).rejects.toBe(error);
+
+    void s.schedule.reload();
+    expect(valueOf(s.schedule.state)).toEqual([meeting()]);
+    rig.schedule.pendingLoads[2]!.reject(error);
+    await expect(s.schedule.meetings()).rejects.toBe(error);
+    await s.schedule.addChecked([meeting({ course: 'ABC 20' })]);
+    expect(rig.schedule.stored.map((m) => m.course)).toEqual(['XYZ 10', 'ABC 20']);
+  });
+
   it('a change saved during the first read answers whoever waits for the schedule', async () => {
     const { rig, s } = held();
     const waiting = s.schedule.meetings();
@@ -258,4 +281,3 @@ describe('schedule reads and what depends on them', () => {
     expect(s.locations.state).toEqual({ kind: 'error', error });
   });
 });
-

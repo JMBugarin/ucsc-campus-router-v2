@@ -65,7 +65,7 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     };
     this.repo.load().then(
       (meetings) => settle(asyncData(meetings)),
-      (error: unknown) => settle(asyncError(error)),
+      (error: unknown) => settle(asyncError(error, this.state)),
     );
   }
 
@@ -220,7 +220,7 @@ export class LocationInfoStore extends Store<AsyncValue<readonly LocationInfo[]>
     };
     this.read().then(
       (infos) => settle(asyncData(infos)),
-      (error: unknown) => settle(asyncError(error)),
+      (error: unknown) => settle(asyncError(error, this.state)),
     );
   }
 
