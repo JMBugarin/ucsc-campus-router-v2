@@ -1,52 +1,7 @@
+import { FakeStorage } from '@/test/fakes';
+
 import { PrefTypeError } from './prefs';
-import { decodePref, encodePref, StoredPrefs, type KeyValueStorage } from './stored-prefs';
-
-/** An in-memory kv-store. Writes can be held until [release], or take the time given in [delays], one per write. */
-class FakeStorage implements KeyValueStorage {
-  readonly rows = new Map<string, string>();
-  readonly writes: string[] = [];
-  readonly delays: number[] = [];
-  failing = false;
-  private gate: Promise<void> | null = null;
-  private open = () => {};
-
-  constructor(rows: Record<string, string> = {}) {
-    for (const [k, v] of Object.entries(rows)) this.rows.set(k, v);
-  }
-
-  hold(): void {
-    this.gate = new Promise((go) => (this.open = go));
-  }
-
-  release(): void {
-    this.open();
-    this.gate = null;
-  }
-
-  private async pause(): Promise<void> {
-    await this.gate;
-    const ms = this.delays.shift() ?? 0;
-    if (ms > 0) await new Promise((go) => setTimeout(go, ms));
-    if (this.failing) throw new Error('disk full');
-  }
-
-  async getAllKeysAsync(): Promise<string[]> {
-    return [...this.rows.keys()];
-  }
-  async getItemAsync(key: string): Promise<string | null> {
-    return this.rows.get(key) ?? null;
-  }
-  async setItemAsync(key: string, value: string): Promise<void> {
-    await this.pause();
-    this.writes.push(`set ${key}=${value}`);
-    this.rows.set(key, value);
-  }
-  async removeItemAsync(key: string): Promise<boolean> {
-    await this.pause();
-    this.writes.push(`remove ${key}`);
-    return this.rows.delete(key);
-  }
-}
+import { decodePref, encodePref, StoredPrefs } from './stored-prefs';
 
 describe('values', () => {
   it('keep their type through the store', () => {
