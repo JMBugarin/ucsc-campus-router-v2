@@ -1,4 +1,5 @@
 import { asList, asMap, asNum, asString, asStringOrNull, stringList } from '../dart/json';
+import { dartTake } from '../dart/list';
 import { compareNum, dartSort } from '../dart/sort';
 import { normalize } from './campus';
 import { GeoPoint } from './geo';
@@ -78,7 +79,7 @@ export class HousingIndex {
       const byScore = compareNum(b[1], a[1]);
       return byScore !== 0 ? byScore : compareNum(a[0].name.length, b[0].name.length);
     });
-    return found.slice(0, limit);
+    return dartTake(found, limit);
   }
 }
 

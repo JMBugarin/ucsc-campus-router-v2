@@ -1,3 +1,4 @@
+import { dartIndex } from '@/lib/dart/list';
 import { dartTrim } from '@/lib/dart/num';
 import { sortNums } from '@/lib/dart/sort';
 import { clockFromHhmm, dayCodes } from '@/lib/format';
@@ -97,7 +98,7 @@ export class ClassDraft {
 
   /** `MoWeFr`. */
   get daysLabel(): string {
-    return this.days.map((d) => dayCodes[d]).join('');
+    return this.days.map((d) => dartIndex(dayCodes, d)).join('');
   }
 
   /** `2:40 PM–3:45 PM`, with a `?` for a time that was not read, or nothing if neither was. */

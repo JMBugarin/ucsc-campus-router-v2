@@ -1,4 +1,5 @@
 import { asListOrNull, asMap, asMapOrNull, asNum, asString, asStringOrNull, isJsonMap, notNull, stringList, type JsonMap } from '../dart/json';
+import { dartTake } from '../dart/list';
 import { dartTrim } from '../dart/num';
 import { compareNum, compareStr, dartSort } from '../dart/sort';
 import { dartToLowerCase, dartToUpperCase } from '../dart/string';
@@ -438,7 +439,7 @@ export class Campus {
       const byName = compareStr(this.buildings.get(x.buildingId)!.name, this.buildings.get(y.buildingId)!.name);
       return byName !== 0 ? byName : compareStr(x.room ?? '', y.room ?? '');
     });
-    return ranked.slice(0, limit).map((e) => this.hit(e.buildingId, e.room, e.score));
+    return dartTake(ranked, limit).map((e) => this.hit(e.buildingId, e.room, e.score));
   }
 
   private matchNames(nameTokens: string[]): Map<string, number> {
