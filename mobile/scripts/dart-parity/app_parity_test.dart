@@ -282,6 +282,53 @@ void main() {
       },
     );
 
+    const xBuilding = '{"buildings":[{"id":"x","name":"X"}]}';
+    String files(String buildings, [String? rooms]) => jsonEncode({'buildings': buildings, 'rooms': rooms});
+    String override(String o) => files(xBuilding, '{"overrides":{"x:1":$o}}');
+    Object? guide(RoomGuide? g) => g == null
+        ? null
+        : [g.checked, g.source, g.url, g.cite, g.access, g.doorLabel, g.wing, g.note, g.steps, g.stepFree, g.elevator];
+    final campusFiles = cases([
+      override(
+        '{"checked":"2026-01-01","source":"map","url":"u","cite":"c","access":"a",'
+        '"entrance":{"lat":37,"lon":-122,"label":"Main door"},"wing":"w","note":"n","steps":["Go up"],'
+        '"step_free":true,"elevator":"e","floor":"2"}',
+      ),
+      override('{"checked":"x","steps":"up"}'),
+      override('{"entrance":{"lat":37}}'),
+      override('{"floor":2}'),
+      override('true'),
+      override('{"checked":"x","steps":[1]}'),
+      override('{"steps":[1]}'),
+      override('{"checked":"x","step_free":"yes"}'),
+      override('{"checked":"x","entrance":{"lat":1,"lon":2,"label":5}}'),
+      override('{"checked":5,"entrance":[1,2]}'),
+      override('{"note":7}'),
+      files('{'),
+      files(xBuilding, '['),
+      files(xBuilding, '{"overrides":[]}'),
+      files('{"buildings":[{"id":"x","name":"X"},{"id":"x","name":"Y"}]}'),
+      files('{"buildings":[{"id":"a","name":"İn"},{"id":"b","name":"in"}]}'),
+    ], (t) {
+      final f = json(t);
+      final c = campusFromJson(buildings: f['buildings'] as String, rooms: f['rooms'] as String?);
+      return {
+        'resolve': outcome(() {
+          final r = c.resolve('X 1');
+          return [
+            r.kind,
+            r.buildingId,
+            r.room,
+            r.floor,
+            r.note,
+            [for (final e in r.entrances) [e.point.lat, e.point.lon, e.kind]],
+            guide(r.guide),
+          ];
+        }),
+        'roomFloor': outcome(() => c.roomFloor('x', '1')?.label),
+      };
+    });
+
     final mondayClass = Meeting(
       course: 'XYZ 10',
       component: 'Lecture',
@@ -396,6 +443,7 @@ void main() {
         'searchLimits': searchLimits,
         'reminderLoads': reminderLoads,
         'termEnds': termEnds,
+        'campusFiles': campusFiles,
       })}\n',
     );
   });

@@ -1,4 +1,4 @@
-import { asList, asMap, asNum, asString, asStringOrNull, stringList } from '../dart/json';
+import { asList, asMap, asNum, asString, asStringOrNull, jsonDecode, stringList } from '../dart/json';
 import { dartTake } from '../dart/list';
 import { compareNum, dartSort } from '../dart/sort';
 import { normalize } from './campus';
@@ -26,7 +26,7 @@ export function housingSubtitle(h: Housing): string {
 
 /** `data/housing.json`. Throws a TypeError for a missing or mistyped field, as the Dart casts do. */
 export function housingFromJson(json: string | object): Housing[] {
-  const data = asMap(typeof json === 'string' ? JSON.parse(json) : json, 'housing');
+  const data = asMap(typeof json === 'string' ? jsonDecode(json) : json, 'housing');
   return asList(data.buildings, 'buildings').map((raw) => {
     const b = asMap(raw, 'buildings');
     return {

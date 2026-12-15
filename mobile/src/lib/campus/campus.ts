@@ -1,4 +1,5 @@
-import { asListOrNull, asMap, asMapOrNull, asNum, asString, asStringOrNull, isJsonMap, notNull, stringList, type JsonMap } from '../dart/json';
+import { StateError } from '../dart/errors';
+import { asBoolOrNull, asListOrNull, asMap, asMapOrNull, asNum, asString, asStringOrNull, isJsonMap, notNull, stringList, type JsonMap } from '../dart/json';
 import { dartTake } from '../dart/list';
 import { dartTrim } from '../dart/num';
 import { compareNum, compareStr, dartSort } from '../dart/sort';
@@ -124,38 +125,22 @@ export type RoomGuide = {
   readonly elevator: string | null;
 };
 
-export type RoomOverride = {
-  checked?: unknown;
-  source?: string | null;
-  url?: string | null;
-  cite?: string | null;
-  access?: string | null;
-  entrance?: unknown;
-  wing?: string | null;
-  note?: string | null;
-  steps?: string[] | null;
-  step_free?: boolean | null;
-  elevator?: string | null;
-  floor?: unknown;
-};
-
-export function roomGuideFromOverride(o: RoomOverride | null | undefined): RoomGuide | null {
+export function roomGuideFromOverride(o: JsonMap | null): RoomGuide | null {
   const checked = o?.checked;
   if (o == null || typeof checked !== 'string') return null;
   const entrance = o.entrance;
-  const isMap = entrance !== null && typeof entrance === 'object' && !Array.isArray(entrance);
   return {
     checked,
-    source: o.source ?? 'walk',
-    url: o.url ?? null,
-    cite: o.cite ?? null,
-    access: o.access ?? null,
-    doorLabel: isMap ? ((entrance as { label?: string | null }).label ?? null) : null,
-    wing: o.wing ?? null,
-    note: o.note ?? null,
-    steps: [...(o.steps ?? [])],
-    stepFree: o.step_free ?? null,
-    elevator: o.elevator ?? null,
+    source: asStringOrNull(o.source, 'source') ?? 'walk',
+    url: asStringOrNull(o.url, 'url'),
+    cite: asStringOrNull(o.cite, 'cite'),
+    access: asStringOrNull(o.access, 'access'),
+    doorLabel: isJsonMap(entrance) ? asStringOrNull(entrance.label, 'label') : null,
+    wing: asStringOrNull(o.wing, 'wing'),
+    note: asStringOrNull(o.note, 'note'),
+    steps: stringList(o.steps, 'steps'),
+    stepFree: asBoolOrNull(o.step_free, 'step_free'),
+    elevator: asStringOrNull(o.elevator, 'elevator'),
   };
 }
 
@@ -255,7 +240,6 @@ function oneEditApart(a: string, b: string): boolean {
   return false;
 }
 
-const isMap = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** The campus: building and room names, and where each one is. */
 export class Campus {
@@ -272,7 +256,7 @@ export class Campus {
     searchAliases: ReadonlyMap<string, readonly string[]> = new Map(),
   ) {
     for (const b of buildings) {
-      if (this.buildings.has(b.id)) throw new Error(`duplicate building id ${b.id}`);
+      if (this.buildings.has(b.id)) throw new StateError(`duplicate building id ${b.id}`);
       this.buildings.set(b.id, b);
     }
     for (const b of buildings) {
@@ -291,15 +275,14 @@ export class Campus {
         if (key === '') continue;
         if (!this.index.has(key)) this.index.set(key, b.id);
         const owner = this.index.get(key)!;
-        if (owner !== b.id) throw new Error(`alias "${alias}" belongs to both ${owner} and ${b.id}`);
+        if (owner !== b.id) throw new StateError(`alias "${alias}" belongs to both ${owner} and ${b.id}`);
       }
     }
   }
 
-  private override(key: string): Record<string, unknown> | null {
-    if (!Object.hasOwn(this.overrides, key)) return null;
-    const o = this.overrides[key];
-    return isMap(o) ? o : null;
+  /** `overrides[key] as Map?`. */
+  private override(key: string): JsonMap | null {
+    return asMapOrNull(Object.hasOwn(this.overrides, key) ? this.overrides[key] : null, key);
   }
 
   /** The confirmed floor of a room: as walked, else as published, else none. */
@@ -368,9 +351,9 @@ export class Campus {
     const override = room === null ? null : this.override(`${buildingId}:${room}`);
     if (override !== null) {
       const e = override.entrance;
-      if (isMap(e)) entrances = [{ point: new GeoPoint(e.lat as number, e.lon as number), kind: 'override' }];
-      floor = (override.floor as string | null | undefined) ?? null;
-      note = (override.note as string | null | undefined) ?? null;
+      if (isJsonMap(e)) entrances = [{ point: new GeoPoint(asNum(e.lat, 'lat'), asNum(e.lon, 'lon')), kind: 'override' }];
+      floor = asStringOrNull(override.floor, 'floor');
+      note = asStringOrNull(override.note, 'note');
     }
     const known = building.knownRooms;
     const roomKnown = known.length > 0 && room !== null ? known.includes(room) : null;
@@ -384,7 +367,7 @@ export class Campus {
       note,
       roomKnown,
       roomPoint,
-      guide: roomGuideFromOverride(override as RoomOverride | null),
+      guide: roomGuideFromOverride(override),
     });
   }
 

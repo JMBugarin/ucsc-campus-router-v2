@@ -1864,5 +1864,176 @@
         "throws": "FormatException"
       }
     }
+  ],
+  "campusFiles": [
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"checked\\\":\\\"2026-01-01\\\",\\\"source\\\":\\\"map\\\",\\\"url\\\":\\\"u\\\",\\\"cite\\\":\\\"c\\\",\\\"access\\\":\\\"a\\\",\\\"entrance\\\":{\\\"lat\\\":37,\\\"lon\\\":-122,\\\"label\\\":\\\"Main door\\\"},\\\"wing\\\":\\\"w\\\",\\\"note\\\":\\\"n\\\",\\\"steps\\\":[\\\"Go up\\\"],\\\"step_free\\\":true,\\\"elevator\\\":\\\"e\\\",\\\"floor\\\":\\\"2\\\"}}}\"}",
+      "out": {
+        "resolve": [
+          "building",
+          "x",
+          "1",
+          "2",
+          "n",
+          [
+            [
+              37.0,
+              -122.0,
+              "override"
+            ]
+          ],
+          [
+            "2026-01-01",
+            "map",
+            "u",
+            "c",
+            "a",
+            "Main door",
+            "w",
+            "n",
+            [
+              "Go up"
+            ],
+            true,
+            "e"
+          ]
+        ],
+        "roomFloor": "2"
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"checked\\\":\\\"x\\\",\\\"steps\\\":\\\"up\\\"}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"entrance\\\":{\\\"lat\\\":37}}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"floor\\\":2}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":true}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": {
+          "throws": "TypeError"
+        }
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"checked\\\":\\\"x\\\",\\\"steps\\\":[1]}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"steps\\\":[1]}}}\"}",
+      "out": {
+        "resolve": [
+          "building",
+          "x",
+          "1",
+          null,
+          null,
+          [],
+          null
+        ],
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"checked\\\":\\\"x\\\",\\\"step_free\\\":\\\"yes\\\"}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"checked\\\":\\\"x\\\",\\\"entrance\\\":{\\\"lat\\\":1,\\\"lon\\\":2,\\\"label\\\":5}}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"checked\\\":5,\\\"entrance\\\":[1,2]}}}\"}",
+      "out": {
+        "resolve": [
+          "building",
+          "x",
+          "1",
+          null,
+          null,
+          [],
+          null
+        ],
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":{\\\"x:1\\\":{\\\"note\\\":7}}}\"}",
+      "out": {
+        "resolve": {
+          "throws": "TypeError"
+        },
+        "roomFloor": null
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\",\"rooms\":null}",
+      "out": {
+        "throws": "FormatException"
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"[\"}",
+      "out": {
+        "throws": "FormatException"
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"}]}\",\"rooms\":\"{\\\"overrides\\\":[]}\"}",
+      "out": {
+        "throws": "TypeError"
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"X\\\"},{\\\"id\\\":\\\"x\\\",\\\"name\\\":\\\"Y\\\"}]}\",\"rooms\":null}",
+      "out": {
+        "throws": "StateError"
+      }
+    },
+    {
+      "input": "{\"buildings\":\"{\\\"buildings\\\":[{\\\"id\\\":\\\"a\\\",\\\"name\\\":\\\"İn\\\"},{\\\"id\\\":\\\"b\\\",\\\"name\\\":\\\"in\\\"}]}\",\"rooms\":null}",
+      "out": {
+        "throws": "StateError"
+      }
+    }
   ]
 }

@@ -1,6 +1,6 @@
 import type { Campus } from '@/lib/campus/campus';
 import { termFor, type Term } from '@/lib/campus/terms';
-import { asList, asMap } from '@/lib/dart/json';
+import { asList, asMap, jsonDecode } from '@/lib/dart/json';
 import type { Prefs } from '@/lib/storage/prefs';
 import { isoDate, pacificTime } from '@/lib/time/pacific';
 
@@ -38,7 +38,7 @@ export class LocalScheduleRepository implements ScheduleRepository {
     const stored = this.prefs.getString(scheduleKey);
     if (stored === null) return [];
     try {
-      return asList(JSON.parse(stored), scheduleKey).map((m) => Meeting.fromJson(asMap(m, scheduleKey)));
+      return asList(jsonDecode(stored), scheduleKey).map((m) => Meeting.fromJson(asMap(m, scheduleKey)));
     } catch {
       return []; // an unreadable saved schedule is dropped rather than crashing the app
     }
