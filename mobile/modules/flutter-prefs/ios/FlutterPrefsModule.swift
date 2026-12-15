@@ -18,13 +18,22 @@ public class FlutterPrefsModule: Module {
         .map { key, value in entry(key, value) }
     }
 
-    // Removes the requests the Flutter build scheduled and leaves every other one. Safe to call again.
-    AsyncFunction("cancelLegacyNotifications") { (_: [Int], promise: Promise) in
+    AsyncFunction("pendingLegacyNotificationIds") { (_: [Int], promise: Promise) in
+      UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
+        promise.resolve(requests.compactMap(legacyId))
+      }
+    }
+
+    AsyncFunction("cancelLegacyNotifications") { (ids: [Int], promise: Promise) in
+      let pending = Set(ids)
       let center = UNUserNotificationCenter.current()
       center.getPendingNotificationRequests { requests in
-        let legacy = requests.filter { isFlutterRequest($0.content.userInfo) }.map { $0.identifier }
+        let legacy = requests.compactMap { request -> String? in
+          guard let id = legacyId(request), pending.contains(id) else { return nil }
+          return request.identifier
+        }
         center.removePendingNotificationRequests(withIdentifiers: legacy)
-        promise.resolve(legacy.count)
+        promise.resolve(nil)
       }
     }
   }
@@ -37,8 +46,10 @@ internal final class NoBundleIdentifierException: Exception {
 }
 
 /// flutter_local_notifications puts these keys in every request it makes; Expo's requests never have them.
-private func isFlutterRequest(_ info: [AnyHashable: Any]) -> Bool {
-  info["NotificationId"] != nil && info["presentAlert"] != nil && info["presentSound"] != nil
+private func legacyId(_ request: UNNotificationRequest) -> Int? {
+  let info = request.content.userInfo
+  guard info["NotificationId"] != nil, info["presentAlert"] != nil, info["presentSound"] != nil else { return nil }
+  return Int(request.identifier)
 }
 
 private func entry(_ key: String, _ value: Any) -> [String: Any] {

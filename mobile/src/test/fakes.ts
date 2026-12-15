@@ -2,6 +2,7 @@ import type { ActivitySender, Sent } from '@/features/activity/activity';
 import type { Reminder, ReminderScheduler } from '@/features/reminders/reminder';
 import type { ImportResult, Meeting } from '@/features/schedule/meeting';
 import type { ScheduleRepository } from '@/features/schedule/schedule-repository';
+import type { MigrationStorage, MigrationTransaction } from '@/lib/storage/flutter-migration';
 import type { KeyValueStorage } from '@/lib/storage/stored-prefs';
 
 /** Records what would have been shown, scheduled and cancelled on the phone. */
@@ -125,7 +126,7 @@ export class FakeScheduleRepository implements ScheduleRepository {
 }
 
 /** An in-memory kv-store. Writes can be held until [release], or take the time given in [delays], one per write. */
-export class FakeStorage implements KeyValueStorage {
+export class FakeStorage implements KeyValueStorage, MigrationStorage {
   readonly rows = new Map<string, string>();
   readonly writes: string[] = [];
   readonly delays: number[] = [];
@@ -167,11 +168,23 @@ export class FakeStorage implements KeyValueStorage {
     this.writes.push(`set ${key}=${value}`);
     this.rows.set(key, value);
   }
-  async multiSet(pairs: [string, string][]): Promise<void> {
+  async transaction(task: (tx: MigrationTransaction) => Promise<void>): Promise<void> {
     await this.pause();
-    for (const [key] of pairs) if (this.failNext.delete(key)) throw new Error(`could not write ${key}`);
-    this.writes.push(`multiSet ${pairs.map(([k]) => k).join(',')}`);
-    for (const [key, value] of pairs) this.rows.set(key, value);
+    const rows = new Map(this.rows);
+    await task({
+      get: async (key) => rows.get(key) ?? null,
+      insertIfAbsent: async (key, value) => {
+        if (rows.has(key)) return false;
+        if (this.failNext.delete(key)) throw new Error(`could not write ${key}`);
+        rows.set(key, value);
+        return true;
+      },
+      remove: async (key) => {
+        rows.delete(key);
+      },
+    });
+    this.rows.clear();
+    for (const [key, value] of rows) this.rows.set(key, value);
   }
   async removeItemAsync(key: string): Promise<boolean> {
     await this.pause();

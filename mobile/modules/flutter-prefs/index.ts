@@ -10,13 +10,12 @@ export type FlutterPrefEntry = {
 export type FlutterPrefsSource = {
   /** Every `flutter.` value: from the app's `UserDefaults` domain on iOS, the `FlutterSharedPreferences` file on Android. */
   readAll(): Promise<FlutterPrefEntry[]>;
-  /**
-   * Cancels the notifications the Flutter app scheduled and returns how many. iOS finds them among the pending
-   * requests by the keys flutter_local_notifications adds; Android cancels the alarms for [ids] and for the ids in
-   * the plugin's own list. This app's notifications are left alone.
-   */
-  cancelLegacyNotifications(ids: number[]): Promise<number>;
+  /** iOS checks the plugin's request metadata. Android checks its receiver with the supplied and cached ids. */
+  pendingLegacyNotificationIds(ids: number[]): Promise<number[]>;
+  /** Only remove the Flutter requests recorded for handoff. Safe to repeat after an interrupted copy. */
+  cancelLegacyNotifications(ids: number[]): Promise<void>;
 };
 
-/** Null where the native module is not built in (Jest, Expo Go, web). */
-export const FlutterPrefs = requireOptionalNativeModule<FlutterPrefsSource>('FlutterPrefs');
+export function getFlutterPrefs(): FlutterPrefsSource | null {
+  return requireOptionalNativeModule<FlutterPrefsSource>('FlutterPrefs');
+}
