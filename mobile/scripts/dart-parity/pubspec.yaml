@@ -1,0 +1,6 @@
+name: classmap_dart_parity
+publish_to: none
+environment:
+  sdk: ^3.12.0
+dependencies:
+  timezone: 0.11.2

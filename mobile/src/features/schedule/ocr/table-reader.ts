@@ -1,0 +1,381 @@
+import { compareNum, dartSort } from '@/lib/dart/sort';
+import { dartToLowerCase } from '@/lib/dart/string';
+
+import { courseStatus, editDistance, findCourse, findDays } from './fields';
+import { Token, VisualLine, visualLines } from './layout';
+import { ColumnKind, RawRow } from './raw-row';
+
+type Column = { readonly kind: ColumnKind; readonly left: number; readonly right: number | null; readonly weak: boolean };
+
+const column = (kind: ColumnKind, left: number, more: { weak?: boolean; right?: number | null } = {}): Column => ({
+  kind,
+  left,
+  right: more.right ?? null,
+  weak: more.weak ?? false,
+});
+
+class Band {
+  constructor(
+    readonly lines: VisualLine[],
+    public columns: Column[],
+  ) {}
+
+  get top(): number {
+    return this.lines.map((l) => l.top).reduce((a, b) => Math.min(a, b));
+  }
+  get bottom(): number {
+    return this.lines.map((l) => l.bottom).reduce((a, b) => Math.max(a, b));
+  }
+}
+
+const keywords: [ColumnKind, string[]][] = [
+  ['nbr', ['nbr', 'number']],
+  ['section', ['section', 'sec']],
+  ['component', ['component', 'type']],
+  ['days', ['days', 'day']],
+  ['times', ['times', 'time']],
+  ['room', ['room', 'location', 'building', 'where', 'place']],
+  ['instructor', ['instructor', 'professor', 'teacher', 'faculty']],
+  ['course', ['course', 'code', 'subject']],
+  ['title', ['title', 'name', 'description']],
+  ['dates', ['dates', 'date']],
+];
+
+const wordOf = (t: Token) => dartToLowerCase(t.text).replace(/[^a-z/#&]/g, '');
+
+const is = (word: string, key: string) => word === key || (key.length >= 6 && word.length >= 5 && editDistance(word, key) <= 1);
+
+function kindOfWord(word: string): ColumnKind | null {
+  for (const [kind, keys] of keywords) {
+    if (keys.some((k) => is(word, k))) return kind;
+  }
+  return null;
+}
+
+const isHeaderWord = (word: string) => word === 'class' || word === 'end' || word.startsWith('start') || kindOfWord(word) !== null;
+
+const byLeft = (a: { left: number }, b: { left: number }) => compareNum(a.left, b.left);
+
+function columnsOf(tokens: Token[], h: number): Column[] {
+  const sorted = dartSort([...tokens], byLeft);
+  const words = sorted.map(wordOf);
+  const at = (j: number) => (j < words.length ? words[j]! : null);
+  const hasNbr = words.includes('nbr');
+  const columns: Column[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    const w = words[i]!;
+    let kind: ColumnKind | null = null;
+    let consumed = 0;
+    if (w === 'days&times' || w === 'day&time') {
+      kind = 'daysTimes';
+    } else if (is(w, 'days') || w === 'day' || w === 'days&' || w === 'day&') {
+      // `Days & Times` is often read with the ampersand stuck to the first word
+      let j = i + 1;
+      if (!w.endsWith('&') && (at(j) === '&' || at(j) === 'and')) j++;
+      const next = at(j);
+      if (next !== null && (is(next, 'times') || next === 'time')) {
+        kind = 'daysTimes';
+        consumed = j - i;
+      } else {
+        kind = 'days';
+      }
+    } else if (w === 'class') {
+      if (['nbr', '#', 'no', 'num', 'number'].includes(at(i + 1) ?? '\u0000')) {
+        kind = 'nbr';
+        consumed = 1;
+      } else if (!hasNbr) {
+        columns.push(column('course', sorted[i]!.left, { weak: true }));
+      }
+    } else if (w.startsWith('start') && w.includes('/')) {
+      kind = 'dates';
+      if (at(i + 1) === 'date' || at(i + 1) === 'dates') consumed = 1;
+    } else if (w === 'start' && (at(i + 1) === '/' || at(i + 1) === '&') && at(i + 2) === 'end') {
+      kind = 'dates';
+      consumed = at(i + 3) === 'date' ? 3 : 2;
+    } else if (w === 'start') {
+      kind = 'start';
+    } else if (w === 'end' && columns.some((c) => c.kind === 'start')) {
+      kind = 'end';
+    } else {
+      kind = kindOfWord(w);
+    }
+    if (kind !== null) columns.push(column(kind, sorted[i]!.left, { right: sorted[i + consumed]!.right }));
+    i += consumed;
+  }
+  // `Class` just before `Section` and `Component` heads the class numbers, as it does on MyUCSC
+  const section = columns.find((c) => c.kind === 'section') ?? null;
+  const named = new Set(columns.map((c) => c.kind));
+  const seen = new Set<ColumnKind>();
+  const result: Column[] = [];
+  for (const c of columns) {
+    let col = c;
+    if (c.weak) {
+      const classNumbers = section !== null && named.has('component') && section.left - c.left < 14 * h;
+      if (section !== null && section.left - c.left >= 14 * h) continue;
+      if (classNumbers) col = column('nbr', c.left);
+    }
+    if (!seen.has(col.kind)) {
+      seen.add(col.kind);
+      result.push(col);
+    }
+  }
+  addMisreadRoom(result, sorted, h);
+  return result;
+}
+
+function addMisreadRoom(columns: Column[], headings: Token[], h: number): void {
+  if (columns.some((c) => c.kind === 'room')) return;
+  const timing = columns.filter((c) => c.kind === 'daysTimes' || c.kind === 'times' || c.kind === 'end');
+  const instructor = columns.find((c) => c.kind === 'instructor') ?? null;
+  if (timing.length === 0 || instructor === null) return;
+  const after = timing.map((c) => c.right ?? c.left).reduce((a, b) => Math.max(a, b));
+  const between = headings.filter((t) => t.left > after + 0.5 * h && t.right < instructor.left && wordOf(t).length >= 3);
+  if (between.length === 1) {
+    columns.push(column('room', between[0]!.left));
+    dartSort(columns, byLeft);
+  }
+}
+
+function borrowColumns(bands: Band[], h: number): void {
+  const borrowed = bands.map(() => [] as Column[]);
+  for (let b = 0; b < bands.length; b++) {
+    for (let o = 0; o < bands.length; o++) {
+      if (o === b) continue;
+      const same = bands[b]!.columns.filter((c) =>
+        bands[o]!.columns.some((x) => x.kind === c.kind && Math.abs(x.left - c.left) <= 1.5 * h),
+      );
+      if (same.length < 3) continue;
+      for (const x of bands[o]!.columns) {
+        const present = bands[b]!.columns.some((c) => c.kind === x.kind || Math.abs(c.left - x.left) <= 1.5 * h);
+        if (!present && !borrowed[b]!.some((c) => c.kind === x.kind)) borrowed[b]!.push(x);
+      }
+    }
+  }
+  for (let b = 0; b < bands.length; b++) {
+    bands[b]!.columns.push(...borrowed[b]!);
+    dartSort(bands[b]!.columns, byLeft);
+  }
+}
+
+const timingKinds = new Set<ColumnKind>(['days', 'times', 'daysTimes', 'start']);
+
+function leftmostHeading(line: VisualLine): number {
+  const lefts = line.tokens.filter((t) => isHeaderWord(wordOf(t))).map((t) => t.left);
+  return lefts.length === 0 ? Infinity : lefts.reduce((a, b) => Math.min(a, b));
+}
+
+function findBands(lines: VisualLine[], h: number): Band[] {
+  const marked = (l: VisualLine) => l.tokens.some((t) => isHeaderWord(wordOf(t)));
+  const bands: Band[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    if (!marked(lines[i]!)) {
+      i++;
+      continue;
+    }
+    let j = i;
+    // a heading's second line sits under the first, so a line with a heading word further left is a menu beside the
+    // table (`Class Schedule`, `Edit a Class`), not part of the heading
+    let left = leftmostHeading(lines[i]!);
+    while (j + 1 < lines.length && marked(lines[j + 1]!) && lines[j + 1]!.top - lines[j]!.bottom <= 0.6 * h) {
+      if (leftmostHeading(lines[j + 1]!) < left - 2 * h) break;
+      left = Math.min(left, leftmostHeading(lines[j + 1]!));
+      j++;
+    }
+    const group = lines.slice(i, j + 1);
+    const columns = columnsOf(
+      group.flatMap((l) => l.tokens),
+      h,
+    );
+    const kinds = new Set(columns.map((c) => c.kind));
+    if (kinds.size >= 3 && [...kinds].some((k) => timingKinds.has(k))) bands.push(new Band(group, columns));
+    i = j + 1;
+  }
+  return bands;
+}
+
+const titleStart = /^[A-Z][A-Z&]{1,4}\s?\d{1,3}[A-Z]{0,2}\b/;
+
+function titleAbove(lines: VisualLine[], band: Band, h: number): VisualLine | null {
+  for (const line of [...lines].reverse()) {
+    if (line.bottom > band.top + 0.2 * h) continue;
+    if (band.top - line.bottom > 14 * h) return null;
+    if (titleStart.test(line.text)) return line;
+  }
+  return null;
+}
+
+const dateWord = /^[0-9OolI|]{1,2}\/[0-9OolI|]{1,2}\/[0-9OolIsB]{4}-?$/;
+const clockWord = /^-?[0-9OolI|]{0,2}[:.;][0-9OolI|SB]{2}([AaPp]\.?[Mm]\.?)?-?$/;
+
+function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | null {
+  if (text === '-') return { kinds: new Set(['daysTimes', 'times', 'start', 'end', 'dates']), reach: 15 };
+  if (dateWord.test(text)) return { kinds: new Set(['dates']), reach: 15 };
+  if (clockWord.test(text)) return { kinds: new Set(['daysTimes', 'times', 'start', 'end']), reach: 15 };
+  const days = findDays(text);
+  if (days !== null && days.from === 0 && days.to === text.length && days.certainty !== 'guessed') {
+    // a lone `R` is Thursday, and also the first word of `R Carson Acad`: only believed beside the times
+    return { kinds: new Set(['daysTimes', 'days']), reach: text.length > 1 ? 15 : 3 };
+  }
+  return null;
+}
+
+function moveRoomNumber(row: RawRow): void {
+  const room = row.cells.get('room');
+  const next = row.cells.get('instructor');
+  if (room === undefined || next === undefined || room === '' || /[0-9]/.test(room)) return;
+  const m = /^([A-Za-z]?[0-9]{1,4}[A-Za-z]?)(?:\s+(.*))?$/.exec(next);
+  if (m === null) return;
+  row.cells.set('room', `${room} ${m[1]}`);
+  row.cells.set('instructor', m[2] ?? '');
+}
+
+const idToken = /^[0-9OolI|]{4,9}[A-Za-z]?$/;
+const sectionToken = /^[0-9OolI|]{2}[A-Za-z]?$/;
+
+class Table {
+  constructor(
+    readonly columns: Column[],
+    readonly h: number,
+  ) {}
+
+  get tolerance(): number {
+    return 1.5 * this.h;
+  }
+
+  kindOf(t: Token): ColumnKind | null {
+    const typed = typedKinds(t.text);
+    if (typed !== null) {
+      let nearest: Column | null = null;
+      for (const c of this.columns) {
+        const nearer = nearest === null || Math.abs(c.left - t.left) < Math.abs(nearest.left - t.left);
+        if (typed.kinds.has(c.kind) && nearer) nearest = c;
+      }
+      if (nearest !== null && Math.abs(nearest.left - t.left) <= typed.reach * this.h) return nearest.kind;
+    }
+    let found: ColumnKind | null = null;
+    for (const c of this.columns) {
+      if (t.left >= c.left - this.tolerance) found = c.kind;
+    }
+    return found;
+  }
+}
+
+function addClassNumbers(columns: Column[], region: VisualLine[], h: number): void {
+  const section = columns.find((c) => c.kind === 'section') ?? null;
+  if (section === null || columns.some((c) => c.kind === 'nbr')) return;
+  const lefts = region.flatMap((l) =>
+    l.tokens
+      .filter((t) => idToken.test(t.text) && t.left < section.left - 1.5 * h && t.left > section.left - 12 * h)
+      .map((t) => t.left),
+  );
+  if (lefts.length === 0) return;
+  columns.push(column('nbr', lefts.reduce((a, b) => Math.min(a, b))));
+  dartSort(columns, byLeft);
+}
+
+function rowAnchors(region: VisualLine[], table: Table): Token[] {
+  const byCourse = table.columns.some((c) => c.kind === 'course') && !table.columns.some((c) => c.kind === 'nbr');
+  const anchors: Token[] = [];
+  for (const line of region) {
+    if (byCourse) {
+      const cell = line.tokens.filter((t) => table.kindOf(t) === 'course');
+      if (cell.length > 0 && findCourse(cell.map((t) => t.text).join(' ')) !== null) anchors.push(cell[0]!);
+      continue;
+    }
+    for (const t of line.tokens) {
+      const kind = table.kindOf(t);
+      if (kind === 'nbr' && idToken.test(t.text)) anchors.push(t);
+      if (kind === 'section' && sectionToken.test(t.text)) anchors.push(t);
+    }
+  }
+  dartSort(anchors, (a, b) => compareNum(a.centerY, b.centerY));
+  const rows: Token[] = [];
+  for (const a of anchors) {
+    if (rows.length > 0 && Math.abs(a.centerY - rows.at(-1)!.centerY) <= 0.9 * table.h) {
+      if (table.kindOf(a) === 'nbr') rows[rows.length - 1] = a;
+      continue;
+    }
+    rows.push(a);
+  }
+  return rows;
+}
+
+function readBand(
+  lines: VisualLine[],
+  band: Band,
+  title: VisualLine | null,
+  limit: number,
+  h: number,
+  notes: string[],
+): RawRow[] {
+  const hasRowKey = band.columns.some((c) => c.kind === 'nbr' || c.kind === 'section' || c.kind === 'course');
+  if (!hasRowKey) return [];
+  if (title !== null) {
+    const status = courseStatus(
+      lines.filter((l) => l.top >= title.bottom - 1 && l.bottom <= band.top + 1).flatMap((l) => l.tokens.map((t) => t.text)),
+    );
+    if (status !== 'enrolled') {
+      notes.push(`Skipped ${findCourse(title.text)?.code ?? 'a course'} (${status}).`);
+      return [];
+    }
+  }
+  const region = lines.filter((l) => l.centerY > band.lines.at(-1)!.centerY + 0.6 * h && l.top < limit);
+  const columns = [...band.columns];
+  addClassNumbers(columns, region, h);
+  const table = new Table(columns, h);
+  const anchors = rowAnchors(region, table);
+  if (anchors.length === 0) return [];
+  // the words of a cell that wraps are on lines above and below the class number, so each word goes to the nearest
+  // row, up to the height of a cell of three lines
+  const reach = 2.6 * h;
+  const cells = anchors.map(() => new Map<ColumnKind, Token[]>());
+  const used = anchors.map(() => [] as Token[]);
+  for (const line of region) {
+    for (const t of line.tokens) {
+      const kind = table.kindOf(t);
+      if (kind === null) continue;
+      let nearest = 0;
+      for (let k = 1; k < anchors.length; k++) {
+        if (Math.abs(anchors[k]!.centerY - t.centerY) < Math.abs(anchors[nearest]!.centerY - t.centerY)) nearest = k;
+      }
+      if (Math.abs(anchors[nearest]!.centerY - t.centerY) > reach) continue;
+      const cell = cells[nearest]!;
+      if (!cell.has(kind)) cell.set(kind, []);
+      cell.get(kind)!.push(t);
+      used[nearest]!.push(t);
+    }
+  }
+  return anchors.map((_, k) => {
+    const row = new RawRow('table');
+    row.tokens.push(...used[k]!);
+    for (const [kind, tokens] of cells[k]!) {
+      row.cells.set(
+        kind,
+        visualLines(tokens, h)
+          .map((l) => l.text)
+          .join(' '),
+      );
+    }
+    if (title !== null) row.cells.set('course', title.text);
+    moveRoomNumber(row);
+    return row;
+  });
+}
+
+/** The rows of every table with a heading row in the picture, as MyUCSC and most portals show a schedule. */
+export function readTables(lines: VisualLine[], h: number, notes: string[]): RawRow[] {
+  const bands = findBands(lines, h);
+  borrowColumns(bands, h);
+  const titles = bands.map((band) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, h)));
+  return bands.flatMap((band, b) =>
+    readBand(
+      lines,
+      band,
+      titles[b] ?? null,
+      b + 1 < bands.length ? (titles[b + 1]?.top ?? bands[b + 1]!.top) - 0.2 * h : Infinity,
+      h,
+      notes,
+    ),
+  );
+}
