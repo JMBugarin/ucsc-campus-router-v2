@@ -1,5 +1,6 @@
 import fixture from './dart-semantics.fixture.json';
 import { dartDoubleTryParse, dartIntTryParse, dartMod, dartRound, dartTrim, dartTrimLeft, dartTrimRight, doubleToString, truncDiv } from './num';
+import { DartRandom } from './random';
 import { compareNum, dartSort } from './sort';
 import { getLocation, LocationNotFoundError } from '../time/zone';
 import { TZDateTime } from '../time/tz-date-time';
@@ -50,6 +51,15 @@ describe('Dart semantics, against outputs recorded from the Dart SDK', () => {
         expect([label, [t.year, t.month, t.day, t.hour, t.minute, t.second, t.weekday]]).toEqual([label, c.fields]);
         expect([label, t.timeZoneOffset / 60000, t.timeZone.abbreviation]).toEqual([label, c.offset, c.abbreviation]);
       }
+    }
+  });
+
+  it('Random(seed) draws the same numbers', () => {
+    const maxes = [1, 2, 5, 14, 40, 300, 999, 1000, 1500, 2 ** 26, 2 ** 27, 0x7fffffff, 3];
+    for (const { seed, ints, doubles } of fixture.randoms) {
+      const r = new DartRandom(seed);
+      expect([seed, maxes.map((max) => r.nextInt(max))]).toEqual([seed, ints]);
+      expect([seed, doubles.map(() => r.nextDouble())]).toEqual([seed, doubles]);
     }
   });
 

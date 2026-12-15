@@ -78,6 +78,17 @@ void main() {
     ];
     zones.add({'name': name, 'fromWall': fromWall, 'fromInstant': fromInstant});
   }
+  final randoms = [
+    for (final seed in [0, 7, 42, -3, 1 << 40])
+      () {
+        final r = Random(seed);
+        return {
+          'seed': seed,
+          'ints': [for (final max in [1, 2, 5, 14, 40, 300, 999, 1000, 1500, 1 << 26, 1 << 27, 0x7fffffff, 3]) r.nextInt(max)],
+          'doubles': [for (var i = 0; i < 4; i++) r.nextDouble()],
+        };
+      }(),
+  ];
   final names = tz.timeZoneDatabase.locations.keys.toList()..sort();
   print(const JsonEncoder.withIndent(null).convert({
     'sorts': sorts,
@@ -87,6 +98,7 @@ void main() {
     'intParses': intParses,
     'doubleParses': doubleParses,
     'trims': trims,
+    'randoms': randoms,
     'zones': zones,
     'zoneNameCount': names.length,
     'unknownZones': [for (final n in ['US/Pacific', 'Mars/Olympus', 'Pacific Standard Time', 'PST8PDT', 'UTC', 'Etc/UTC', 'GMT']) if (!names.contains(n)) n],
