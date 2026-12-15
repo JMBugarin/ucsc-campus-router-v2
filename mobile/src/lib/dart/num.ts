@@ -56,3 +56,18 @@ export function dartDoubleTryParse(s: string): number | null {
   if (!/^[+-]?(?:NaN|Infinity|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)$/.test(t)) return null;
   return Number(t);
 }
+
+/** Dart's `Uri.encodeQueryComponent`: like `encodeURIComponent`, but a space is `+` and `!'()*` are escaped. */
+export function dartEncodeQueryComponent(s: string): string {
+  return encodeURIComponent(s)
+    .replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+    .replace(/%20/g, '+');
+}
+
+/** `Uri.https(host, path, query).toString()`. */
+export function dartHttpsUri(host: string, path: string, query: Record<string, string>): string {
+  const q = Object.entries(query)
+    .map(([k, v]) => `${dartEncodeQueryComponent(k)}=${dartEncodeQueryComponent(v)}`)
+    .join('&');
+  return `https://${host}${path}${q === '' ? '' : `?${q}`}`;
+}
