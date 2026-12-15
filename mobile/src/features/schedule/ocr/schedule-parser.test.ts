@@ -1,0 +1,626 @@
+import { DartRandom } from '@/lib/dart/random';
+import { classRow, course, myUcscPage, OcrPage, ocrFixtures, sampleCourses } from '@/test/ocr-pages';
+
+import { tokensOf, Token, typicalHeight, visualLines } from './layout';
+import { needsReview, reasonsOf, type ParsedRow, type ParsedSchedule, type RowIssue } from './parsed-row';
+import { Box, RecognizedText, type RecognizedLine } from './recognized-text';
+import { parseSchedule } from './schedule-parser';
+
+const parse = (page: OcrPage) => parseSchedule(page.build());
+const str = (v: string | null) => (v === null ? 'null' : v);
+const brief = (r: ParsedRow) =>
+  `${r.course} | ${r.component} | [${r.days.join(', ')}] | ${str(r.start)}-${str(r.end)} | ${r.location}`;
+const briefs = (s: ParsedSchedule) => s.rows.map(brief);
+const reviewed = (s: ParsedSchedule) => s.rows.filter(needsReview);
+
+/** What a row needs the student to know, leaving out what is only information (that no dates were shown). */
+const issuesOf = (r: ParsedRow) => new Set([...r.issues].filter((i) => i !== 'noDates'));
+
+/** A header-less table row: course, days, times, room, each in its own cell. */
+const oneRow = (days: string, times: string, { room = 'BE 152', course = 'ART 20' } = {}) =>
+  new OcrPage().cells(100, { 40: course, 250: days, 520: times, 900: room });
+
+const recognizedLine = (text: string, box: Box, rest: Partial<RecognizedLine> = {}): RecognizedLine => ({
+  text,
+  box,
+  confidence: 1,
+  words: [],
+  ...rest,
+});
+
+describe('readings the phone really returned', () => {
+  const keys = ['course', 'title', 'section', 'component', 'days', 'start', 'end', 'location', 'startDate', 'endDate'] as const;
+  it.each(ocrFixtures().map((f) => [`${f.name}: ${f.about}`, f] as const))('%s', (_, f) => {
+    const result = parseSchedule(f.reading);
+    const want = f.expected;
+    expect(result.problem).toBe(want.problem);
+    expect(result.notes).toEqual(want.notes);
+    expect(result.rows).toHaveLength(want.rows.length);
+    want.rows.forEach((w, i) => {
+      const got = result.rows[i]!;
+      expect([`row ${i}`, Object.fromEntries(keys.map((k) => [k, got[k]]))]).toEqual([
+        `row ${i}`,
+        Object.fromEntries(keys.map((k) => [k, w[k]])),
+      ]);
+      expect([`issues of row ${i}`, [...got.issues].sort()]).toEqual([`issues of row ${i}`, w.issues]);
+      expect([`review of row ${i}`, needsReview(got)]).toEqual([`review of row ${i}`, w.needsReview]);
+      expect(got.confidence).toBeGreaterThanOrEqual(0);
+      expect(got.confidence).toBeLessThanOrEqual(1);
+    });
+  });
+});
+
+describe('a MyUCSC page laid out like the real one', () => {
+  const clean = [
+    'XYZ 10 | Discussion | [0] | 08:00-09:05 | Cowell Acad 113',
+    'XYZ 10 | Lecture | [0, 2, 4] | 14:40-15:45 | Kresge Acad 3201',
+    'ABC 20 | Discussion | [3] | 08:30-09:35 | J Baskin Engr 156',
+    'ABC 20 | Lecture | [1, 3] | 09:50-11:25 | Earth&Marine B206',
+  ];
+
+  it('is rebuilt row by row, with titles, sections and dates', () => {
+    const result = parse(myUcscPage(sampleCourses));
+    expect(result.notes).toEqual([]);
+    expect(briefs(result)).toEqual(clean);
+    expect(result.rows.map((r) => r.section)).toEqual(['01A', '01', '01A', '01']);
+    expect(result.rows.map((r) => r.title)).toEqual(['Sample Calculus', 'Sample Calculus', 'Sample Systems', 'Sample Systems']);
+    expect(new Set(result.rows.map((r) => `${str(r.startDate)}|${str(r.endDate)}`))).toEqual(new Set(['2026-09-24|2026-12-04']));
+    expect(reviewed(result)).toEqual([]);
+  });
+
+  it('is read the same when the phone read neighbouring cells as one line', () => {
+    const result = parse(myUcscPage(sampleCourses, { merge: true }));
+    expect(briefs(result)).toEqual(clean);
+    expect(reviewed(result)).toEqual([]);
+  });
+
+  it.each([0.6, 1.0, 1.7, 2.5])('is read the same at any size: scale %s', (scale) => {
+    expect(briefs(parse(myUcscPage(sampleCourses, { scale })))).toEqual(clean);
+  });
+
+  it('a menu down the side and a footer are ignored', () => {
+    const result = parse(myUcscPage(sampleCourses));
+    expect(result.rows).toHaveLength(4);
+    expect(result.notes).toEqual([]);
+  });
+
+  it('letters read for digits and a misspelt component are repaired without asking the student', () => {
+    const result = parse(
+      myUcscPage(sampleCourses, {
+        noise: {
+          'section|20003': 'O01A',
+          'days|20002': 'M0WeFr',
+          't1|20001': '8:OOAM',
+          'd1|20004': 'O9/24/2O26',
+          'component|20004': 'Lectre',
+          'nbr|20001': '2000l',
+        },
+      }),
+    );
+    expect(briefs(result)).toEqual(clean);
+    expect(result.rows[2]!.section).toBe('01A');
+    expect(result.rows[3]!.startDate).toBe('2026-09-24');
+    expect(reviewed(result)).toEqual([]);
+  });
+
+  it('a time with no hour is reported, not guessed, and the row is flagged', () => {
+    const result = parse(myUcscPage(sampleCourses, { noise: { 't2|20002': ':45PM' } }));
+    expect(result.rows).toHaveLength(4);
+    const lecture = result.rows[1]!;
+    expect(lecture.start).toBe('14:40');
+    expect(lecture.end).toBeNull();
+    expect(lecture.issues.has('noTime')).toBe(true);
+    expect(needsReview(lecture)).toBe(true);
+    expect(reasonsOf(lecture)[0]).toBe('No time was found.');
+    expect(reviewed(result)).toEqual([lecture]);
+  });
+
+  it('a class number and section read as one word are split, and the row says so', () => {
+    const result = parse(myUcscPage(sampleCourses, { noise: { 'nbr|20004': '2000401', 'section|20004': '' } }));
+    expect(result.rows[3]!.section).toBe('01');
+    expect(result.rows[3]!.issues.has('splitText')).toBe(true);
+    expect(brief(result.rows[3]!)).toBe(clean[3]);
+  });
+
+  it('a dropped course is left out and said so', () => {
+    const dropped = course(
+      'DEF 30',
+      'Sample Dropped',
+      [classRow('20009', '01', 'Lecture', 'Tu', '9:00AM', '9:55AM', 'Soc Sci 2 075', 'Pat Example')],
+      { status: 'Dropped' },
+    );
+    const result = parse(myUcscPage([sampleCourses[0]!, dropped]));
+    expect(new Set(result.rows.map((r) => r.course))).toEqual(new Set(['XYZ 10']));
+    expect(result.notes).toEqual(['Skipped DEF 30 (dropped).']);
+  });
+
+  it('one table, and three', () => {
+    expect(parse(myUcscPage(sampleCourses.slice(0, 1))).rows).toHaveLength(2);
+    const third = course('GHI 30', 'Sample Third', [
+      classRow('20005', '01', 'Lecture', 'MoWeFr', '4:00PM', '5:05PM', 'Thim Lecture 003', 'Pat Example'),
+    ]);
+    const result = parse(myUcscPage([...sampleCourses, third]));
+    expect(result.rows).toHaveLength(5);
+    expect(brief(result.rows[result.rows.length - 1]!)).toBe('GHI 30 | Lecture | [0, 2, 4] | 16:00-17:05 | Thim Lecture 003');
+  });
+
+  it('a room number that fell into the instructor column goes back to its room', () => {
+    const page = myUcscPage(sampleCourses);
+    expect(briefs(parse(page))[0]).toContain('Cowell Acad 113');
+    expect(parse(page).rows.every((r) => /\d/.test(r.location))).toBe(true);
+  });
+
+  describe('with a heading the phone did not read', () => {
+    it('an Instructor heading that is missing is taken from the other tables, so names stay out of the rooms', () => {
+      const result = parse(myUcscPage(sampleCourses, { headings: { '1|Instructor': '' } }));
+      expect(briefs(result)).toEqual(clean);
+      expect(reviewed(result)).toEqual([]);
+    });
+
+    it.each(['Koom', 'Rcom', ''])('a Room heading read as "%s" is taken from the other tables', (read) => {
+      const result = parse(myUcscPage(sampleCourses, { headings: { '0|Room': read } }));
+      expect(briefs(result)).toEqual(clean);
+      expect(reviewed(result)).toEqual([]);
+    });
+
+    it('a Room heading read as another word is found between the times and the instructor, with one table', () => {
+      const one = sampleCourses.slice(0, 1);
+      const result = parse(myUcscPage(one, { headings: { '0|Room': 'Koom' } }));
+      expect(briefs(result)).toEqual(briefs(parse(myUcscPage(one))));
+      expect(result.rows.map((r) => r.location)).toEqual(['Cowell Acad 113', 'Kresge Acad 3201']);
+    });
+
+    it('Days & Times read with the ampersand stuck to Days is still the days and times column', () => {
+      const result = parse(myUcscPage(sampleCourses, { headings: { '0|Days': 'Days&', '0|&': '' } }));
+      expect(briefs(result)).toEqual(clean);
+      expect(reviewed(result)).toEqual([]);
+    });
+
+    it('a menu word beside the first row is not taken for part of the heading', () => {
+      const page = myUcscPage(sampleCourses).line(35, 551, 'Class');
+      const result = parse(page);
+      expect(briefs(result)).toEqual(clean);
+      expect(reviewed(result)).toEqual([]);
+    });
+
+    it('a table laid out differently does not take columns from it', () => {
+      const below = 1500.0;
+      const page = myUcscPage(sampleCourses.slice(0, 1))
+        .line(40, below, 'Course')
+        .line(250, below, 'Days')
+        .line(400, below, 'Time')
+        .line(700, below, 'Location')
+        .cells(below + 50, { 40: 'ART 20', 250: 'TuTh', 400: '9:50AM - 11:25AM', 700: 'BE 152' });
+      const result = parse(page);
+      expect(briefs(result)[result.rows.length - 1]).toBe('ART 20 |  | [1, 3] | 09:50-11:25 | BE 152');
+      expect(result.rows).toHaveLength(3);
+    });
+  });
+});
+
+describe('days, times and rooms in the forms schedules use', () => {
+  it.each([
+    ['M', [0]],
+    ['Tu', [1]],
+    ['W', [2]],
+    ['Th', [3]],
+    ['F', [4]],
+    ['MWF', [0, 2, 4]],
+    ['MW', [0, 2]],
+    ['TuTh', [1, 3]],
+    ['TTh', [1, 3]],
+    ['MoWeFr', [0, 2, 4]],
+    ['M W F', [0, 2, 4]],
+    ['Tu Th', [1, 3]],
+    ['Mon, Wed, Fri', [0, 2, 4]],
+    ['Tue/Thu', [1, 3]],
+    ['Tuesday', [1]],
+    ['TUTH', [1, 3]],
+  ])('days: %s', (text, want) => {
+    const result = parse(oneRow(text, '1:20 PM - 2:25 PM'));
+    expect(result.rows).toHaveLength(1);
+    expect(result.rows[0]!.days).toEqual(want);
+    expect(needsReview(result.rows[0]!)).toBe(false);
+  });
+
+  it.each([
+    ['8:00AM - 9:05AM', '08:00', '09:05'],
+    ['1:20pm-2:25pm', '13:20', '14:25'],
+    ['10:40 AM – 11:45 AM', '10:40', '11:45'],
+    ['9:50 a.m. — 11:25 a.m.', '09:50', '11:25'],
+    ['12:00 PM - 1:05 PM', '12:00', '13:05'],
+    ['1:20 - 2:25 PM', '13:20', '14:25'],
+    ['11:40 - 1:15 PM', '11:40', '13:15'],
+    ['13:20 - 14:25', '13:20', '14:25'],
+    ['08:00 – 09:35', '08:00', '09:35'],
+    ['17:20-18:55', '17:20', '18:55'],
+    ['9am-10:30am', '09:00', '10:30'],
+    ['1:20 to 2:25 PM', '13:20', '14:25'],
+  ])('12 and 24 hour times, with and without AM and PM, and any dash: %s', (text, start, end) => {
+    const result = parse(oneRow('MWF', text));
+    expect(result.rows).toHaveLength(1);
+    expect([result.rows[0]!.start, result.rows[0]!.end]).toEqual([start, end]);
+  });
+
+  it.each([
+    'Thimann 101',
+    'Kresge 3201',
+    'BE 152',
+    'Baskin Engineering 152',
+    'Kresge Acad 3201',
+    'J Baskin Engr 156',
+    'Earth&Marine B206',
+    'Soc Sci 2 075',
+    'Humanities Lecture Hall',
+  ])('rooms as the schedule or a student writes them: %s', (room) => {
+    const result = parse(oneRow('MWF', '1:20 PM - 2:25 PM', { room }));
+    expect(result.rows[0]!.location).toBe(room);
+    expect(result.rows[0]!.issues.has('noRoom')).toBe(false);
+  });
+
+  it.each(['Online', 'TBA', 'Remote Instruction', 'Zoom'])(
+    'online and to-be-announced classes keep what the page says and need no room: %s',
+    (room) => {
+      const result = parse(oneRow('TuTh', '9:50 AM - 11:25 AM', { room }));
+      expect(result.rows[0]!.location).toBe(room);
+      expect(needsReview(result.rows[0]!)).toBe(false);
+    },
+  );
+
+  it('a class with no room on the page is kept, with the note that it has none', () => {
+    const result = parse(new OcrPage().cells(100, { 40: 'ART 20', 250: 'MWF', 520: '1:20 PM - 2:25 PM' }));
+    expect(result.rows).toHaveLength(1);
+    expect(result.rows[0]!.location).toBe('');
+    expect(result.rows[0]!.issues.has('noRoom')).toBe(true);
+    expect(needsReview(result.rows[0]!)).toBe(false);
+  });
+});
+
+describe('cards and rows of text', () => {
+  const card = (
+    p: OcrPage,
+    y: number,
+    { head = 'BME 160 Lecture', when = 'MWF 1:20 PM - 2:25 PM', room = 'Baskin Engineering 152' } = {},
+  ) =>
+    p
+      .line(60, y, head)
+      .line(60, y + 50, 'Cell Biology')
+      .line(60, y + 100, when)
+      .line(60, y + 150, room);
+
+  it('a card: course and kind of class, the title, days and times, then the room', () => {
+    const result = parse(card(new OcrPage(), 100));
+    expect(briefs(result)).toEqual(['BME 160 | Lecture | [0, 2, 4] | 13:20-14:25 | Baskin Engineering 152']);
+    expect(needsReview(result.rows[0]!)).toBe(false);
+  });
+
+  it('cards one after the other each get their own course, time and room', () => {
+    const p = new OcrPage();
+    card(p, 100);
+    card(p, 360, { head: 'BME 160 Discussion', when: 'Th 8:30 AM - 9:35 AM', room: 'Thimann 101' });
+    card(p, 620, { head: 'CSE 101 Lecture', when: 'TuTh 9:50 AM - 11:25 AM', room: 'BE 152' });
+    expect(briefs(parse(p))).toEqual([
+      'BME 160 | Lecture | [0, 2, 4] | 13:20-14:25 | Baskin Engineering 152',
+      'BME 160 | Discussion | [3] | 08:30-09:35 | Thimann 101',
+      'CSE 101 | Lecture | [1, 3] | 09:50-11:25 | BE 152',
+    ]);
+  });
+
+  it.each(['•', 'O', '|', '○'])('a pin or bullet drawn before the room is not part of it: %s', (glyph) => {
+    const result = parse(card(new OcrPage(), 100, { room: `${glyph} Kresge Acad 3201` }));
+    expect(result.rows).toHaveLength(1);
+    expect(result.rows[0]!.location).toBe('Kresge Acad 3201');
+  });
+
+  it('a time that wraps onto a second line is one time', () => {
+    const p = new OcrPage()
+      .line(60, 100, 'BME 160 Lecture')
+      .line(60, 150, 'MWF 1:20 PM -')
+      .line(60, 175, '2:25 PM')
+      .line(60, 230, 'Thimann 101');
+    expect(briefs(parse(p))).toEqual(['BME 160 | Lecture | [0, 2, 4] | 13:20-14:25 | Thimann 101']);
+  });
+
+  it('a card that labels each field: the value is the line under the label', () => {
+    const p = new OcrPage()
+      .line(60, 100, 'MATH 30 - Seminar in Ethics')
+      .line(60, 150, 'Status')
+      .line(60, 190, 'Enrolled')
+      .line(60, 250, 'Section')
+      .line(60, 290, '01A-DIS')
+      .line(60, 350, 'Days & Times')
+      .line(60, 390, 'Fr 8:00am-9:05am')
+      .line(60, 450, 'Room')
+      .line(60, 490, 'Crown Classroom 104');
+    const result = parse(p);
+    expect(briefs(result)).toEqual(['MATH 30 | Discussion | [4] | 08:00-09:05 | Crown Classroom 104']);
+    expect(result.rows[0]!.section).toBe('01A');
+    expect(result.rows[0]!.title).toBe('Seminar in Ethics');
+  });
+
+  it('a course that is dropped or wait-listed is left out and said so', () => {
+    const p = new OcrPage()
+      .line(60, 100, 'MATH 30 - Seminar in Ethics')
+      .line(60, 150, 'Status')
+      .line(60, 190, 'Dropped')
+      .line(60, 350, 'Days & Times')
+      .line(60, 390, 'Fr 8:00am-9:05am')
+      .line(60, 450, 'Room')
+      .line(60, 490, 'Crown Classroom 104');
+    const result = parse(p);
+    expect(result.rows).toEqual([]);
+    expect(result.notes).toEqual(['Skipped MATH 30 (dropped).']);
+    expect(result.problem).toBe('noClasses');
+  });
+
+  it('a second time under the same course takes that course, and is flagged as a guess', () => {
+    const p = new OcrPage()
+      .line(60, 100, 'BME 160 Lecture')
+      .line(60, 150, 'MWF 1:20 PM - 2:25 PM')
+      .line(60, 200, 'Th 4:00 PM - 5:05 PM');
+    const result = parse(p);
+    expect(result.rows.map((r) => r.course)).toEqual(['BME 160', 'BME 160']);
+    expect(needsReview(result.rows[0]!)).toBe(false);
+    expect(result.rows[1]!.issues.has('guessedCourse')).toBe(true);
+    expect(needsReview(result.rows[1]!)).toBe(true);
+  });
+
+  it('the first line of a wrapped time is not mistaken for the course of the next class', () => {
+    const p = new OcrPage()
+      .line(60, 100, 'BME 160 Lecture')
+      .line(60, 150, 'MWF 1:20 PM -')
+      .line(60, 175, '2:25 PM')
+      .line(60, 230, 'Thimann 101')
+      .line(60, 600, 'Th 4:00 PM - 5:05 PM')
+      .line(60, 650, 'BE 152');
+    const result = parse(p);
+    expect(result.rows).toHaveLength(2);
+    expect(result.rows[1]!.course).toBe('');
+    expect(result.rows[1]!.issues.has('noCourse')).toBe(true);
+  });
+
+  it('rows of a table with no headings: every cell on one line', () => {
+    const p = new OcrPage()
+      .cells(100, { 40: 'ART 20', 250: 'MWF', 520: '1:20pm-2:25pm', 900: 'Thimann Lec 001' })
+      .cells(160, { 40: 'ART 20', 250: 'M', 520: '1:20pm-2:25pm', 900: 'Social Sci 2 159' })
+      .cells(220, { 40: 'ECON 1', 250: 'TuTh', 520: '5:20pm-6:55pm', 900: 'BE 165' });
+    expect(briefs(parse(p))).toEqual([
+      'ART 20 |  | [0, 2, 4] | 13:20-14:25 | Thimann Lec 001',
+      'ART 20 |  | [0] | 13:20-14:25 | Social Sci 2 159',
+      'ECON 1 |  | [1, 3] | 17:20-18:55 | BE 165',
+    ]);
+  });
+
+  it('a class listed once for each day is one class on those days', () => {
+    const p = new OcrPage()
+      .cells(100, { 40: 'HIS10', 250: 'Tue', 520: '09:50', 700: '11:25', 900: 'Oakes 222' })
+      .cells(160, { 40: 'HIS10', 250: 'Thu', 520: '09:50', 700: '11:25', 900: 'Oakes 222' })
+      .cells(220, { 40: 'HIS10', 250: 'Mon', 520: '13:20', 700: '14:25', 900: 'Crown 104' });
+    expect(briefs(parse(p))).toEqual(['HIS 10 |  | [1, 3] | 09:50-11:25 | Oakes 222', 'HIS 10 |  | [0] | 13:20-14:25 | Crown 104']);
+  });
+});
+
+describe('rows that need a look', () => {
+  const single = (s: ParsedSchedule) => {
+    expect(s.rows).toHaveLength(1);
+    return s.rows[0]!;
+  };
+
+  it('a clean row is sure of itself', () => {
+    const row = single(parse(oneRow('MWF', '1:20 PM - 2:25 PM')));
+    expect(row.confidence).toBeGreaterThan(0.9);
+    expect(needsReview(row)).toBe(false);
+    expect(reasonsOf(row)).toEqual([]);
+  });
+
+  it('days with a letter lost are guessed and flagged', () => {
+    const row = single(parse(oneRow('MoWer', '1:20 PM - 2:25 PM')));
+    expect(row.days).toEqual([0, 2, 4]);
+    expect(issuesOf(row)).toEqual(new Set<RowIssue>(['guessedDays']));
+    expect(needsReview(row)).toBe(true);
+    expect(reasonsOf(row)).toEqual(['The days may be wrong.']);
+  });
+
+  it('AM and PM guessed from school hours is flagged', () => {
+    const row = single(parse(oneRow('MWF', '1:20 - 2:25')));
+    expect([row.start, row.end]).toEqual(['13:20', '14:25']);
+    expect(issuesOf(row)).toEqual(new Set<RowIssue>(['guessedTime']));
+    expect(needsReview(row)).toBe(true);
+  });
+
+  it('a time with a digit read for a letter is repaired and only noted', () => {
+    const row = single(parse(oneRow('MWF', '1:2O PM - 2:25 PM')));
+    expect([row.start, row.end]).toEqual(['13:20', '14:25']);
+    expect(issuesOf(row)).toEqual(new Set<RowIssue>(['correctedText']));
+    expect(needsReview(row)).toBe(false);
+    expect(reasonsOf(row)).toEqual(['Some characters were corrected.']);
+  });
+
+  it('text the phone was unsure of is flagged', () => {
+    const p = new OcrPage().cells(100, { 40: 'ART 20', 250: 'MWF', 520: '1:20 PM - 2:25 PM', 900: 'BE 152' }, { confidence: 0.3 });
+    const row = single(parse(p));
+    expect(row.issues.has('unsureText')).toBe(true);
+    expect(needsReview(row)).toBe(true);
+  });
+
+  it('a course read with a guess in it is flagged', () => {
+    const row = single(parse(oneRow('MWF', '1:20 PM - 2:25 PM', { course: 'BIOLI' })));
+    expect(row.course).toBe('BIOL 1');
+    expect(row.issues.has('guessedCourse')).toBe(true);
+    expect(needsReview(row)).toBe(true);
+  });
+
+  it('what is missing comes first in the reasons, and a row can be missing several things', () => {
+    const row = single(parse(new OcrPage().cells(100, { 520: '1:20 PM - 2:25 PM' })));
+    expect(row.issues.has('noCourse') && row.issues.has('noDays')).toBe(true);
+    expect(reasonsOf(row).slice(0, 2).sort()).toEqual(['No course was found.', 'No days were found.']);
+    expect(needsReview(row)).toBe(true);
+    expect(row.confidence).toBeLessThan(0.5);
+  });
+});
+
+describe('repeats and noise', () => {
+  it('a class that appears twice is kept once, and the repeat is mentioned', () => {
+    const p = new OcrPage()
+      .cells(100, { 40: 'ART 20', 250: 'MWF', 520: '1:20 PM - 2:25 PM', 900: 'BE 152' })
+      .cells(160, { 40: 'ECON 1', 250: 'TuTh', 520: '5:20 PM - 6:55 PM', 900: 'BE 165' })
+      .cells(220, { 40: 'ART 20', 250: 'MWF', 520: '1:20 PM - 2:25 PM', 900: 'BE 152' });
+    const result = parse(p);
+    expect(result.rows).toHaveLength(2);
+    expect(result.notes).toEqual(['Skipped a class that appeared more than once.']);
+  });
+
+  it('the same line read twice at the same place is one line', () => {
+    const p = oneRow('MWF', '1:20 PM - 2:25 PM');
+    const twice = new RecognizedText(1200, 1600, [...p.lines, ...p.lines]);
+    expect(parseSchedule(twice).rows).toHaveLength(1);
+  });
+
+  it('lines that are not classes, between and around the rows, are ignored', () => {
+    const p = new OcrPage()
+      .line(40, 40, 'Fall 2026 - My Schedule')
+      .cells(100, { 40: 'ART 20', 250: 'MWF', 520: '1:20 PM - 2:25 PM', 900: 'BE 152' })
+      .line(40, 140, '| | | ||')
+      .line(40, 180, '• • •')
+      .line(40, 220, 'Updated just now')
+      .cells(260, { 40: 'ECON 1', 250: 'TuTh', 520: '5:20 PM - 6:55 PM', 900: 'BE 165' })
+      .line(40, 320, 'Total units 10.00')
+      .line(800, 360, 'Printer Friendly Page');
+    expect(briefs(parse(p))).toEqual(['ART 20 |  | [0, 2, 4] | 13:20-14:25 | BE 152', 'ECON 1 |  | [1, 3] | 17:20-18:55 | BE 165']);
+  });
+
+  it('prices and other numbers that look a little like times are not classes', () => {
+    const p = new OcrPage()
+      .cells(100, { 40: 'Soup', 600: '5.50 - 6.50' })
+      .cells(160, { 40: 'Units', 600: '5.00' })
+      .cells(220, { 40: 'Sale', 600: '10.00 - 12.00' });
+    const result = parse(p);
+    expect(result.rows).toEqual([]);
+    expect(result.problem).toBe('noClasses');
+  });
+});
+
+describe('words and lines', () => {
+  it('a line given without its words is spread over its box by length', () => {
+    const reading = new RecognizedText(1000, 1000, [recognizedLine('ART 20 MWF 1:20 PM - 2:25 PM BE 152', new Box(0, 100, 700, 130))]);
+    const tokens = tokensOf(reading);
+    expect(tokens.map((t) => t.text)).toEqual(['ART', '20', 'MWF', '1:20', 'PM', '-', '2:25', 'PM', 'BE', '152']);
+    expect(tokens[0]!.left).toBe(0);
+    expect(tokens[tokens.length - 1]!.right).toBeCloseTo(700, 9);
+    expect(parseSchedule(reading).rows).toHaveLength(1);
+  });
+
+  it('a word the phone placed wrongly, with a box twice as tall as the text, stays on its own line', () => {
+    const normal = 24.0;
+    const tokens = [
+      new Token('We', new Box(964, 594, 1000, 638), 1),
+      new Token('12:00PM-', new Box(1006, 590, 1100, 637), 1),
+      new Token('1:05PM', new Box(971, 622, 1050, 649), 1),
+    ];
+    const lines = visualLines(tokens, normal);
+    expect(lines.map((l) => l.text)).toEqual(['12:00PM- We'.split(' ').reverse().join(' '), '1:05PM']);
+  });
+
+  it('ordinary text height ignores boxes that are taller because two lines were read together', () => {
+    const tokens = [
+      ...Array.from({ length: 20 }, (_, i) => new Token(`word${i}`, new Box(0, i * 30.0, 50, i * 30.0 + 20), 1)),
+      ...Array.from({ length: 6 }, (_, i) => new Token(`tall${i}`, new Box(0, 700 + i * 60.0, 50, 700 + i * 60.0 + 44), 1)),
+    ];
+    expect(typicalHeight(tokens)).toBe(20);
+  });
+
+  it('words with impossible positions are dropped', () => {
+    const reading = new RecognizedText(1000, 1000, [
+      recognizedLine('ART 20', new Box(NaN, 100, 200, 130)),
+      recognizedLine('ECON 1 TuTh 9:50 AM - 11:25 AM BE 152', new Box(0, 200, 500, 230), {
+        words: [{ text: 'ECON', box: new Box(0, Infinity, 50, 230) }],
+      }),
+    ]);
+    expect(() => parseSchedule(reading)).not.toThrow();
+  });
+});
+
+describe('bad input', () => {
+  it('nothing in the picture', () => {
+    const result = parseSchedule(new RecognizedText(100, 100, []));
+    expect(result.rows).toEqual([]);
+    expect(result.problem).toBe('noText');
+  });
+
+  it('lines of only spaces count as nothing', () => {
+    const result = parseSchedule(new RecognizedText(100, 100, [recognizedLine('   ', new Box(0, 0, 10, 10))]));
+    expect(result.problem).toBe('noText');
+  });
+
+  it('text that is not a schedule', () => {
+    const p = new OcrPage()
+      .line(40, 40, 'Corner Cafe - Lunch Menu')
+      .cells(100, { 40: 'Margherita Pizza', 700: '$12.50' })
+      .cells(160, { 40: 'Caesar Salad', 700: '$9.00' });
+    const result = parse(p);
+    expect(result.rows).toEqual([]);
+    expect(result.problem).toBe('noClasses');
+  });
+
+  it('boxes with no size do not break the reading', () => {
+    const lines = Array.from({ length: 5 }, (_, i) =>
+      recognizedLine('ART 20 MWF 1:20 PM - 2:25 PM BE 152', new Box(0, i * 30.0, 0, i * 30.0)),
+    );
+    expect(() => parseSchedule(new RecognizedText(100, 100, lines))).not.toThrow();
+  });
+
+  it('a great many lines are read in good time', () => {
+    const random = new DartRandom(7);
+    const p = new OcrPage({ height: 90000 });
+    for (let i = 0; i < 4000; i++) {
+      p.cells(
+        i * 20.0,
+        new Map([
+          [40, `ART ${random.nextInt(300)}`],
+          [250, 'MWF'],
+          [520, '1:20 PM - 2:25 PM'],
+          [900, `BE ${random.nextInt(999)}`],
+        ]),
+      );
+    }
+    const started = performance.now();
+    const result = parse(p);
+    const elapsed = performance.now() - started;
+    expect(result.rows.length).toBeGreaterThan(0);
+    expect(elapsed).toBeLessThan(20_000);
+  }, 30_000);
+
+  it('a very long line', () => {
+    const p = new OcrPage({ width: 200000 }).line(0, 0, Array(3000).fill('MWF 1:20 PM - 2:25 PM').join(' '));
+    expect(() => parse(p)).not.toThrow();
+  });
+
+  it('random words and numbers never raise an error', () => {
+    const random = new DartRandom(42);
+    const vocabulary = [
+      'ART', '20', 'MWF', 'TuTh', '1:20', 'PM', 'AM', '-', '–', 'BE', '152', 'Lecture', 'Section', 'Room', 'Days',
+      '&', 'Times', 'Class', 'Nbr', 'Status', 'Enrolled', 'Dropped', '09/24/2026', ':45PM', 'O', 'l', '|', '5.00',
+      'Kresge', 'TBA', 'Online', 'Instructor', 'Component', 'Start/End', 'Date', '01A', '20001', '2918301', 'Mo', 'We',
+      'Fr', '12:00PM-', '•',
+    ];
+    for (let round = 0; round < 150; round++) {
+      const p = new OcrPage({ charWidth: 4 + random.nextInt(14), textHeight: 8 + random.nextInt(40) });
+      for (let i = 0; i < 1 + random.nextInt(40); i++) {
+        const cells = new Map<number, string>();
+        for (let c = 0; c < 1 + random.nextInt(5); c++) {
+          const x = random.nextInt(1000);
+          const count = 1 + random.nextInt(5);
+          cells.set(x, Array.from({ length: count }, () => vocabulary[random.nextInt(vocabulary.length)]!).join(' '));
+        }
+        p.cells(random.nextInt(1500), cells, { confidence: random.nextDouble() });
+      }
+      const result = parse(p);
+      for (const row of result.rows) {
+        expect(row.confidence).toBeGreaterThanOrEqual(0);
+        expect(row.confidence).toBeLessThanOrEqual(1);
+        expect(row.days.every((d) => d >= 0 && d <= 6)).toBe(true);
+        if (row.start !== null && row.end !== null) expect(row.end > row.start).toBe(true);
+      }
+    }
+  });
+});
