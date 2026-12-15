@@ -31,6 +31,18 @@ void main() {
     for (final x in [37.0, 0.5, 1e21, 1e-7, 123456789.0, 36.9951, -122.0585, 0.1 + 0.2, 100.0, 1.0e20])
       [x, x.toString()],
   ];
+  final intParses = [
+    for (final s in [' 8', '8 ', '0x10', '0X1f', '+5', '-0', '08', '\u0661\u0662', '1_000', '', ' ', '\u00a012', '\u200b12', '12\n', '-0x10', '1e3', '1.0', '\u008512\u180e'])
+      [s, int.tryParse(s)],
+  ];
+  final doubleParses = [
+    for (final s in [' 8', '1e3', '.5', '5.', 'Infinity', '-Infinity', '0x10', '1,5', '+.5e-2', '', '1e', 'infinity', '\u00852.5'])
+      [s, double.tryParse(s)?.toString()],
+  ];
+  final trims = [
+    for (final s in [' a ', '\u0085a\u180e', '\u200ba', '\ufeffa\u3000', '\t\na\r\n'])
+      [s, s.trim(), s.trimLeft(), s.trimRight()],
+  ];
   final zones = <Map<String, Object>>[];
   for (final name in ['America/Los_Angeles', 'America/New_York', 'Europe/London', 'Asia/Kolkata', 'Pacific/Kiritimati']) {
     final loc = tz.getLocation(name);
@@ -72,6 +84,9 @@ void main() {
     'rounds': rounds,
     'mods': mods,
     'doubles': doubles,
+    'intParses': intParses,
+    'doubleParses': doubleParses,
+    'trims': trims,
     'zones': zones,
     'zoneNameCount': names.length,
     'unknownZones': [for (final n in ['US/Pacific', 'Mars/Olympus', 'Pacific Standard Time', 'PST8PDT', 'UTC', 'Etc/UTC', 'GMT']) if (!names.contains(n)) n],

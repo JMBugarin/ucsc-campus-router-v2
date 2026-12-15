@@ -1,5 +1,5 @@
 import fixture from './dart-semantics.fixture.json';
-import { dartMod, dartRound, doubleToString, truncDiv } from './num';
+import { dartDoubleTryParse, dartIntTryParse, dartMod, dartRound, dartTrim, dartTrimLeft, dartTrimRight, doubleToString, truncDiv } from './num';
 import { compareNum, dartSort } from './sort';
 import { getLocation, LocationNotFoundError } from '../time/zone';
 import { TZDateTime } from '../time/tz-date-time';
@@ -20,6 +20,17 @@ describe('Dart semantics, against outputs recorded from the Dart SDK', () => {
       expect(truncDiv(a!, b!)).toBe(div);
     }
     for (const [x, want] of fixture.doubles) expect(doubleToString(x as number)).toBe(want);
+  });
+
+  it('int.tryParse, double.tryParse and trim', () => {
+    for (const [s, want] of fixture.intParses) expect([s, dartIntTryParse(s as string)]).toEqual([s, want]);
+    for (const [s, want] of fixture.doubleParses) {
+      const got = dartDoubleTryParse(s as string);
+      expect([s, got === null ? null : doubleToString(got)]).toEqual([s, want]);
+    }
+    for (const [s, trimmed, left, right] of fixture.trims) {
+      expect([dartTrim(s!), dartTrimLeft(s!), dartTrimRight(s!)]).toEqual([trimmed, left, right]);
+    }
   });
 
   it('TZDateTime from a wall time and from an instant', () => {

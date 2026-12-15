@@ -24,3 +24,35 @@ export function doubleToString(x: number): string {
   if (Number.isInteger(x) && Math.abs(x) < 1e21) return `${Object.is(x, -0) ? '-0' : x}.0`;
   return String(x);
 }
+
+const dartWhitespace = '\\t\\n\\v\\f\\r \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff';
+const leading = new RegExp(`^[${dartWhitespace}]+`);
+const trailing = new RegExp(`[${dartWhitespace}]+$`);
+
+/** Dart's `String.trim()`, whose whitespace differs from JavaScript's (it includes U+0085). */
+export function dartTrim(s: string): string {
+  return s.replace(leading, '').replace(trailing, '');
+}
+
+export function dartTrimLeft(s: string): string {
+  return s.replace(leading, '');
+}
+
+export function dartTrimRight(s: string): string {
+  return s.replace(trailing, '');
+}
+
+/** Dart's `int.tryParse`: surrounding whitespace, a sign and `0x` hex are allowed. */
+export function dartIntTryParse(s: string): number | null {
+  const m = /^([+-]?)(?:0[xX]([0-9a-fA-F]+)|([0-9]+))$/.exec(dartTrim(s));
+  if (!m) return null;
+  const v = m[2] !== undefined ? parseInt(m[2], 16) : parseInt(m[3]!, 10);
+  return m[1] === '-' && v !== 0 ? -v : v;
+}
+
+/** Dart's `double.tryParse`. */
+export function dartDoubleTryParse(s: string): number | null {
+  const t = dartTrim(s);
+  if (!/^[+-]?(?:NaN|Infinity|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)$/.test(t)) return null;
+  return Number(t);
+}
