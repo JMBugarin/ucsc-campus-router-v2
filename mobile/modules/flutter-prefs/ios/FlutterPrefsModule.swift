@@ -18,7 +18,7 @@ private func entry(_ key: String, _ value: Any) -> [String: Any] {
     if CFGetTypeID(number) == CFBooleanGetTypeID() {
       return ["key": key, "type": "bool", "value": number.boolValue]
     }
-    if CFNumberIsFloatType(number) {
+    if CFNumberIsFloatType(number as CFNumber) {
       return ["key": key, "type": "double", "value": number.doubleValue]
     }
     return ["key": key, "type": "int", "value": number.doubleValue]
