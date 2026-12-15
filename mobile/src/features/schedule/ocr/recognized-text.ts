@@ -1,6 +1,5 @@
+import { FormatException } from '@/lib/dart/errors';
 import { dartTrim, doubleToString } from '@/lib/dart/num';
-
-import { FormatException } from '../import/clean';
 
 export class Box {
   constructor(

@@ -1,4 +1,3 @@
-import { dartIntTryParse } from '@/lib/dart/num';
 import { compareNum, compareStr, dartSort } from '@/lib/dart/sort';
 import { utcMs } from '@/lib/time/tz-date-time';
 
@@ -16,13 +15,6 @@ export class ScheduleError extends Error {
   }
 }
 
-/** Dart's `FormatException`: text that is not a time or date. */
-export class FormatException extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'FormatException';
-  }
-}
 
 export const maxMeetings = 60;
 export const maxSkipDates = 60;
@@ -110,11 +102,4 @@ export function cleanMeeting(meeting: Meeting): Meeting {
 export function cleanSchedule(meetings: readonly Meeting[]): Meeting[] {
   if (meetings.length > maxMeetings) throw new ScheduleError(`too many meetings (the limit is ${maxMeetings})`);
   return meetings.map(cleanMeeting);
-}
-
-/** Dart's `int.parse` for text a pattern already checked. */
-export function parseInt10(s: string): number {
-  const v = dartIntTryParse(s);
-  if (v === null) throw new FormatException(`Invalid radix-10 number (at character 1)\n${s}`);
-  return v;
 }

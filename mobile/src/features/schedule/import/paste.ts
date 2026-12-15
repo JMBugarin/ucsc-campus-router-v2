@@ -1,10 +1,11 @@
 import { Campus } from '@/lib/campus/campus';
-import { dartTrim } from '@/lib/dart/num';
+import { FormatException } from '@/lib/dart/errors';
+import { dartIntParse, dartTrim } from '@/lib/dart/num';
 import { dayCodes } from '@/lib/format';
 import { utcMs } from '@/lib/time/tz-date-time';
 
 import { Meeting } from '../meeting';
-import { cleanMeetingJson, FormatException, maxPastedChars, parseInt10, ScheduleError } from './clean';
+import { cleanMeetingJson, maxPastedChars, ScheduleError } from './clean';
 
 const courseHeader = /(?<course>[A-Z][A-Z&]{1,5} \d{1,3}[A-Z]{0,2}) - (?<title>.+?) Status Units/g;
 const statusHeader = /Status Units Grading Grade Deadlines (?<status>Enrolled|Dropped|Waiting|Wait Listed)/g;
@@ -19,8 +20,8 @@ const rowStart = /\b\d{4,5} \d{2}[A-Z]? (?:Lecture|Discussion|Laboratory|Lab|Sem
 
 function to24h(text: string): string {
   const m = /^(\d{1,2}):(\d{2})([AP]M)$/.exec(text.replaceAll(' ', ''));
-  const hour = m === null ? 0 : parseInt10(m[1]!);
-  const minute = m === null ? 99 : parseInt10(m[2]!);
+  const hour = m === null ? 0 : dartIntParse(m[1]!);
+  const minute = m === null ? 99 : dartIntParse(m[2]!);
   if (m === null || hour < 1 || hour > 12 || minute > 59) throw new FormatException(`'${text}' isn't a time`);
   const h24 = (hour % 12) + (m[3] === 'PM' ? 12 : 0);
   return `${String(h24).padStart(2, '0')}:${m[2]}`;
@@ -28,9 +29,9 @@ function to24h(text: string): string {
 
 function usDate(text: string): string {
   const p = text.split('/');
-  const month = parseInt10(p[0]!);
-  const day = parseInt10(p[1]!);
-  const year = parseInt10(p[2]!);
+  const month = dartIntParse(p[0]!);
+  const day = dartIntParse(p[1]!);
+  const year = dartIntParse(p[2]!);
   const d = new Date(utcMs(year, month, day));
   if (d.getUTCFullYear() !== year || d.getUTCMonth() + 1 !== month || d.getUTCDate() !== day) {
     throw new FormatException(`'${text}' isn't a date`);

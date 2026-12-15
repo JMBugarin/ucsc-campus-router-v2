@@ -1,3 +1,5 @@
+import { FormatException } from './errors';
+
 /** Dart's `double.round()`: halves round away from zero. */
 export function dartRound(x: number): number {
   if (!Number.isFinite(x)) throw new RangeError(`${x}.round()`);
@@ -70,4 +72,11 @@ export function dartHttpsUri(host: string, path: string, query: Record<string, s
     .map(([k, v]) => `${dartEncodeQueryComponent(k)}=${dartEncodeQueryComponent(v)}`)
     .join('&');
   return `https://${host}${path}${q === '' ? '' : `?${q}`}`;
+}
+
+/** Dart's `int.parse`. */
+export function dartIntParse(s: string): number {
+  const v = dartIntTryParse(s);
+  if (v === null) throw new FormatException(`Invalid radix-10 number (at character 1)\n${s}`);
+  return v;
 }

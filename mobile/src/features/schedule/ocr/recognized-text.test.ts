@@ -1,4 +1,5 @@
-import { FormatException } from '../import/clean';
+import { FormatException } from '@/lib/dart/errors';
+
 import { Box, RecognizedText } from './recognized-text';
 
 const line = (

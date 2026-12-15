@@ -1,12 +1,12 @@
 import { Term } from '@/lib/campus/terms';
-import { dartIntTryParse, dartTrim } from '@/lib/dart/num';
+import { dartIntParse, dartIntTryParse, dartTrim } from '@/lib/dart/num';
 import { compareNum, compareStr, dartSort } from '@/lib/dart/sort';
 import { pacific, YearMonthDay } from '@/lib/time/pacific';
 import { TZDateTime } from '@/lib/time/tz-date-time';
 import { getLocation, Location, UTC } from '@/lib/time/zone';
 
 import { Meeting } from '../meeting';
-import { cleanMeetingJson, maxMeetings, parseInt10, ScheduleError } from './clean';
+import { cleanMeetingJson, maxMeetings, ScheduleError } from './clean';
 
 export const maxIcsChars = 1000000;
 export const maxEvents = 500;
@@ -90,9 +90,9 @@ const iso = (d: YearMonthDay) =>
   `${String(d.year).padStart(4, '0')}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`;
 
 function ymd(s: string): TZDateTime | null {
-  const y = parseInt10(s.substring(0, 4));
-  const m = parseInt10(s.substring(4, 6));
-  const d = parseInt10(s.substring(6, 8));
+  const y = dartIntParse(s.substring(0, 4));
+  const m = dartIntParse(s.substring(4, 6));
+  const d = dartIntParse(s.substring(6, 8));
   const date = TZDateTime.of(UTC, y, m, d);
   return date.year === y && date.month === m && date.day === d ? date : null;
 }
@@ -121,9 +121,9 @@ class Reader {
     const m = /^(\d{8})T(\d{2})(\d{2})(\d{2})(Z?)$/.exec(value);
     if (m === null) return null;
     const date = ymd(m[1]!);
-    const h = parseInt10(m[2]!);
-    const mi = parseInt10(m[3]!);
-    const s = parseInt10(m[4]!);
+    const h = dartIntParse(m[2]!);
+    const mi = dartIntParse(m[3]!);
+    const s = dartIntParse(m[4]!);
     if (date === null || h > 23 || mi > 59 || s > 60) return null;
     if (m[5] !== '') {
       return { at: TZDateTime.from(TZDateTime.of(UTC, date.year, date.month, date.day, h, mi, s).millisecondsSinceEpoch, pacific()), day: null };
@@ -137,7 +137,7 @@ class Reader {
 function parseDuration(value: string): number | null {
   const m = durationPattern.exec(dartTrim(value));
   if (m === null || [2, 3, 4, 5, 6].every((i) => m[i] === undefined)) return null;
-  const g = (i: number) => parseInt10(m[i] ?? '0');
+  const g = (i: number) => dartIntParse(m[i] ?? '0');
   const span = ((g(2) * 7 + g(3)) * 86400 + g(4) * 3600 + g(5) * 60 + g(6)) * 1000;
   return m[1] === '-' ? -span : span;
 }
