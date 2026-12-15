@@ -1,5 +1,6 @@
 import { Term } from '@/lib/campus/terms';
-import { dartIntParse, dartIntTryParse, dartTrim } from '@/lib/dart/num';
+import { maxMs } from '@/lib/dart/date';
+import { dartIntParse, dartIntParseBig, dartIntTryParse, dartTrim } from '@/lib/dart/num';
 import { compareNum, compareStr, dartSort } from '@/lib/dart/sort';
 import { dartToLowerCase, dartToUpperCase } from '@/lib/dart/string';
 import { pacific, YearMonthDay } from '@/lib/time/pacific';
@@ -135,12 +136,25 @@ class Reader {
 }
 
 /** A duration in milliseconds, or null. */
-function parseDuration(value: string): number | null {
+const int64 = (v: bigint) => BigInt.asIntN(64, v);
+
+/** A Dart `Duration` in microseconds. Its sums wrap at 64 bits, as Dart's ints do. */
+function parseDuration(value: string): bigint | null {
   const m = durationPattern.exec(dartTrim(value));
   if (m === null || [2, 3, 4, 5, 6].every((i) => m[i] === undefined)) return null;
-  const g = (i: number) => dartIntParse(m[i] ?? '0');
-  const span = ((g(2) * 7 + g(3)) * 86400 + g(4) * 3600 + g(5) * 60 + g(6)) * 1000;
-  return m[1] === '-' ? -span : span;
+  const g = (i: number) => dartIntParseBig(m[i] ?? '0');
+  const days = int64(g(2) * BigInt(7) + g(3));
+  const span = int64(days * BigInt(86_400_000_000) + g(4) * BigInt(3_600_000_000) + g(5) * BigInt(60_000_000) + g(6) * BigInt(1_000_000));
+  return m[1] === '-' ? int64(-span) : span;
+}
+
+/** `start.add(duration)`: the sum wraps at 64 bits and must land in Dart's range, or it throws a RangeError. */
+function addDuration(start: TZDateTime, micros: bigint): TZDateTime {
+  const value = int64(BigInt(start.millisecondsSinceEpoch) * BigInt(1000) + micros);
+  const limit = BigInt(maxMs) * BigInt(1000);
+  if (value > limit || value < -limit) throw new RangeError(`microsecondsSinceEpoch: Not in inclusive range: ${value}`);
+  const ms = value / BigInt(1000) - (value % BigInt(1000) < 0 ? BigInt(1) : BigInt(0));
+  return TZDateTime.from(Number(ms), start.location);
 }
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -183,7 +197,7 @@ function eventToMeeting(props: readonly Prop[], term: Term | null, reader: Reade
   if (endProp !== null) {
     end = reader.moment(endProp.value, endProp.params, startZone)?.at ?? null;
   } else if (durationProp !== null && parseDuration(durationProp.value) !== null) {
-    end = start.add(parseDuration(durationProp.value)!);
+    end = addDuration(start, parseDuration(durationProp.value)!);
   }
   if (end === null || !end.isAfter(start)) {
     notes.push(`Skipped "${name}" (couldn't read when it ends).`);

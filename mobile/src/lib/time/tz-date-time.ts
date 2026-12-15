@@ -1,12 +1,9 @@
+import { dartUtcMs, maxMs } from '../dart/date';
+
 import { Location, TimeZone } from './zone';
 
 /** Milliseconds of `DateTime.utc(year, month, day, ...)`, which carries overflowing fields over as Dart does. */
-export function utcMs(year: number, month = 1, day = 1, hour = 0, minute = 0, second = 0, millisecond = 0): number {
-  const d = new Date(0);
-  d.setUTCFullYear(year, month - 1, day);
-  d.setUTCHours(hour, minute, second, millisecond);
-  return d.getTime();
-}
+export const utcMs = dartUtcMs;
 
 /** The instant that a wall time in [location] names, as package:timezone finds it (Joda's method). */
 function utcFromLocal(localMs: number, location: Location): number {
@@ -34,6 +31,9 @@ export class TZDateTime {
     readonly millisecondsSinceEpoch: number,
     readonly location: Location,
   ) {
+    if (!(Math.abs(millisecondsSinceEpoch) <= maxMs)) {
+      throw new RangeError(`millisecondsSinceEpoch: Not in inclusive range -${maxMs}..${maxMs}: ${millisecondsSinceEpoch}`);
+    }
     this.timeZone = location.timeZone(millisecondsSinceEpoch);
     this.local = new Date(millisecondsSinceEpoch + this.timeZone.offset);
   }

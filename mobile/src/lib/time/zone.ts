@@ -88,5 +88,5 @@ export function getLocation(name: string): Location {
   return location;
 }
 
-/** package:timezone's `UTC`: no transitions, offset 0. */
-export const UTC = new Location('UTC', [], [], []);
+/** package:timezone's `UTC`: named `Etc/UTC`, offset 0 at every instant. The database has no zone named plain `UTC`. */
+export const UTC = new Location('Etc/UTC', [minTime], [0], [utcZone]);
