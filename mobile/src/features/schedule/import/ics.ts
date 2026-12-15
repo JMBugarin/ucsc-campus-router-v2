@@ -1,6 +1,7 @@
 import { Term } from '@/lib/campus/terms';
 import { dartIntParse, dartIntTryParse, dartTrim } from '@/lib/dart/num';
 import { compareNum, compareStr, dartSort } from '@/lib/dart/sort';
+import { dartToLowerCase, dartToUpperCase } from '@/lib/dart/string';
 import { pacific, YearMonthDay } from '@/lib/time/pacific';
 import { TZDateTime } from '@/lib/time/tz-date-time';
 import { getLocation, Location, UTC } from '@/lib/time/zone';
@@ -38,11 +39,11 @@ function splitProperty(line: string): Prop | null {
       const params = new Map<string, string>();
       for (const part of parts.slice(1)) {
         const eq = part.indexOf('=');
-        const key = (eq < 0 ? part : part.substring(0, eq)).toUpperCase();
+        const key = dartToUpperCase(eq < 0 ? part : part.substring(0, eq));
         const value = eq < 0 ? '' : part.substring(eq + 1);
         params.set(key, value.replace(/^"+|"+$/g, ''));
       }
-      return { name: parts[0]!.toUpperCase(), params, value: line.substring(i + 1) };
+      return { name: dartToUpperCase(parts[0]!), params, value: line.substring(i + 1) };
     }
   }
   return null;
@@ -62,14 +63,14 @@ function readEvents(text: string): Prop[][] {
   for (const line of lines) {
     const prop = splitProperty(dartTrim(line));
     if (prop === null) continue;
-    if (prop.name === 'BEGIN' && prop.value.toUpperCase() === 'VEVENT') {
+    if (prop.name === 'BEGIN' && dartToUpperCase(prop.value) === 'VEVENT') {
       current = [];
       nested = 0;
     } else if (current === null) {
       continue;
     } else if (prop.name === 'BEGIN') {
       nested++;
-    } else if (prop.name === 'END' && prop.value.toUpperCase() === 'VEVENT') {
+    } else if (prop.name === 'END' && dartToUpperCase(prop.value) === 'VEVENT') {
       events.push(current);
       current = null;
     } else if (prop.name === 'END') {
@@ -144,7 +145,7 @@ function parseDuration(value: string): number | null {
 
 const two = (n: number) => String(n).padStart(2, '0');
 
-const title = (s: string) => (s === '' ? s : s[0]!.toUpperCase() + s.substring(1).toLowerCase());
+const title = (s: string) => (s === '' ? s : dartToUpperCase(s[0]!) + dartToLowerCase(s.substring(1)));
 
 function eventToMeeting(props: readonly Prop[], term: Term | null, reader: Reader): Meeting | null {
   const notes = reader.notes;
@@ -156,7 +157,7 @@ function eventToMeeting(props: readonly Prop[], term: Term | null, reader: Reade
     .join(' ');
   const name = summary === '' ? 'Event' : summary;
   const status = first('STATUS');
-  if (status !== null && dartTrim(status.value).toUpperCase() === 'CANCELLED') {
+  if (status !== null && dartToUpperCase(dartTrim(status.value)) === 'CANCELLED') {
     notes.push(`Skipped "${name}" (cancelled).`);
     return null;
   }
@@ -202,12 +203,12 @@ function eventToMeeting(props: readonly Prop[], term: Term | null, reader: Reade
     const rule = new Map<string, string>();
     for (const part of rrule.value.split(';')) {
       const eq = part.indexOf('=');
-      rule.set((eq < 0 ? part : part.substring(0, eq)).toUpperCase(), eq < 0 ? '' : part.substring(eq + 1));
+      rule.set(dartToUpperCase(eq < 0 ? part : part.substring(0, eq)), eq < 0 ? '' : part.substring(eq + 1));
     }
     const interval = rule.get('INTERVAL') ?? '1';
     if (rule.get('FREQ') !== 'WEEKLY' || interval !== '1') {
       notes.push(
-        `Skipped "${name}" (it repeats ${(rule.get('FREQ') ?? 'oddly').toLowerCase()}` +
+        `Skipped "${name}" (it repeats ${dartToLowerCase(rule.get('FREQ') ?? 'oddly')}` +
           `${interval === '1' ? '' : ` every ${interval}`}, and I only handle every week).`,
       );
       return null;
@@ -298,7 +299,7 @@ function eventToMeeting(props: readonly Prop[], term: Term | null, reader: Reade
 export function parseIcs(text: string, term: Term | null = null): { meetings: Meeting[]; notes: string[] } {
   if (dartTrim(text) === '') throw new ScheduleError('choose a calendar (.ics) file first');
   if (text.length > maxIcsChars) throw new ScheduleError('that calendar file is too large');
-  if (!text.toUpperCase().includes('BEGIN:VCALENDAR')) throw new ScheduleError("that doesn't look like a calendar (.ics) file");
+  if (!dartToUpperCase(text).includes('BEGIN:VCALENDAR')) throw new ScheduleError("that doesn't look like a calendar (.ics) file");
   const reader = new Reader();
   const events = readEvents(text);
   const meetings: Meeting[] = [];

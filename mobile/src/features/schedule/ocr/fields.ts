@@ -1,5 +1,6 @@
 import { dartIntTryParse, dartTrim, truncDiv } from '@/lib/dart/num';
 import { compareNum, dartSort } from '@/lib/dart/sort';
+import { dartToLowerCase, dartToUpperCase } from '@/lib/dart/string';
 import { utcMs } from '@/lib/time/tz-date-time';
 
 /** How sure a reading is: read as printed, repaired from a known misreading, or guessed. */
@@ -92,7 +93,7 @@ function clocks(text: string): Clock[] {
       new Clock(
         hour,
         minute,
-        meridiem === undefined ? null : meridiem.toLowerCase() === 'p',
+        meridiem === undefined ? null : dartToLowerCase(meridiem) === 'p',
         hourText.length === 2 && hourText.startsWith('0'),
         hasConfusable(hourText) || hasConfusable(minuteText),
         m.index,
@@ -106,7 +107,7 @@ function clocks(text: string): Clock[] {
     if (found.some((c) => start < c.to && c.from < end)) continue;
     const hour = Number(m[1]);
     if (hour < 1 || hour > 12) continue;
-    found.push(new Clock(hour, 0, m[2]!.toLowerCase() === 'p', false, false, start, end));
+    found.push(new Clock(hour, 0, dartToLowerCase(m[2]!) === 'p', false, false, start, end));
   }
   return dartSort(found, (a, b) => compareNum(a.from, b.from));
 }
@@ -214,20 +215,20 @@ const lookup = (table: Record<string, number>, key: string) => (Object.hasOwn(ta
 function dayWord(raw: string): [number[], Certainty] | null {
   const word = raw.replace(/[.,;:]+$/, '');
   if (word === '' || word.length > 14) return null;
-  const named = lookup(dayNames, word.toLowerCase());
+  const named = lookup(dayNames, dartToLowerCase(word));
   if (named !== null) return [[named], 'exact'];
   if (!/^[A-Za-z0]+$/.test(word)) return null;
-  const upper = word === word.toUpperCase();
+  const upper = word === dartToUpperCase(word);
   const days: number[] = [];
   let certainty: Certainty = 'exact';
   let i = 0;
   while (i < word.length) {
-    const pair = i + 1 < word.length ? word.substring(i, i + 2).toLowerCase() : '';
+    const pair = i + 1 < word.length ? dartToLowerCase(word.substring(i, i + 2)) : '';
     const code = lookup(dayCodePairs, pair);
     const ch = word[i]!;
     if (code !== null) {
       days.push(code);
-      if (!upper && ch !== ch.toUpperCase()) certainty = 'guessed';
+      if (!upper && ch !== dartToUpperCase(ch)) certainty = 'guessed';
       i += 2;
     } else if (lookup(misreadCodes, pair) !== null) {
       days.push(misreadCodes[pair]!);
@@ -280,8 +281,8 @@ export function findDays(text: string, near?: number | null): DaysMatch | null {
   };
   for (const m of text.matchAll(wordSpan)) {
     const word = m[0];
-    if (from !== null && word.toLowerCase() === 'and') continue;
-    const bare = word.replace(/[.,;:]+$/, '').toLowerCase();
+    if (from !== null && dartToLowerCase(word) === 'and') continue;
+    const bare = dartToLowerCase(word.replace(/[.,;:]+$/, ''));
     // in a list of day names a word one letter off a short name is that name (`Mon, Wea, Fri`), not two codes
     const parsed = (from !== null && namedStyle ? misreadShortName(bare) : null) ?? dayWord(word);
     if (Object.hasOwn(dayNames, bare)) namedStyle = true;
@@ -352,7 +353,7 @@ const componentOf = new Map(components);
 
 export function findComponent(text: string): string | null {
   for (const m of text.matchAll(/[A-Za-z]+/g)) {
-    const component = componentOf.get(m[0].toLowerCase());
+    const component = componentOf.get(dartToLowerCase(m[0]));
     if (component !== undefined) return component;
   }
   return null;
@@ -372,7 +373,7 @@ export function editDistance(a: string, b: string): number {
 }
 
 export function closestComponent(cell: string): string | null {
-  const word = dartTrim(cell).toLowerCase();
+  const word = dartToLowerCase(dartTrim(cell));
   if (word.length < 3) return null;
   const exact = componentOf.get(word);
   if (exact !== undefined) return exact;
@@ -391,7 +392,7 @@ export function closestComponent(cell: string): string | null {
 
 export function courseStatus(words: Iterable<string>): string {
   for (const raw of words) {
-    const w = raw.toLowerCase().replace(/[^a-z]/g, '');
+    const w = dartToLowerCase(raw).replace(/[^a-z]/g, '');
     if (w.length < 4) continue;
     if (w === 'wait' || w === 'waiting' || (w.length >= 8 && editDistance(w, 'waitlisted') <= 1)) return 'waitlisted';
     if (w.length >= 6 && editDistance(w, 'dropped') <= 1) return 'dropped';
@@ -405,7 +406,7 @@ export function sectionOfCell(cell: string): string | null {
   const m = /^(?:[Oo0](?=[0-9OoQDIl|]{2}[A-Za-z]$))?([0-9OoQDIl|]{2})([A-Za-z]?)$/.exec(dartTrim(cell));
   if (m === null) return null;
   const digits = fixDigits(m[1]!);
-  return dartIntTryParse(digits) === null ? null : `${digits}${m[2]!.toUpperCase()}`;
+  return dartIntTryParse(digits) === null ? null : `${digits}${dartToUpperCase(m[2]!)}`;
 }
 
 const sectionThenComponent = /(?<![A-Za-z0-9])(\d{2}[A-Z]?)\s*[-/]\s*([A-Za-z]{3,10})\b/g;
@@ -413,11 +414,11 @@ const componentThenSection = /\b([A-Za-z]{3,10})\s*[-/]?\s*(\d{2}[A-Z]?)(?![0-9:
 
 export function findSectionAndComponent(text: string): { section: string; component: string } | null {
   for (const m of text.matchAll(sectionThenComponent)) {
-    const component = componentOf.get(m[2]!.toLowerCase());
+    const component = componentOf.get(dartToLowerCase(m[2]!));
     if (component !== undefined) return { section: m[1]!, component };
   }
   for (const m of text.matchAll(componentThenSection)) {
-    const component = componentOf.get(m[1]!.toLowerCase());
+    const component = componentOf.get(dartToLowerCase(m[1]!));
     if (component !== undefined) return { section: m[2]!, component };
   }
   return null;
@@ -425,7 +426,7 @@ export function findSectionAndComponent(text: string): { section: string; compon
 
 export function findSection(text: string): string | null {
   const m = /(?:\bsec(?:tion)?\.?\s*|\()(\d{2}[A-Z]?)\b/i.exec(text);
-  return m === null ? null : m[1]!.toUpperCase();
+  return m === null ? null : dartToUpperCase(m[1]!);
 }
 
 // ---- dates ---------------------------------------------------------------------------------------------------

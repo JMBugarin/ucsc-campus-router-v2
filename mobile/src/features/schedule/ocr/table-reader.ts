@@ -1,4 +1,5 @@
 import { compareNum, dartSort } from '@/lib/dart/sort';
+import { dartToLowerCase } from '@/lib/dart/string';
 
 import { courseStatus, editDistance, findCourse, findDays } from './fields';
 import { Token, VisualLine, visualLines } from './layout';
@@ -40,7 +41,7 @@ const keywords: [ColumnKind, string[]][] = [
   ['dates', ['dates', 'date']],
 ];
 
-const wordOf = (t: Token) => t.text.toLowerCase().replace(/[^a-z/#&]/g, '');
+const wordOf = (t: Token) => dartToLowerCase(t.text).replace(/[^a-z/#&]/g, '');
 
 const is = (word: string, key: string) => word === key || (key.length >= 6 && word.length >= 5 && editDistance(word, key) <= 1);
 

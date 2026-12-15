@@ -1,6 +1,7 @@
 import { Campus } from '@/lib/campus/campus';
 import { FormatException } from '@/lib/dart/errors';
 import { dartIntParse, dartTrim } from '@/lib/dart/num';
+import { dartToLowerCase } from '@/lib/dart/string';
 import { dayCodes } from '@/lib/format';
 import { utcMs } from '@/lib/time/tz-date-time';
 
@@ -69,7 +70,7 @@ export function parsePasted(text: string, campus: Campus): { meetings: Meeting[]
       if (after.length > 0) status = after.at(-1)!.groups!.status!;
     }
     if (status !== 'Enrolled') {
-      notes.push(`Skipped ${course} (${status.toLowerCase()}).`);
+      notes.push(`Skipped ${course} (${dartToLowerCase(status)}).`);
       continue;
     }
     const days = g.days!;

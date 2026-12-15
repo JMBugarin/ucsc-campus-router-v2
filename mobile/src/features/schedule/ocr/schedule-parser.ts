@@ -1,4 +1,5 @@
 import { compareNum, dartSort } from '@/lib/dart/sort';
+import { dartToLowerCase } from '@/lib/dart/string';
 
 import { readLines } from './block-reader';
 import { tokensOf, typicalHeight, visualLines } from './layout';
@@ -21,7 +22,7 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   return { rows: merged, notes, problem: merged.length === 0 ? 'noClasses' : null };
 }
 
-const loose = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+const loose = (text: string) => dartToLowerCase(text).replace(/[^a-z0-9]/g, '');
 
 const dartString = (v: string | null) => (v === null ? 'null' : v);
 

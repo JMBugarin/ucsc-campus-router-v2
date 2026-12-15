@@ -1,4 +1,5 @@
 import { dartTrim, dartTrimRight } from '@/lib/dart/num';
+import { dartToLowerCase } from '@/lib/dart/string';
 
 import { cleanRoom, courseStatus, findComponent, findCourse, findTimeRange, findDays, findLoneTime, hasClock, looksLikeRoom } from './fields';
 import { cellBreak, VisualLine } from './layout';
@@ -6,7 +7,7 @@ import { RawRow } from './raw-row';
 
 const roomLabels = new Set(['room', 'location', 'where', 'building', 'place']);
 
-const isRoomLabel = (text: string) => roomLabels.has(text.toLowerCase().replace(/[^a-z]/g, ''));
+const isRoomLabel = (text: string) => roomLabels.has(dartToLowerCase(text).replace(/[^a-z]/g, ''));
 
 function continues(line: VisualLine, next: VisualLine, h: number): boolean {
   if (next.top - line.bottom > 1.8 * h) return false;

@@ -1,5 +1,6 @@
 import { dartTrim } from '../dart/num';
 import { compareNum, compareStr, dartSort } from '../dart/sort';
+import { dartToLowerCase, dartToUpperCase } from '../dart/string';
 import { GeoPoint } from './geo';
 import { similarity } from './sequence-matcher';
 
@@ -19,7 +20,7 @@ const roomWords = new Set(['room', 'rm']);
 const minSearchScore = 0.5;
 
 export function normalize(text: string): string {
-  return dartTrim(text.toLowerCase().replaceAll('&', ' and ').replace(/[^a-z0-9]+/g, ' '));
+  return dartTrim(dartToLowerCase(text).replaceAll('&', ' and ').replace(/[^a-z0-9]+/g, ' '));
 }
 
 const words = (normalized: string): string[] => (normalized === '' ? [] : normalized.split(' '));
@@ -350,7 +351,7 @@ export class Campus {
       return resolution(raw, 'online');
     }
     const exact = this.exact.get(text);
-    if (exact) return this.building(raw, exact[0], [exact[1].toLowerCase()]);
+    if (exact) return this.building(raw, exact[0], [dartToLowerCase(exact[1])]);
     const tokens = words(text);
     for (let k = tokens.length; k > 0; k--) {
       const id = this.index.get(tokens.slice(0, k).join(' '));
@@ -361,7 +362,7 @@ export class Campus {
 
   private building(raw: string, buildingId: string, rest: string[]): Resolution {
     const ws = rest.length > 0 && roomWords.has(rest[0]!) ? rest.slice(1) : rest;
-    const joined = ws.join(' ').toUpperCase();
+    const joined = dartToUpperCase(ws.join(' '));
     const room = joined === '' ? null : joined;
     const building = this.buildings.get(buildingId)!;
     let entrances: Entrance[] = [...building.entrances];
@@ -405,7 +406,7 @@ export class Campus {
     for (let k = 1; k <= tokens.length; k++) {
       const roomTokens = tokens.slice(k);
       if (roomTokens.length > 1 || (roomTokens.length > 0 && !hasDigit(roomTokens[0]!))) continue;
-      const room = roomTokens.length === 0 ? null : roomTokens[0]!.toUpperCase();
+      const room = roomTokens.length === 0 ? null : dartToUpperCase(roomTokens[0]!);
       this.matchNames(tokens.slice(0, k)).forEach((nameScore, buildingId) => {
         const known = this.buildings.get(buildingId)!.knownRooms;
         if (room === null) {
@@ -421,7 +422,7 @@ export class Campus {
       });
     }
     if (found.size === 0 && tokens.length === 1 && hasDigit(tokens[0]!)) {
-      const room = tokens[0]!.toUpperCase();
+      const room = dartToUpperCase(tokens[0]!);
       this.buildings.forEach((b, id) => {
         if (b.knownRooms.includes(room)) offer(id, room, 0.6);
       });
