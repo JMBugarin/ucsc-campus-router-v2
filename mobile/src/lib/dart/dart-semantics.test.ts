@@ -1,0 +1,49 @@
+import fixture from './dart-semantics.fixture.json';
+import { dartMod, dartRound, doubleToString, truncDiv } from './num';
+import { compareNum, dartSort } from './sort';
+import { getLocation, LocationNotFoundError } from '../time/zone';
+import { TZDateTime } from '../time/tz-date-time';
+
+describe('Dart semantics, against outputs recorded from the Dart SDK', () => {
+  it('List.sort orders ties the same way', () => {
+    for (const { keys, order } of fixture.sorts) {
+      const indexes = keys.map((_, i) => i);
+      dartSort(indexes, (a, b) => compareNum(keys[a]!, keys[b]!));
+      expect(indexes).toEqual(order);
+    }
+  });
+
+  it('round, %, ~/ and double toString', () => {
+    for (const [x, want] of fixture.rounds) expect(dartRound(x!)).toBe(want);
+    for (const [a, b, mod, div] of fixture.mods) {
+      expect(dartMod(a!, b!)).toBe(mod);
+      expect(truncDiv(a!, b!)).toBe(div);
+    }
+    for (const [x, want] of fixture.doubles) expect(doubleToString(x as number)).toBe(want);
+  });
+
+  it('TZDateTime from a wall time and from an instant', () => {
+    for (const zone of fixture.zones) {
+      const location = getLocation(zone.name);
+      for (const c of zone.fromWall) {
+        const [y, mo, d, h, mi, s] = c.wall;
+        const t = TZDateTime.of(location, y!, mo, d, h, mi, s);
+        const label = `${zone.name} ${c.wall.join(',')}`;
+        expect([label, t.millisecondsSinceEpoch]).toEqual([label, c.ms]);
+        expect([label, [t.year, t.month, t.day, t.hour, t.minute, t.second, t.weekday]]).toEqual([label, c.fields]);
+        expect([label, t.timeZoneOffset / 60000]).toEqual([label, c.offset]);
+      }
+      for (const c of zone.fromInstant) {
+        const t = TZDateTime.from(c.ms, location);
+        const label = `${zone.name} ${c.ms}`;
+        expect([label, [t.year, t.month, t.day, t.hour, t.minute, t.second, t.weekday]]).toEqual([label, c.fields]);
+        expect([label, t.timeZoneOffset / 60000, t.timeZone.abbreviation]).toEqual([label, c.offset, c.abbreviation]);
+      }
+    }
+  });
+
+  it('knows the same zone names', () => {
+    for (const name of fixture.unknownZones) expect(() => getLocation(name)).toThrow(LocationNotFoundError);
+    expect(() => getLocation('America/New_York')).not.toThrow();
+  });
+});

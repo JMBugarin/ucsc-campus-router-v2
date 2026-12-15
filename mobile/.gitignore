@@ -38,3 +38,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Dart parity scripts
+scripts/dart-parity/.dart_tool/

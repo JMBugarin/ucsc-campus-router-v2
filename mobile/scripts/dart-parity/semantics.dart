@@ -1,0 +1,79 @@
+// Writes src/lib/dart/dart-semantics.fixture.json: outputs of the Dart SDK and package:timezone that the
+// TypeScript helpers must reproduce. Run from mobile/scripts/dart-parity:
+// dart pub get && dart run semantics.dart > ../../src/lib/dart/dart-semantics.fixture.json
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
+
+void main() {
+  tz_data.initializeTimeZones();
+  final random = Random(7);
+  final sorts = <Map<String, Object>>[];
+  for (final size in [0, 1, 2, 5, 32, 33, 34, 35, 40, 64, 100, 257, 1000]) {
+    for (final spread in [1, 3, 10, 1000]) {
+      final keys = [for (var i = 0; i < size; i++) random.nextInt(spread)];
+      final indexes = [for (var i = 0; i < size; i++) i]
+        ..sort((a, b) => keys[a].compareTo(keys[b]));
+      sorts.add({'keys': keys, 'order': indexes});
+    }
+  }
+  final rounds = [
+    for (final x in [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 59.6, 0.2, 2.4999999, 1e-9, -1e-9, 12.5, -12.5])
+      [x, x.round()],
+  ];
+  final mods = [
+    for (final a in [-7, -1, 0, 1, 7, -60, 61])
+      for (final b in [3, 60, 7]) [a, b, a % b, a ~/ b],
+  ];
+  final doubles = [
+    for (final x in [37.0, 0.5, 1e21, 1e-7, 123456789.0, 36.9951, -122.0585, 0.1 + 0.2, 100.0, 1.0e20])
+      [x, x.toString()],
+  ];
+  final zones = <Map<String, Object>>[];
+  for (final name in ['America/Los_Angeles', 'America/New_York', 'Europe/London', 'Asia/Kolkata', 'Pacific/Kiritimati']) {
+    final loc = tz.getLocation(name);
+    final walls = <List<int>>[
+      [2026, 3, 8, 1, 59, 0], [2026, 3, 8, 2, 0, 0], [2026, 3, 8, 2, 30, 0], [2026, 3, 8, 3, 0, 0],
+      [2026, 11, 1, 0, 59, 0], [2026, 11, 1, 1, 0, 0], [2026, 11, 1, 1, 30, 0], [2026, 11, 1, 2, 0, 0],
+      [2027, 3, 14, 2, 30, 0], [2027, 11, 7, 1, 30, 0], [2026, 10, 12, 24, 30, 0], [2026, 12, 31, 25, 0, 0],
+      [2026, 2, 30, 9, 0, 0], [2026, 13, 1, 0, 0, 0], [2026, 1, 0, 0, 0, 0], [2026, 6, 1, 9, 0, 60],
+      [2038, 7, 1, 12, 0, 0], [2050, 1, 1, 12, 0, 0], [2000, 4, 2, 2, 30, 0], [1999, 10, 31, 1, 30, 0],
+      [2026, 3, 29, 1, 30, 0], [2026, 10, 25, 1, 30, 0],
+    ];
+    final fromWall = [
+      for (final w in walls)
+        () {
+          final t = tz.TZDateTime(loc, w[0], w[1], w[2], w[3], w[4], w[5]);
+          return {'wall': w, 'ms': t.millisecondsSinceEpoch, 'fields': [t.year, t.month, t.day, t.hour, t.minute, t.second, t.weekday], 'offset': t.timeZoneOffset.inMinutes};
+        }(),
+    ];
+    final instants = [
+      for (var ms = DateTime.utc(2026, 3, 8, 9).millisecondsSinceEpoch; ms < DateTime.utc(2026, 3, 8, 12).millisecondsSinceEpoch; ms += 15 * 60000) ms,
+      for (var ms = DateTime.utc(2026, 11, 1, 7).millisecondsSinceEpoch; ms < DateTime.utc(2026, 11, 1, 11).millisecondsSinceEpoch; ms += 15 * 60000) ms,
+      DateTime.utc(2040, 7, 1).millisecondsSinceEpoch,
+      DateTime.utc(1969, 7, 1).millisecondsSinceEpoch,
+      -1,
+      0,
+    ];
+    final fromInstant = [
+      for (final ms in instants)
+        () {
+          final t = tz.TZDateTime.fromMillisecondsSinceEpoch(loc, ms);
+          return {'ms': ms, 'fields': [t.year, t.month, t.day, t.hour, t.minute, t.second, t.weekday], 'offset': t.timeZoneOffset.inMinutes, 'abbreviation': t.timeZoneName};
+        }(),
+    ];
+    zones.add({'name': name, 'fromWall': fromWall, 'fromInstant': fromInstant});
+  }
+  final names = tz.timeZoneDatabase.locations.keys.toList()..sort();
+  print(const JsonEncoder.withIndent(null).convert({
+    'sorts': sorts,
+    'rounds': rounds,
+    'mods': mods,
+    'doubles': doubles,
+    'zones': zones,
+    'zoneNameCount': names.length,
+    'unknownZones': [for (final n in ['US/Pacific', 'Mars/Olympus', 'Pacific Standard Time', 'PST8PDT', 'UTC', 'Etc/UTC', 'GMT']) if (!names.contains(n)) n],
+  }));
+}
