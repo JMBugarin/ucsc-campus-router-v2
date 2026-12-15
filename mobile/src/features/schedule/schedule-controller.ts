@@ -1,4 +1,4 @@
-import type { AsyncValue } from '@/lib/async-value';
+import { asyncData, asyncError, asyncLoading, valueOf, type AsyncValue } from '@/lib/async-value';
 import { dartRemoveAt } from '@/lib/dart/list';
 import { Store } from '@/lib/store';
 
@@ -19,42 +19,77 @@ export class ImportSummary {
   }
 }
 
+type Waiter<T> = { resolve: (value: T) => void; reject: (error: unknown) => void };
+
+function answer<T>(waiters: Waiter<T>[], result: AsyncValue<T>): void {
+  for (const w of waiters) {
+    if (result.kind === 'data') w.resolve(result.value);
+    else if (result.kind === 'error') w.reject(result.error);
+  }
+}
+
 /** The saved classes. Each change is saved to the phone before it shows. */
 export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
-  private loading: Promise<void>;
+  private generation = 0;
+  private changes = 0;
+  private waiters: Waiter<readonly Meeting[]>[] = [];
 
   constructor(private readonly repo: ScheduleRepository) {
-    super({ kind: 'loading' });
-    this.loading = this.load();
+    super(asyncLoading());
+    this.load();
   }
 
-  private load(): Promise<void> {
-    return this.repo.load().then(
-      (meetings) => {
-        this.state = { kind: 'data', value: meetings };
-      },
-      (error: unknown) => {
-        this.state = { kind: 'error', error };
-      },
+  /**
+   * Counts the times the schedule got a value nobody was waiting for (Riverpod's new `.future`): a saved change,
+   * reading it again, or a read that finishes after a change was already shown. What depends on the schedule works
+   * itself out again on each; the first read finishing is not one, since whatever waited has the answer.
+   */
+  get revision(): number {
+    return this.changes;
+  }
+
+  private publish(next: AsyncValue<readonly Meeting[]>): void {
+    this.state = next;
+    if (next.kind === 'loading') return;
+    const waiting = this.waiters;
+    this.waiters = [];
+    answer(waiting, next);
+  }
+
+  private load(): void {
+    const generation = ++this.generation;
+    const settle = (result: AsyncValue<readonly Meeting[]>) => {
+      if (generation !== this.generation) return;
+      if (this.state.kind !== 'loading') this.changes++;
+      this.publish(result);
+    };
+    this.repo.load().then(
+      (meetings) => settle(asyncData(meetings)),
+      (error: unknown) => settle(asyncError(error)),
     );
   }
 
-  /** Reads the saved classes again, after a load that failed. */
+  /** Reads the saved classes again; what was shown stays until then. A read still running is dropped. */
   reload(): Promise<void> {
-    this.state = { kind: 'loading' };
-    return (this.loading = this.load());
+    this.changes++;
+    this.publish(asyncLoading(this.state));
+    this.load();
+    return this.meetings().then(
+      () => undefined,
+      () => undefined,
+    );
   }
 
-  /** The classes once loaded (`scheduleProvider.future`). Throws what stopped the load. */
-  async meetings(): Promise<readonly Meeting[]> {
-    await this.loading;
+  /** The classes (`scheduleProvider.future`): now once read, otherwise the next value or error the schedule gets. */
+  meetings(): Promise<readonly Meeting[]> {
     const s = this.state;
-    if (s.kind === 'error') throw s.error;
-    return s.kind === 'data' ? s.value : this.meetings();
+    if (s.kind === 'data') return Promise.resolve(s.value);
+    if (s.kind === 'error') return Promise.reject(s.error);
+    return new Promise((resolve, reject) => this.waiters.push({ resolve, reject }));
   }
 
   private get loaded(): readonly Meeting[] {
-    return this.state.kind === 'data' ? this.state.value : [];
+    return valueOf(this.state) ?? [];
   }
 
   async importText(text: string): Promise<ImportSummary> {
@@ -123,50 +158,76 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
 
   private async replace(meetings: readonly Meeting[]): Promise<void> {
     await this.repo.save(meetings);
-    this.state = { kind: 'data', value: meetings };
+    this.changes++;
+    this.publish(asyncData(meetings));
   }
 }
 
 /**
- * What the campus data made of each class's room, to flag the ones it cannot place. Like the Flutter provider it is
- * worked out when first wanted, and again after each schedule change while something listens; until then it keeps
- * the last answer. A failure gives an empty list.
+ * What the campus data made of each class's room, to flag the ones it cannot place (`locationInfoProvider`). It is
+ * worked out when first wanted, and again after each schedule change while something listens or waits; otherwise only
+ * when next wanted. A schedule that failed to load is this store's error too; a failure to clean gives an empty list.
  */
-export class LocationInfoStore extends Store<readonly LocationInfo[]> {
-  private runs = 0;
-  private latest: Promise<readonly LocationInfo[]> | null = null;
+export class LocationInfoStore extends Store<AsyncValue<readonly LocationInfo[]>> {
+  private generation = 0;
+  private running = false;
+  private stale = true;
+  private seen: number;
+  private waiters: Waiter<readonly LocationInfo[]>[] = [];
 
   constructor(
     private readonly schedule: ScheduleController,
     private readonly repo: ScheduleRepository,
   ) {
-    super([]);
+    super(asyncLoading());
+    this.seen = schedule.revision;
     schedule.subscribe(() => {
-      this.latest = null;
-      if (this.listened) void this.infos();
+      if (schedule.revision === this.seen) return;
+      this.seen = schedule.revision;
+      this.generation++;
+      this.running = false;
+      this.stale = true;
+      if (this.listened || this.waiters.length > 0) this.compute();
     });
   }
 
   protected override onListen(): void {
-    void this.infos();
+    if (this.stale && !this.running) this.compute();
   }
 
   /** The answer for the schedule as it is now (`locationInfoProvider.future`). */
   infos(): Promise<readonly LocationInfo[]> {
-    return (this.latest ??= this.refresh());
+    const s = this.state;
+    if (!this.stale && !this.running && s.kind !== 'loading') {
+      return s.kind === 'data' ? Promise.resolve(s.value) : Promise.reject(s.error);
+    }
+    if (!this.running) this.compute();
+    return new Promise((resolve, reject) => this.waiters.push({ resolve, reject }));
   }
 
-  private async refresh(): Promise<readonly LocationInfo[]> {
-    const run = ++this.runs;
-    const infos = await this.read();
-    if (run === this.runs) this.state = infos;
-    return infos;
+  private compute(): void {
+    const generation = this.generation;
+    this.running = true;
+    this.stale = false;
+    this.state = asyncLoading(this.state);
+    const settle = (result: AsyncValue<readonly LocationInfo[]>) => {
+      if (generation !== this.generation) return;
+      this.running = false;
+      this.state = result;
+      const waiting = this.waiters;
+      this.waiters = [];
+      answer(waiting, result);
+    };
+    this.read().then(
+      (infos) => settle(asyncData(infos)),
+      (error: unknown) => settle(asyncError(error)),
+    );
   }
 
   private async read(): Promise<readonly LocationInfo[]> {
+    const meetings = await this.schedule.meetings();
+    if (meetings.length === 0) return [];
     try {
-      const meetings = await this.schedule.meetings();
-      if (meetings.length === 0) return [];
       return (await this.repo.clean(meetings)).locations;
     } catch {
       return [];

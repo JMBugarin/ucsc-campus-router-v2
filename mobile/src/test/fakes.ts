@@ -13,6 +13,9 @@ export class FakeReminderScheduler implements ReminderScheduler {
   readonly scheduled = new Map<string, number>();
   readonly cancelled: string[] = [];
   scheduleCalls = 0;
+  /** Makes scheduling fail while showing still works. */
+  scheduleFails = false;
+  scheduleAttempts = 0;
 
   private check(): void {
     if (this.failing) throw new Error('notifications are broken');
@@ -28,7 +31,9 @@ export class FakeReminderScheduler implements ReminderScheduler {
   }
 
   async schedule(reminder: Reminder, atMs: number): Promise<void> {
+    this.scheduleAttempts++;
     this.check();
+    if (this.scheduleFails) throw new Error('could not schedule');
     this.scheduleCalls++;
     this.scheduled.set(reminder.key, atMs);
   }
@@ -67,6 +72,11 @@ export class FakeScheduleRepository implements ScheduleRepository {
   /** When set, saving waits for it; [saveFails] makes saving throw. */
   saveHold: Promise<void> | null = null;
   saveFails: unknown = null;
+  /** Makes loading fail with this. */
+  loadFails: unknown = null;
+  /** When true, each load waits in [pendingLoads] until the test settles it. */
+  holdLoads = false;
+  readonly pendingLoads: { resolve: (meetings: Meeting[]) => void; reject: (error: unknown) => void }[] = [];
 
   constructor(stored: readonly Meeting[] = []) {
     this.stored = [...stored];
@@ -79,6 +89,8 @@ export class FakeScheduleRepository implements ScheduleRepository {
   }
 
   async load(): Promise<Meeting[]> {
+    if (this.holdLoads) return new Promise((resolve, reject) => this.pendingLoads.push({ resolve, reject }));
+    if (this.loadFails !== null) throw this.loadFails;
     return [...this.stored];
   }
 

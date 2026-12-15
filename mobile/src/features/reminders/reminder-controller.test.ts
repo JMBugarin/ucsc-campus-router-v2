@@ -10,7 +10,7 @@ describe('reminders kept in step with the schedule', () => {
     const { reminders } = rig.services();
     await reminders.settled();
 
-    expect(reminders.state).toBeNull();
+    expect(reminders.state).toEqual({ kind: 'data', value: null });
     expect([...rig.scheduler.scheduled.keys()][0]).toBe('2026-10-12T14:40:00-07:00|class');
     expect(rig.scheduler.scheduled.get('2026-10-12T14:40:00-07:00|class')).toBe(utcMs(2026, 10, 12, 21, 30));
   });
@@ -54,8 +54,28 @@ describe('reminders kept in step with the schedule', () => {
     rig.scheduler.failing = true;
     const { reminders, schedule } = rig.services();
     await reminders.settled();
-    expect(reminders.state).toBe(reminderProblem);
+    expect(reminders.state).toEqual({ kind: 'data', value: reminderProblem });
     expect(await schedule.meetings()).toHaveLength(1);
+  });
+
+  it('the first read of the schedule starts one plan, not a second one when it finishes', async () => {
+    const rig = new TestRig({ stored: [meeting({ start: '12:10', end: '13:00' })], remindersOn: true, now: mondayNoon });
+    rig.scheduler.scheduleFails = true;
+    const { reminders } = rig.services();
+    await reminders.settled();
+    expect(rig.scheduler.shown).toEqual(['2026-10-12T12:10:00-07:00|class']);
+    expect(rig.scheduler.scheduleAttempts).toBe(1);
+    expect(reminders.state).toEqual({ kind: 'data', value: reminderProblem });
+  });
+
+  it('a schedule that cannot be read is the error of the reminders too, and nothing is planned', async () => {
+    const rig = new TestRig({ stored: [meeting()], remindersOn: true, now: mondayNoon });
+    const error = new TypeError('unreadable');
+    rig.schedule.loadFails = error;
+    const { reminders } = rig.services();
+    await reminders.settled();
+    expect(reminders.state).toEqual({ kind: 'error', error });
+    expect(rig.scheduler.scheduleCalls).toBe(0);
   });
 
   it('after changes during a plan, the last plan follows the latest settings', async () => {

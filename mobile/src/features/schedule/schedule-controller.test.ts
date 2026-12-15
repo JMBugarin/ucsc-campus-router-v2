@@ -1,3 +1,5 @@
+import { dayPlanOf } from '@/features/today/today-controller';
+import { valueOf } from '@/lib/async-value';
 import { MapPrefs } from '@/lib/storage/prefs';
 import { createServices, type Services } from '@/services';
 import { FakeReminderScheduler } from '@/test/fakes';
@@ -5,7 +7,7 @@ import { meeting, mondayNoon, testCampus, testHousing, testTerms } from '@/test/
 import { TestRig } from '@/test/rig';
 
 import { ScheduleError } from './import/clean';
-import { isUnknownLocation } from './meeting';
+import { isUnknownLocation, type Meeting } from './meeting';
 
 /** `container.read(scheduleProvider).value!`. */
 function saved(s: Services) {
@@ -186,3 +188,74 @@ describe('the real schedule repository, on the phone alone', () => {
     expect(s.schedule.state.kind).toBe('error');
   });
 });
+
+describe('schedule reads and what depends on them', () => {
+  const held = (stored: readonly Meeting[] = []) => {
+    const rig = new TestRig({ stored, now: mondayNoon });
+    rig.schedule.holdLoads = true;
+    return { rig, s: rig.services() };
+  };
+
+  it('a read that was superseded by reading again is ignored', async () => {
+    const { rig, s } = held();
+    const reread = s.schedule.reload();
+    const [first, second] = rig.schedule.pendingLoads;
+    second!.resolve([meeting({ course: 'NEW 2' })]);
+    await reread;
+    first!.resolve([meeting({ course: 'OLD 1' })]);
+    await new Promise((go) => setTimeout(go, 0));
+    expect(saved(s).map((m) => m.course)).toEqual(['NEW 2']);
+  });
+
+  it('while the schedule is read again, it and the day plan keep what they showed', async () => {
+    const { rig, s } = held();
+    rig.schedule.pendingLoads[0]!.resolve([meeting()]);
+    await s.schedule.meetings();
+    void s.schedule.reload();
+    expect(s.schedule.state.kind).toBe('loading');
+    expect(valueOf(s.schedule.state)?.map((m) => m.course)).toEqual(['XYZ 10']);
+    const plan = dayPlanOf(s.schedule.state, s.terms, null, s.now.state);
+    expect(plan.kind).toBe('data');
+  });
+
+  it('a change saved during the first read answers whoever waits for the schedule', async () => {
+    const { rig, s } = held();
+    const waiting = s.schedule.meetings();
+    await s.schedule.addChecked([meeting({ course: 'ABC 20' })]);
+    expect((await waiting).map((m) => m.course)).toEqual(['ABC 20']);
+    rig.schedule.pendingLoads[0]!.resolve([]);
+    await new Promise((go) => setTimeout(go, 0));
+    expect(saved(s)).toEqual([]);
+  });
+
+  it.each([true, false])(
+    'a room lookup still running when the schedule changes answers for the new schedule (listening: %s)',
+    async (listening) => {
+      const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+      const s = rig.services();
+      await s.schedule.meetings();
+      let release = () => {};
+      rig.schedule.hold = new Promise((go) => (release = go));
+      const stop = s.locations.subscribe(() => {});
+      const pending = s.locations.infos();
+      if (!listening) stop();
+      await s.schedule.clear();
+      expect(await pending).toEqual([]);
+      release();
+      await new Promise((go) => setTimeout(go, 0));
+      expect(s.locations.state).toEqual({ kind: 'data', value: [] });
+      stop();
+    },
+  );
+
+  it('a schedule that cannot be read is the error of the room details too', async () => {
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    const error = new TypeError('unreadable');
+    rig.schedule.loadFails = error;
+    const s = rig.services();
+    await expect(s.schedule.meetings()).rejects.toBe(error);
+    await expect(s.locations.infos()).rejects.toBe(error);
+    expect(s.locations.state).toEqual({ kind: 'error', error });
+  });
+});
+

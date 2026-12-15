@@ -1,4 +1,4 @@
-import type { AsyncValue } from '@/lib/async-value';
+import { asyncData, asyncError, asyncLoading, shown, type AsyncValue } from '@/lib/async-value';
 import { holidaysOf, type Term } from '@/lib/campus/terms';
 import { isoDate, pacificTime, utcDay, type YearMonthDay } from '@/lib/time/pacific';
 import { Store } from '@/lib/store';
@@ -43,13 +43,18 @@ export class MinuteClock extends Store<number> {
   }
 }
 
-/** What Today shows: worked out on the phone from the saved schedule and the clock. */
+/**
+ * What Today shows: worked out on the phone from the saved schedule and the clock. While the schedule is read again,
+ * the plan follows what it showed before.
+ */
 export function dayPlanOf(
   schedule: AsyncValue<readonly Meeting[]>,
   terms: readonly Term[],
   viewDay: Day | null,
   now: number,
 ): AsyncValue<DayPlan> {
-  if (schedule.kind !== 'data') return schedule;
-  return { kind: 'data', value: planDay({ meetings: schedule.value, now, holidays: holidaysOf(terms), viewDay }) };
+  const s = shown(schedule);
+  if (s.kind === 'error') return asyncError(s.error);
+  if (s.kind !== 'data') return asyncLoading();
+  return asyncData(planDay({ meetings: s.value, now, holidays: holidaysOf(terms), viewDay }));
 }
