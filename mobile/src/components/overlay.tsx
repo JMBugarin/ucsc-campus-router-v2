@@ -26,6 +26,19 @@ type Overlays = {
   open: <T>(render: (close: (value?: T) => void) => ReactNode) => Promise<T | undefined>;
 };
 
+// On iOS only the current modal can present another modal.
+const Nested = createContext<readonly Entry[]>([]);
+
+function NextOverlay({ entries }: { entries: readonly Entry[] }) {
+  const first = entries[0];
+  if (!first) return null;
+  return <Nested.Provider key={first.id} value={entries.slice(1)}>{first.render()}</Nested.Provider>;
+}
+
+function NestedOverlay() {
+  return <NextOverlay entries={useContext(Nested)} />;
+}
+
 const Context = createContext<Overlays | null>(null);
 
 /** Dialogs, sheets and menus that a screen awaits, as Flutter's `showDialog` and `showModalBottomSheet` are. */
@@ -50,9 +63,7 @@ export function OverlayHost({ children }: { children: ReactNode }) {
   return (
     <Context.Provider value={value}>
       {children}
-      {entries.map((e) => (
-        <View key={e.id}>{e.render()}</View>
-      ))}
+      <NextOverlay entries={entries} />
     </Context.Provider>
   );
 }
@@ -100,6 +111,7 @@ export function Dialog({
           <View style={styles.actions}>{actions}</View>
         </View>
       </KeyboardAvoidingView>
+      <NestedOverlay />
     </Modal>
   );
 }
@@ -140,6 +152,7 @@ export function BottomSheet({
           {children}
         </View>
       </KeyboardAvoidingView>
+      <NestedOverlay />
     </Modal>
   );
 }

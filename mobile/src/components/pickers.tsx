@@ -19,7 +19,8 @@ export function usePickers() {
           mode: 'date',
           minimumDate: first,
           maximumDate: last,
-          onChange: (event, date) => resolve(event.type === 'set' && date !== undefined ? date : null),
+          onValueChange: (_, date) => resolve(date),
+          onDismiss: () => resolve(null),
         }),
       );
     }
@@ -37,7 +38,8 @@ export function usePickers() {
         DateTimePickerAndroid.open({
           value: start,
           mode: 'time',
-          onChange: (event, date) => resolve(event.type === 'set' && date !== undefined ? read(date) : null),
+          onValueChange: (_, date) => resolve(read(date)),
+          onDismiss: () => resolve(null),
         }),
       );
     }
@@ -80,7 +82,7 @@ function PickerDialog({
         display={mode === 'date' ? 'inline' : 'spinner'}
         minimumDate={first}
         maximumDate={last}
-        onChange={(_, date) => date !== undefined && setValue(date)}
+        onValueChange={(_, date) => setValue(date)}
       />
     </Dialog>
   );
