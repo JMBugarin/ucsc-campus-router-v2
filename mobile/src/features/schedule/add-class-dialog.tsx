@@ -5,7 +5,7 @@ import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { TwoUp } from '@/components/controls';
 import { Dropdown, FilterChip, OutlinedField, SwitchListTile } from '@/components/fields';
 import { Dialog } from '@/components/overlay';
-import { usePickers, type TimeOfDay } from '@/components/pickers';
+import { hhmm, isoOf, localDateOf, usePickers, type TimeOfDay } from '@/components/pickers';
 import { Text } from '@/components/text';
 import { clock12, dayCodes } from '@/lib/format';
 import { space } from '@/theme/scale';
@@ -15,18 +15,6 @@ import { Meeting } from './meeting';
 
 const components = ['Lecture', 'Discussion', 'Lab', 'Seminar', 'Event'] as const;
 type Component = (typeof components)[number];
-
-const pad = (n: number, width = 2) => String(n).padStart(width, '0');
-const hhmm = (t: TimeOfDay) => `${pad(t.hour)}:${pad(t.minute)}`;
-const isoOf = (d: Date) => `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-/** `DateTime.tryParse` of a plain `yyyy-mm-dd`, as a local date, or null. */
-function localDateOf(iso: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (m === null) return null;
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return d.getMonth() === Number(m[2]) - 1 ? d : null;
-}
 
 /** What is wrong with the form, in the order the Flutter dialog checks, or null. */
 export function addClassProblem(f: {

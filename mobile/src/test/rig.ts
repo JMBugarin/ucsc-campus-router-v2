@@ -1,3 +1,5 @@
+import type { PictureReader } from '@/features/schedule/ocr/picture-reader';
+import type { SearchRepository } from '@/features/search/search-repository';
 import { createAppServices, type AppServices } from '@/app-services';
 import type { Meeting } from '@/features/schedule/meeting';
 import { createServices, type ServiceOptions, type Services } from '@/services';
@@ -19,6 +21,9 @@ export class TestRig {
   readonly activity: FakeActivitySender | null;
   /** What the calendar file picker returns; null is backing out of it. */
   pickedCalendarText: string | null = null;
+  pictures: PictureReader | null = null;
+  search?: SearchRepository;
+  terms = testTerms;
 
   constructor({
     stored = [],
@@ -47,7 +52,8 @@ export class TestRig {
       clock: pinned === null ? undefined : () => pinned,
       campus: () => testCampus,
       housing: () => testHousing,
-      terms: testTerms,
+      terms: this.terms,
+      search: this.search,
       repository: this.schedule,
       activitySender: this.activity,
       refreshIntervalMs: null,
@@ -62,6 +68,7 @@ export class TestRig {
   appServices(): AppServices {
     return createAppServices({
       ...this.options(),
+      pictures: this.pictures,
       openUrl: this.urls.open,
       pickCalendarText: async () => this.pickedCalendarText,
     });

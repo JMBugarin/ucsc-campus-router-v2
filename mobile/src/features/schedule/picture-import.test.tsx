@@ -1,0 +1,392 @@
+import * as pickers from '@/components/pickers';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { Dimensions } from 'react-native';
+
+import { place, type Place } from '@/features/search/place';
+import type { RoomResolution } from '@/features/search/search-repository';
+import { openApp, settle, tapLabel, tapText } from '@/test/app';
+import { mondayNoon } from '@/test/helpers';
+import { classRow, course, myUcscPage, OcrPage, sampleCourses } from '@/test/ocr-pages';
+import { TestRig } from '@/test/rig';
+
+import { Meeting } from './meeting';
+import { PictureException } from './ocr/picture-reader';
+import { RecognizedText } from './ocr/recognized-text';
+
+const page = myUcscPage(sampleCourses).build();
+const dropped = course('DEF 30', 'Sample Dropped', [
+  classRow('20009', '01', 'Lecture', 'Tu', '9:00AM', '9:55AM', 'Soc Sci 2 075', 'Pat Example'),
+], { status: 'Dropped' });
+const cards = (days = 'MWF', room = 'Baskin Engineering 152') =>
+  new OcrPage().line(60, 100, 'BME 160 Lecture').line(60, 150, 'Cell Biology').line(60, 200, days + ' 1:20 PM - 2:25 PM')
+    .line(60, 250, room).line(60, 400, 'ART 20 Discussion').line(60, 450, 'Th 8:30 AM - 9:35 AM').line(60, 500, 'Thimann 101').build();
+const buildingName = 'Jack Baskin Engineering';
+const label = buildingName + ' 152';
+const baskin = place({ buildingName, label, query: label, buildingId: 'baskin-engineering', room: '152', roomKnown: true });
+const path = '/fake/schedule.png';
+
+function setup(reading = page) {
+  const rig = new TestRig({ now: mondayNoon });
+  const picker = {
+    pick: jest.fn(async (): Promise<string | null> => path),
+    recognize: jest.fn(async (_path: string) => reading),
+    release: jest.fn(async (_path: string) => {}),
+  };
+  const search = {
+    search: jest.fn(async (_q: string): Promise<Place[]> => []),
+    resolve: jest.fn(async (_q: string): Promise<RoomResolution> => ({ kind: 'building', roomKnown: true })),
+  };
+  rig.pictures = picker;
+  rig.search = search;
+  const read = async () => {
+    await openApp(rig, 'schedule');
+    await tapText('Read a photo');
+  };
+  return { rig, picker, search, read };
+}
+
+const shows = (message: string | RegExp) => expect(screen.getByText(message)).toBeOnTheScreen();
+const absent = (message: string | RegExp) => expect(screen.queryByText(message)).toBeNull();
+
+it('keeps all other imports when the phone cannot read a photo', async () => {
+  await openApp(new TestRig(), 'schedule');
+  absent('Read a photo');
+  ['Paste from MyUCSC', 'Calendar file', 'Add a class'].forEach(shows);
+});
+
+it('does nothing when the picker is cancelled', async () => {
+  const { picker, read } = setup();
+  picker.pick.mockResolvedValue(null);
+  await read();
+  expect(picker.pick).toHaveBeenCalledTimes(1);
+  expect(picker.recognize).not.toHaveBeenCalled();
+  absent('Check your classes');
+});
+
+it('disables import while reading and opens the review when done', async () => {
+  const { picker, read } = setup();
+  const hold = Promise.withResolvers<RecognizedText>();
+  picker.recognize.mockReturnValue(hold.promise);
+  await read();
+  shows('Reading your picture…');
+  expect(screen.getByRole('button', { name: 'Read a photo' })).toBeDisabled();
+  hold.resolve(page);
+  await settle();
+  absent('Reading your picture…');
+  shows('Check your classes');
+});
+
+it('reports failure to open the library', async () => {
+  const { picker, read } = setup();
+  picker.pick.mockRejectedValue(new PictureException("Couldn't open your photos. Try again."));
+  await read();
+  shows(/Couldn't open your photos/);
+  expect(picker.recognize).not.toHaveBeenCalled();
+});
+
+it.each([
+  [new PictureException("That file isn't a picture I can read."), /isn't a picture/],
+  [new Error('boom'), /Something went wrong reading that picture/],
+] as const)('releases the copy and enables another try after %s', async (error, message) => {
+  const { picker, read } = setup();
+  picker.recognize.mockRejectedValue(error);
+  await read();
+  shows(message);
+  absent('Reading your picture…');
+  expect(picker.release).toHaveBeenCalledWith(path);
+  expect(screen.getByRole('button', { name: 'Read a photo' })).toBeEnabled();
+});
+
+it.each([
+  [new RecognizedText(100, 100, []), /couldn't find any text/],
+  [new OcrPage().line(40, 40, 'Corner Cafe - Lunch Menu').cells(100, { 40: 'Margherita Pizza', 700: '$12.50' }).build(), /couldn't find any classes.*paste the text instead/],
+  [myUcscPage([dropped]).build(), /Skipped DEF 30 \(dropped\)/],
+] as const)('explains an empty result %s', async (reading, message) => {
+  const { read, picker } = setup(reading);
+  await read();
+  shows(message);
+  absent('Check your classes');
+  expect(picker.release).toHaveBeenCalledTimes(1);
+});
+
+it('shows the classes without saving and releases the temporary image', async () => {
+  const { read, rig, picker } = setup();
+  await read();
+  shows('Found 4 classes.');
+  shows(/Read on this phone/);
+  shows('XYZ 10 Lecture');
+  shows('MoWeFr 2:40 PM–3:45 PM');
+  shows('Kresge Acad 3201');
+  shows('Save 4 classes');
+  expect(picker.recognize).toHaveBeenCalledWith(path);
+  expect(picker.release).toHaveBeenCalledTimes(1);
+  expect(rig.schedule.stored).toHaveLength(0);
+});
+
+it('saves the checked rows and reports the result', async () => {
+  const { read, rig } = setup();
+  await read();
+  await tapText('Save 4 classes');
+  absent('Check your classes');
+  shows(/Added 4 classes/);
+  expect(rig.schedule.stored).toHaveLength(4);
+  expect(rig.schedule.stored[1]).toMatchObject({
+    days: [0, 2, 4], start: '14:40', end: '15:45', location: 'Kresge Acad 3201',
+    startDate: '2026-09-24', endDate: '2026-12-04', course: 'XYZ 10', component: 'Lecture',
+  });
+});
+
+it('keeps the review after a failed save and retries', async () => {
+  const { read, rig } = setup();
+  rig.schedule.saveFails = new Error('disk');
+  await read();
+  await tapText('Save 4 classes');
+  shows(/Couldn't save your classes/);
+  expect(rig.schedule.stored).toHaveLength(0);
+  rig.schedule.saveFails = null;
+  await tapText('Save 4 classes');
+  expect(rig.schedule.stored).toHaveLength(4);
+});
+
+it('cannot cancel an in-flight save', async () => {
+  const { read, rig } = setup();
+  const hold = Promise.withResolvers<void>();
+  rig.schedule.saveHold = hold.promise;
+  await read();
+  await tapText('Save 4 classes');
+  expect(screen.getByLabelText('Cancel import')).toBeDisabled();
+  hold.resolve();
+  await settle();
+  absent('Check your classes');
+  expect(rig.schedule.stored).toHaveLength(4);
+});
+
+it('does not add an already saved lecture twice', async () => {
+  const { read, rig } = setup();
+  rig.schedule.stored = [new Meeting({
+    course: 'XYZ 10', title: 'Sample Calculus', section: '01', component: 'Lecture', days: [0, 2, 4],
+    start: '14:40', end: '15:45', location: 'Kresge Acad 3201', startDate: '2026-09-24', endDate: '2026-12-04',
+  })];
+  await read();
+  await tapText('Save 4 classes');
+  shows(/1 already there/);
+  expect(rig.schedule.stored).toHaveLength(4);
+});
+
+it('shows notes both before and after saving', async () => {
+  await setup(myUcscPage([sampleCourses[0]!, dropped]).build()).read();
+  shows('Skipped DEF 30 (dropped).');
+  await tapText('Save 2 classes');
+  shows(/Added 2 classes.*Skipped DEF 30/);
+});
+
+it.each(['Cancel', 'Cancel import', 'back'])('asks before discarding with %s', async (where) => {
+  const { read, rig } = setup();
+  await read();
+  if (where === 'back') {
+    const modal = screen.container.queryAll((node) => typeof node.type === 'string' && !!node.props.onRequestClose)[0]!;
+    await fireEvent(modal, 'requestClose');
+  } else if (where === 'Cancel') await tapText(where);
+  else await tapLabel(where);
+  shows('Nothing has been saved.');
+  await tapText('Keep checking');
+  shows('Check your classes');
+  await tapText('Cancel');
+  await tapText('Discard');
+  absent('Check your classes');
+  expect(rig.schedule.stored).toHaveLength(0);
+});
+
+it('marks uncertain days without preventing save', async () => {
+  await setup(cards('MoWer')).read();
+  shows('Found 2 classes, 1 needs a look.');
+  shows('The days may be wrong.');
+  expect(screen.getByRole('button', { name: 'Save 2 classes' })).toBeEnabled();
+});
+
+it('accepts an edited class and clears the uncertainty', async () => {
+  const { read, rig } = setup(cards('MoWer'));
+  await read();
+  await tapText('BME 160 Lecture');
+  shows('Edit class');
+  await tapText('Fr');
+  await tapText('Done');
+  absent('The days may be wrong.');
+  shows('Found 2 classes.');
+  await tapText('Save 2 classes');
+  expect(rig.schedule.stored[0]?.days).toEqual([0, 2]);
+});
+
+it('blocks saving a missing time until the class is removed', async () => {
+  const bad = new OcrPage().line(60, 100, 'BME 160 Lecture').line(60, 150, 'MWF 1:20 PM -').line(60, 175, ':25 PM')
+    .line(60, 230, 'Thimann 101').line(60, 400, 'ART 20 Discussion').line(60, 450, 'Th 8:30 AM - 9:35 AM').line(60, 500, 'Thimann 101');
+  const { read, rig } = setup(bad.build());
+  await read();
+  shows('Pick a start and end time.');
+  expect(screen.getByRole('button', { name: 'Save 2 classes' })).toBeDisabled();
+  await tapLabel('Remove BME 160 Lecture');
+  await tapText('Save 1 class');
+  expect(rig.schedule.stored.map((m) => m.course)).toEqual(['ART 20']);
+});
+
+it('can undo a removal', async () => {
+  await setup().read();
+  await tapLabel('Remove XYZ 10 Lecture');
+  shows('Found 3 classes.');
+  absent('XYZ 10 Lecture');
+  await tapText('Undo');
+  shows('Found 4 classes.');
+  shows('XYZ 10 Lecture');
+});
+
+it('leaves an empty review without asking', async () => {
+  await setup(cards()).read();
+  await tapLabel('Remove BME 160 Lecture');
+  await tapLabel('Remove ART 20 Discussion');
+  shows('No classes left.');
+  expect(screen.getByRole('button', { name: 'Save 0 classes' })).toBeDisabled();
+  await tapText('Cancel');
+  absent('Discard this import?');
+  absent('Check your classes');
+});
+
+it('validates the editor and lets the student remove a class', async () => {
+  await setup(cards()).read();
+  await tapText('BME 160 Lecture');
+  await fireEvent.changeText(screen.getByLabelText('Course'), '');
+  await tapText('Done');
+  shows('Enter the course, like CSE 130.');
+  await tapText('Remove class');
+  shows('Found 1 class.');
+});
+
+const wrong = 'Baskin Engr 15Z';
+function unknownRoom() {
+  const result = setup(cards('MWF', wrong));
+  result.search.resolve.mockImplementation(async (q) => ({ kind: q === wrong ? 'unknown' : 'building', roomKnown: null }));
+  result.search.search.mockResolvedValue([baskin]);
+  return result;
+}
+
+it.each(['finder', 'suggestion'])('checks and saves the corrected room via %s', async (how) => {
+  const { read, search, rig } = unknownRoom();
+  await read();
+  shows("I don't recognise this room.");
+  shows('Use ' + label);
+  if (how === 'finder') {
+    await tapText('Find the room');
+    expect(screen.getByDisplayValue(wrong)).toBeOnTheScreen();
+    expect(search.search.mock.calls).toEqual([[wrong], [wrong]]);
+    await tapText(label);
+  } else await tapText('Use ' + label);
+  absent("I don't recognise this room.");
+  absent('Use ' + label);
+  shows(label);
+  shows('Found 2 classes.');
+  expect(search.resolve).toHaveBeenLastCalledWith(label);
+  await tapText('Save 2 classes');
+  expect(rig.schedule.stored[0]?.location).toBe(label);
+});
+
+it.each([[], [{ ...baskin, roomKnown: false }], [{ ...baskin, room: null }], new Error('lookup failed')].map((answer) => ({ answer })))(
+  'keeps the finder without an eligible suggestion %#', async ({ answer }) => {
+    const { search, read } = unknownRoom();
+    if (answer instanceof Error) search.search.mockRejectedValue(answer);
+    else search.search.mockResolvedValue(answer);
+    await read();
+    absent(/^Use /);
+    shows('Find the room');
+  },
+);
+
+it('marks an unlisted room in a known building', async () => {
+  const { read, search } = setup(cards());
+  search.resolve.mockResolvedValueOnce({ kind: 'building', roomKnown: false });
+  await read();
+  shows("That room number isn't one I know in this building.");
+  shows('Find the room');
+});
+
+it('does not offer a finder for online or TBA', async () => {
+  const { read, search } = setup(cards('MWF', 'Online'));
+  search.resolve.mockResolvedValueOnce({ kind: 'online', roomKnown: null }).mockResolvedValueOnce({ kind: 'tba', roomKnown: null });
+  await read();
+  shows('Found 2 classes.');
+  absent('Find the room');
+  expect(search.search).not.toHaveBeenCalled();
+});
+
+it('checks each distinct room once and checks edits', async () => {
+  const { read, search } = setup();
+  await read();
+  expect(new Set(search.resolve.mock.calls.flat()).size).toBe(4);
+  await tapText('XYZ 10 Lecture');
+  await fireEvent.changeText(screen.getByDisplayValue('Kresge Acad 3201'), 'Kresge Acad 3105');
+  await tapText('Done');
+  expect(search.resolve).toHaveBeenCalledTimes(5);
+  expect(search.resolve).toHaveBeenLastCalledWith('Kresge Acad 3105');
+});
+
+it('reports failed room checks and saves the rooms as read', async () => {
+  const { read, search, rig } = setup();
+  search.resolve.mockRejectedValue(new Error('lookup failed'));
+  await read();
+  shows(/Couldn't check the rooms/);
+  shows('Found 4 classes.');
+  await tapText('Save 4 classes');
+  expect(rig.schedule.stored).toHaveLength(4);
+});
+
+it('fills absent dates from the current term', async () => {
+  const { read, rig } = setup(cards());
+  await read();
+  shows(/run 2026-09-24 to 2026-12-04/);
+  await tapText('Save 2 classes');
+  expect(rig.schedule.stored.map((m) => [m.startDate, m.endDate])).toEqual(Array(2).fill(['2026-09-24', '2026-12-04']));
+});
+
+it('preserves individual dates when shared dates change', async () => {
+  const pickDate = jest.fn().mockResolvedValueOnce(new Date(2026, 8, 28)).mockResolvedValueOnce(new Date(2026, 9, 5)).mockResolvedValueOnce(new Date(2026, 11, 11));
+  const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate, pickTime: jest.fn() });
+  try {
+    const { read, rig } = setup(cards());
+    await read();
+    await tapText('BME 160 Lecture');
+    await tapText('2026-09-24');
+    await tapText('Done');
+    await tapText('Change dates');
+    await tapText('Save 2 classes');
+    expect(rig.schedule.stored.map((m) => [m.startDate, m.endDate])).toEqual([['2026-09-28', '2026-12-04'], ['2026-10-05', '2026-12-11']]);
+  } finally { spy.mockRestore(); }
+});
+
+it('requires dates when neither the reading nor a term provides them', async () => {
+  const { read, rig } = setup(cards());
+  rig.terms = [];
+  await read();
+  shows(/Choose when they run/);
+  shows('Choose dates');
+  expect(screen.getAllByText('Pick the first and last dates.')).toHaveLength(2);
+  expect(screen.getByRole('button', { name: 'Save 2 classes' })).toBeDisabled();
+});
+
+it('needs no term when the page shows dates', async () => {
+  const { read, rig } = setup();
+  rig.terms = [];
+  await read();
+  absent(/The picture shows no dates/);
+});
+
+it.each([1, 2, 3])('opens the review and editor at %ix text', async (fontScale) => {
+  const window = Dimensions.get('window');
+  const size = Dimensions.get('screen');
+  const metrics = { width: 900, height: 2400, scale: 1, fontScale };
+  try {
+    Dimensions.set({ window: metrics, screen: metrics });
+    const { read, search } = setup(cards('MoWer'));
+    search.resolve.mockResolvedValueOnce({ kind: 'unknown', roomKnown: null });
+    await read();
+    await tapText('BME 160 Lecture');
+    shows('Edit class');
+  } finally { await act(async () => { Dimensions.set({ window, screen: size }); }); }
+});

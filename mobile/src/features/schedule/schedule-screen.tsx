@@ -23,6 +23,10 @@ import { useTheme } from '@/theme/use-theme';
 import { warningOrange } from '@/theme/colors';
 
 import { AddClassDialog } from './add-class-dialog';
+import type { ParsedSchedule } from './ocr/parsed-row';
+import { PictureException } from './ocr/picture-reader';
+import { parseSchedule } from './ocr/schedule-parser';
+import { ImportReview } from './review/import-review';
 import { ScheduleError } from './import/clean';
 import type { LocationInfo, Meeting } from './meeting';
 import type { ImportSummary } from './schedule-controller';
@@ -51,6 +55,35 @@ export function ScheduleScreen() {
       setBusy(null);
     }
     say(message);
+  };
+
+  const photo = async () => {
+    const reader = s.pictures;
+    if (!reader) return;
+    let parsed: ParsedSchedule;
+    try {
+      const path = await reader.pick();
+      if (path === null) return;
+      setBusy({ label: 'Reading your picture…' });
+      try {
+        parsed = parseSchedule(await reader.recognize(path));
+      } finally {
+        setBusy(null);
+        await reader.release(path);
+      }
+    } catch (error) {
+      say(error instanceof PictureException ? error.message : 'Something went wrong reading that picture. Try a different one.');
+      return;
+    }
+    if (parsed.problem) {
+      const why = parsed.problem === 'noText'
+        ? "I couldn't find any text in that picture. Try a clearer screenshot of your schedule."
+        : "I couldn't find any classes in that picture. Try a screenshot of your class list, like MyUCSC's Class Schedule page, or paste the text instead.";
+      say([why, ...parsed.notes].join(' '));
+      return;
+    }
+    const summary = await open<ImportSummary>((close) => <ImportReview parsed={parsed} close={close} />);
+    if (summary) say(summary.message);
   };
 
   const paste = async () => {
@@ -116,6 +149,7 @@ export function ScheduleScreen() {
         <View style={styles.actions}>
           <FilledButton label="Paste from MyUCSC" icon="content_paste" onPress={idle ? () => void paste() : null} />
           <OutlinedButton label="Calendar file" icon="event" onPress={idle ? () => void calendar() : null} />
+          {s.pictures && <OutlinedButton label="Read a photo" icon="photo_camera_outlined" onPress={idle ? () => void photo() : null} />}
           <OutlinedButton label="Add a class" icon="add" onPress={idle ? () => void add() : null} />
         </View>
         {busy !== null ? <Working label={busy.label} note={busy.note} /> : null}
