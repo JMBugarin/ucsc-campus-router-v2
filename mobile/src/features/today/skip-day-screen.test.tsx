@@ -1,0 +1,81 @@
+import { screen } from 'expo-router/testing-library';
+
+import { goToTab, openApp, tapLabel, tapText } from '@/test/app';
+import { meeting, mondayNoon } from '@/test/helpers';
+import { TestRig } from '@/test/rig';
+
+const rigFor = ({ remindersOn = false } = {}) => new TestRig({ stored: [meeting()], now: mondayNoon, remindersOn });
+
+async function skipFromMenu(label: string) {
+  await tapLabel(`More for ${label}`);
+  await tapText('Skip this day');
+}
+
+const only = <T,>(items: readonly T[]): T => {
+  expect(items).toHaveLength(1);
+  return items[0]!;
+};
+
+describe('skipping a day on Today', () => {
+  it('Skip this day takes the class off the day, and Undo puts it back', async () => {
+    const rig = rigFor();
+    await openApp(rig);
+    expect(screen.getByLabelText('More for XYZ 10 Lecture')).toBeOnTheScreen();
+
+    await skipFromMenu('XYZ 10 Lecture');
+    expect(screen.getByText('Skipped XYZ 10 Lecture on Mon, Oct 12.')).toBeOnTheScreen();
+    expect(only(rig.schedule.stored).skipDates).toEqual(['2026-10-12']);
+    expect(screen.queryByLabelText('More for XYZ 10 Lecture')).toBeNull();
+    expect(screen.getAllByText(/No classes today\./)).toHaveLength(1);
+
+    await tapText('Undo');
+    expect(only(rig.schedule.stored).skipDates).toEqual([]);
+    expect(screen.getByLabelText('More for XYZ 10 Lecture')).toBeOnTheScreen();
+  });
+
+  it('another day can be skipped too, with that day in the message', async () => {
+    const rig = rigFor();
+    await openApp(rig);
+    await tapLabel('Next day');
+    await tapLabel('Next day');
+
+    await skipFromMenu('XYZ 10 Lecture');
+    expect(screen.getByText('Skipped XYZ 10 Lecture on Wed, Oct 14.')).toBeOnTheScreen();
+    expect(only(rig.schedule.stored).skipDates).toEqual(['2026-10-14']);
+    expect(screen.getByText('No classes.')).toBeOnTheScreen();
+  });
+
+  it('a class that is over has nothing to skip', async () => {
+    await openApp(new TestRig({ stored: [meeting({ start: '08:00', end: '09:00' })], now: mondayNoon }));
+    expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('More for XYZ 10 Lecture')).toBeNull();
+  });
+
+  it('skipping cancels the reminder already planned for that day', async () => {
+    const rig = rigFor({ remindersOn: true });
+    const { reminders, schedule } = rig.services();
+    await reminders.settled();
+    expect([...rig.scheduler.scheduled.keys()]).toContain('2026-10-14T14:40:00-07:00|class');
+
+    await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12');
+    await reminders.settled();
+    expect([...rig.scheduler.scheduled.keys()]).not.toContain('2026-10-14T14:40:00-07:00|class');
+    expect(rig.scheduler.cancelled).toEqual(['2026-10-14T14:40:00-07:00|class']);
+    expect([...rig.scheduler.scheduled.keys()]).toContain('2026-10-12T14:40:00-07:00|class');
+  });
+});
+
+describe('skipped days on the Schedule', () => {
+  it('lists the days a class is not meeting, and Restore gives them back', async () => {
+    const skipped = meeting().skipping('2026-10-14', '2026-10-12')?.skipping('2026-10-21', '2026-10-12');
+    if (skipped === null || skipped === undefined) throw new Error('could not skip the test days');
+    const rig = new TestRig({ stored: [skipped], now: mondayNoon });
+    await openApp(rig);
+    await goToTab('Schedule');
+
+    expect(screen.getByText('Not meeting Oct 14, Oct 21')).toBeOnTheScreen();
+    await tapText('Restore');
+    expect(screen.queryByText(/Not meeting/)).toBeNull();
+    expect(only(rig.schedule.stored).skipDates).toEqual([]);
+  });
+});

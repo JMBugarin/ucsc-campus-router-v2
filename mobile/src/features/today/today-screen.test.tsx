@@ -1,0 +1,184 @@
+import { screen } from 'expo-router/testing-library';
+import { Platform } from 'react-native';
+
+import { transitDirectionsUri, walkingDirectionsUri, walkTarget } from '@/features/directions/directions';
+import { Meeting } from '@/features/schedule/meeting';
+import { goToTab, openApp, tap, tapLabel, tapText } from '@/test/app';
+import { meeting, mondayNoon, testCampus, testHousing } from '@/test/helpers';
+import { TestRig } from '@/test/rig';
+import { utcMs } from '@/lib/time/tz-date-time';
+
+const everyDay = ({ course = 'XYZ 10', start = '14:40', end = '15:45', location = 'Kresge Acad 3201' } = {}) =>
+  new Meeting({
+    course,
+    component: 'Lecture',
+    days: [0, 1, 2, 3, 4, 5, 6],
+    start,
+    end,
+    location,
+    startDate: '2000-01-01',
+    endDate: '2100-01-01',
+  });
+
+const onPlatform = (os: 'ios' | 'android') => jest.replaceProperty(Platform, 'OS', os);
+
+const mapTabShowing = () => expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();
+
+const kresge = () => {
+  const target = walkTarget(testCampus, 'Kresge Acad 3201');
+  if (target === null) throw new Error('Kresge Acad 3201 is not on the test campus');
+  return target;
+};
+
+afterEach(() => jest.restoreAllMocks());
+
+describe('Today', () => {
+  it('with no classes it points to the schedule', async () => {
+    await openApp(new TestRig({ now: mondayNoon }));
+    expect(screen.getByText('Add your classes')).toBeOnTheScreen();
+
+    await tapText('Go to Schedule');
+    expect(screen.getByText('My schedule')).toBeOnTheScreen();
+    expect(screen.queryByText('Add your classes')).toBeNull();
+  });
+
+  it('with no classes it still offers the map', async () => {
+    await openApp(new TestRig({ now: mondayNoon }));
+    await tapText('Find a room on the map');
+    mapTabShowing();
+  });
+
+  it('shows what is on today: the headline, each class, its room, and the break between them', async () => {
+    const rig = new TestRig({
+      stored: [
+        meeting({ start: '09:00', end: '09:50', days: [0] }),
+        meeting({ course: 'ABC 20', start: '14:40', end: '15:45', days: [0], location: 'Cowell Acad 113' }),
+      ],
+      now: mondayNoon,
+    });
+    await openApp(rig);
+
+    expect(screen.getByText('Next: ABC 20 Lecture at 2:40 PM in 2 h 40 min.')).toBeOnTheScreen();
+    expect(screen.getByText("Today's classes")).toBeOnTheScreen();
+    expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
+    expect(screen.getByText('ABC 20 Lecture')).toBeOnTheScreen();
+    expect(screen.getAllByText(/Cowell Acad 113 · /)).toHaveLength(1);
+    expect(screen.getAllByText(/after your last class/)).toHaveLength(1);
+    expect(screen.getAllByText('Next')).toHaveLength(1);
+  });
+
+  it('offers the walk home after the last class once a home is saved', async () => {
+    onPlatform('android');
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon, prefs: { home_place: 'crown-college-galileo-house' } });
+    await openApp(rig);
+    expect(screen.getByText('Head home after XYZ 10 Lecture')).toBeOnTheScreen();
+    expect(screen.getByText('Galileo House · Crown College')).toBeOnTheScreen();
+
+    await tapText('Walk home');
+    const home = testHousing.byId('crown-college-galileo-house');
+    if (home === null) throw new Error('no Galileo House in the test housing');
+    expect(rig.urls.opened).toHaveLength(1);
+    expect([...new URL(rig.urls.opened[0]!).searchParams.values()]).toContain(`${home.point.lat},${home.point.lon}`);
+
+    await tapLabel('Bus home');
+    expect(rig.urls.opened.at(-1)).toBe(transitDirectionsUri({ label: home.name, point: home.point }, true));
+  });
+
+  it('Walk there opens walking directions in Apple Maps on an iPhone', async () => {
+    onPlatform('ios');
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    await openApp(rig);
+    await tapText('Walk there');
+    expect(rig.urls.opened).toEqual([walkingDirectionsUri(kresge(), false)]);
+    const url = new URL(rig.urls.opened[0]!);
+    expect(url.host).toBe('maps.apple.com');
+    expect(url.searchParams.get('dirflg')).toBe('w');
+  });
+
+  it('and in Google Maps on Android', async () => {
+    onPlatform('android');
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    await openApp(rig);
+    await tapText('Walk there');
+    expect(rig.urls.opened).toHaveLength(1);
+    const url = new URL(rig.urls.opened[0]!);
+    expect(url.host).toBe('www.google.com');
+    expect(url.searchParams.get('travelmode')).toBe('walking');
+  });
+
+  it('Bus opens bus directions instead, for anyone who would rather ride', async () => {
+    onPlatform('ios');
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    await openApp(rig);
+    await tapText('Bus');
+    expect(rig.urls.opened).toEqual([transitDirectionsUri(kresge(), false)]);
+  });
+
+  it('when the maps app cannot be opened it says so', async () => {
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    rig.urls.succeeds = false;
+    await openApp(rig);
+    await tapText('Walk there');
+    expect(screen.getByText("Couldn't open your maps app.")).toBeOnTheScreen();
+  });
+
+  it('an online class has nothing to walk to', async () => {
+    await openApp(new TestRig({ stored: [meeting({ location: 'Online' })], now: mondayNoon }));
+    expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
+    expect(screen.queryByText('Walk there')).toBeNull();
+    expect(screen.queryByLabelText('Show XYZ 10 Lecture on the map')).toBeNull();
+  });
+
+  it('a room that is not on the campus map is flagged and sends you to the search', async () => {
+    const rig = new TestRig({ stored: [meeting({ location: 'Mystery Hall 9' })], now: mondayNoon });
+    const services = await openApp(rig);
+    expect(screen.getByText("We can't find this room on the campus map.")).toBeOnTheScreen();
+    expect(screen.queryByText('Walk there')).toBeNull();
+
+    await tapText('Search the map');
+    mapTabShowing();
+    expect(services.focusedPlace.getSnapshot()).toBeNull();
+  });
+
+  it('a class can be shown on the map', async () => {
+    const services = await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }));
+
+    await tapLabel('Show XYZ 10 Lecture on the map');
+    mapTabShowing();
+    expect(services.focusedPlace.getSnapshot()?.label).toBe('Kresge College Academic Building 3201');
+  });
+
+  it('the day picker shows another day and goes back to today', async () => {
+    await openApp(new TestRig({ stored: [everyDay()], now: mondayNoon }));
+    expect(screen.getAllByText(/Today, /)).toHaveLength(1);
+    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+
+    await tapLabel('Next day');
+    expect(screen.queryByText(/Today, /)).toBeNull();
+    expect(screen.queryByText('Walk there')).toBeNull();
+    expect(screen.getByText('1 class, 2:40 PM to 3:45 PM.')).toBeOnTheScreen();
+    expect(screen.getByText('Classes on Tue, Oct 13')).toBeOnTheScreen();
+
+    await tap(screen.getByRole('button', { name: 'Today' }));
+    expect(screen.getAllByText(/Today, /)).toHaveLength(1);
+    expect(screen.getByText("Today's classes")).toBeOnTheScreen();
+  });
+
+  it('after the last class it says so and names the next one', async () => {
+    await openApp(new TestRig({ stored: [meeting({ days: [0] })], now: utcMs(2026, 10, 13, 2) }));
+    expect(screen.getByText('Done for today. Next class: Mon 2:40 PM, XYZ 10 Lecture.')).toBeOnTheScreen();
+  });
+
+  it('on a day with no class it says so and names the next one', async () => {
+    await openApp(new TestRig({ stored: [meeting({ days: [0] })], now: utcMs(2026, 10, 13, 19) }));
+    expect(screen.getByText('No classes today. Next class: Mon 2:40 PM, XYZ 10 Lecture.')).toBeOnTheScreen();
+  });
+
+  it('keeps its place when another tab is opened and closed', async () => {
+    await openApp(new TestRig({ stored: [everyDay()], now: mondayNoon }));
+    await tapLabel('Next day');
+    await goToTab('Schedule');
+    await goToTab('Today');
+    expect(screen.getByText('Classes on Tue, Oct 13')).toBeOnTheScreen();
+  });
+});

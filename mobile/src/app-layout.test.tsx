@@ -1,0 +1,115 @@
+import { screen } from 'expo-router/testing-library';
+import { Dimensions, StyleSheet, type ViewStyle } from 'react-native';
+import type { TestInstance } from 'test-renderer';
+
+import { tabBarHeight } from '@/components/floating-bar';
+import { goToTab, openApp, tapLabel, tapText } from '@/test/app';
+import { meeting, mondayNoon } from '@/test/helpers';
+import { TestRig } from '@/test/rig';
+
+const phones = {
+  'an iPhone 17': { width: 402, height: 874, scale: 3 },
+  'an iPhone SE': { width: 375, height: 667, scale: 2 },
+};
+
+const everyDay = [0, 1, 2, 3, 4, 5, 6];
+
+const rig = () =>
+  new TestRig({
+    stored: [
+      meeting({ days: everyDay }),
+      meeting({ course: 'ABC 20', start: '16:00', end: '17:05', location: 'Thim Lecture 003', days: everyDay }),
+    ],
+    now: mondayNoon,
+  });
+
+const window = Dimensions.get('window');
+const screenSize = Dimensions.get('screen');
+
+function phone(size: { width: number; height: number; scale: number }, fontScale: number) {
+  const metrics = { ...size, fontScale };
+  Dimensions.set({ window: metrics, screen: metrics });
+}
+
+let errors: jest.SpyInstance;
+beforeEach(() => {
+  errors = jest.spyOn(console, 'error');
+});
+afterEach(() => {
+  expect(errors).not.toHaveBeenCalled();
+  jest.restoreAllMocks();
+  Dimensions.set({ window, screen: screenSize });
+});
+
+for (const [name, size] of Object.entries(phones)) {
+  for (const scale of [1, 2, 3]) {
+    describe(`${name} at text size ${scale}x`, () => {
+      beforeEach(() => phone(size, scale));
+
+      it('Today with its classes, a class on the map, and Walk there failing', async () => {
+        const r = rig();
+        await openApp(r);
+        r.urls.succeeds = false;
+        await tapText('Walk there');
+        expect(screen.getByText("Couldn't open your maps app.")).toBeOnTheScreen();
+        await tapLabel('Show XYZ 10 Lecture on the map');
+        expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();
+      });
+
+      it('the paste and add-a-class dialogs', async () => {
+        await openApp(rig(), 'schedule');
+        await tapText('Paste from MyUCSC');
+        expect(screen.getByText('Paste your schedule')).toBeOnTheScreen();
+        await tapText('Cancel');
+        expect(screen.queryByText('Paste your schedule')).toBeNull();
+
+        await tapText('Add a class');
+        expect(screen.getByLabelText('Course')).toBeOnTheScreen();
+      });
+
+      it('Today, the Schedule, the Settings and the Week', async () => {
+        await openApp(rig());
+        for (const label of ['Schedule', 'Settings', 'Today']) {
+          await goToTab(label);
+          expect(screen.getByRole('tab', { name: label, selected: true })).toBeOnTheScreen();
+        }
+        await tapLabel('Week');
+        expect(screen.getByText('Mon, Oct 12 to Sun, Oct 18')).toBeOnTheScreen();
+      });
+    });
+  }
+}
+
+const styleOf = (style: unknown) => StyleSheet.flatten(style as ViewStyle) ?? {};
+
+function ancestor(node: TestInstance, found: (n: TestInstance) => boolean): TestInstance {
+  let at: TestInstance | null = node;
+  while (at !== null && !found(at)) at = at.parent;
+  if (at === null) throw new Error('no such ancestor');
+  return at;
+}
+
+it('the last schedule and settings rows scroll clear of the tab bar', async () => {
+  phone(phones['an iPhone SE'], 2);
+  await openApp(rig(), 'schedule');
+  for (const [label, lastRow] of [
+    ['Schedule', () => screen.getByLabelText('Remove ABC 20 Lecture')],
+    ['Settings', () => screen.getByText(/Not affiliated with/)],
+  ] as const) {
+    await goToTab(label);
+    const list = ancestor(lastRow(), (n) => n.type === 'RCTScrollView');
+    const bar = ancestor(screen.getByRole('tab', { name: 'Map' }), (n) => typeof styleOf(n.props.style).bottom === 'number');
+    const barTop = (styleOf(bar.props.style).bottom as number) + tabBarHeight;
+    expect(styleOf(list.props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(barTop);
+  }
+});
+
+describe('Today for a screen reader', () => {
+  it('the buttons say what they do and for which class', async () => {
+    await openApp(rig());
+    expect(screen.getAllByText('Next')).toHaveLength(1);
+    expect(screen.getByLabelText('Show XYZ 10 Lecture on the map')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText(/Walk there/).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText('Bus there').length).toBeGreaterThan(0);
+  });
+});

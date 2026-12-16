@@ -1,3 +1,4 @@
+import { LocalSearchRepository, type SearchRepository } from '@/features/search/search-repository';
 import { ActivityController, defaultActivitySender, type ActivitySender } from '@/features/activity/activity';
 import { HomePlace } from '@/features/home/home-place';
 import type { ReminderScheduler } from '@/features/reminders/reminder';
@@ -21,6 +22,7 @@ export type ServiceOptions = {
   campus?: () => Campus;
   housing?: () => HousingIndex;
   terms?: readonly Term[];
+  search?: SearchRepository;
   repository?: ScheduleRepository;
   /** Null is a build without the weekly count. */
   activitySender?: ActivitySender | null;
@@ -49,6 +51,7 @@ export function createServices(o: ServiceOptions) {
     terms,
     campus,
     housing,
+    search: o.search ?? new LocalSearchRepository(async () => campus(), async () => housing()),
     repository,
     schedule,
     locations: new LocationInfoStore(schedule, repository),

@@ -192,3 +192,14 @@ export class FakeStorage implements KeyValueStorage, MigrationStorage {
     return this.rows.delete(key);
   }
 }
+
+/** Records the links the app tried to open. */
+export class FakeUrlOpener {
+  readonly opened: string[] = [];
+  succeeds = true;
+
+  readonly open = async (url: string): Promise<boolean> => {
+    this.opened.push(url);
+    return this.succeeds;
+  };
+}

@@ -37,3 +37,10 @@ export class ArgumentError extends Error {
     this.name = 'ArgumentError';
   }
 }
+
+/** What Dart's `toString()` gives for an error, as screens show it with `'$e'`. */
+export function dartErrorText(error: unknown): string {
+  if (error instanceof FormatException) return `FormatException: ${error.message}`;
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
