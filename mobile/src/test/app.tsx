@@ -1,0 +1,78 @@
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import type { TestInstance } from 'test-renderer';
+
+import { AppShell } from '@/app-shell';
+import { ServicesProvider, type AppServices } from '@/app-services';
+import TabsLayout from '@/app/(tabs)/_layout';
+import MapRoute from '@/app/(tabs)/index';
+import ScheduleRoute from '@/app/(tabs)/schedule';
+import SettingsRoute from '@/app/(tabs)/settings';
+import TodayRoute from '@/app/(tabs)/today';
+import WeekRoute from '@/app/week';
+import { tabPaths, type Tab } from '@/features/navigation/tabs';
+import { GlassProvider, type AccessibilityEnvironment } from '@/theme/accessibility';
+
+import type { TestRig } from './rig';
+
+const plainAccessibility: AccessibilityEnvironment = {
+  current: async () => ({ reduceTransparency: false, increaseContrast: false }),
+  listen: () => () => {},
+};
+
+/** Lets loads, animations and short delays finish, but not a message's display time (Flutter's `pumpAndSettle`). */
+export async function settle(ms = 400): Promise<void> {
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(ms);
+  });
+}
+
+type MeasureInWindow = (callback: (x: number, y: number, width: number, height: number) => void) => void;
+
+/** Jest's View answers no measurements, so menus that open beside their button would never open. */
+function answerMeasurements() {
+  const methods = jest.requireActual<{ default: { measureInWindow: jest.Mock<ReturnType<MeasureInWindow>, Parameters<MeasureInWindow>> } }>(
+    '@react-native/jest-preset/jest/MockNativeMethods',
+  ).default;
+  methods.measureInWindow.mockImplementation((callback) => callback(0, 0, 320, 48));
+}
+
+/** Opens the whole app on [tab] with the rig's fakes, as the Flutter tests' `open` did. */
+export async function openApp(rig: TestRig, tab: Tab = 'today'): Promise<AppServices> {
+  answerMeasurements();
+  const services = rig.appServices();
+  function Root() {
+    return (
+      <GlassProvider supported={false} environment={plainAccessibility}>
+        <ServicesProvider services={services}>
+          <AppShell />
+        </ServicesProvider>
+      </GlassProvider>
+    );
+  }
+  await renderRouter(
+    {
+      _layout: Root,
+      '(tabs)/_layout': TabsLayout,
+      '(tabs)/index': MapRoute,
+      '(tabs)/today': TodayRoute,
+      '(tabs)/schedule': ScheduleRoute,
+      '(tabs)/settings': SettingsRoute,
+      week: WeekRoute,
+    },
+    { initialUrl: tabPaths[tab] },
+  );
+  await settle();
+  return services;
+}
+
+export async function tap(element: TestInstance): Promise<void> {
+  await fireEvent.press(element);
+  await settle();
+}
+
+export const tapText = (text: string | RegExp) => tap(screen.getByText(text));
+
+/** Taps a button by what a screen reader says for it (Flutter's `find.byTooltip` and `find.bySemanticsLabel`). */
+export const tapLabel = (label: string) => tap(screen.getByLabelText(label));
+
+export const goToTab = (label: string) => tap(screen.getByRole('tab', { name: label }));

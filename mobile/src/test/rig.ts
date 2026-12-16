@@ -1,38 +1,47 @@
+import { createAppServices, type AppServices } from '@/app-services';
 import type { Meeting } from '@/features/schedule/meeting';
-import { createServices, type Services } from '@/services';
+import { createServices, type ServiceOptions, type Services } from '@/services';
 import { MapPrefs, type PrefValue } from '@/lib/storage/prefs';
 
-import { FakeReminderScheduler, FakeScheduleRepository } from './fakes';
+import { FakeActivitySender, FakeReminderScheduler, FakeScheduleRepository, FakeUrlOpener } from './fakes';
 import { testCampus, testHousing, testTerms } from './helpers';
 
 /** The app's services with fakes for the phone, exposed so tests can look at them (the Flutter tests' `TestRig`). */
 export class TestRig {
   readonly schedule: FakeScheduleRepository;
   readonly scheduler = new FakeReminderScheduler();
+  readonly urls = new FakeUrlOpener();
   /** Shared by every [services] call, so a second call is the app started again. */
   readonly prefs: MapPrefs;
   /** Pins the app's clock when set (milliseconds since 1970). */
   readonly now: number | null;
+  /** Stands in for the weekly-count server; null is a build without counting. */
+  readonly activity: FakeActivitySender | null;
+  /** What the calendar file picker returns; null is backing out of it. */
+  pickedCalendarText: string | null = null;
 
   constructor({
     stored = [],
     remindersOn = false,
     now = null,
     prefs = {},
+    activity = null,
   }: {
     stored?: readonly Meeting[];
     remindersOn?: boolean;
     now?: number | null;
     prefs?: Readonly<Record<string, PrefValue>>;
+    activity?: FakeActivitySender | null;
   } = {}) {
     this.schedule = new FakeScheduleRepository(stored);
     this.prefs = new MapPrefs({ reminders_on: remindersOn, ...prefs });
     this.now = now;
+    this.activity = activity;
   }
 
-  services(): Services {
+  private options(): ServiceOptions {
     const pinned = this.now;
-    return createServices({
+    return {
       prefs: this.prefs,
       scheduler: this.scheduler,
       clock: pinned === null ? undefined : () => pinned,
@@ -40,8 +49,21 @@ export class TestRig {
       housing: () => testHousing,
       terms: testTerms,
       repository: this.schedule,
-      activitySender: null,
+      activitySender: this.activity,
       refreshIntervalMs: null,
+    };
+  }
+
+  services(): Services {
+    return createServices(this.options());
+  }
+
+  /** The services the screens use, with links and the file picker faked. */
+  appServices(): AppServices {
+    return createAppServices({
+      ...this.options(),
+      openUrl: this.urls.open,
+      pickCalendarText: async () => this.pickedCalendarText,
     });
   }
 }
