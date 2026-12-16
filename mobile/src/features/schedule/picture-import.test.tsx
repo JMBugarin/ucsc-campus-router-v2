@@ -390,3 +390,20 @@ it.each([1, 2, 3])('opens the review and editor at %ix text', async (fontScale) 
     shows('Edit class');
   } finally { await act(async () => { Dimensions.set({ window, screen: size }); }); }
 });
+
+it('keeps the review if the temporary copy cannot be removed', async () => {
+  const { picker, read, rig } = setup();
+  picker.release.mockRejectedValue(new Error('cache unavailable'));
+  await read();
+  shows('Found 4 classes.');
+  expect(rig.schedule.stored).toHaveLength(0);
+});
+
+it('keeps the recognition error when cleanup also fails', async () => {
+  const { picker, read } = setup();
+  picker.recognize.mockRejectedValue(new PictureException('Picture unavailable.'));
+  picker.release.mockRejectedValue(new Error('cache unavailable'));
+  await read();
+  shows('Picture unavailable.');
+  absent('Reading your picture…');
+});

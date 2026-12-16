@@ -103,7 +103,8 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
   };
   const replace = (draft: ClassDraft) => setDrafts((all) => all.map((d) => d.id === draft.id ? draft : d));
   const remove = (draft: ClassDraft) => {
-    const index = drafts.indexOf(draft);
+    const index = drafts.findIndex((d) => d.id === draft.id);
+    if (index < 0) return;
     setDrafts((all) => all.filter((d) => d.id !== draft.id));
     snackbar.show({
       message: 'Removed ' + (draft.label || 'the class') + '.', inset: 88,

@@ -69,7 +69,11 @@ export function ScheduleScreen() {
         parsed = parseSchedule(await reader.recognize(path));
       } finally {
         setBusy(null);
-        await reader.release(path);
+        try {
+          await reader.release(path);
+        } catch {
+          // The system can clear the cached copy. Keep the reading or its original error.
+        }
       }
     } catch (error) {
       say(error instanceof PictureException ? error.message : 'Something went wrong reading that picture. Try a different one.');
