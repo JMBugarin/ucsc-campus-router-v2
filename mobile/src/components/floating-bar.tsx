@@ -14,6 +14,13 @@ export function tabBarPlacement(safeBottom: number): { barBottom: number; inset:
   return { barBottom, inset: tabBarHeight + barBottom + space.sm };
 }
 
+/** The same above the keyboard, which keeps the small margin the way the Flutter app's resized body did. */
+export function floatingBarLayout(safeBottom: number, keyboard: number): { barBottom: number; inset: number } {
+  if (keyboard <= 0) return tabBarPlacement(safeBottom);
+  const barBottom = keyboard + space.sm;
+  return { barBottom, inset: barBottom + tabBarHeight + space.sm };
+}
+
 const Inset = createContext(0);
 
 /** How far the floating tab bar reaches up from the bottom, so a list can scroll beneath it and still end clear of it. */

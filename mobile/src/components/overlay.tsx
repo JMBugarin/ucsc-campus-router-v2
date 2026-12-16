@@ -1,0 +1,227 @@
+import { createContext, useContext, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text as NativeText,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useTooltip } from '@/components/buttons';
+import { Icon } from '@/components/icon';
+import { withAlpha } from '@/theme/colors';
+import { radii, space } from '@/theme/scale';
+import { roles, type } from '@/theme/typography';
+import { useTheme } from '@/theme/use-theme';
+
+type Entry = { id: number; render: () => ReactNode };
+
+type Overlays = {
+  /** Shows [render] above everything until it calls `close`; resolves with the value given to `close`. */
+  open: <T>(render: (close: (value?: T) => void) => ReactNode) => Promise<T | undefined>;
+};
+
+const Context = createContext<Overlays | null>(null);
+
+/** Dialogs, sheets and menus that a screen awaits, as Flutter's `showDialog` and `showModalBottomSheet` are. */
+export function OverlayHost({ children }: { children: ReactNode }) {
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const next = useRef(0);
+  const open = <T,>(render: (close: (value?: T) => void) => ReactNode) => {
+    next.current += 1;
+    const id = next.current;
+    return new Promise<T | undefined>((resolve) => {
+      let done = false;
+      const close = (value?: T) => {
+        if (done) return;
+        done = true;
+        setEntries((all) => all.filter((e) => e.id !== id));
+        resolve(value);
+      };
+      setEntries((all) => [...all, { id, render: () => render(close) }]);
+    });
+  };
+  const value = { open };
+  return (
+    <Context.Provider value={value}>
+      {children}
+      {entries.map((e) => (
+        <View key={e.id}>{e.render()}</View>
+      ))}
+    </Context.Provider>
+  );
+}
+
+export function useOverlay(): Overlays {
+  const overlays = useContext(Context);
+  if (overlays === null) throw new Error('useOverlay needs an OverlayHost');
+  return overlays;
+}
+
+/**
+ * Material's `AlertDialog` in the app theme: a rounded card over a dimmed screen, a title, the content, and the
+ * actions at the end. A tap outside or the back button calls [onDismiss].
+ */
+export function Dialog({
+  title,
+  children,
+  actions,
+  onDismiss,
+  scrollable = false,
+}: {
+  title: string;
+  children: ReactNode;
+  actions: ReactNode;
+  onDismiss: () => void;
+  scrollable?: boolean;
+}) {
+  const { colors: c } = useTheme();
+  const body = scrollable ? (
+    <ScrollView style={styles.dialogScroll} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  ) : (
+    children
+  );
+  return (
+    <Modal transparent visible animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onDismiss}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.center}>
+        <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={styles.scrim} onPress={onDismiss} />
+        <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: c.surfaceContent }]}>
+          <NativeText accessibilityRole="header" style={[type.title3, styles.dialogTitle, { color: c.labelPrimary }]}>
+            {title}
+          </NativeText>
+          {body}
+          <View style={styles.actions}>{actions}</View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+/** The text style of dialog content (`dialogTheme.contentTextStyle`). */
+export const dialogTextStyle = type.callout;
+
+/**
+ * Material's modal bottom sheet in the app theme: rounded top corners and a drag handle. [maxHeightRatio] caps its
+ * height as a share of the screen (Flutter's default is nine sixteenths).
+ */
+export function BottomSheet({
+  children,
+  onDismiss,
+  maxHeightRatio = 9 / 16,
+  label,
+}: {
+  children: ReactNode;
+  onDismiss: () => void;
+  maxHeightRatio?: number;
+  /** What a screen reader calls the sheet. */
+  label?: string;
+}) {
+  const { colors: c } = useTheme();
+  const { height } = useWindowDimensions();
+  const safe = useSafeAreaInsets();
+  return (
+    <Modal transparent visible animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onDismiss}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.sheetFrame}>
+        <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={styles.scrim} onPress={onDismiss} />
+        <View
+          accessibilityViewIsModal
+          accessibilityLabel={label}
+          style={[styles.sheet, { backgroundColor: c.surfaceContent, maxHeight: height * maxHeightRatio, paddingBottom: safe.bottom }]}>
+          <View style={styles.handleArea}>
+            <View style={[styles.handle, { backgroundColor: withAlpha(c.labelSecondary, 0.4) }]} />
+          </View>
+          {children}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+export type MenuItem = { label: string; onPress: () => void };
+
+/**
+ * Material's `PopupMenuButton`: the platform's "more" icon, and a menu next to it. [tooltip] is what a screen reader
+ * says and what a long press shows.
+ */
+export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: readonly MenuItem[] }) {
+  const { colors: c } = useTheme();
+  const { width } = useWindowDimensions();
+  const anchor = useRef<ComponentRef<typeof View>>(null);
+  const [menu, setMenu] = useState<{ top: number; right: number } | null>(null);
+  const { show, bubble } = useTooltip(tooltip);
+  const openMenu = () =>
+    anchor.current?.measureInWindow((x, y, w) => setMenu({ top: y, right: Math.max(space.xs, width - (x + w)) }));
+  return (
+    <View>
+      <Pressable
+        ref={anchor}
+        accessibilityRole="button"
+        accessibilityLabel={tooltip}
+        onPress={openMenu}
+        onLongPress={show}
+        android_ripple={{ color: withAlpha(c.labelPrimary, 0.2), borderless: true, radius: 22 }}
+        style={({ pressed }) => [styles.iconButton, pressed && Platform.OS !== 'android' && { backgroundColor: withAlpha(c.labelPrimary, 0.1) }]}>
+        <Icon name={Platform.OS === 'ios' ? 'more_horiz' : 'more_vert'} color={c.labelPrimary} />
+      </Pressable>
+      {bubble}
+      {menu !== null ? (
+        <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={() => setMenu(null)}>
+          <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setMenu(null)} />
+          <View accessibilityViewIsModal style={[styles.menu, { top: menu.top, right: menu.right, backgroundColor: c.surfaceContent }]}>
+            {items.map((item) => (
+              <Pressable
+                key={item.label}
+                accessibilityRole="menuitem"
+                onPress={() => {
+                  setMenu(null);
+                  item.onPress();
+                }}
+                android_ripple={{ color: withAlpha(c.labelPrimary, 0.1) }}
+                style={({ pressed }) => [styles.menuItem, pressed && Platform.OS !== 'android' && { backgroundColor: withAlpha(c.labelPrimary, 0.1) }]}>
+                <NativeText style={[roles.bodyLarge, { color: c.labelPrimary }]}>{item.label}</NativeText>
+              </Pressable>
+            ))}
+          </View>
+        </Modal>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.54)' },
+  dialog: {
+    minWidth: 280,
+    maxWidth: 560,
+    marginHorizontal: 40,
+    marginVertical: space.xl,
+    borderRadius: radii.glass,
+    padding: space.xl,
+    maxHeight: '90%',
+  },
+  dialogTitle: { marginBottom: space.md },
+  dialogScroll: { flexGrow: 0 },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: space.xs, paddingTop: space.xl },
+  sheetFrame: { flex: 1, justifyContent: 'flex-end' },
+  sheet: { borderTopLeftRadius: radii.glass, borderTopRightRadius: radii.glass, overflow: 'hidden' },
+  handleArea: { height: 48, alignItems: 'center', justifyContent: 'center' },
+  handle: { width: 32, height: 4, borderRadius: 2 },
+  iconButton: { width: space.tapMin, height: space.tapMin, borderRadius: space.tapMin / 2, alignItems: 'center', justifyContent: 'center' },
+  menu: {
+    position: 'absolute',
+    minWidth: 112,
+    maxWidth: 280,
+    borderRadius: 4,
+    paddingVertical: space.xs,
+    boxShadow: '0px 2px 6px rgba(0, 0, 0, 0.25)',
+  },
+  menuItem: { minHeight: 48, paddingHorizontal: space.sm, justifyContent: 'center' },
+});
