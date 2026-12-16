@@ -37,11 +37,15 @@ function Starting() {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
-    loadDevicePrefs().then(
-      (prefs) =>
-        live && setStart({ kind: 'ready', services: createAppServices({ prefs, scheduler: new ExpoReminderScheduler() }) }),
-      () => live && setStart({ kind: 'failed' }),
-    );
+    async function startApp() {
+      try {
+        const prefs = await loadDevicePrefs();
+        if (live) setStart({ kind: 'ready', services: createAppServices({ prefs, scheduler: new ExpoReminderScheduler() }) });
+      } catch {
+        if (live) setStart({ kind: 'failed' });
+      }
+    }
+    void startApp();
     return () => {
       live = false;
     };
@@ -69,7 +73,7 @@ function OpenFailed({ onRetry }: { onRetry: () => void }) {
       <Icon name="error_outline" size={32} color={c.accentText} />
       <Text variant="titleLarge">Couldn&apos;t open your saved classes</Text>
       <Text style={type.body} color="labelSecondary">
-        Classmap couldn&apos;t read what is saved on this phone, so it has not changed anything. Try again in a moment.
+        Classmap couldn&apos;t open the data saved on this phone. Try again in a moment.
       </Text>
       <FilledButton label="Try again" onPress={onRetry} />
       <StatusBar style="auto" />
