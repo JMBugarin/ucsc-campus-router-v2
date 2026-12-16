@@ -279,7 +279,7 @@ describe.each(looks)('components in %s', (look) => {
     await fireEvent.press(screen.getByText('Today'));
     expect(selected).toBe(1);
     expect(screen.getByRole('tab', { name: 'Today' })).toBeSelected();
-    expect(screen.getByTestId('icon-today')).toBeTruthy();
+    expect(screen.getByTestId('icon-today').props.pointerEvents).toBe('none');
   });
 
   it('StatusChip always says a word', async () => {
