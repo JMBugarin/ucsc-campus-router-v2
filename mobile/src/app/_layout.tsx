@@ -11,6 +11,7 @@ import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
 import { ExpoReminderScheduler, showRemindersInForeground } from '@/features/reminders/expo-scheduler';
 import { loadDevicePrefs } from '@/lib/storage/device-prefs';
+import { PrefTypeError } from '@/lib/storage/prefs';
 import { deviceAccessibility, GlassProvider, glassSupportedOnThisPhone } from '@/theme/accessibility';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
@@ -19,7 +20,7 @@ import { useTheme } from '@/theme/use-theme';
 void SplashScreen.preventAutoHideAsync();
 showRemindersInForeground();
 
-type Start = { kind: 'opening' } | { kind: 'failed' } | { kind: 'ready'; services: AppServices };
+type Start = { kind: 'opening' } | { kind: 'failed'; invalidSetting: boolean } | { kind: 'ready'; services: AppServices };
 
 export default function RootLayout() {
   return (
@@ -41,8 +42,12 @@ function Starting() {
       try {
         const prefs = await loadDevicePrefs();
         if (live) setStart({ kind: 'ready', services: createAppServices({ prefs, scheduler: new ExpoReminderScheduler() }) });
-      } catch {
-        if (live) setStart({ kind: 'failed' });
+      } catch (error) {
+        if (!live) return;
+        const invalidSetting = error instanceof PrefTypeError;
+        // Native errors can include file paths or preference values.
+        console.warn('Classmap startup failed', invalidSetting ? 'invalid stored setting' : 'could not open saved data');
+        setStart({ kind: 'failed', invalidSetting });
       }
     }
     void startApp();
@@ -58,7 +63,7 @@ function Starting() {
     if (start.kind !== 'opening') void SplashScreen.hideAsync();
   }, [start.kind]);
   if (start.kind === 'opening') return null;
-  if (start.kind === 'failed') return <OpenFailed onRetry={retry} />;
+  if (start.kind === 'failed') return <OpenFailed invalidSetting={start.invalidSetting} onRetry={retry} />;
   return (
     <ServicesProvider services={start.services}>
       <AppShell />
@@ -66,14 +71,16 @@ function Starting() {
   );
 }
 
-function OpenFailed({ onRetry }: { onRetry: () => void }) {
+function OpenFailed({ invalidSetting, onRetry }: { invalidSetting: boolean; onRetry: () => void }) {
   const { colors: c } = useTheme();
   return (
     <View style={[styles.failed, { backgroundColor: c.bgCanvas }]}>
       <Icon name="error_outline" size={32} color={c.accentText} />
       <Text variant="titleLarge">Couldn&apos;t open your saved classes</Text>
       <Text style={type.body} color="labelSecondary">
-        Classmap couldn&apos;t open the data saved on this phone. Try again in a moment.
+        {invalidSetting
+          ? 'Classmap couldn’t read a saved setting. Your classes are still on this phone.'
+          : 'Classmap couldn’t open the data saved on this phone. Try again in a moment.'}
       </Text>
       <FilledButton label="Try again" onPress={onRetry} />
       <StatusBar style="auto" />
