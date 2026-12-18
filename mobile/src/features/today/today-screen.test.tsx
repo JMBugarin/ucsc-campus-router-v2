@@ -145,7 +145,8 @@ describe('Today', () => {
 
     await tapLabel('Show XYZ 10 Lecture on the map');
     mapTabShowing();
-    expect(services.focusedPlace.getSnapshot()?.label).toBe('Kresge College Academic Building 3201');
+    expect(services.focusedPlace.getSnapshot()).toBeNull();
+    expect(screen.getByDisplayValue('Kresge College Academic Building 3201')).toBeOnTheScreen();
   });
 
   it('the day picker shows another day and goes back to today', async () => {

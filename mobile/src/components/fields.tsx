@@ -15,7 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
 import { roles, type } from '@/theme/typography';
@@ -266,6 +266,27 @@ export function FilterChip({ label, selected, onPress }: { label: string; select
         pressedLayer(pressed, c.labelPrimary),
       ]}>
       {selected ? <Icon name="check" size={18} color={c.labelPrimary} /> : null}
+      <NativeText style={[roles.labelLarge, { color: c.labelPrimary }]}>{label}</NativeText>
+    </Pressable>
+  );
+}
+
+/** Material's `ActionChip`: a rounded label with an icon that does one thing when tapped. */
+export function ActionChip({ label, icon, onPress }: { label: string; icon: IconName; onPress: () => void }) {
+  const { colors: c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={{ top: 6, bottom: 6 }}
+      android_ripple={{ color: withAlpha(c.labelPrimary, 0.12) }}
+      style={({ pressed }) => [
+        styles.chip,
+        { borderColor: c.separator, backgroundColor: c.surfaceContent, alignSelf: 'flex-start' },
+        pressedLayer(pressed, c.labelPrimary),
+      ]}>
+      <Icon name={icon} size={18} color={c.accentText} />
       <NativeText style={[roles.labelLarge, { color: c.labelPrimary }]}>{label}</NativeText>
     </Pressable>
   );

@@ -37,9 +37,10 @@ function answerMeasurements() {
 }
 
 /** Opens the whole app on [tab] with the rig's fakes, as the Flutter tests' `open` did. */
-export async function openApp(rig: TestRig, tab: Tab = 'today'): Promise<AppServices> {
+export async function openApp(rig: TestRig, tab: Tab = 'today', before?: (services: AppServices) => void): Promise<AppServices> {
   answerMeasurements();
   const services = rig.appServices();
+  before?.(services);
   function Root() {
     return (
       <GlassProvider supported={false} environment={plainAccessibility}>
