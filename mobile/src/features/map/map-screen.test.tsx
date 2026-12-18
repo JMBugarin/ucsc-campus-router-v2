@@ -2,6 +2,7 @@ import * as maplibre from '@maplibre/maplibre-react-native';
 import { fireEvent, screen } from 'expo-router/testing-library';
 
 import { walkTarget } from '@/features/directions/directions';
+import { placeFor } from '@/features/search/place';
 import type { SearchRepository } from '@/features/search/search-repository';
 import { GeoPoint } from '@/lib/campus/geo';
 import { openApp, settle, tap, tapLabel, tapText } from '@/test/app';
@@ -82,7 +83,7 @@ describe('Map tab', () => {
     expect(screen.getByText('Not checked on foot yet.')).toBeOnTheScreen();
     expect(screen.getByText(/Walk there ends at the door nearest the room/)).toBeOnTheScreen();
     expect(pins()).toHaveLength(1);
-    expect(cameraCalls.at(-1)).toMatchObject({ method: 'easeTo', options: { zoom: 18 } });
+    expect(cameraCalls.at(-1)).toMatchObject({ method: 'easeTo', options: { zoom: 17 } });
 
     await tapText('Walk there');
     const target = walkTarget(testCampus, 'Kresge College Academic Building 3201')!;
@@ -171,7 +172,15 @@ describe('Map tab', () => {
     expect(services.focusedPlace.getSnapshot()).toBeNull();
     expect(screen.getByDisplayValue('Kresge College Academic Building 3201')).toBeOnTheScreen();
     expect(screen.getByText('Walk there')).toBeOnTheScreen();
-    expect(cameraCalls.at(-1)).toMatchObject({ method: 'easeTo', options: { zoom: 18 } });
+    expect(cameraCalls.at(-1)).toMatchObject({ method: 'easeTo', options: { zoom: 17 } });
+  });
+
+  it('a place focused before the map has loaded moves the camera once it loads', async () => {
+    const focus = placeFor(testCampus, 'Kresge Acad 3201')!;
+    const services = await openApp(new TestRig(), 'map', (s) => s.focusedPlace.focus(focus));
+    expect(services.focusedPlace.getSnapshot()).toBeNull();
+    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    expect(cameraCalls).toEqual([{ method: 'easeTo', options: expect.objectContaining({ zoom: 17 }) }]);
   });
 
   it('choosing a place counts toward the weekly count', async () => {

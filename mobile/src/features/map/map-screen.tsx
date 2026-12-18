@@ -30,6 +30,8 @@ import { useTheme } from '@/theme/use-theme';
 import { DestinationPin } from './destination-pin';
 import { campusCenter, campusZoom, lngLatOf, mapStyleUrl, placeZoom } from './map-style';
 
+type CameraMove = Parameters<CameraRef['easeTo']>[0];
+
 type Results = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; places: readonly Place[] };
 
 /** Results for [query] as typed, with no delay: the search runs on the phone (`searchResultsProvider`). */
@@ -62,7 +64,10 @@ export function MapScreen() {
   const { colors: c } = useTheme();
   const safe = useSafeAreaInsets();
   const inset = useFloatingBarInset();
+  const { height } = useWindowDimensions();
   const camera = useRef<CameraRef>(null);
+  const mapLoaded = useRef(false);
+  const pendingMove = useRef<CameraMove | null>(null);
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Place | null>(null);
@@ -75,7 +80,13 @@ export function MapScreen() {
     setSelected(place);
     setQuery('');
     setText(place.label);
-    if (place.point !== null) camera.current?.easeTo({ center: lngLatOf(place.point), zoom: placeZoom, duration: 400 });
+    // The place card can take the lower 60% of the screen, so the pin is centred in the space above it.
+    if (place.point !== null) {
+      const move: CameraMove = { center: lngLatOf(place.point), zoom: placeZoom, padding: { bottom: height * 0.5 }, duration: 400 };
+      // MapLibre drops camera moves made before the map has loaded, so a place chosen from Today waits for it.
+      if (mapLoaded.current && camera.current !== null) camera.current.easeTo(move);
+      else pendingMove.current = move;
+    }
     void s.activity.meaningfulAction();
   };
 
@@ -104,7 +115,13 @@ export function MapScreen() {
   return (
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFill} accessible={false} accessibilityLabel="Campus map">
-        <Map style={StyleSheet.absoluteFill} mapStyle={mapStyleUrl} logo={false} compass={false} attributionPosition={{ bottom: inset + space.xs, left: space.xs }}>
+        <Map style={StyleSheet.absoluteFill} mapStyle={mapStyleUrl} logo={false} compass={false} attributionPosition={{ bottom: inset + space.xs, left: space.xs }}
+          onDidFinishLoadingMap={() => {
+            mapLoaded.current = true;
+            const move = pendingMove.current;
+            pendingMove.current = null;
+            if (move !== null) camera.current?.easeTo(move);
+          }}>
           <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} />
           {pins.map((place) => (
             <Marker key={`${place.label}|${place.point!.toString()}`} lngLat={lngLatOf(place.point!)} anchor="bottom">
@@ -117,7 +134,7 @@ export function MapScreen() {
       </View>
       {/* The clock and battery are white in dark mode and the map is always light, so they get a veil. */}
       <View testID="status-bar-veil" style={[styles.veil, { height: safe.top, backgroundColor: withAlpha(c.bgCanvas, 0.85) }]} />
-      <View style={[styles.top, { paddingTop: safe.top + space.md }]} pointerEvents="box-none">
+      <View style={[styles.top, { paddingTop: safe.top + space.md, bottom: inset }]} pointerEvents="box-none">
         <GlassSearchField
           value={text}
           onChangeText={(t) => {
@@ -235,7 +252,7 @@ function PlaceCard({ place }: { place: Place }) {
   // Large text must not push the card off the screen: it takes at most 60% of the height, and the words scroll
   // while the buttons stay in reach.
   return (
-    <GlassSurface level="strong" strong style={{ maxHeight: height * 0.6 }} contentStyle={styles.cardInner}>
+    <GlassSurface level="strong" strong style={{ maxHeight: height * 0.6 }} contentStyle={[styles.cardInner, { maxHeight: height * 0.6 }]}>
       <ScrollView style={styles.shrink}>
         <Text style={type.title3}>{place.label}</Text>
         {place.subtitle !== null && place.isHousing ? (
@@ -313,7 +330,7 @@ function HomeChip({ onChoose }: { onChoose: (p: Place) => void }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   veil: { position: 'absolute', top: 0, left: 0, right: 0 },
-  top: { position: 'absolute', top: 0, left: 0, right: 0, maxHeight: '100%', paddingHorizontal: space.md, paddingBottom: space.md },
+  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space.md, paddingBottom: space.md },
   results: { marginTop: space.xs, borderRadius: radii.xl, borderWidth: 1, overflow: 'hidden', boxShadow: elevation.raised, flexShrink: 1 },
   message: { padding: space.md },
   start: { alignSelf: 'flex-start' },

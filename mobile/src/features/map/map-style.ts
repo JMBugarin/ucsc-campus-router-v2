@@ -9,7 +9,8 @@ import type { GeoPoint } from '@/lib/campus/geo';
 export const mapStyleUrl = 'https://tiles.openfreemap.org/styles/liberty';
 
 export const campusCenter: LngLat = [-122.0585, 36.9951];
-export const campusZoom = 15;
-export const placeZoom = 18;
+/** MapLibre draws 512-point tiles, so each zoom is one step closer than the Flutter app's 256-point tiles (15 and 18 there). */
+export const campusZoom = 14;
+export const placeZoom = 17;
 
 export const lngLatOf = (p: GeoPoint): LngLat => [p.lon, p.lat];
