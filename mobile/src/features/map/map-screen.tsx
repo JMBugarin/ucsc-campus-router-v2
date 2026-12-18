@@ -1,0 +1,328 @@
+import { Camera, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Keyboard, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useServices, useStore } from '@/app-services';
+import { TextButton } from '@/components/buttons';
+import { GlassSearchField } from '@/components/controls';
+import { ActionChip } from '@/components/fields';
+import { useFloatingBarInset } from '@/components/floating-bar';
+import { GlassSurface } from '@/components/glass';
+import { Icon } from '@/components/icon';
+import { useSnackbar } from '@/components/snackbar';
+import { Divider, ListRow } from '@/components/surfaces';
+import { Text } from '@/components/text';
+import { GoButtons } from '@/features/directions/go-buttons';
+import { walkTarget, type WalkTarget } from '@/features/directions/directions';
+import { isRoom, placeFor, placeFromHousing, type Place } from '@/features/search/place';
+import { dayPlanOf } from '@/features/today/today-controller';
+import { valueOf } from '@/lib/async-value';
+import type { RoomGuide } from '@/lib/campus/campus';
+import type { GeoPoint } from '@/lib/campus/geo';
+import { dartDateTimeTryParse } from '@/lib/dart/date';
+import { dartRound } from '@/lib/dart/num';
+import { withAlpha } from '@/theme/colors';
+import { elevation, radii, space } from '@/theme/scale';
+import { type } from '@/theme/typography';
+import { useTheme } from '@/theme/use-theme';
+
+import { DestinationPin } from './destination-pin';
+import { campusCenter, campusZoom, lngLatOf, mapStyleUrl, placeZoom } from './map-style';
+
+type Results = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; places: readonly Place[] };
+
+/** Results for [query] as typed, with no delay: the search runs on the phone (`searchResultsProvider`). */
+function useResults(query: string): { results: Results; retry: () => void } {
+  const { search } = useServices();
+  const [attempt, setAttempt] = useState(0);
+  const [reply, setReply] = useState<{ query: string; attempt: number; results: Results }>();
+  useEffect(() => {
+    if (query === '') return;
+    let active = true;
+    const finish = (results: Results) => active && setReply({ query, attempt, results });
+    search.search(query).then(
+      (places) => finish({ kind: 'ready', places }),
+      () => finish({ kind: 'error' }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [search, query, attempt]);
+  const results: Results = reply?.query === query && reply.attempt === attempt ? reply.results : { kind: 'loading' };
+  return { results, retry: () => setAttempt((n) => n + 1) };
+}
+
+/**
+ * Search for a building or room and see where it is, and see the day's classes on the campus map (`MapScreen`).
+ * No schedule is needed. Directions are left to the phone's maps app.
+ */
+export function MapScreen() {
+  const s = useServices();
+  const { colors: c } = useTheme();
+  const safe = useSafeAreaInsets();
+  const inset = useFloatingBarInset();
+  const camera = useRef<CameraRef>(null);
+  const [text, setText] = useState('');
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<Place | null>(null);
+  const schedule = useStore(s.schedule);
+  const viewDay = useStore(s.viewedDay);
+  const now = useStore(s.now);
+
+  const choose = (place: Place) => {
+    Keyboard.dismiss();
+    setSelected(place);
+    setQuery('');
+    setText(place.label);
+    if (place.point !== null) camera.current?.easeTo({ center: lngLatOf(place.point), zoom: placeZoom, duration: 400 });
+    void s.activity.meaningfulAction();
+  };
+
+  const takeFocused = useEffectEvent(() => {
+    const place = s.focusedPlace.getSnapshot();
+    if (place === null) return;
+    s.focusedPlace.clear();
+    choose(place);
+  });
+  useEffect(() => {
+    // A place focused before the map mounted is a one-shot event from another tab, taken once here.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    takeFocused();
+    return s.focusedPlace.subscribe(takeFocused);
+  }, [s.focusedPlace]);
+
+  const campus = s.campus();
+  const classes = valueOf(dayPlanOf(schedule, s.terms, viewDay, now))?.classes ?? [];
+  const classPlaces = new globalThis.Map<string, Place>();
+  for (const occurrence of classes) {
+    const place = placeFor(campus, occurrence.meeting.location);
+    if (place !== null) classPlaces.set(place.label, place);
+  }
+  const pins = (selected === null ? [...classPlaces.values()] : [selected]).filter((p) => p.point !== null);
+
+  return (
+    <View style={styles.screen}>
+      <View style={StyleSheet.absoluteFill} accessible={false} accessibilityLabel="Campus map">
+        <Map style={StyleSheet.absoluteFill} mapStyle={mapStyleUrl} logo={false} compass={false} attributionPosition={{ bottom: inset + space.xs, left: space.xs }}>
+          <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} />
+          {pins.map((place) => (
+            <Marker key={`${place.label}|${place.point!.toString()}`} lngLat={lngLatOf(place.point!)} anchor="bottom">
+              <Pressable accessibilityRole="button" onPress={() => choose(place)}>
+                <DestinationPin label={place.label} />
+              </Pressable>
+            </Marker>
+          ))}
+        </Map>
+      </View>
+      {/* The clock and battery are white in dark mode and the map is always light, so they get a veil. */}
+      <View testID="status-bar-veil" style={[styles.veil, { height: safe.top, backgroundColor: withAlpha(c.bgCanvas, 0.85) }]} />
+      <View style={[styles.top, { paddingTop: safe.top + space.md }]} pointerEvents="box-none">
+        <GlassSearchField
+          value={text}
+          onChangeText={(t) => {
+            setText(t);
+            setQuery(t.trim());
+          }}
+          onClear={() => {
+            setSelected(null);
+            setQuery('');
+            setText('');
+          }}
+        />
+        {query !== '' ? <SearchResults query={query} onChoose={choose} /> : selected === null ? <HomeChip onChoose={choose} /> : null}
+      </View>
+      {selected !== null ? (
+        <View style={[styles.card, { bottom: inset }]}>
+          <PlaceCard place={selected} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function SearchResults({ query, onChoose }: { query: string; onChoose: (p: Place) => void }) {
+  const { colors: c } = useTheme();
+  const { results, retry } = useResults(query);
+  if (results.kind === 'loading') return null;
+  return (
+    <View style={[styles.results, { backgroundColor: c.surfaceContent, borderColor: c.separator }]}>
+      <ScrollView keyboardShouldPersistTaps="handled">
+        {results.kind === 'error' ? (
+          <View style={styles.message}>
+            <Text variant="bodyLarge">Search failed. Try again.</Text>
+            <TextButton label="Try again" onPress={retry} style={styles.start} />
+          </View>
+        ) : results.places.length === 0 ? (
+          <View style={styles.message}>
+            <Text variant="bodyLarge">No match. Try the building name and room, like &quot;Kresge 3201&quot;.</Text>
+          </View>
+        ) : (
+          results.places.map((p, i) => (
+            <View key={`${i}|${p.label}`}>
+              {i > 0 ? <Divider /> : null}
+              <ListRow
+                title={p.label}
+                subtitle={p.roomKnown === false ? "Not on the building's room list" : (p.subtitle ?? undefined)}
+                icon={p.isHousing ? 'home_outlined' : isRoom(p) ? 'meeting_room_outlined' : 'apartment_outlined'}
+                flagged={p.roomKnown === false}
+                onPress={() => onChoose(p)}
+              />
+            </View>
+          ))
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const accessText: Record<string, string> = {
+  outside: 'Outside access: the door is on a patio, plaza or outdoor walkway.',
+  lobby: 'Inside the building: go in and find the room inside.',
+  library: 'Inside the library: the room is past the library doors.',
+};
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** When and how a room guide was checked (`_checkedText`). Dart reads the date in local time, as here. */
+export function checkedText(g: RoomGuide): string {
+  const parsed = dartDateTimeTryParse(g.checked);
+  let when = g.checked;
+  if (parsed !== null) {
+    const d = new Date(parsed.ms);
+    const [year, month, day] = parsed.isUtc ? [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()] : [d.getFullYear(), d.getMonth(), d.getDate()];
+    when = `${months[month]} ${day}, ${year}`;
+  }
+  if (g.source === 'published') return `From ${g.cite ?? 'UCSC'}'s published directions, read ${when}.`;
+  return g.source === 'student-tip' ? `From a student tip, checked ${when}.` : `Checked on foot ${when}.`;
+}
+
+/** Where the room is from the door Walk there ends at (`_fromDoor`). */
+export function fromDoor(door: GeoPoint, room: GeoPoint): string {
+  const m = door.metresTo(room);
+  if (m < 6) return 'Walk there ends at the door nearest the room.';
+  const about = Math.max(5, dartRound(m / 5) * 5);
+  return `Walk there ends at the door nearest the room; the room is about ${about} m ${door.compassTo(room)} of it.`;
+}
+
+function PlaceCard({ place }: { place: Place }) {
+  const s = useServices();
+  const { colors: c } = useTheme();
+  const { height } = useWindowDimensions();
+  const home = useStore(s.home);
+  const campus = s.campus();
+  const target: WalkTarget | null = place.isHousing
+    ? place.point === null
+      ? null
+      : { label: place.label, point: place.point }
+    : walkTarget(campus, place.query);
+  const resolved = place.isHousing ? null : campus.resolve(place.query);
+  const guide = resolved?.guide ?? null;
+  const roomPoint = resolved?.roomPoint?.point ?? null;
+  const floor = campus.roomFloor(place.buildingId, place.room)?.text ?? null;
+  const lines: string[] = [
+    ...(guide?.access != null ? [accessText[guide.access] ?? guide.access] : []),
+    ...(guide?.doorLabel != null ? [`Door: ${guide.doorLabel}`] : []),
+    ...(guide?.steps.map((step, i) => `${i + 1}. ${step}`) ?? []),
+    ...(guide?.stepFree === true ? ['Step-free from that door.'] : []),
+    ...(guide?.stepFree === false ? ['Stairs between that door and the room.'] : []),
+    ...(guide?.elevator != null ? [`Elevator: ${guide.elevator}`] : []),
+    ...(guide === null && isRoom(place) && roomPoint !== null && target !== null && !target.point.equals(roomPoint)
+      ? [fromDoor(target.point, roomPoint)]
+      : []),
+  ];
+  const isHome = place.isHousing && home === place.buildingId;
+  const detail = [floor, guide?.wing ?? null].filter((part) => part !== null);
+  // Large text must not push the card off the screen: it takes at most 60% of the height, and the words scroll
+  // while the buttons stay in reach.
+  return (
+    <GlassSurface level="strong" strong style={{ maxHeight: height * 0.6 }} contentStyle={styles.cardInner}>
+      <ScrollView style={styles.shrink}>
+        <Text style={type.title3}>{place.label}</Text>
+        {place.subtitle !== null && place.isHousing ? (
+          <Text style={type.subhead} color="labelSecondary">
+            {place.subtitle}
+          </Text>
+        ) : null}
+        {detail.length > 0 ? (
+          <Text style={type.subhead} color="labelSecondary">
+            {detail.join(' · ')}
+          </Text>
+        ) : null}
+        {guide?.note != null ? <Text style={[type.subhead, styles.line, styles.strong]}>{guide.note}</Text> : null}
+        {lines.map((line, i) => (
+          <Text key={i} style={[type.subhead, styles.line]}>
+            {line}
+          </Text>
+        ))}
+        {isRoom(place) && place.roomKnown !== false ? (
+          <Text style={[type.footnote, styles.line]} color="labelSecondary">
+            {guide === null ? 'Not checked on foot yet.' : checkedText(guide)}
+          </Text>
+        ) : null}
+        {place.roomKnown === false ? (
+          <View style={[styles.line, styles.row]}>
+            <Icon name="warning_amber_rounded" color={c.statusTightFill} />
+            <Text style={[type.subhead, styles.shrink]}>
+              This room is not on the building&apos;s list, so the pin marks the building.
+            </Text>
+          </View>
+        ) : null}
+      </ScrollView>
+      {target !== null ? (
+        <View style={styles.buttons}>
+          <GoButtons target={target} home={isHome} />
+        </View>
+      ) : null}
+      {place.isHousing ? (
+        <TextButton
+          label={isHome ? 'Remove home' : 'Set as home'}
+          icon={isHome ? 'close' : 'home_outlined'}
+          onPress={() => void s.home.set(isHome ? null : place.buildingId)}
+        />
+      ) : null}
+    </GlassSurface>
+  );
+}
+
+/** The saved home, one tap from the map, or a nudge to save one (`_HomeChip`). */
+function HomeChip({ onChoose }: { onChoose: (p: Place) => void }) {
+  const s = useServices();
+  const snackbar = useSnackbar();
+  const inset = useFloatingBarInset();
+  const home = s.housing().byId(useStore(s.home));
+  return (
+    <View style={styles.chip}>
+      <ActionChip
+        icon="home_outlined"
+        label={home === null ? 'Set your home' : `Home · ${home.short ?? home.name}`}
+        onPress={() => {
+          if (home !== null) {
+            onChoose(placeFromHousing(home));
+            return;
+          }
+          snackbar.show({
+            message: 'Search your dorm or apartment, like "C9 Apt 2" or "Casa Primera", then tap Set as home.',
+            inset,
+          });
+        }}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  veil: { position: 'absolute', top: 0, left: 0, right: 0 },
+  top: { position: 'absolute', top: 0, left: 0, right: 0, maxHeight: '100%', paddingHorizontal: space.md, paddingBottom: space.md },
+  results: { marginTop: space.xs, borderRadius: radii.xl, borderWidth: 1, overflow: 'hidden', boxShadow: elevation.raised, flexShrink: 1 },
+  message: { padding: space.md },
+  start: { alignSelf: 'flex-start' },
+  chip: { marginTop: space.xs },
+  card: { position: 'absolute', left: 0, right: 0, paddingHorizontal: space.md, paddingBottom: space.sm },
+  cardInner: { padding: space.lg },
+  shrink: { flexShrink: 1 },
+  line: { marginTop: space.xs },
+  strong: { fontWeight: '600' },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs },
+  buttons: { marginTop: space.sm },
+});

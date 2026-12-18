@@ -1,9 +1,3 @@
-import { Text, View } from 'react-native';
+import { MapScreen } from '@/features/map/map-screen';
 
-export default function MapScreen() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>Map</Text>
-    </View>
-  );
-}
+export default MapScreen;

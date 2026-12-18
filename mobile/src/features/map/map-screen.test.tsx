@@ -1,0 +1,206 @@
+import * as maplibre from '@maplibre/maplibre-react-native';
+import { fireEvent, screen } from 'expo-router/testing-library';
+
+import { walkTarget } from '@/features/directions/directions';
+import type { SearchRepository } from '@/features/search/search-repository';
+import { GeoPoint } from '@/lib/campus/geo';
+import { openApp, settle, tap, tapLabel, tapText } from '@/test/app';
+import { meeting, mondayNoon, testCampus, testHousing } from '@/test/helpers';
+import { TestRig } from '@/test/rig';
+
+import { checkedText, fromDoor } from './map-screen';
+import { campusCenter, mapStyleUrl } from './map-style';
+
+async function type(text: string) {
+  await fireEvent.changeText(screen.getByPlaceholderText('Search a room or building'), text);
+  await settle();
+}
+
+// The module mock in __mocks__ records camera moves.
+const { cameraCalls } = maplibre as unknown as { cameraCalls: { method: string; options: unknown }[] };
+const pins = () => screen.queryAllByTestId('destination-pin');
+const destinations = (urls: readonly string[]) => urls.map((u) => new URL(u).searchParams.get('daddr'));
+
+beforeEach(() => {
+  cameraCalls.length = 0;
+});
+
+describe('Map tab', () => {
+  it('is the first thing a fresh install shows, with no schedule, on OpenFreeMap at the campus', async () => {
+    await openApp(new TestRig(), 'map');
+    expect(screen.getByPlaceholderText('Search a room or building')).toBeOnTheScreen();
+    expect(screen.queryByText('Add your classes')).toBeNull();
+    expect(pins()).toHaveLength(0);
+    expect(screen.getByTestId('maplibre-map').props.accessibilityHint).toBe(mapStyleUrl);
+    expect(campusCenter).toEqual([-122.0585, 36.9951]);
+    expect(screen.getByTestId('status-bar-veil')).toBeOnTheScreen();
+  });
+
+  it('puts McHenry 1340 on floor 1 with the library directions, not on floor 3', async () => {
+    await openApp(new TestRig(), 'map');
+    await type('mchenry 1340');
+    await tapText('McHenry Library 1340');
+    expect(screen.getByText('Floor 1 · one floor below the main entrance')).toBeOnTheScreen();
+    expect(screen.queryByText(/Floor 3/)).toBeNull();
+    expect(screen.getByText(/Take the library elevator, not the café elevator/)).toBeOnTheScreen();
+    expect(screen.getByText("From UCSC Library's published directions, read Nov 19, 2026.")).toBeOnTheScreen();
+  });
+
+  it('finds a dorm, saves it as home, and walks home from the Home chip', async () => {
+    const rig = new TestRig();
+    await openApp(rig, 'map');
+    expect(screen.getByText('Set your home')).toBeOnTheScreen();
+
+    await type('c9 apt 2');
+    await tapText('College Nine Apartment Building 2');
+    expect(screen.getByText('Housing · College Nine')).toBeOnTheScreen();
+    await tapText('Set as home');
+    expect(screen.getByText('Remove home')).toBeOnTheScreen();
+    expect(rig.prefs.getString('home_place')).toBe('college-nine-apartment-building-2');
+
+    await tapLabel('Clear search');
+    await tapText('Home · Apartment Building 2');
+    await tapText('Walk home');
+    const home = testHousing.byId('college-nine-apartment-building-2')!;
+    expect(destinations(rig.urls.opened)).toEqual([`${home.point.lat},${home.point.lon}`]);
+  });
+
+  it('without a home the chip says how to save one', async () => {
+    await openApp(new TestRig(), 'map');
+    await tapText('Set your home');
+    expect(screen.getByText(/Search your dorm or apartment, like "C9 Apt 2"/)).toBeOnTheScreen();
+  });
+
+  it('searches a room, shows it, moves the map to it, and offers a walk there without a schedule', async () => {
+    const rig = new TestRig();
+    await openApp(rig, 'map');
+
+    await type('kresge 3201');
+    await tapText('Kresge College Academic Building 3201');
+    // No published plan confirms Kresge's floors yet, so none is shown rather than one guessed.
+    expect(screen.queryByText(/Floor/)).toBeNull();
+    expect(screen.getByText('Not checked on foot yet.')).toBeOnTheScreen();
+    expect(screen.getByText(/Walk there ends at the door nearest the room/)).toBeOnTheScreen();
+    expect(pins()).toHaveLength(1);
+    expect(cameraCalls.at(-1)).toMatchObject({ method: 'easeTo', options: { zoom: 18 } });
+
+    await tapText('Walk there');
+    const target = walkTarget(testCampus, 'Kresge College Academic Building 3201')!;
+    const spot = `${target.point.lat},${target.point.lon}`;
+    expect(destinations(rig.urls.opened)).toEqual([spot]);
+
+    await tapText('Bus');
+    const bus = new URL(rig.urls.opened.at(-1)!);
+    expect(bus.searchParams.get('dirflg')).toBe('r');
+    expect(bus.searchParams.get('daddr')).toBe(spot);
+  });
+
+  it('abbreviations and typos find the room', async () => {
+    await openApp(new TestRig(), 'map');
+    await type('BE 152');
+    expect(screen.getByText('Jack Baskin Engineering 152')).toBeOnTheScreen();
+    await type('thiman 101');
+    expect(screen.getAllByText(/Thimann/).length).toBeGreaterThan(0);
+  });
+
+  it('says so when nothing matches', async () => {
+    await openApp(new TestRig(), 'map');
+    await type('zzzz');
+    expect(screen.getByText(/No match/)).toBeOnTheScreen();
+  });
+
+  it('a failing search says so and offers to try again', async () => {
+    const rig = new TestRig();
+    let fail = true;
+    const real = rig.services().search;
+    rig.search = {
+      search: async (q) => {
+        if (fail) throw new Error('broken');
+        return real.search(q);
+      },
+      resolve: (l) => real.resolve(l),
+    } satisfies SearchRepository;
+    await openApp(rig, 'map');
+    await type('BE 152');
+    expect(screen.getByText('Search failed. Try again.')).toBeOnTheScreen();
+    fail = false;
+    await tapText('Try again');
+    expect(screen.getByText('Jack Baskin Engineering 152')).toBeOnTheScreen();
+  });
+
+  it('warns when a room is not on the building list', async () => {
+    await openApp(new TestRig(), 'map');
+    await type('BE 15');
+    const flagged = screen.getAllByText("Not on the building's room list");
+    expect(flagged.length).toBeGreaterThan(0);
+    await tap(flagged[0]!);
+    expect(screen.getByText(/the pin marks the building/)).toBeOnTheScreen();
+    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+  });
+
+  it('clearing the search removes the place card', async () => {
+    await openApp(new TestRig(), 'map');
+    await type('BE 152');
+    await tapText('Jack Baskin Engineering 152');
+    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    await tapLabel('Clear search');
+    expect(screen.queryByText('Walk there')).toBeNull();
+  });
+
+  it("today's classes are pinned, once for each place, and a pin opens its card", async () => {
+    const rig = new TestRig({
+      stored: [
+        meeting({ start: '09:00', end: '09:50', days: [0] }),
+        meeting({ course: 'ABC 20', start: '11:00', end: '11:50', days: [0] }),
+        meeting({ course: 'DEF 30', start: '14:40', end: '15:45', days: [0], location: 'Cowell Acad 113' }),
+        meeting({ course: 'GHI 40', start: '16:00', end: '16:50', days: [0], location: 'Online' }),
+      ],
+      now: mondayNoon,
+    });
+    await openApp(rig, 'map');
+    expect(pins()).toHaveLength(2);
+
+    await tap(pins()[0]!);
+    expect(pins()).toHaveLength(1);
+    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+  });
+
+  it('a class shown from Today opens its card on the map and is taken', async () => {
+    const services = await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }));
+    await tapLabel('Show XYZ 10 Lecture on the map');
+    expect(services.focusedPlace.getSnapshot()).toBeNull();
+    expect(screen.getByDisplayValue('Kresge College Academic Building 3201')).toBeOnTheScreen();
+    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    expect(cameraCalls.at(-1)).toMatchObject({ method: 'easeTo', options: { zoom: 18 } });
+  });
+
+  it('choosing a place counts toward the weekly count', async () => {
+    const services = await openApp(new TestRig(), 'map');
+    const counted = jest.spyOn(services.activity, 'meaningfulAction');
+    await type('BE 152');
+    await tapText('Jack Baskin Engineering 152');
+    expect(counted).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('place card text', () => {
+  const guide = { checked: '2026-11-19', source: 'walk', url: null, cite: null, access: null, doorLabel: null, wing: null, note: null, steps: [], stepFree: null, elevator: null };
+
+  it('says how and when a room was checked', () => {
+    expect(checkedText(guide)).toBe('Checked on foot Nov 19, 2026.');
+    expect(checkedText({ ...guide, source: 'student-tip' })).toBe('From a student tip, checked Nov 19, 2026.');
+    expect(checkedText({ ...guide, source: 'published' })).toBe("From UCSC's published directions, read Nov 19, 2026.");
+    expect(checkedText({ ...guide, checked: 'autumn' })).toBe('Checked on foot autumn.');
+  });
+
+  it('rounds the distance from the door to 5 m and gives a direction', () => {
+    const door = new GeoPoint(36.99, -122.06);
+    expect(fromDoor(door, door)).toBe('Walk there ends at the door nearest the room.');
+    expect(fromDoor(door, new GeoPoint(36.99006, -122.06))).toBe(
+      'Walk there ends at the door nearest the room; the room is about 5 m north of it.',
+    );
+    expect(fromDoor(door, new GeoPoint(36.9898, -122.06))).toBe(
+      'Walk there ends at the door nearest the room; the room is about 20 m south of it.',
+    );
+  });
+});
