@@ -23,6 +23,14 @@ The title, day selector, cards and floating tabs follow the [Flutter Today refer
 - Metro served local files from the screens checkout. HEAD was `e24a08c` for the first four screens at 4:14–4:15 PM and `a54aa4f` for Add a class at 4:16 PM. These are working-tree captures. They do not establish a clean build of either commit.
 - The captures predate the nested picker fix. In a later live reload, the picker opened and closed but the form still showed January 4 after a January 5 selection. Repeat the selection and migration with a clean build before signing off on iOS.
 
+### Map
+
+These captures come from a development build of the `feat/expo-map` working tree on an iPhone 18 Pro simulator (iOS 27.2), with Metro serving that tree. They show OpenFreeMap tiles under MapLibre.
+
+- [Map](ios/map.png): the campus at zoom 14 with the day's two class pins, the Home chip and the attribution button.
+- [Place card](ios/map-place.png): Kresge College Academic Building 3201. The camera centers the pin in the space above the card. Walk there opened Apple Maps with the walking destination. The location prompt that followed came from Maps. Classmap does not read the location.
+- At the largest accessibility text size, the McHenry Library 1340 card stayed within 60% of the screen and its buttons stayed visible. Search results for "college" stopped above the keyboard and the tab bar.
+
 ## Android
 
 The Pixel 9a API 36 emulator ran Flutter with the invented classes. Device access failed during alarm permission setup. Expo upgrade, alarm replacement, picker behavior and Android screenshots remain unverified.
