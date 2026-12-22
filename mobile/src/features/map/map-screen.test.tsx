@@ -1,5 +1,6 @@
 import * as maplibre from '@maplibre/maplibre-react-native';
-import { fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { Keyboard, type KeyboardEvent } from 'react-native';
 
 import { walkTarget } from '@/features/directions/directions';
 import { placeFor } from '@/features/search/place';
@@ -10,7 +11,7 @@ import { meeting, mondayNoon, testCampus, testHousing } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 
 import { checkedText, fromDoor } from './map-screen';
-import { campusCenter, mapStyleUrl } from './map-style';
+import { campusCenter, mapCredits, mapStyleUrl } from './map-style';
 
 async function type(text: string) {
   await fireEvent.changeText(screen.getByPlaceholderText('Search a room or building'), text);
@@ -18,12 +19,16 @@ async function type(text: string) {
 }
 
 // The module mock in __mocks__ records camera moves.
-const { cameraCalls } = maplibre as unknown as { cameraCalls: { method: string; options: unknown }[] };
+const { cameraCalls, mapLoad } = maplibre as unknown as {
+  cameraCalls: { method: string; options: unknown }[];
+  mapLoad: { delayMs: number };
+};
 const pins = () => screen.queryAllByTestId('destination-pin');
 const destinations = (urls: readonly string[]) => urls.map((u) => new URL(u).searchParams.get('daddr'));
 
 beforeEach(() => {
   cameraCalls.length = 0;
+  mapLoad.delayMs = 50;
 });
 
 describe('Map tab', () => {
@@ -181,6 +186,112 @@ describe('Map tab', () => {
     expect(services.focusedPlace.getSnapshot()).toBeNull();
     expect(screen.getByText('Walk there')).toBeOnTheScreen();
     expect(cameraCalls).toEqual([{ method: 'easeTo', options: expect.objectContaining({ zoom: 17 }) }]);
+  });
+
+  it('a place cleared before the map has loaded does not move the camera', async () => {
+    mapLoad.delayMs = 5000;
+    await openApp(new TestRig(), 'map', (s) => s.focusedPlace.focus(placeFor(testCampus, 'Kresge Acad 3201')!));
+    await tapLabel('Clear search');
+    await settle(5000);
+    expect(cameraCalls).toEqual([]);
+  });
+
+  it('only the last place chosen before the map has loaded moves the camera', async () => {
+    mapLoad.delayMs = 5000;
+    const cowell = placeFor(testCampus, 'Cowell Acad 113')!;
+    const services = await openApp(new TestRig(), 'map', (s) => s.focusedPlace.focus(placeFor(testCampus, 'Kresge Acad 3201')!));
+    await act(async () => services.focusedPlace.focus(cowell));
+    await settle(5000);
+    expect(cameraCalls).toEqual([
+      { method: 'easeTo', options: expect.objectContaining({ center: [cowell.point!.lon, cowell.point!.lat] }) },
+    ]);
+  });
+
+  describe('when the map loads before React commits the selection', () => {
+    async function beforeLoad(withSelection = true) {
+      mapLoad.delayMs = 5000;
+      const services = await openApp(new TestRig(), 'map', (s) => {
+        if (withSelection) s.focusedPlace.focus(placeFor(testCampus, 'Kresge Acad 3201')!);
+      });
+      await settle(4599); // openApp already advanced 400 ms.
+      expect(cameraCalls).toHaveLength(0);
+      return services;
+    }
+
+    it.each([
+      ['replacement', true],
+      ['first selection', false],
+    ] as const)('moves once to the %s', async (_, withSelection) => {
+      const services = await beforeLoad(withSelection);
+      const cowell = placeFor(testCampus, 'Cowell Acad 113')!;
+      await act(() => {
+        services.focusedPlace.focus(cowell);
+        jest.advanceTimersByTime(1);
+      });
+      expect(screen.getByDisplayValue(cowell.label)).toBeOnTheScreen();
+      expect(cameraCalls).toEqual([
+        { method: 'easeTo', options: expect.objectContaining({ center: [cowell.point!.lon, cowell.point!.lat] }) },
+      ]);
+    });
+
+    it('cancels the move for a replacement without a point', async () => {
+      const services = await beforeLoad();
+      const cowell = placeFor(testCampus, 'Cowell Acad 113')!;
+      await act(() => {
+        services.focusedPlace.focus({ ...cowell, point: null });
+        jest.advanceTimersByTime(1);
+      });
+      expect(screen.getByDisplayValue(cowell.label)).toBeOnTheScreen();
+      expect(cameraCalls).toEqual([]);
+    });
+
+    it('cancels the move on clear', async () => {
+      await beforeLoad();
+      await act(async () => {
+        await fireEvent.press(screen.getByLabelText('Clear search'));
+        jest.advanceTimersByTime(1);
+      });
+      expect(screen.queryByText('Walk there')).toBeNull();
+      expect(cameraCalls).toEqual([]);
+    });
+  });
+
+  it('hides the place card while the student searches again', async () => {
+    const listeners: { event: string; listener: (e: KeyboardEvent) => void }[] = [];
+    const listen = jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
+      listeners.push({ event, listener });
+      return { remove: () => {} } as ReturnType<typeof Keyboard.addListener>;
+    });
+    const keyboard = (event: string, height: number) =>
+      act(async () => {
+        for (const l of listeners) if (l.event === event) l.listener({ endCoordinates: { height } } as KeyboardEvent);
+      });
+    await openApp(new TestRig(), 'map');
+    await type('BE 152');
+    await tapText('Jack Baskin Engineering 152');
+    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+
+    await keyboard('keyboardWillShow', 300);
+    expect(screen.queryByText('Walk there')).toBeNull();
+    await keyboard('keyboardWillHide', 0);
+    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+
+    await type('c9');
+    expect(screen.queryByText('Walk there')).toBeNull();
+    expect(screen.getByText('College Nine Apartment Building 1')).toBeOnTheScreen();
+    listen.mockRestore();
+  });
+
+  it('credits the map data without a tap, with links, also under a place card', async () => {
+    const rig = new TestRig();
+    await openApp(rig, 'map');
+    expect(screen.getByTestId('maplibre-map').props.attribution).toBe(false);
+    for (const { label } of mapCredits) expect(screen.getByText(label)).toBeOnTheScreen();
+    await tapText('© OpenStreetMap');
+    expect(rig.urls.opened).toEqual(['https://www.openstreetmap.org/copyright']);
+    await type('BE 152');
+    await tapText('Jack Baskin Engineering 152');
+    expect(screen.getByText('© OpenStreetMap')).toBeOnTheScreen();
   });
 
   it('choosing a place counts toward the weekly count', async () => {

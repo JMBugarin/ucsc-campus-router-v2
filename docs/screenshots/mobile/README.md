@@ -25,11 +25,12 @@ The title, day selector, cards and floating tabs follow the [Flutter Today refer
 
 ### Map
 
-These captures come from a development build of the `feat/expo-map` working tree on an iPhone 18 Pro simulator (iOS 27.2), with Metro serving that tree. They show OpenFreeMap tiles under MapLibre.
+These captures come from a development build of the `fix/map-closeout` working tree on December 22, 2026, on an iPhone 18 Pro simulator (iOS 27.2), with Metro serving that tree. They show OpenFreeMap tiles under MapLibre.
 
-- [Map](ios/map.png): the campus at zoom 14 with the day's two class pins, the Home chip and the attribution button.
-- [Place card](ios/map-place.png): Kresge College Academic Building 3201. The camera centers the pin in the space above the card. Walk there opened Apple Maps with the walking destination. The location prompt that followed came from Maps. Classmap does not read the location.
-- At the largest accessibility text size, the McHenry Library 1340 card stayed within 60% of the screen and its buttons stayed visible. Search results for "college" stopped above the keyboard and the tab bar.
+- [Map](ios/map.png): the campus at zoom 14 with the day's three class pins, the Home chip and the map data credit.
+- [Place card](ios/map-place.png): Kresge College Academic Building 3201, opened by tapping its pin. The pin sits above the card and the credit. In the first check on December 18, Walk there opened Apple Maps with the walking destination. The location prompt that followed came from Maps. Classmap does not read the location.
+- Typing in the search field with a card open hid the card and showed the results.
+- On December 18, at the largest accessibility text size, the McHenry Library 1340 card stayed within 60% of the screen and its buttons stayed visible. Search results for "college" stopped above the keyboard and the tab bar.
 
 ## Android
 
