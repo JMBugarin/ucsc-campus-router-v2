@@ -68,6 +68,7 @@ export function MapScreen() {
   const { height } = useWindowDimensions();
   const camera = useRef<CameraRef>(null);
   const mapLoaded = useRef(false);
+  const selectedPoint = useRef<GeoPoint | null>(null);
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Place | null>(null);
@@ -81,6 +82,8 @@ export function MapScreen() {
 
   const choose = (place: Place) => {
     Keyboard.dismiss();
+    // The map can finish loading before React commits this selection.
+    selectedPoint.current = place.point;
     setSelected(place);
     setQuery('');
     setText(place.label);
@@ -118,7 +121,7 @@ export function MapScreen() {
           onDidFinishLoadingMap={() => {
             if (mapLoaded.current) return;
             mapLoaded.current = true;
-            if (selected?.point != null) showOnMap(selected.point);
+            if (selectedPoint.current !== null) showOnMap(selectedPoint.current);
           }}>
           <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} />
           {pins.map((place) => (
@@ -149,6 +152,7 @@ export function MapScreen() {
             setQuery(t.trim());
           }}
           onClear={() => {
+            selectedPoint.current = null;
             setSelected(null);
             setQuery('');
             setText('');

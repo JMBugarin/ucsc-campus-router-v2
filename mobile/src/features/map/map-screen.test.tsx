@@ -207,6 +207,55 @@ describe('Map tab', () => {
     ]);
   });
 
+  describe('when the map loads before React commits the selection', () => {
+    async function beforeLoad(withSelection = true) {
+      mapLoad.delayMs = 5000;
+      const services = await openApp(new TestRig(), 'map', (s) => {
+        if (withSelection) s.focusedPlace.focus(placeFor(testCampus, 'Kresge Acad 3201')!);
+      });
+      await settle(4599); // openApp already advanced 400 ms.
+      expect(cameraCalls).toHaveLength(0);
+      return services;
+    }
+
+    it.each([
+      ['replacement', true],
+      ['first selection', false],
+    ] as const)('moves once to the %s', async (_, withSelection) => {
+      const services = await beforeLoad(withSelection);
+      const cowell = placeFor(testCampus, 'Cowell Acad 113')!;
+      await act(() => {
+        services.focusedPlace.focus(cowell);
+        jest.advanceTimersByTime(1);
+      });
+      expect(screen.getByDisplayValue(cowell.label)).toBeOnTheScreen();
+      expect(cameraCalls).toEqual([
+        { method: 'easeTo', options: expect.objectContaining({ center: [cowell.point!.lon, cowell.point!.lat] }) },
+      ]);
+    });
+
+    it('cancels the move for a replacement without a point', async () => {
+      const services = await beforeLoad();
+      const cowell = placeFor(testCampus, 'Cowell Acad 113')!;
+      await act(() => {
+        services.focusedPlace.focus({ ...cowell, point: null });
+        jest.advanceTimersByTime(1);
+      });
+      expect(screen.getByDisplayValue(cowell.label)).toBeOnTheScreen();
+      expect(cameraCalls).toEqual([]);
+    });
+
+    it('cancels the move on clear', async () => {
+      await beforeLoad();
+      await act(async () => {
+        await fireEvent.press(screen.getByLabelText('Clear search'));
+        jest.advanceTimersByTime(1);
+      });
+      expect(screen.queryByText('Walk there')).toBeNull();
+      expect(cameraCalls).toEqual([]);
+    });
+  });
+
   it('hides the place card while the student searches again', async () => {
     const listeners: { event: string; listener: (e: KeyboardEvent) => void }[] = [];
     const listen = jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
