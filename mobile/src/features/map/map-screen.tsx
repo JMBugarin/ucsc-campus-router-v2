@@ -10,6 +10,7 @@ import { ActionChip } from '@/components/fields';
 import { useFloatingBarInset } from '@/components/floating-bar';
 import { GlassSurface } from '@/components/glass';
 import { Icon } from '@/components/icon';
+import { useKeyboardHeight } from '@/components/keyboard';
 import { useSnackbar } from '@/components/snackbar';
 import { Divider, ListRow } from '@/components/surfaces';
 import { Text } from '@/components/text';
@@ -28,9 +29,8 @@ import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
 import { DestinationPin } from './destination-pin';
+import { MapCredit } from './map-credit';
 import { campusCenter, campusZoom, lngLatOf, mapStyleUrl, placeZoom } from './map-style';
-
-type CameraMove = Parameters<CameraRef['easeTo']>[0];
 
 type Results = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; places: readonly Place[] };
 
@@ -64,10 +64,10 @@ export function MapScreen() {
   const { colors: c } = useTheme();
   const safe = useSafeAreaInsets();
   const inset = useFloatingBarInset();
+  const keyboardOpen = useKeyboardHeight() > 0;
   const { height } = useWindowDimensions();
   const camera = useRef<CameraRef>(null);
   const mapLoaded = useRef(false);
-  const pendingMove = useRef<CameraMove | null>(null);
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Place | null>(null);
@@ -75,18 +75,17 @@ export function MapScreen() {
   const viewDay = useStore(s.viewedDay);
   const now = useStore(s.now);
 
+  // The place card takes up to 60% of the height, so the pin goes above it, between the search field and the credit.
+  const showOnMap = (point: GeoPoint) =>
+    camera.current?.easeTo({ center: lngLatOf(point), zoom: placeZoom, padding: { bottom: height * 0.6 }, duration: 400 });
+
   const choose = (place: Place) => {
     Keyboard.dismiss();
     setSelected(place);
     setQuery('');
     setText(place.label);
-    // The place card can take the lower 60% of the screen, so the pin is centred in the space above it.
-    if (place.point !== null) {
-      const move: CameraMove = { center: lngLatOf(place.point), zoom: placeZoom, padding: { bottom: height * 0.5 }, duration: 400 };
-      // MapLibre drops camera moves made before the map has loaded, so a place chosen from Today waits for it.
-      if (mapLoaded.current && camera.current !== null) camera.current.easeTo(move);
-      else pendingMove.current = move;
-    }
+    // MapLibre drops camera moves made before the map has loaded. Loading shows the place selected by then.
+    if (place.point !== null && mapLoaded.current) showOnMap(place.point);
     void s.activity.meaningfulAction();
   };
 
@@ -115,12 +114,11 @@ export function MapScreen() {
   return (
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFill} accessible={false} accessibilityLabel="Campus map">
-        <Map style={StyleSheet.absoluteFill} mapStyle={mapStyleUrl} logo={false} compass={false} attributionPosition={{ bottom: inset + space.xs, left: space.xs }}
+        <Map style={StyleSheet.absoluteFill} mapStyle={mapStyleUrl} logo={false} compass={false} attribution={false}
           onDidFinishLoadingMap={() => {
+            if (mapLoaded.current) return;
             mapLoaded.current = true;
-            const move = pendingMove.current;
-            pendingMove.current = null;
-            if (move !== null) camera.current?.easeTo(move);
+            if (selected?.point != null) showOnMap(selected.point);
           }}>
           <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} />
           {pins.map((place) => (
@@ -134,6 +132,15 @@ export function MapScreen() {
       </View>
       {/* The clock and battery are white in dark mode and the map is always light, so they get a veil. */}
       <View testID="status-bar-veil" style={[styles.veil, { height: safe.top, backgroundColor: withAlpha(c.bgCanvas, 0.85) }]} />
+      <View style={[styles.bottom, { bottom: inset }]} pointerEvents="box-none">
+        <MapCredit />
+        {/* While the student types, the card would cover the field and its results. */}
+        {selected !== null && query === '' && !keyboardOpen ? (
+          <View style={styles.card}>
+            <PlaceCard place={selected} />
+          </View>
+        ) : null}
+      </View>
       <View style={[styles.top, { paddingTop: safe.top + space.md, bottom: inset }]} pointerEvents="box-none">
         <GlassSearchField
           value={text}
@@ -149,11 +156,6 @@ export function MapScreen() {
         />
         {query !== '' ? <SearchResults query={query} onChoose={choose} /> : selected === null ? <HomeChip onChoose={choose} /> : null}
       </View>
-      {selected !== null ? (
-        <View style={[styles.card, { bottom: inset }]}>
-          <PlaceCard place={selected} />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -335,7 +337,8 @@ const styles = StyleSheet.create({
   message: { padding: space.md },
   start: { alignSelf: 'flex-start' },
   chip: { marginTop: space.xs },
-  card: { position: 'absolute', left: 0, right: 0, paddingHorizontal: space.md, paddingBottom: space.sm },
+  bottom: { position: 'absolute', left: 0, right: 0 },
+  card: { paddingHorizontal: space.md, paddingBottom: space.sm },
   cardInner: { padding: space.lg },
   shrink: { flexShrink: 1 },
   line: { marginTop: space.xs },

@@ -7,6 +7,7 @@ describe('map style', () => {
     const url = new URL(mapStyleUrl);
     expect(url.protocol).toBe('https:');
     expect(url.host).toBe('tiles.openfreemap.org');
+    expect(url.pathname).toBe('/styles/liberty');
     expect(url.search).toBe('');
   });
 
