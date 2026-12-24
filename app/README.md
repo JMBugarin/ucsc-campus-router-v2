@@ -18,7 +18,7 @@ Your UCSC class schedule on an interactive campus map. Everything runs on the ph
 
 - Open the app about once a week so every day stays covered.
 - iOS keeps at most 64 pending notifications and drops the rest, so at most 60 are scheduled, the soonest first.
-- Delivery has not been exercised on a device or in the simulator (notification permission cannot be granted from the command line); the scheduling is covered by tests with a fake scheduler.
+- One reminder was delivered in the [iPhone run](../docs/iphone-beta.md#device-runs). Delivery has not been exercised in the simulator (notification permission cannot be granted from the command line); the scheduling is covered by tests with a fake scheduler.
 - Exact alarms keep Android reminders on time; without that permission they can be a few minutes late.
 
 ### Map tiles
