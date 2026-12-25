@@ -85,3 +85,12 @@ test('running late for class shows the buses still to come, and how late each ge
     expect(text).toMatch(/\d+ min late/)
   }
 })
+
+test('directions say when the bundled bus schedule is out of date', async ({ page }) => {
+  await at(page, new Date(Date.parse(wednesday) + 364 * 86_400_000).toISOString())
+  await ready(page, '#/r/oakes-college/baskin-engineering')
+  await expect(page.getByRole('radio', { name: /^Bus/ })).toContainText('Schedule out of date. Check scmetro.org')
+  await page.goto('/?e2e#/r/@36.971900,-122.026300/baskin-engineering-152')
+  await expect(page.getByText('The bundled METRO schedule covers')).toBeVisible()
+  await expect(page.getByText('No walking route')).toBeVisible()
+})
