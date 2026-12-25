@@ -16,6 +16,8 @@ I enabled reminders, allowed notifications and installed the Expo development bu
 
 The title, day selector, cards and floating tabs follow the [Flutter Today reference](../03-today.png). The [Schedule](../04-schedule.png) and [Settings](../05-settings.png) references predate the large headings, outlined secondary buttons and grouped settings in the current Flutter source. The port follows that source.
 
+[Photo review](ios/photo-review.png) shows two invented classes from a dark phone card in the Expo app on December 25, 2026.
+
 ### Build record
 
 - Flutter came from `app/build/ios/iphonesimulator/Runner.app` in the screens checkout.
@@ -49,4 +51,6 @@ On December 26, 2026, I checked a development build of the `feat/expo-departures
 
 ## Android
 
-The Pixel 9a API 36 emulator ran Flutter with the invented classes. Device access failed during alarm permission setup. Expo upgrade, alarm replacement, picker behavior and Android screenshots remain unverified.
+The Pixel 9a API 36 emulator ran Flutter with the invented classes. Device access failed during alarm permission setup. The upgrade and alarm replacement remain unverified.
+
+[Photo review](android/photo-review.png) shows the same invented classes after choosing the dark phone card in the Expo app on December 25, 2026.

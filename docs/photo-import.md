@@ -32,3 +32,23 @@ These are invented pictures in fonts and layouts the project chose, so they flat
 A picture that cannot be read says so and adds nothing: one with no text, text that is not a schedule, a blurry picture, or one over 120 megapixels. A very large picture is shrunk before it is read, and a table cut off part way down gives the rows that are there; each of these was tried in the Simulator.
 
 The measurements above were taken before the schedule reader moved from a Python server into the app. The app's reader gives the same answers on the recorded cases (`app/test/port_parity_test.dart`), but the six layouts were not read again.
+
+## Expo app
+
+The Expo app uses Apple Vision on iOS and ML Kit's bundled Latin text model on Android. Both apply the picture's orientation, limit the longest side to 4,096 pixels and reject pictures over 120 megapixels.
+
+I ran two invented PNGs per layout from [draw.py](../mobile/scripts/test-pictures/draw.py) through each native module and the same TypeScript parser. Each picture had two classes. I checked the course, days, start, end and room against the drawing.
+
+| Layout | iPhone 18 Pro simulator, iOS 27.2 | Pixel 9a emulator, API 36 |
+| --- | --- | --- |
+| MyUCSC Class Schedule | 4/4 | 4/4 |
+| Phone cards | 4/4 | 3/4 |
+| Compact table | 4/4 | 4/4 |
+| One row per day | 4/4 | 4/4 |
+| Days, times and room on one line | 4/4 | 4/4 |
+| Cards with field labels | 4/4 | 4/4 |
+| Total | 24/24 | 23/24 |
+
+ML Kit read MWF as MWE for ART 20 on the light phone card. Friday disappeared without a warning. The same four classes recur across layouts. I also tried a rotated JPEG made from a card, both system pickers, cancel, save, a blank image and an oversized image. To check the unreadable file message, I replaced the picker's cached copy with invalid bytes. Both picker cache folders were empty afterward. I didn't try a physical phone, a camera photo, a cloud-only image or a real schedule.
+
+[ML Kit collects usage data](https://developers.google.com/ml-kit/android-data-disclosure). I found no ML Kit switch to disable collection. The Android manifest removes Google DataTransport's backend discovery service and both upload schedulers across the app. On the emulator, recognition worked with Wi-Fi and mobile data off. DataTransport logged that the CCT backend was unregistered and its database held zero events. ML Kit still stored a local instance ID and attempted to log metrics. I didn't capture network traffic or check other SDK versions.
