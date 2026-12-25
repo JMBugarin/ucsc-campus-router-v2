@@ -1,0 +1,25 @@
+name: iOS build
+
+# Not part of CI: GitHub had no free macOS runner for 8 of 40 runs and cancelled them after 15 minutes.
+on:
+  pull_request:
+    paths: ['app/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+jobs:
+  ios:
+    name: iOS build
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+      - run: flutter pub get
+      - name: Release build for a device, unsigned
+        run: flutter build ios --release --no-codesign
