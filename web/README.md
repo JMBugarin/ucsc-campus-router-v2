@@ -20,7 +20,7 @@ npm run dev        # http://localhost:5173
 | `npm run e2e` | Browser tests in Chrome with Playwright (builds and serves first) |
 | `npm run gallery` | Render every component state over real map backdrops to `../docs/gallery` (needs `npm run preview` running) |
 | `node scripts/screenshots.mjs` | Screenshots of the real app at real campus locations |
-| `npm run transit` | Rebuild `public/data/transit.json` from METRO's GTFS (needs network and `unzip`) |
+| `npm run schedule` | Rebuild the bus schedule in `public/data` from METRO's current GTFS file (needs network and `unzip`) |
 | `npm run data` | Rebuild `public/data/*.json` from `../graph`, `../data` and `data-src/` |
 
 Playwright drives your installed Google Chrome, so no browser download is needed.
@@ -36,7 +36,13 @@ All routes use the URL hash (`#/p/<place>`, `#/r/<from>/<to>`), so no rewrite ru
 
 ### Hosted beta
 
-`.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages at https://jmbugarin.github.io/ucsc-campus-router-v2/ on every push to main that touches `web/`. Two repository variables feed the build:
+`.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages at https://jmbugarin.github.io/ucsc-campus-router-v2/ on every push to main that touches `web/`, and once a day. Each run first rebuilds the bus schedule with `npm run schedule`, so a new METRO season goes live on its first day without a commit:
+
+- METRO's file holds one season. If it already holds the next one, or can't be read, the run keeps the schedule that is live.
+- If no schedule covers today, the daily run fails and the site stays as it is, with a notice that its schedule is out of date. GitHub emails whoever last changed the `cron` line.
+- GitHub turns off scheduled runs in a public repository after 60 days without activity. Turn the workflow back on in the Actions tab.
+
+Two repository variables feed the build:
 
 - `TRANSIT_API`: the classmap-transit public ingress (`https://32-188-109-110.sslip.io`), for live departures.
 - `ACTIVITY_URL`: the same host plus `/v1/activity`, for opt-in weekly counting.

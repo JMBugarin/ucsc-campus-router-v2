@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ['web/**', '.github/workflows/pages.yml']
+  schedule:
+    - cron: '17 10 * * *' # after the last bus of the night in Santa Cruz
   workflow_dispatch:
 
 permissions:
@@ -30,6 +32,9 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm test
+      - run: npm run schedule
+        # A push still goes out. The site then says that its schedule is out of date.
+        continue-on-error: ${{ github.event_name == 'push' }}
       - run: npm run build
         env:
           VITE_TRANSIT_API: ${{ vars.TRANSIT_API }}
