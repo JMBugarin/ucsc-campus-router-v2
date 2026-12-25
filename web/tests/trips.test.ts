@@ -6,20 +6,21 @@ import { prepareNetwork, type MetroFile } from '../src/transit/raptor'
 import { planTrips, tripGeoJSON } from '../src/transit/trip'
 import { parsePointId, pointId, searchAddresses } from '../src/data/geocode'
 import type { GraphFile, PlacesFile } from '../src/data/types'
+import { wednesdayAt } from './season'
 
 const g = buildGraph(JSON.parse(readFileSync('public/data/graph.json', 'utf8')) as GraphFile)
 const places = (JSON.parse(readFileSync('public/data/places.json', 'utf8')) as PlacesFile).places
 const net = prepareNetwork(JSON.parse(readFileSync('public/data/metro.json', 'utf8')) as MetroFile)
 const be152 = endpointOf(places.find((p) => p.id === 'baskin-engineering-152')!)
 const downtown = { id: pointId(36.9719, -122.0263), name: 'Downtown', lat: 36.9719, lon: -122.0263 }
-const at = (iso: string) => new Date(iso).getTime()
+const at = (time: string) => new Date(wednesdayAt(time)).getTime()
 
 describe('trips from off campus', () => {
   it('leave now: walk to a stop, ride, walk the campus paths to the room door', () => {
-    const trips = planTrips(net, g, downtown, be152, { kind: 'leave', at: at('2026-11-04T08:00:00-08:00') })
+    const trips = planTrips(net, g, downtown, be152, { kind: 'leave', at: at('08:00') })
     expect(trips.length).toBeGreaterThan(0)
     const t = trips[0]
-    expect(t.leave).toBeGreaterThanOrEqual(at('2026-11-04T08:00:00-08:00'))
+    expect(t.leave).toBeGreaterThanOrEqual(at('08:00'))
     expect(t.arrive - t.leave).toBeLessThan(60 * 60_000)
     expect(t.parts[0]).toMatchObject({ kind: 'walk', approximate: true })
     const last = t.parts[t.parts.length - 1]
@@ -30,8 +31,8 @@ describe('trips from off campus', () => {
     expect(kinds).toContain('connector')
   })
   it('arrive by a class: every option gets there in time, latest departure first, none already gone', () => {
-    const by = at('2026-11-04T09:20:00-08:00')
-    const now = at('2026-11-04T08:20:00-08:00')
+    const by = at('09:20')
+    const now = at('08:20')
     const trips = planTrips(net, g, downtown, be152, { kind: 'arrive', by, now })
     expect(trips.length).toBeGreaterThan(0)
     expect(trips.every((t) => t.arrive <= by && !t.late)).toBe(true)
@@ -39,8 +40,8 @@ describe('trips from off campus', () => {
     for (let i = 1; i < trips.length; i++) expect(trips[i - 1].leave).toBeGreaterThanOrEqual(trips[i].leave)
   })
   it('running late: shows the buses still to come, marked late, never ones that left', () => {
-    const by = at('2026-11-04T09:20:00-08:00')
-    const now = at('2026-11-04T09:10:00-08:00')
+    const by = at('09:20')
+    const now = at('09:10')
     const trips = planTrips(net, g, downtown, be152, { kind: 'arrive', by, now })
     expect(trips.length).toBeGreaterThan(0)
     expect(trips.every((t) => t.late && t.leave >= now - 60_000)).toBe(true)
@@ -48,13 +49,13 @@ describe('trips from off campus', () => {
     expect(buses.every((b) => b.kind === 'bus' && b.departs >= now)).toBe(true)
   })
   it('after class has started: still the next buses, all late', () => {
-    const by = at('2026-11-04T09:20:00-08:00')
-    const trips = planTrips(net, g, downtown, be152, { kind: 'arrive', by, now: at('2026-11-04T09:40:00-08:00') })
+    const by = at('09:20')
+    const trips = planTrips(net, g, downtown, be152, { kind: 'arrive', by, now: at('09:40') })
     expect(trips.length).toBeGreaterThan(0)
-    expect(trips.every((t) => t.late && t.leave >= at('2026-11-04T09:39:00-08:00'))).toBe(true)
+    expect(trips.every((t) => t.late && t.leave >= at('09:39'))).toBe(true)
   })
   it('works the other way, from a room to home', () => {
-    expect(planTrips(net, g, be152, downtown, { kind: 'leave', at: at('2026-11-04T17:00:00-08:00') }).length).toBeGreaterThan(0)
+    expect(planTrips(net, g, be152, downtown, { kind: 'leave', at: at('17:00') }).length).toBeGreaterThan(0)
   })
 })
 
@@ -82,7 +83,7 @@ describe('walking in town', () => {
   const town = buildGraph(JSON.parse(readFileSync('public/data/town.json', 'utf8')) as GraphFile)
   it('routes the walk to the bus along the streets, and draws it', () => {
     const t0 = performance.now()
-    const trips = planTrips(net, g, downtown, be152, { kind: 'leave', at: at('2026-11-04T08:00:00-08:00') }, false, town)
+    const trips = planTrips(net, g, downtown, be152, { kind: 'leave', at: at('08:00') }, false, town)
     const ms = performance.now() - t0
     const walk = trips[0].parts[0]
     expect(walk.kind).toBe('walk')
@@ -99,7 +100,7 @@ describe('walking in town', () => {
     expect(ms).toBeLessThan(3000)
   })
   it('draws each bus along its route, through its stops', () => {
-    const trips = planTrips(net, g, downtown, be152, { kind: 'leave', at: at('2026-11-04T08:00:00-08:00') }, false, town)
+    const trips = planTrips(net, g, downtown, be152, { kind: 'leave', at: at('08:00') }, false, town)
     for (const part of trips[0].parts) {
       if (part.kind !== 'bus') continue
       expect(part.line.length).toBeGreaterThan(part.stops.length)
@@ -112,7 +113,7 @@ describe('walking in town', () => {
 describe('the bus for anyone who would rather ride', () => {
   const P = (id: string) => endpointOf(places.find((p) => p.id === id)!)
   const walked = (t: { parts: { kind: string; seconds?: number }[] }) => t.parts.reduce((s, p) => s + (p.kind === 'walk' ? p.seconds! : 0), 0)
-  const wed10 = at('2026-11-18T10:00:00-08:00')
+  const wed10 = at('10:00')
 
   it('offers a bus even when walking gets there sooner, but never one that adds walking', () => {
     const [a, b] = [P('quarry-plaza'), P('baskin-engineering')]
