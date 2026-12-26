@@ -31,9 +31,9 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm test
-      - run: npm run schedule
-        # A push still goes out. The site then says that its schedule is out of date.
-        continue-on-error: ${{ github.event_name == 'push' }}
+      # Exit code 3: METRO's file can't be used, and an earlier schedule is in its place. A push goes out with that.
+      # A scheduled run stops here, so the site stays as it is and GitHub emails the owner.
+      - run: npm run schedule || [ "$? $GITHUB_EVENT_NAME" = '3 push' ]
       - run: npm run build
         env:
           VITE_TRANSIT_API: ${{ vars.TRANSIT_API }}
