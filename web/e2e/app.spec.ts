@@ -200,6 +200,7 @@ test('a METRO stop lists scheduled buses and says live tracking is not connected
   }, wednesdayAt('10:00'))
   await ready(page, '#/p/stop-science-hill')
   await expect(page.getByRole('region', { name: 'Next buses' })).toBeVisible()
+  await expect(page.locator('.deps__main').first()).toContainText('Downtown')
   await expect(page.getByLabel(/^Route (11|16|18|19|20)$/).first()).toBeVisible()
   await expect(page.getByText(/Live tracking is not connected/)).toBeVisible()
   await expect(page.getByText(/flexigo/)).toBeVisible()

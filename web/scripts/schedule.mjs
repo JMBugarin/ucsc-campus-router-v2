@@ -33,10 +33,10 @@ function sameSeason([data, metro]) {
 function complete(pair) {
   const [data, metro] = pair
   if (!sameSeason(pair)) return false
-  // A pattern fixes the route, headsign and stops. The start and profile fix all departure times.
+  // Two patterns can differ only in the signs at their stops, and those don't make another bus.
   const trips = new Map()
-  for (const [pattern, p] of (metro.patterns ?? []).entries()) {
-    for (const [, start, profile, id] of p.t) trips.set(id, `${pattern},${start},${profile}`)
+  for (const p of metro.patterns ?? []) {
+    for (const [, start, profile, id] of p.t) trips.set(id, [p.r, p.h, p.s, start, p.p[profile]].join('|'))
   }
   if (data.trips.some((t) => !trips.has(t.i))) return false
   const { start, end } = data.feed

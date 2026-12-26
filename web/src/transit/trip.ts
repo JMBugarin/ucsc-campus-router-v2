@@ -128,7 +128,7 @@ export function planTrips(net: Network, g: Graph, from: Endpoint, to: Endpoint, 
         parts.push({
           kind: 'bus',
           route: f.routes[p.r]?.[0] ?? p.r,
-          headsign: p.h,
+          headsign: f.signs?.[p.sg?.[l.board] ?? -1] ?? p.h,
           tripId: p.t[l.trip][3],
           boardStop: f.stops[b][0],
           boardName: f.stops[b][1],

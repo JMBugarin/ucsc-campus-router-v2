@@ -3,6 +3,8 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import type { MetroFile } from '../src/transit/raptor'
+import type { TransitData } from '../src/transit/schedule'
 
 const WINTER = ['20261217', '20270224']
 const SPRING = ['20270225', '20270602']
@@ -49,7 +51,7 @@ globalThis.Date = class extends Date { constructor(...a) { super(...(a.length ? 
       feed: { version, start, end },
       services: [{ d: [1, 1, 1, 1, 1, 1, 1], a: start, z: end, add: [], del: [] }],
       trips: ids.map((i) => ({ i, s: 0 })),
-      patterns: [{ t: ids.map((id, i) => [0, duplicate ? 0 : 60 * i, 0, missingTrip && !i ? 'x' : id]) }],
+      patterns: [{ p: [[0]], t: ids.map((id, i) => [0, duplicate ? 0 : 60 * i, 0, missingTrip && !i ? 'x' : id]) }],
     })
   for (const name of ['transit', 'metro', 'places']) write(`public/data/${name}.json`, copy('committed', committed, missingCommittedTrip))
   if (site.transit) write('site/transit.json', copy('published', site.transit))
@@ -68,7 +70,8 @@ globalThis.Date = class extends Date { constructor(...a) { super(...(a.length ? 
     execFileSync('zip', ['-qr', '../site/gtfs.zip', '.'], { cwd: join(dir, 'gtfs') })
   }
   const run = spawnSync(process.execPath, ['--import', './network.mjs', 'scripts/schedule.mjs'], { cwd: dir, encoding: 'utf8' })
-  return { ...run, versions: ['transit', 'metro', 'places'].map((name) => JSON.parse(readFileSync(join(dir, `public/data/${name}.json`), 'utf8')).feed.version) }
+  const read = (name: string) => JSON.parse(readFileSync(join(dir, `public/data/${name}.json`), 'utf8'))
+  return { ...run, read, versions: ['transit', 'metro', 'places'].map((name) => read(name).feed.version) }
 }
 
 const live = (season: string[]): Site => ({ transit: season, metro: season })
@@ -156,9 +159,14 @@ describe('npm run schedule', () => {
     expect(run.versions).toEqual(all('METRO'))
   })
 
-  it.each([[8, 0], [9, 3]])('checks a day on which %i buses repeat another', (repeats, status) => {
+  const signed = times.replace('stop_sequence', 'stop_sequence,stop_headsign')
+  it.each([
+    [8, 'the same', '', 0],
+    [9, 'the same', '', 3],
+    [9, 'other', ',Town', 3],
+  ])('checks a day on which %i buses repeat another with %s signs at the stops', (repeats, _, sign, status) => {
     const { trips, times: rows } = buses('u', 1, Array(repeats).fill(8))
-    const run = refresh(LAST_WINTER_EVENING, { season: WINTER, trips, times: times + rows }, live(WINTER))
+    const run = refresh(LAST_WINTER_EVENING, { season: WINTER, trips, times: signed + rows.replaceAll('\n', `${sign}\n`) }, live(WINTER))
     expect(run.status, run.stderr).toBe(status)
     expect(run.versions).toEqual(all(status ? 'published' : 'METRO'))
   })
@@ -171,6 +179,15 @@ describe('npm run schedule', () => {
     const run = refresh(LAST_WINTER_EVENING, { season: WINTER, ...both }, live(WINTER))
     expect(run.status, run.stderr).toBe(0)
     expect(run.versions).toEqual(all('METRO'))
+  })
+
+  it('keeps the signs of each bus, and the name of its trip where a stop has none', () => {
+    const trips = '18,1,u,18 - Town,\n18,1,v,18 - Town,\n'
+    const rows = 'u,9:00:00,9:00:00,1,1,18 - Harbor\nu,9:20:00,9:20:00,2,2, \nv,9:00:00,9:00:00,1,1,18 - \nv,9:20:00,9:20:00,2,2,Harbor\n'
+    const { read } = refresh(LAST_WINTER_EVENING, { season: WINTER, trips, times: signed + rows }, live(WINTER))
+    const [transit, metro]: [TransitData, MetroFile] = [read('transit'), read('metro')]
+    expect(transit.trips.map((t) => [t.i, ...t.t.map(([, , sign]) => transit.signs?.[sign!])])).toEqual([['t', 'UCSC'], ['u', 'Town'], ['v', 'Harbor']])
+    expect(metro.patterns.flatMap((p) => p.t.map((t) => [t[3], ...p.sg!.map((sign) => metro.signs?.[sign])]))).toEqual([['u', 'Harbor', 'Town'], ['v', 'Town', 'Harbor'], ['t', 'UCSC', 'UCSC']])
   })
 
   it.each([[5, 0], [6, 3]])('checks a season with %i days without campus buses', (count, status) => {

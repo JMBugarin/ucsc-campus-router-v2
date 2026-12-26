@@ -28,7 +28,7 @@ test('a trip from downtown to a classroom: walk, bus, then the campus paths to t
   await expect(trips.getByRole('radio').first()).toContainText(/Leave by \d{1,2}:\d{2} AM/)
   await expect(trips).toContainText('Along the streets, shown on the map.')
   await expect(trips).toContainText('Along the mapped campus paths.')
-  await expect(trips).toContainText(/Route \d+ toward/)
+  await expect(trips).toContainText(/Route \d+ marked “[^”]*UCSC/)
   await expect(page.getByText('No walking route')).toHaveCount(0)
   await page.waitForFunction(() => (window as any).__map.querySourceFeatures('route').some((f: any) => f.properties.kind === 'bus'), null, { timeout: 15_000 })
   await trips.getByRole('radio').nth(1).click()
