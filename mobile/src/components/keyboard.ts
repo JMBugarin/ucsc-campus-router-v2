@@ -34,7 +34,7 @@ export const FieldRoom = createContext(Infinity);
  * Keeps the field in use in view: [view] goes to the scroll view around it and [room] to [FieldRoom]. Android does that
  * by itself, and an iPhone does only for a field of one line.
  */
-export function useShownField() {
+export function useShownField(keyboard: number) {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const shownHeight = useRef(0);
   const [room, setRoom] = useState(Infinity);
@@ -45,15 +45,18 @@ export function useShownField() {
       TextInput.State.currentlyFocusedInput()?.measureLayout(content, (_x, y, _width, height) => {
         if (onlyIfGrown && height === shownHeight.current) return;
         shownHeight.current = height;
-        ref.current?.scrollTo({ y: Math.max(0, Math.min(y - space.sm, y + height + space.sm - room)) });
+        const top = Math.max(2, Math.min(space.sm, room - height - 2));
+        ref.current?.scrollTo({ y: Math.max(0, Math.min(y - top, y + height + space.sm - room)) });
       });
     },
     [room],
   );
   useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    if (keyboard > 0 && room !== Infinity) show(false);
     const shown = Keyboard.addListener('keyboardDidShow', () => show(false));
     return () => shown.remove();
-  }, [show]);
+  }, [keyboard, room, show]);
   const onLayout = (e: LayoutChangeEvent) => setRoom(e.nativeEvent.layout.height);
-  return { room, view: Platform.OS === 'ios' ? { ref, onLayout, onContentSizeChange: () => show(true) } : null };
+  return { room, view: Platform.OS === 'ios' ? { ref, onLayout, onContentSizeChange: () => show(true) } : { onLayout } };
 }

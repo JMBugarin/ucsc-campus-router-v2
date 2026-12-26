@@ -101,10 +101,8 @@ export function OutlinedField({
 }) {
   const { colors: c } = useTheme();
   const [focused, setFocused] = useState(false);
-  const line = type.body.lineHeight! * useWindowDimensions().fontScale;
-  // Leaves out what stands above a field in view, and the outline under it.
-  const most = useContext(FieldRoom) - space.sm - 2;
-  const lines = (count: number) => Math.min(count * line + 2 * textInset, most);
+  const { line, most, bottom } = fieldSpace(useContext(FieldRoom), useWindowDimensions().fontScale);
+  const lines = (count: number) => Math.min(count * line + textInset + bottom, most);
   const field = (
     <View
       style={[
@@ -134,7 +132,7 @@ export function OutlinedField({
         style={[
           multiline ? type.body : inputText,
           styles.input,
-          { color: c.labelPrimary },
+          { paddingBottom: bottom, color: c.labelPrimary },
           multiline && minLines !== undefined && { minHeight: lines(minLines) },
           multiline && maxLines !== undefined && { maxHeight: lines(maxLines) },
         ]}
@@ -483,6 +481,15 @@ export function SwitchListTile({
 
 /** From the inside of a field's 2 pt outline to its text. */
 const textInset = 14;
+
+export function fieldSpace(room: number, scale: number) {
+  const line = type.body.lineHeight! * scale;
+  // Give up the margin above the outline before taking space from the line under the label.
+  const top = line + 2 * textInset > room - space.sm - 2 ? 2 : space.sm;
+  const most = Math.max(50, Math.ceil(line) + textInset, room - top - 2);
+  const bottom = Math.min(textInset, Math.floor(most - line - textInset));
+  return { line, most, bottom };
+}
 
 const styles = StyleSheet.create({
   outline: { borderRadius: radii.md },

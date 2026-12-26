@@ -88,6 +88,11 @@ function openKeyboard() {
   field?.focus();
 }
 
+export function dialogLayout(width: number, height: number, keyboard: number, side: number, scale: number) {
+  if (!keyboard || !isTight(height, keyboard) || width < 480) return null;
+  return { width: Math.min(560, width - 2 * Math.max(space.md, side)), actions: 2 * space.lg + 64 * Math.min(scale, 2) };
+}
+
 /**
  * Material's `AlertDialog` in the app theme: a rounded card over a dimmed screen, a title, the content, and the
  * actions at the end. A tap outside or the back button calls [onDismiss]. The card stays clear of the status bar and
@@ -111,14 +116,16 @@ export function Dialog({
   compact?: boolean;
 }) {
   const { colors: c } = useTheme();
-  const { height, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
+  const row = dialogLayout(width, height - safe.top, keyboard, Math.max(safe.left, safe.right), fontScale);
   const small = compact || isTight(height - safe.top, keyboard);
   const gap = small ? space.xs : space.xl;
   // Material gives larger text more room: a third of the padding is left at twice the size.
   const padding = small ? space.sm : space.xl * (1 - (2 / 3) * Math.min(Math.max(fontScale - 1, 0), 1));
-  const { room, view } = useShownField();
+  const { room, view } = useShownField(keyboard);
+  const fieldRoom = Platform.OS === 'android' && !row ? Infinity : room;
   return (
     <Modal
       transparent
@@ -136,17 +143,28 @@ export function Dialog({
           style={[
             styles.dialog,
             wide && styles.wide,
+            row && [styles.dialogRow, { width: row.width }],
             { backgroundColor: c.surfaceContent, padding, paddingBottom: gap, marginTop: safe.top + gap, marginBottom: (keyboard > 0 ? 0 : safe.bottom) + gap },
           ]}>
-          <ScrollView {...view} style={styles.dialogScroll} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
+          <ScrollView {...view} style={row ? styles.rowContent : styles.dialogScroll} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
             <NativeText accessibilityRole="header" maxFontSizeMultiplier={2} style={[type.title3, styles.dialogTitle, { color: c.labelPrimary }]}>
               {title}
             </NativeText>
-            <FieldRoom.Provider value={room}>{children}</FieldRoom.Provider>
+            <FieldRoom.Provider value={fieldRoom}>{children}</FieldRoom.Provider>
           </ScrollView>
-          <View style={[styles.actions, { paddingTop: gap, paddingHorizontal: small ? 0 : space.xl - padding }]}>
-            <LabelLimit.Provider value={2}>{actions}</LabelLimit.Provider>
-          </View>
+          <LabelLimit.Provider value={2}>
+            {row ? (
+              <ScrollView
+                style={[styles.actionScroll, { width: row.actions }]}
+                contentContainerStyle={styles.actionColumn}
+                keyboardShouldPersistTaps="handled"
+                alwaysBounceVertical={false}>
+                {actions}
+              </ScrollView>
+            ) : (
+              <View style={[styles.actions, { paddingTop: gap, paddingHorizontal: small ? 0 : space.xl - padding }]}>{actions}</View>
+            )}
+          </LabelLimit.Provider>
         </View>
       </KeyboardAvoidingView>
       <NestedOverlay />
@@ -315,6 +333,10 @@ const styles = StyleSheet.create({
   wide: { marginHorizontal: space.md },
   dialogTitle: { marginBottom: space.md },
   dialogScroll: { flexGrow: 0 },
+  dialogRow: { flexDirection: 'row', gap: space.xs, marginHorizontal: 0 },
+  rowContent: { flex: 1 },
+  actionScroll: { flexGrow: 0, flexShrink: 0 },
+  actionColumn: { flexDirection: 'column-reverse', gap: space.xs },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: space.xs },
   sheetFrame: { flex: 1, justifyContent: 'flex-end' },
   sheet: { flexShrink: 1, width: '100%', maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: radii.glass, borderTopRightRadius: radii.glass },

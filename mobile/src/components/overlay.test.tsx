@@ -139,7 +139,8 @@ async function dialogWithField(field: { y: number; height: number }) {
 }
 
 it.each([
-  ['the start of a field with less room than it needs', { y: 97, height: 142 }, 75, 85],
+  ['the start of a field with less room than it needs', { y: 97, height: 142 }, 75, 95],
+  ['the last line above the bottom outline', { y: 97, height: 80 }, 84, 95],
   ['the whole of a field with enough room', { y: 118, height: 142 }, 217, 55],
   ['a field that shows already where it is', { y: 43, height: 50 }, 217, 0],
 ])('scrolls a dialog to %s once the keyboard is up', async (_, field, room, y) => {
@@ -194,7 +195,8 @@ it('leaves the field in use to Android, which shows it by itself', async () => {
   const scrollTo = await dialogWithField({ y: 97, height: 142 });
   await phone.type();
   expect(scrollTo).not.toHaveBeenCalled();
-  expect(scroller().props.onLayout).toBeUndefined();
+  await layout(72);
+  expect(screen.getByLabelText('Schedule')).toHaveStyle({ maxHeight: 58 });
   await phone.upright();
 });
 
