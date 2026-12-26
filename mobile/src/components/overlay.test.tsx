@@ -1,10 +1,11 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
-import { Dimensions, Keyboard, Platform, TextInput, type KeyboardEvent } from 'react-native';
+import { Platform, ScrollView, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BottomSheet, Dialog } from '@/components/overlay';
 import { Text } from '@/components/text';
+import { onItsSide } from '@/test/landscape';
 import { pullDown } from '@/test/pull-down';
 
 const metrics = { frame: { x: 0, y: 0, width: 375, height: 667 }, insets: { top: 20, left: 0, right: 0, bottom: 0 } };
@@ -39,19 +40,43 @@ it.each(overlays)('leaves an iPhone in landscape when a %s opens', async (_, ove
   expect(host().props.supportedOrientations).toContain('landscape');
 });
 
-it("drops a dialog's title while a keyboard in landscape leaves room for one field", async () => {
-  const [window, size] = [Dimensions.get('window'), Dimensions.get('screen')];
-  const landscape = { width: 667, height: 375, scale: 2, fontScale: 1 };
-  Dimensions.set({ window: landscape, screen: landscape });
-  const listen = jest.spyOn(Keyboard, 'addListener');
+it('gives up margins while a keyboard in landscape leaves room for little more than one field', async () => {
+  const phone = onItsSide();
   await show(overlays[0][1]);
-  expect(screen.getByText('Paste')).toBeVisible();
-  const opened = { endCoordinates: { screenX: 0, screenY: 169, width: 667, height: 206 } } as KeyboardEvent;
-  await act(async () => listen.mock.calls.filter(([name]) => name === 'keyboardWillShow').forEach(([, shown]) => shown(opened)));
-  expect(screen.queryByText('Paste')).toBeNull();
-  expect(screen.getByText('Content')).toBeVisible();
-  listen.mockRestore();
-  await act(async () => Dimensions.set({ window, screen: size }));
+  const card = screen.getByText('Paste').parent;
+  expect(card).toHaveStyle({ padding: 24, marginTop: 44 });
+  await phone.type();
+  expect(card).toHaveStyle({ padding: 12, marginTop: 28 });
+  await phone.upright();
+});
+
+it.each([
+  ['the start of a field with less room than it needs', 'ios', { y: 97, height: 142, room: 75 }, { y: 85 }],
+  ['the whole of a field with enough room', 'ios', { y: 118, height: 142, room: 217 }, { y: 55 }],
+  ['a field that shows already where it is', 'ios', { y: 43, height: 50, room: 217 }, { y: 0 }],
+  ['nothing on Android, which does this itself', 'android', { y: 97, height: 142, room: 75 }, null],
+] as const)('scrolls a dialog to %s once the keyboard is up', async (_, os, { y, height, room }, to) => {
+  const platform = jest.replaceProperty(Platform, 'OS', os);
+  const { scrollTo, getInnerViewRef } = ScrollView.prototype;
+  scrollTo.mockClear();
+  getInnerViewRef.mockReturnValue({});
+  const field = { measureLayout: (_content: object, done: (...frame: number[]) => void) => done(0, y, 300, height) };
+  const focused = jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(field as never);
+  const phone = onItsSide();
+  await show(
+    <Dialog scrollable title="Paste" actions={null} onDismiss={() => {}}>
+      <Text>Content</Text>
+    </Dialog>,
+  );
+  const view = screen.container.queryAll((n) => n.type === 'RCTScrollView')[0]!;
+  await fireEvent(view, 'layout', { nativeEvent: { layout: { height: room } } });
+  await phone.type();
+  if (to === null) expect(scrollTo).not.toHaveBeenCalled();
+  else expect(scrollTo).toHaveBeenCalledWith(to);
+  await phone.upright();
+  focused.mockRestore();
+  getInnerViewRef.mockReset();
+  platform.restore();
 });
 
 it.each(overlays)('gives a field its focus again once its %s is up, so that Android opens the keyboard', async (_, overlay) => {

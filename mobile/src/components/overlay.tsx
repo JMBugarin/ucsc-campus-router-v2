@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { touchInset, useTooltip } from '@/components/buttons';
 import { Icon } from '@/components/icon';
-import { isTight, useKeyboardHeight } from '@/components/keyboard';
+import { isTight, useKeyboardHeight, useShownField } from '@/components/keyboard';
 import { Modal } from '@/components/modal';
 import { usePullDown } from '@/components/pull-down';
 import { withAlpha } from '@/theme/colors';
@@ -115,17 +115,15 @@ export function Dialog({
   const { height, fontScale } = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
-  const tight = isTight(height - safe.top, keyboard);
-  const small = tight || compact;
+  const small = compact || isTight(height - safe.top, keyboard);
   const gap = small ? space.xs : space.xl;
   // Material gives larger text more room: a third of the padding is left at twice the size.
   const padding = small ? space.sm : space.xl * (1 - (2 / 3) * Math.min(Math.max(fontScale - 1, 0), 1));
-  const body = scrollable ? (
-    <ScrollView style={styles.dialogScroll} keyboardShouldPersistTaps="handled">
-      {children}
-    </ScrollView>
-  ) : (
-    children
+  const showsField = useShownField();
+  const heading = (
+    <NativeText accessibilityRole="header" maxFontSizeMultiplier={2} style={[type.title3, styles.dialogTitle, { color: c.labelPrimary }]}>
+      {title}
+    </NativeText>
   );
   return (
     <Modal
@@ -145,13 +143,17 @@ export function Dialog({
             wide && styles.wide,
             { backgroundColor: c.surfaceContent, padding, paddingBottom: gap, marginTop: safe.top + gap, marginBottom: (keyboard > 0 ? 0 : safe.bottom) + gap },
           ]}>
-          <NativeText
-            accessibilityRole="header"
-            maxFontSizeMultiplier={2}
-            style={[type.title3, styles.dialogTitle, { color: c.labelPrimary, display: tight ? 'none' : 'flex' }]}>
-            {title}
-          </NativeText>
-          {body}
+          {scrollable ? (
+            <ScrollView {...showsField} style={styles.dialogScroll} keyboardShouldPersistTaps="handled">
+              {heading}
+              {children}
+            </ScrollView>
+          ) : (
+            <>
+              {heading}
+              {children}
+            </>
+          )}
           <View style={[styles.actions, { paddingTop: gap, paddingHorizontal: small ? 0 : space.xl - padding }]}>{actions}</View>
         </View>
       </KeyboardAvoidingView>
