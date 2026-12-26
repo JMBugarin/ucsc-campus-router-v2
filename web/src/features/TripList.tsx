@@ -91,7 +91,7 @@ export function TripList({ trips, index, onIndex, deadline, now, vehicles, live 
                   <Icon name="transit" size={16} />
                 </span>
                 <span className="steps__main">
-                  Route {p.route} toward {p.headsign} from {p.boardName} at {clockAt(p.departs + (delay ?? 0) * 1000)}
+                  Route {p.route} marked “{p.headsign}” from {p.boardName} at {clockAt(p.departs + (delay ?? 0) * 1000)}
                   <small>
                     Get off at {p.alightName} around {clockAt(p.arrives + (delay ?? 0) * 1000)}. {when}.
                     {v && ` Bus ${v.label || v.id} is on the map${v.occupancy ? `: ${OCCUPANCY_TEXT[v.occupancy].toLowerCase()}` : ''}.`}

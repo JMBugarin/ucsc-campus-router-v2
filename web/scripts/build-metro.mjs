@@ -4,7 +4,7 @@
 import { writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { gtfs, secs } from './gtfs.mjs'
+import { gtfs, secs, signOf } from './gtfs.mjs'
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'data')
 const table = gtfs(process.argv[2])
@@ -27,7 +27,7 @@ for (const r of table('stop_times.txt')) {
   const i = stopIdx.get(r.stop_id)
   if (i === undefined) continue
   if (!byTrip.has(r.trip_id)) byTrip.set(r.trip_id, [])
-  byTrip.get(r.trip_id).push([+r.stop_sequence, i, secs(r.departure_time || r.arrival_time), r.pickup_type === '1' ? 1 : 0, r.drop_off_type === '1' ? 1 : 0])
+  byTrip.get(r.trip_id).push([+r.stop_sequence, i, secs(r.departure_time || r.arrival_time), r.pickup_type === '1' ? 1 : 0, r.drop_off_type === '1' ? 1 : 0, signOf(r, tripsAll.get(r.trip_id))])
 }
 
 // route shapes: each pattern is drawn along the shape most of its trips use, simplified to a few metres
@@ -74,14 +74,15 @@ const patternShapes = new Map()
 const shapeList = []
 const shapeIndex = new Map()
 
+const signs = [...new Set([...byTrip.values()].flat().map((x) => x[5]))]
 const patterns = new Map()
 for (const [id, list] of byTrip) {
   const t = tripsAll.get(id)
   if (!t || !svcIdx.has(t.service_id) || !routes[t.route_id] || list.length < 2) continue
   list.sort((a, b) => a[0] - b[0])
-  const stopsKey = list.map((x) => x[1]).join(',')
-  const key = `${t.route_id}|${t.trip_headsign}|${stopsKey}`
-  if (!patterns.has(key)) patterns.set(key, { r: t.route_id, h: t.trip_headsign, s: list.map((x) => x[1]), np: list.map((x) => x[3]), nd: list.map((x) => x[4]), profiles: new Map(), t: [], shapes: new Map() })
+  const sg = list.map((x) => signs.indexOf(x[5]))
+  const key = `${t.route_id}|${t.trip_headsign}|${list.map((x) => x[1])}|${sg}`
+  if (!patterns.has(key)) patterns.set(key, { r: t.route_id, h: t.trip_headsign, s: list.map((x) => x[1]), sg, np: list.map((x) => x[3]), nd: list.map((x) => x[4]), profiles: new Map(), t: [], shapes: new Map() })
   const p = patterns.get(key)
   if (t.shape_id) p.shapes.set(t.shape_id, (p.shapes.get(t.shape_id) ?? 0) + 1)
   const start = list[0][2]
@@ -129,6 +130,7 @@ const data = {
   stops: stops.map((s) => [s.stop_id, s.stop_name, +(+s.stop_lat).toFixed(6), +(+s.stop_lon).toFixed(6)]),
   routes,
   services: svc,
+  signs,
   shapes: shapeList.map((pts) => pts.flatMap(([la, lo]) => [+la.toFixed(5), +lo.toFixed(5)])),
   patterns: [...patterns.values()]
     .sort((a, b) => a.r.localeCompare(b.r, 'en', { numeric: true }) || a.h.localeCompare(b.h))
@@ -136,6 +138,7 @@ const data = {
       r: p.r,
       h: p.h,
       s: p.s,
+      sg: p.sg,
       ...(p.np.some(Boolean) ? { np: p.np } : {}),
       ...(p.nd.some(Boolean) ? { nd: p.nd } : {}),
       p: [...p.profiles.keys()].map((k) => k.split(',').map(Number)),

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { GlassBanner, SectionLabel } from '../design/components'
-import { clockText, DAY_NAMES, upcoming, feedCovers, type Clock, type TransitData } from '../transit/schedule'
+import { clockText, DAY_NAMES, upcoming, feedCovers, signAt, type Clock, type TransitData } from '../transit/schedule'
 import { delayAt } from '../transit/realtime'
 import type { LiveState } from '../transit/useTransit'
 import { useServiceDepartures } from '../transit/useServiceDepartures'
@@ -51,7 +51,7 @@ export function Departures({ data, stopIds, now, live }: { data: TransitData; st
             <li key={d.trip.i + i}>
               <span className="route" aria-label={`Route ${d.trip.r}`}>{d.trip.r}</span>
               <span className="deps__main">
-                {d.trip.h}
+                {signAt(data, d)}
                 <small>
                   {clockText(d.secs)}
                   {delay !== null && Math.abs(delay) >= 60 ? ` · ${delay > 0 ? `${minutes(delay)} min late` : `${minutes(-delay)} min early`}` : delay !== null ? ' · on time' : ' · scheduled'}

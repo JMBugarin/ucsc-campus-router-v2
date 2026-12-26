@@ -8,8 +8,10 @@ export interface MetroFile {
   services: { d: number[]; a: string; z: string; add: string[]; del: string[] }[]
   /** route shapes as flat lat, lon lists */
   shapes?: number[][]
-  /** g: the pattern's shape; gi: for each stop, its point on that shape */
-  patterns: { r: string; h: string; s: number[]; np?: number[]; nd?: number[]; p: number[][]; t: [number, number, number, string][]; g?: number; gi?: number[] }[]
+  /** what the buses' signs say. Missing, with sg, in a file built before it was added */
+  signs?: string[]
+  /** sg: the sign at each stop; g: the pattern's shape; gi: for each stop, its point on that shape */
+  patterns: { r: string; h: string; s: number[]; sg?: number[]; np?: number[]; nd?: number[]; p: number[][]; t: [number, number, number, string][]; g?: number; gi?: number[] }[]
 }
 
 export interface Network {
