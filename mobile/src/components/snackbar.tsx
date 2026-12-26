@@ -72,7 +72,7 @@ function Snackbar({ shown, onDone }: { shown: Shown; onDone: () => void }) {
       {...panHandlers}
       accessibilityLiveRegion="polite"
       onAccessibilityEscape={onDone}
-      style={[styles.snackbar, { bottom, opacity, transform, backgroundColor: c.inverseSurface }]}>
+      style={[styles.snackbar, { left: safe.left + space.md, right: safe.right + space.md, bottom, opacity, transform, backgroundColor: c.inverseSurface }]}>
       <NativeText style={[type.subhead, styles.message, { color: c.onInverseSurface }]}>{shown.message}</NativeText>
       {shown.action !== undefined ? (
         <Pressable
@@ -93,8 +93,6 @@ function Snackbar({ shown, onDone }: { shown: Shown; onDone: () => void }) {
 const styles = StyleSheet.create({
   snackbar: {
     position: 'absolute',
-    left: space.md,
-    right: space.md,
     minHeight: 48,
     borderRadius: radii.md,
     paddingStart: space.md,

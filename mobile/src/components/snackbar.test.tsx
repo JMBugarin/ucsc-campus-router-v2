@@ -13,8 +13,8 @@ function Show({ request }: { request: SnackbarRequest }) {
   return <FilledButton label="Show" onPress={() => snackbar.show(request)} />;
 }
 
-async function showing(request: Partial<SnackbarRequest>) {
-  const metrics = { frame: { x: 0, y: 0, width: 375, height: 667 }, insets: { top: 20, left: 0, right: 0, bottom: 0 } };
+async function showing(request: Partial<SnackbarRequest>, side = 0) {
+  const metrics = { frame: { x: 0, y: 0, width: 375, height: 667 }, insets: { top: 20, left: side, right: side, bottom: 0 } };
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
       <SnackbarHost>
@@ -73,4 +73,9 @@ it('goes with the escape gesture of a screen reader', async () => {
   await showing({ action });
   await fireEvent(screen.getByText(message).parent!, 'accessibilityEscape');
   expect(screen.queryByText(message)).toBeNull();
+});
+
+it('stays clear of the camera beside a phone in landscape', async () => {
+  await showing({}, 62);
+  expect(screen.getByText(message).parent).toHaveStyle({ left: 78, right: 78 });
 });

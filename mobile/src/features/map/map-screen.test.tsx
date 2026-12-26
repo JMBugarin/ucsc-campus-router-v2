@@ -1,6 +1,7 @@
 import * as maplibre from '@maplibre/maplibre-react-native';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
-import { Keyboard, type KeyboardEvent } from 'react-native';
+import { Keyboard, StyleSheet, type KeyboardEvent, type ViewStyle } from 'react-native';
+import type { TestInstance } from 'test-renderer';
 
 import { walkTarget } from '@/features/directions/directions';
 import { placeFor } from '@/features/search/place';
@@ -12,6 +13,12 @@ import { TestRig } from '@/test/rig';
 
 import { checkedText, fromDoor } from './map-screen';
 import { campusCenter, mapCredits, mapStyleUrl } from './map-style';
+
+let mockSide = 0;
+jest.mock('react-native-safe-area-context', () => {
+  const real = jest.requireActual<typeof import('react-native-safe-area-context')>('react-native-safe-area-context');
+  return { ...real, useSafeAreaInsets: () => ({ ...real.useSafeAreaInsets(), left: mockSide, right: mockSide }) };
+});
 
 async function type(text: string) {
   await fireEvent.changeText(screen.getByPlaceholderText('Search a room or building'), text);
@@ -27,6 +34,7 @@ const pins = () => screen.queryAllByTestId('destination-pin');
 const destinations = (urls: readonly string[]) => urls.map((u) => new URL(u).searchParams.get('daddr'));
 
 beforeEach(() => {
+  mockSide = 0;
   cameraCalls.length = 0;
   mapLoad.delayMs = 50;
 });
@@ -292,6 +300,18 @@ describe('Map tab', () => {
     await type('BE 152');
     await tapText('Jack Baskin Engineering 152');
     expect(screen.getByText('© OpenStreetMap')).toBeOnTheScreen();
+  });
+
+  it('keeps the search field, the chips and the place card clear of the camera in landscape', async () => {
+    mockSide = 62;
+    await openApp(new TestRig(), 'map');
+    const inside = (n: TestInstance | null): boolean =>
+      n !== null && (StyleSheet.flatten(n.props.style as ViewStyle | undefined)?.paddingLeft === 78 || inside(n.parent));
+    expect(inside(screen.getByPlaceholderText('Search a room or building'))).toBe(true);
+    expect(inside(screen.getByText('Set your home'))).toBe(true);
+    await type('mchenry 1340');
+    await tapText('McHenry Library 1340');
+    expect(inside(screen.getByText('Walk there'))).toBe(true);
   });
 
   it('choosing a place counts toward the weekly count', async () => {

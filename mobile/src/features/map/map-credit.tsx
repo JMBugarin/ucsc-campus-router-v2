@@ -30,7 +30,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignSelf: 'flex-start',
     columnGap: space.xs,
-    marginHorizontal: space.md,
     marginBottom: space.xs,
     paddingHorizontal: space.xs,
     borderRadius: radii.sm,

@@ -74,6 +74,7 @@ export function MapScreen() {
   const s = useServices();
   const { colors: c } = useTheme();
   const safe = useSafeAreaInsets();
+  const sides = { paddingLeft: safe.left + space.md, paddingRight: safe.right + space.md };
   const inset = useFloatingBarInset();
   const keyboardOpen = useKeyboardHeight() > 0;
   const { height } = useWindowDimensions();
@@ -148,7 +149,7 @@ export function MapScreen() {
       </View>
       {/* The clock and battery are white in dark mode and the map is always light, so they get a veil. */}
       <View testID="status-bar-veil" style={[styles.veil, { height: safe.top, backgroundColor: withAlpha(c.bgCanvas, 0.85) }]} />
-      <View style={[styles.bottom, { bottom: inset }]} pointerEvents="box-none">
+      <View style={[styles.bottom, sides, { bottom: inset }]} pointerEvents="box-none">
         <MapCredit />
         {/* While the student types, the card would cover the field and its results. */}
         {selected !== null && query === '' && !keyboardOpen ? (
@@ -157,7 +158,7 @@ export function MapScreen() {
           </View>
         ) : null}
       </View>
-      <View style={[styles.top, { paddingTop: safe.top + space.md, bottom: inset }]} pointerEvents="box-none">
+      <View style={[styles.top, sides, { paddingTop: safe.top + space.md, bottom: inset }]} pointerEvents="box-none">
         <GlassSearchField
           value={text}
           onChangeText={(t) => {
@@ -385,13 +386,13 @@ function HomeChip({ onChoose }: { onChoose: (p: Place) => void }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   veil: { position: 'absolute', top: 0, left: 0, right: 0 },
-  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space.md, paddingBottom: space.md },
+  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingBottom: space.md },
   results: { marginTop: space.xs, borderRadius: radii.xl, borderWidth: 1, overflow: 'hidden', boxShadow: elevation.raised, flexShrink: 1 },
   message: { padding: space.md },
   start: { alignSelf: 'flex-start' },
   chips: { marginTop: space.xs, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   bottom: { position: 'absolute', left: 0, right: 0 },
-  card: { paddingHorizontal: space.md, paddingBottom: space.sm },
+  card: { paddingBottom: space.sm },
   cardInner: { padding: space.lg },
   shrink: { flexShrink: 1 },
   line: { marginTop: space.xs },
