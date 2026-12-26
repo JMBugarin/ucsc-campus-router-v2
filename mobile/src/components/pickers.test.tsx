@@ -8,6 +8,7 @@ import { mondayNoon } from '@/test/helpers';
 import { onItsSide } from '@/test/landscape';
 import { myUcscPage, sampleCourses } from '@/test/ocr-pages';
 import { TestRig } from '@/test/rig';
+import { escape } from '@/test/voice-over';
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -78,6 +79,24 @@ it('opens a menu longer than the screen at its chosen item', async () => {
   // Six rows of 48 and 16 of padding, on a screen with room for 279.
   expect(await scrolled('Type, Studio')).toEqual({ x: 0, y: 25 });
   await phone.upright();
+});
+
+it('closes one layer of the class editor for each escape gesture of VoiceOver', async () => {
+  await openApp(withPicture(), 'schedule');
+  await tapText('Read a photo');
+  await tapText('XYZ 10 Lecture');
+  await fireEvent.press(screen.getByLabelText('Type, Lecture'));
+  expect(screen.getByText('Studio')).toBeOnTheScreen();
+  await escape();
+  expect(screen.queryByText('Studio')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Find the room'));
+  expect(screen.getByLabelText('Building and room')).toBeOnTheScreen();
+  await escape();
+  expect(screen.queryByLabelText('Building and room')).toBeNull();
+  expect(screen.getByText('Edit class')).toBeOnTheScreen();
+  await escape();
+  expect(screen.queryByText('Edit class')).toBeNull();
+  expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
 });
 
 it('presents the iOS date picker inside Add a class and returns the chosen date', async () => {

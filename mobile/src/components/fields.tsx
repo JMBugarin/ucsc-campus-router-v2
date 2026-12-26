@@ -221,6 +221,7 @@ function OptionMenu({
       <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
       <ScrollView
         accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
         contentOffset={{ x: 0, y: Math.max(0, row * (chosen + 1) + 2 * space.xs - tallest) }}
         contentContainerStyle={styles.menuItems}
         style={[

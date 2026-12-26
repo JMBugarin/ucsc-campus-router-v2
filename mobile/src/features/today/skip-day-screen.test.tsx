@@ -4,6 +4,7 @@ import { answerMeasurements, goToTab, openApp, tapLabel, tapText } from '@/test/
 import { meeting, mondayNoon } from '@/test/helpers';
 import { onItsSide } from '@/test/landscape';
 import { TestRig } from '@/test/rig';
+import { escape } from '@/test/voice-over';
 
 const rigFor = ({ remindersOn = false } = {}) => new TestRig({ stored: [meeting()], now: mondayNoon, remindersOn });
 
@@ -44,6 +45,15 @@ describe('skipping a day on Today', () => {
     await fireEvent(menu, 'layout', { nativeEvent: { layout: { width: 224, height: 160 } } });
     expect(menu).toHaveStyle({ top: 207 });
     await phone.upright();
+  });
+
+  it('the escape gesture of VoiceOver closes the menu and skips nothing', async () => {
+    const rig = rigFor();
+    await openApp(rig);
+    await tapLabel('More for XYZ 10 Lecture');
+    await escape();
+    expect(screen.queryByText('Skip this day')).toBeNull();
+    expect(only(rig.schedule.stored).skipDates).toEqual([]);
   });
 
   it('another day can be skipped too, with that day in the message', async () => {

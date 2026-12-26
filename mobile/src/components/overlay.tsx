@@ -132,6 +132,7 @@ export function Dialog({
         <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={styles.scrim} onPress={onDismiss} />
         <View
           accessibilityViewIsModal
+          onAccessibilityEscape={onDismiss}
           style={[
             styles.dialog,
             wide && styles.wide,
@@ -212,10 +213,15 @@ export function BottomSheet({
         <Animated.View
           {...(scrolls ? null : panHandlers)}
           accessibilityViewIsModal
+          onAccessibilityEscape={onDismiss}
           accessibilityLabel={label}
           onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
           style={[styles.sheet, { backgroundColor: c.surfaceContent, paddingBottom: keyboard > 0 ? 0 : safe.bottom, transform }]}>
-          <View {...(scrolls ? panHandlers : null)} style={[styles.handleArea, tight && styles.lowHandle]}>
+          {/* TalkBack finds a Dismiss button in the area behind the sheet. VoiceOver can't go there, so the handle is one. */}
+          <View
+            {...(scrolls ? panHandlers : null)}
+            {...(Platform.OS === 'ios' && { accessible: true, accessibilityRole: 'button', accessibilityLabel: 'Dismiss', onAccessibilityTap: onDismiss })}
+            style={[styles.handleArea, tight && styles.lowHandle]}>
             <View style={[styles.handle, { backgroundColor: c.labelSecondary }]} />
           </View>
           <SheetScrolls.Provider value={setScrolls}>{children}</SheetScrolls.Provider>
@@ -247,6 +253,7 @@ export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: re
   const { show, bubble } = useTooltip(tooltip);
   const openMenu = () =>
     anchor.current?.measureInWindow((x, y, w) => setMenu({ top: y, right: Math.max(space.xs, width - (x + w)) }));
+  const closeMenu = () => setMenu(null);
   return (
     <View ref={anchor} collapsable={false} style={styles.touch}>
       <Pressable
@@ -261,10 +268,11 @@ export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: re
       </Pressable>
       {bubble}
       {menu !== null ? (
-        <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={() => setMenu(null)}>
-          <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setMenu(null)} />
+        <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={closeMenu}>
+          <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={closeMenu} />
           <View
             accessibilityViewIsModal
+            onAccessibilityEscape={closeMenu}
             onLayout={(e) => {
               setMenuWidth(Math.ceil(e.nativeEvent.layout.width / menuStep) * menuStep);
               setMenuHeight(e.nativeEvent.layout.height);
@@ -278,7 +286,7 @@ export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: re
                 key={item.label}
                 accessibilityRole="menuitem"
                 onPress={() => {
-                  setMenu(null);
+                  closeMenu();
                   item.onPress();
                 }}
                 android_ripple={{ color: withAlpha(c.labelPrimary, 0.1) }}

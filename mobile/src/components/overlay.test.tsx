@@ -9,6 +9,7 @@ import { BottomSheet, Dialog, SheetScrollView } from '@/components/overlay';
 import { Text } from '@/components/text';
 import { onItsSide } from '@/test/landscape';
 import { pullDown } from '@/test/pull-down';
+import { escape } from '@/test/voice-over';
 
 const metrics = { frame: { x: 0, y: 0, width: 375, height: 667 }, insets: { top: 20, left: 0, right: 0, bottom: 0 } };
 const show = (overlay: ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{overlay}</SafeAreaProvider>);
@@ -53,6 +54,27 @@ it('pulls a sheet only by its handle while its content has more to scroll', asyn
   await fireEvent(scroller(), 'contentSizeChange', 375, 300);
   await pullDown(screen.getByText('Edit class'), 400, 100);
   expect(onDismiss).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  ['dialog', (away: () => void) => <Dialog title="Paste" actions={null} onDismiss={away}><Text>Content</Text></Dialog>],
+  ['sheet', (away: () => void) => <BottomSheet onDismiss={away}><Text>Content</Text></BottomSheet>],
+] as const)('closes a %s with the escape gesture of VoiceOver', async (_, overlay) => {
+  const onDismiss = jest.fn();
+  await show(overlay(onDismiss));
+  await escape();
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+});
+
+it('gives VoiceOver a button on the handle of a sheet, and TalkBack only the one behind it', async () => {
+  const onDismiss = jest.fn();
+  const sheet = <BottomSheet onDismiss={onDismiss}><Text>Content</Text></BottomSheet>;
+  await show(sheet);
+  await fireEvent(screen.getByRole('button', { name: 'Dismiss' }), 'accessibilityTap');
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+  jest.replaceProperty(Platform, 'OS', 'android');
+  await show(sheet);
+  expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
 });
 
 const overlays = [
