@@ -123,6 +123,29 @@ describe('npm run schedule', () => {
     expect(run.versions).toEqual(all('published'))
   })
 
+  const variant = `1-1010000,1,0,1,0,0,0,0,${WINTER}`
+  it.each([
+    ['the variant lost a cancellation', '1,20261225,2'],
+    ['the base lost a cancellation', '1-1010000,20261225,2'],
+    ['the dates differ despite equal counts', '1,20261225,2\n1-1010000,20270101,2'],
+  ])('rejects weekday variants when %s', (_, exceptions) => {
+    const run = refresh(LAST_WINTER_EVENING, { season: WINTER, service: variant, exceptions }, live(WINTER))
+    expect(run.status, run.stderr).toBe(3)
+    expect(run.stderr).toContain('1-1010000')
+    expect(run.versions).toEqual(all('published'))
+  })
+
+  it.each([
+    ['equal cancellations and a separate addition', variant, '1-1010000,20261225,2\n1-1010000,20261226,1'],
+    ['different weekday digits', variant.replace('1010000', '1010100'), ''],
+    ['a different start', variant.replace(WINTER[0], '20261218'), ''],
+    ['a different end', variant.replace(WINTER[1], '20270223'), ''],
+  ])('accepts a service with %s', (_, service, rows) => {
+    const run = refresh(LAST_WINTER_EVENING, { season: WINTER, service, exceptions: '1,20261225,2\n' + rows }, live(WINTER))
+    expect(run.status, run.stderr).toBe(0)
+    expect(run.versions).toEqual(all('METRO'))
+  })
+
   it('orders stops by sequence and allows gaps and times past midnight', () => {
     const rows = times.split('\n')
     const unordered = [rows[0], 't,25:59:59,25:59:59,2,10', 't,8:00:00,8:00:00,1,2'].join('\n')
