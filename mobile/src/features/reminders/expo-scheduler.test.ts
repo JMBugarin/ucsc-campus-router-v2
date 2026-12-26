@@ -59,7 +59,7 @@ describe('on Android', () => {
     await scheduler.schedule(reminder, at);
     await scheduler.show(reminder);
     expect(mockCalls).toEqual([
-      ['channel', 'class_reminders', { name: 'Class reminders', description: 'Tells you when a class is about to start', importance: 6 }],
+      ['channel', 'class_reminders', { name: 'Class reminders', description: 'Tells you when a class is about to start', importance: 6, enableVibrate: true }],
       ['schedule', { identifier: id, content, trigger: { type: 'date', date: at, channelId: 'class_reminders' } }],
       ['schedule', { identifier: id, content, trigger: { channelId: 'class_reminders' } }],
     ]);

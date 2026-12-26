@@ -52,6 +52,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/images/notification-icon.png",
           "defaultChannel": "class_reminders"
         }
       ],

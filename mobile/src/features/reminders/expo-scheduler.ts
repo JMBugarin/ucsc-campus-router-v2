@@ -29,6 +29,7 @@ export class ExpoReminderScheduler implements ReminderScheduler {
             name: 'Class reminders',
             description: 'Tells you when a class is about to start',
             importance: AndroidImportance.HIGH,
+            enableVibrate: true,
           }).then(() => {})
         : Promise.resolve());
   }
