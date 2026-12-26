@@ -1,7 +1,7 @@
 import { Camera, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useServices, useStore } from '@/app-services';
@@ -139,7 +139,12 @@ export function MapScreen() {
           }}>
           <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} />
           {pins.map((place) => (
-            <Marker key={`${place.label}|${place.point!.toString()}`} lngLat={lngLatOf(place.point!)} anchor="bottom">
+            <Marker
+              key={`${place.label}|${place.point!.toString()}`}
+              lngLat={lngLatOf(place.point!)}
+              anchor="bottom"
+              // Android's markers pass no touches to their children (maplibre-react-native#1617).
+              onPress={Platform.OS === 'android' ? () => choose(place) : undefined}>
               <Pressable accessibilityRole="button" onPress={() => choose(place)}>
                 <DestinationPin label={place.label} />
               </Pressable>

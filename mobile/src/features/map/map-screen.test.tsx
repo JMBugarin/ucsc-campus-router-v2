@@ -1,6 +1,6 @@
 import * as maplibre from '@maplibre/maplibre-react-native';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
-import { Keyboard, StyleSheet, type KeyboardEvent, type ViewStyle } from 'react-native';
+import { Keyboard, Platform, StyleSheet, type KeyboardEvent, type ViewStyle } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
 import { walkTarget } from '@/features/directions/directions';
@@ -38,6 +38,7 @@ beforeEach(() => {
   cameraCalls.length = 0;
   mapLoad.delayMs = 50;
 });
+afterEach(() => jest.restoreAllMocks());
 
 describe('Map tab', () => {
   it('is the first thing a fresh install shows, with no schedule, on OpenFreeMap at the campus', async () => {
@@ -161,7 +162,8 @@ describe('Map tab', () => {
     expect(screen.queryByText('Walk there')).toBeNull();
   });
 
-  it("today's classes are pinned, once for each place, and a pin opens its card", async () => {
+  it.each(['ios', 'android'] as const)("on %s today's classes are pinned, once for each place, and a pin opens its card", async (os) => {
+    jest.replaceProperty(Platform, 'OS', os);
     const rig = new TestRig({
       stored: [
         meeting({ start: '09:00', end: '09:50', days: [0] }),
