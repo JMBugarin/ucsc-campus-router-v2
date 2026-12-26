@@ -2,6 +2,7 @@ import type { ActivitySender, Sent } from '@/features/activity/activity';
 import type { Reminder, ReminderScheduler } from '@/features/reminders/reminder';
 import type { ImportResult, Meeting } from '@/features/schedule/meeting';
 import type { ScheduleRepository } from '@/features/schedule/schedule-repository';
+import type { Departures, FeedbackResult, RoomFeedback, TransitClient } from '@/lib/transit/transit-client';
 import type { MigrationStorage, MigrationTransaction } from '@/lib/storage/flutter-migration';
 import type { KeyValueStorage } from '@/lib/storage/stored-prefs';
 
@@ -58,6 +59,26 @@ export class FakeActivitySender implements ActivitySender {
 
   async withdraw(install: string): Promise<Sent> {
     if (this.next === 'ok') this.withdrawn.push(install);
+    return this.next;
+  }
+}
+
+/** Answers with what [answers] says for a stop, or fails for a stop without an answer. */
+export class FakeTransit implements TransitClient {
+  readonly answers = new Map<string, Departures>();
+  readonly asked: string[] = [];
+  readonly sent: RoomFeedback[] = [];
+  next: FeedbackResult = 'ok';
+
+  async departures(stop: string): Promise<Departures> {
+    this.asked.push(stop);
+    const answer = this.answers.get(stop);
+    if (answer === undefined) throw new Error('no connection');
+    return answer;
+  }
+
+  async sendFeedback(feedback: RoomFeedback): Promise<FeedbackResult> {
+    if (this.next === 'ok') this.sent.push(feedback);
     return this.next;
   }
 }

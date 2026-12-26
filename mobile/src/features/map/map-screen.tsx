@@ -1,4 +1,5 @@
 import { Camera, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
+import { useIsFocused } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,8 +17,9 @@ import { Divider, ListRow } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { GoButtons } from '@/features/directions/go-buttons';
 import { walkTarget, type WalkTarget } from '@/features/directions/directions';
-import { isRoom, placeFor, placeFromHousing, type Place } from '@/features/search/place';
+import { isRoom, placeFor, placeFromHousing, placeFromStop, type Place } from '@/features/search/place';
 import { dayPlanOf } from '@/features/today/today-controller';
+import { NextBuses } from '@/features/transit/next-buses';
 import { valueOf } from '@/lib/async-value';
 import type { RoomGuide } from '@/lib/campus/campus';
 import type { GeoPoint } from '@/lib/campus/geo';
@@ -34,9 +36,12 @@ import { campusCenter, campusZoom, lngLatOf, mapStyleUrl, placeZoom } from './ma
 
 type Results = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; places: readonly Place[] };
 
-/** Results for [query] as typed, with no delay: the search runs on the phone (`searchResultsProvider`). */
+/**
+ * Results for [query] as typed, with no delay: the search runs on the phone (`searchResultsProvider`). Bus stops come
+ * last, and only here: a class is never at a bus stop.
+ */
 function useResults(query: string): { results: Results; retry: () => void } {
-  const { search } = useServices();
+  const { search, busStops } = useServices();
   const [attempt, setAttempt] = useState(0);
   const [reply, setReply] = useState<{ query: string; attempt: number; results: Results }>();
   useEffect(() => {
@@ -44,13 +49,17 @@ function useResults(query: string): { results: Results; retry: () => void } {
     let active = true;
     const finish = (results: Results) => active && setReply({ query, attempt, results });
     search.search(query).then(
-      (places) => finish({ kind: 'ready', places }),
+      (places) => {
+        // Two letters start a word of nearly every stop.
+        const stops = busStops === null || query.length < 3 ? [] : busStops().search(query, busStops().all.length);
+        finish({ kind: 'ready', places: [...places, ...stops.map(([stop]) => placeFromStop(stop))] });
+      },
       () => finish({ kind: 'error' }),
     );
     return () => {
       active = false;
     };
-  }, [search, query, attempt]);
+  }, [search, busStops, query, attempt]);
   const results: Results = reply?.query === query && reply.attempt === attempt ? reply.results : { kind: 'loading' };
   return { results, retry: () => setAttempt((n) => n + 1) };
 }
@@ -89,7 +98,8 @@ export function MapScreen() {
     setText(place.label);
     // MapLibre drops camera moves made before the map has loaded. Loading shows the place selected by then.
     if (place.point !== null && mapLoaded.current) showOnMap(place.point);
-    void s.activity.meaningfulAction();
+    // The weekly count is of students who found a room or opened a class, as Settings says.
+    if (place.stops === undefined) void s.activity.meaningfulAction();
   };
 
   const takeFocused = useEffectEvent(() => {
@@ -158,7 +168,23 @@ export function MapScreen() {
             setText('');
           }}
         />
-        {query !== '' ? <SearchResults query={query} onChoose={choose} /> : selected === null ? <HomeChip onChoose={choose} /> : null}
+        {query !== '' ? (
+          <SearchResults query={query} onChoose={choose} />
+        ) : selected === null ? (
+          <View style={styles.chips}>
+            <HomeChip onChoose={choose} />
+            {s.busStops !== null ? (
+              <ActionChip
+                icon="directions_bus_outlined"
+                label="Bus stops"
+                onPress={() => {
+                  setText('Bus stops');
+                  setQuery('Bus stops');
+                }}
+              />
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -187,7 +213,15 @@ function SearchResults({ query, onChoose }: { query: string; onChoose: (p: Place
               <ListRow
                 title={p.label}
                 subtitle={p.roomKnown === false ? "Not on the building's room list" : (p.subtitle ?? undefined)}
-                icon={p.isHousing ? 'home_outlined' : isRoom(p) ? 'meeting_room_outlined' : 'apartment_outlined'}
+                icon={
+                  p.stops !== undefined
+                    ? 'directions_bus_outlined'
+                    : p.isHousing
+                      ? 'home_outlined'
+                      : isRoom(p)
+                        ? 'meeting_room_outlined'
+                        : 'apartment_outlined'
+                }
                 flagged={p.roomKnown === false}
                 onPress={() => onChoose(p)}
               />
@@ -231,14 +265,16 @@ function PlaceCard({ place }: { place: Place }) {
   const s = useServices();
   const { colors: c } = useTheme();
   const { height } = useWindowDimensions();
+  const focused = useIsFocused();
   const home = useStore(s.home);
   const campus = s.campus();
-  const target: WalkTarget | null = place.isHousing
+  const whole = place.isHousing || place.stops !== undefined;
+  const target: WalkTarget | null = whole
     ? place.point === null
       ? null
       : { label: place.label, point: place.point }
     : walkTarget(campus, place.query);
-  const resolved = place.isHousing ? null : campus.resolve(place.query);
+  const resolved = whole ? null : campus.resolve(place.query);
   const guide = resolved?.guide ?? null;
   const roomPoint = resolved?.roomPoint?.point ?? null;
   const floor = campus.roomFloor(place.buildingId, place.room)?.text ?? null;
@@ -261,10 +297,16 @@ function PlaceCard({ place }: { place: Place }) {
     <GlassSurface level="strong" strong style={{ maxHeight: height * 0.6 }} contentStyle={[styles.cardInner, { maxHeight: height * 0.6 }]}>
       <ScrollView style={styles.shrink}>
         <Text style={type.title3}>{place.label}</Text>
-        {place.subtitle !== null && place.isHousing ? (
+        {place.subtitle !== null ? (
           <Text style={type.subhead} color="labelSecondary">
             {place.subtitle}
           </Text>
+        ) : null}
+        {/* Unmounted on another tab, so it stops asking there and never shows old times on the way back. */}
+        {place.stops !== undefined && focused ? (
+          <View style={styles.buses}>
+            <NextBuses key={place.label} stops={place.stops} />
+          </View>
         ) : null}
         {detail.length > 0 ? (
           <Text style={type.subhead} color="labelSecondary">
@@ -293,7 +335,7 @@ function PlaceCard({ place }: { place: Place }) {
       </ScrollView>
       {target !== null ? (
         <View style={styles.buttons}>
-          <GoButtons target={target} home={isHome} />
+          <GoButtons target={target} home={isHome} walkOnly={place.stops !== undefined} />
         </View>
       ) : null}
       {place.isHousing ? (
@@ -314,22 +356,20 @@ function HomeChip({ onChoose }: { onChoose: (p: Place) => void }) {
   const inset = useFloatingBarInset();
   const home = s.housing().byId(useStore(s.home));
   return (
-    <View style={styles.chip}>
-      <ActionChip
-        icon="home_outlined"
-        label={home === null ? 'Set your home' : `Home · ${home.short ?? home.name}`}
-        onPress={() => {
-          if (home !== null) {
-            onChoose(placeFromHousing(home));
-            return;
-          }
-          snackbar.show({
-            message: 'Search your dorm or apartment, like "C9 Apt 2" or "Casa Primera", then tap Set as home.',
-            inset,
-          });
-        }}
-      />
-    </View>
+    <ActionChip
+      icon="home_outlined"
+      label={home === null ? 'Set your home' : `Home · ${home.short ?? home.name}`}
+      onPress={() => {
+        if (home !== null) {
+          onChoose(placeFromHousing(home));
+          return;
+        }
+        snackbar.show({
+          message: 'Search your dorm or apartment, like "C9 Apt 2" or "Casa Primera", then tap Set as home.',
+          inset,
+        });
+      }}
+    />
   );
 }
 
@@ -340,7 +380,7 @@ const styles = StyleSheet.create({
   results: { marginTop: space.xs, borderRadius: radii.xl, borderWidth: 1, overflow: 'hidden', boxShadow: elevation.raised, flexShrink: 1 },
   message: { padding: space.md },
   start: { alignSelf: 'flex-start' },
-  chip: { marginTop: space.xs },
+  chips: { marginTop: space.xs, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   bottom: { position: 'absolute', left: 0, right: 0 },
   card: { paddingHorizontal: space.md, paddingBottom: space.sm },
   cardInner: { padding: space.lg },
@@ -349,4 +389,5 @@ const styles = StyleSheet.create({
   strong: { fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs },
   buttons: { marginTop: space.sm },
+  buses: { marginTop: space.sm },
 });

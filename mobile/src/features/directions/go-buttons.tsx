@@ -30,12 +30,24 @@ export function useOpenDirections(): { walk: (target: WalkTarget) => Promise<voi
   };
 }
 
-/** Walk there, with the bus beside it for anyone who would rather ride. */
-export function GoButtons({ target, home = false, walkIcon = 'directions_walk' }: { target: WalkTarget; home?: boolean; walkIcon?: IconName }) {
+/** Walk there, with the bus beside it for anyone who would rather ride. [walkOnly] leaves the bus out. */
+export function GoButtons({
+  target,
+  home = false,
+  walkIcon = 'directions_walk',
+  walkOnly = false,
+}: {
+  target: WalkTarget;
+  home?: boolean;
+  walkIcon?: IconName;
+  walkOnly?: boolean;
+}) {
   const { walk, bus } = useOpenDirections();
+  const walking = <FilledButton label={home ? 'Walk home' : 'Walk there'} icon={walkIcon} onPress={() => void walk(target)} />;
+  if (walkOnly) return walking;
   return (
     <SideBySide
-      primary={<FilledButton label={home ? 'Walk home' : 'Walk there'} icon={walkIcon} onPress={() => void walk(target)} />}
+      primary={walking}
       secondary={
         <OutlinedButton label="Bus" accessibilityLabel={home ? 'Bus home' : 'Bus there'} icon="directions_bus_outlined" onPress={() => void bus(target)} />
       }

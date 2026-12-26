@@ -5,7 +5,7 @@ import type { Meeting } from '@/features/schedule/meeting';
 import { createServices, type ServiceOptions, type Services } from '@/services';
 import { MapPrefs, type PrefValue } from '@/lib/storage/prefs';
 
-import { FakeActivitySender, FakeReminderScheduler, FakeScheduleRepository, FakeUrlOpener } from './fakes';
+import { FakeActivitySender, FakeReminderScheduler, FakeScheduleRepository, FakeUrlOpener, type FakeTransit } from './fakes';
 import { testCampus, testHousing, testTerms } from './helpers';
 
 /** The app's services with fakes for the phone, exposed so tests can look at them (the Flutter tests' `TestRig`). */
@@ -19,6 +19,8 @@ export class TestRig {
   readonly now: number | null;
   /** Stands in for the weekly-count server; null is a build without counting. */
   readonly activity: FakeActivitySender | null;
+  /** Stands in for the transit service; null is a build without it. */
+  readonly transit: FakeTransit | null;
   /** What the calendar file picker returns; null is backing out of it. */
   pickedCalendarText: string | null = null;
   pictures: PictureReader | null = null;
@@ -31,17 +33,20 @@ export class TestRig {
     now = null,
     prefs = {},
     activity = null,
+    transit = null,
   }: {
     stored?: readonly Meeting[];
     remindersOn?: boolean;
     now?: number | null;
     prefs?: Readonly<Record<string, PrefValue>>;
     activity?: FakeActivitySender | null;
+    transit?: FakeTransit | null;
   } = {}) {
     this.schedule = new FakeScheduleRepository(stored);
     this.prefs = new MapPrefs({ reminders_on: remindersOn, ...prefs });
     this.now = now;
     this.activity = activity;
+    this.transit = transit;
   }
 
   private options(): ServiceOptions {
@@ -49,13 +54,15 @@ export class TestRig {
     return {
       prefs: this.prefs,
       scheduler: this.scheduler,
-      clock: pinned === null ? undefined : () => pinned,
+      // Looked up on each call, so it follows Jest's fake timers.
+      clock: () => pinned ?? Date.now(),
       campus: () => testCampus,
       housing: () => testHousing,
       terms: this.terms,
       search: this.search,
       repository: this.schedule,
       activitySender: this.activity,
+      transit: this.transit,
       refreshIntervalMs: null,
     };
   }
