@@ -49,6 +49,19 @@ On December 26, 2026, I checked a development build of the `feat/expo-departures
 - With very large text, each bus takes three lines and no word is cut.
 - With the live service, Science Hill listed METRO's Saturday timetable, starting at 7:06 AM. No bus was running at 1 AM, so live predictions are not checked on a phone yet.
 
+## Reminders on both phones
+
+On December 26, 2026, I checked reminders on the iPhone 18 Pro simulator (iOS 27.2, development build) and the Pixel 9a emulator (Android 16, release build) with invented classes.
+
+- [iPhone](ios/reminder.png) and [Android](android/reminder.png) show the test notification from Settings. The Android icon was an empty circle before I gave it a pin.
+- With the app in the background, the iPhone's reminder for a 4:16 AM class came at 4:06 with sound.
+- With the app closed, Android's reminders came on the second, with sound and vibration. One still came after I restarted the emulator and left the app closed.
+- Android 16 muted a reminder that came while an earlier one was still in the list. Reminders now share [one group](android/reminders-group.png), and each one makes a sound.
+- Turning reminders on asks to send notifications. Android then opens its Alarms & reminders page. Without that permission, reminders still work but can come a few minutes late.
+- With notifications blocked, the switch stays off and the app says where to allow them. I checked this on both.
+- Tapping a reminder opens the app.
+- The Android release build asks for 6 permissions. It asked for 27 before. Android counted no network traffic by the app during these checks, which left the map closed, so the Firebase code inside `expo-notifications` stays silent.
+
 ## Android
 
 The Pixel 9a API 36 emulator ran Flutter with the invented classes. Device access failed during alarm permission setup. The upgrade and alarm replacement remain unverified.
