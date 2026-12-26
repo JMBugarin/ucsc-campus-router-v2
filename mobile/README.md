@@ -45,6 +45,10 @@ Set these before `expo run` or `expo start`. When a value is not set, the featur
 | `EXPO_PUBLIC_TRANSIT_URL` | Base URL of the classmap-transit service (bus departures, room feedback). |
 | `EXPO_PUBLIC_ACTIVITY_URL` | The opt-in weekly-count endpoint. Same meaning as `ACTIVITY_URL` in the Flutter app. |
 
+EAS does not read your shell. For a build there, set the values in the profile's `env` in `eas.json` or in the project's EAS environment variables. No profile sets them yet.
+
+The address of the web map's transit service holds the server's IP address. Give the service a domain name before a store release: an installed app keeps the address it was built with.
+
 ## Data
 
 `assets/data/` is a copy of `../data/`. The one exception is `stops.json`: it has the bus stops of the web map (`../web/public/data/places.json`). After a change to either source, run `../scripts/sync_app_data.sh`. A test fails when the copies differ.
