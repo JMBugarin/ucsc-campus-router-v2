@@ -7,6 +7,7 @@ import { useServices, useStore } from '@/app-services';
 import { IconButton } from '@/components/buttons';
 import { ListTile } from '@/components/fields';
 import { Icon } from '@/components/icon';
+import { edge } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { valueOf } from '@/lib/async-value';
 import { holidaysOf } from '@/lib/campus/terms';
@@ -66,7 +67,8 @@ function WeekRow({ day, isToday, isShown, onPress }: { day: WeekDay; isToday: bo
     <View
       style={[
         styles.card,
-        { backgroundColor: c.surfaceContent, borderColor: isShown ? c.accentFill : c.separator, borderWidth: isShown ? 2 : 1 },
+        { backgroundColor: c.surfaceContent },
+        isShown ? edge(c.accentFill, 2) : edge(c.separator),
       ]}>
       <ListTile
         title={isToday ? `Today, ${dayLabel(day.day)}` : dayLabel(day.day)}

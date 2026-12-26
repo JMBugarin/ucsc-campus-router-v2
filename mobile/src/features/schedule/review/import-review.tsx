@@ -8,7 +8,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { Dialog, OverlayHost, useOverlay } from '@/components/overlay';
 import { isoOf, localDateOf, usePickers } from '@/components/pickers';
 import { SnackbarHost, useSnackbar } from '@/components/snackbar';
-import { Card } from '@/components/surfaces';
+import { Card, edge } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { isRoom, type Place } from '@/features/search/place';
 import type { SearchRepository } from '@/features/search/search-repository';
@@ -182,7 +182,7 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
           const warning = d.flagged || roomNeedsLook(state);
           const when = [d.daysLabel, d.timeLabel].filter(Boolean).join('  ');
           return (
-            <Card key={d.id} style={[styles.card, styles.found, (d.problem || warning) ? [styles.look, { borderColor: d.problem ? colors.statusLateFill : warningOrange }] : null]}>
+            <Card key={d.id} style={[styles.card, styles.found, (d.problem || warning) ? [styles.look, edge(d.problem ? colors.statusLateFill : warningOrange, 1.5)] : null]}>
               <Pressable accessibilityRole="button" onPress={() => void edit(d)}>
                 <View style={styles.label}><Text variant="titleMedium">{d.label || '(no course)'}</Text></View>
                 {when !== '' && <Text>{when}</Text>}
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   dates: { padding: space.sm },
   start: { alignSelf: 'flex-start' },
   found: { paddingStart: space.md, paddingEnd: space.xxs, paddingVertical: space.xs },
-  look: { borderRadius: 12, borderWidth: 1.5 },
+  look: { borderRadius: 12 },
   label: { minHeight: 48, justifyContent: 'center', paddingEnd: 48 },
   remove: { position: 'absolute', top: space.xs, right: space.xxs },
   note: { marginTop: space.xxs, marginEnd: space.sm },
