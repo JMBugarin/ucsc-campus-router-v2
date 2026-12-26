@@ -7,7 +7,7 @@ import { floatingBarLayout, FloatingBarInset, ScrollEdgeFade } from '@/component
 import { useKeyboardHeight } from '@/components/keyboard';
 import { GlassTabBar, type TabDestination } from '@/components/tab-bar';
 import { space } from '@/theme/scale';
-import { useTheme } from '@/theme/use-theme';
+import { usePageStyle } from '@/theme/use-page-style';
 
 const destinations: Record<string, TabDestination> = {
   index: { label: 'Map', icon: 'map_outlined', selectedIcon: 'map' },
@@ -17,14 +17,14 @@ const destinations: Record<string, TabDestination> = {
 };
 
 export default function TabsLayout() {
-  const { colors: c } = useTheme();
+  const page = usePageStyle();
   const { bottom } = useSafeAreaInsets();
   const { inset, barBottom } = floatingBarLayout(bottom, useKeyboardHeight(), useWindowDimensions().height);
   return (
     <FloatingBarInset value={inset}>
       <Tabs
         tabBar={(props) => <FloatingTabBar {...props} inset={inset} barBottom={barBottom} />}
-        screenOptions={{ headerShown: false, lazy: false, sceneStyle: { backgroundColor: c.bgCanvas } }}>
+        screenOptions={{ headerShown: false, lazy: false, sceneStyle: page }}>
         <Tabs.Screen name="index" options={{ title: 'Map' }} />
         <Tabs.Screen name="today" options={{ title: 'Today' }} />
         <Tabs.Screen name="schedule" options={{ title: 'Schedule' }} />

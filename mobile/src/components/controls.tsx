@@ -111,6 +111,7 @@ export function GlassSearchField({
   autoFocus?: boolean;
 }) {
   const { colors: c } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
   return (
     <GlassSurface level="small" radius={radii.pill} contentStyle={styles.search}>
@@ -118,6 +119,8 @@ export function GlassSearchField({
         <Icon name="search" color={c.labelSecondary} />
       </View>
       <TextInput
+        // An iPhone keeps the height of a filled field when the text size changes, so the field starts again.
+        key={fontScale}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -252,7 +255,8 @@ export function TwoUp({ first, second, style }: { first: ReactNode; second?: Rea
   const column = 14 * fontScale > 21;
   const items = second === undefined || second === null ? [first] : [first, second];
   return (
-    <View testID={column ? 'two-up-column' : 'two-up-row'} style={[column ? styles.column : styles.row, style]}>
+    // Yoga takes the heights from the column for widths in the row unless the views are new.
+    <View key={String(column)} testID={column ? 'two-up-column' : 'two-up-row'} style={[column ? styles.column : styles.row, style]}>
       {items.map((item, i) => (
         <View key={i} style={column ? null : styles.grow}>
           {item}

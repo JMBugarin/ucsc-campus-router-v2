@@ -10,6 +10,7 @@ import {
   ModeSelector,
   SideBySide,
   sideBySideLayout,
+  TwoUp,
 } from '@/components/controls';
 import { OutlinedField } from '@/components/fields';
 import { GlassSurface } from '@/components/glass';
@@ -393,6 +394,18 @@ describe.each(looks)('components in %s', (look) => {
     expect(taps).toBe(1);
     expect(styleOf(screen.getByRole('button', { name: /Jack Baskin Engineering 152/ }).props.style).minHeight).toBeGreaterThanOrEqual(56);
   });
+});
+
+it.each([
+  ['a filled search field', <GlassSearchField key="field" value="Kresge" onChangeText={() => {}} onClear={() => {}} />, () => screen.getByDisplayValue('Kresge')],
+  ['a pair that leaves its column', <TwoUp key="pair" first={<Text>Starts</Text>} second={<Text>Ends</Text>} />, () => screen.getByText('Ends')],
+])('%s is new after a change of the text size', async (_, child, find) => {
+  await pumpLook(child, { look: 'large' });
+  const before = find();
+  const window = Dimensions.get('window');
+  await act(() => Dimensions.set({ window: { ...window, fontScale: 1 }, screen: Dimensions.get('screen') }));
+  expect(before).not.toBeOnTheScreen();
+  expect(find()).toBeOnTheScreen();
 });
 
 describe('two buttons side by side', () => {
