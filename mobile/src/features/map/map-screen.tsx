@@ -150,7 +150,8 @@ export function MapScreen() {
       {/* The clock and battery are white in dark mode and the map is always light, so they get a veil. */}
       <View testID="status-bar-veil" style={[styles.veil, { height: safe.top, backgroundColor: withAlpha(c.bgCanvas, 0.85) }]} />
       <View style={[styles.bottom, sides, { bottom: inset }]} pointerEvents="box-none">
-        <MapCredit />
+        {/* The results would cut its text in half. */}
+        {query === '' ? <MapCredit /> : null}
         {/* While the student types, the card would cover the field and its results. */}
         {selected !== null && query === '' && !keyboardOpen ? (
           <View style={styles.card}>
