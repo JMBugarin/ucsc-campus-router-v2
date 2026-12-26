@@ -110,13 +110,13 @@ export function AddClassDialog({ term, close }: { term: { start: string; end: st
       ) : null}
       <TwoUp
         style={styles.gap}
-        first={<OutlinedButton label={start === null ? 'Starts' : clock12(start.hour, start.minute)} onPress={() => void chooseTime(true)} />}
-        second={<OutlinedButton label={end === null ? 'Ends' : clock12(end.hour, end.minute)} onPress={() => void chooseTime(false)} />}
+        first={<OutlinedButton style={styles.pick} label={start === null ? 'Starts' : clock12(start.hour, start.minute)} onPress={() => void chooseTime(true)} />}
+        second={<OutlinedButton style={styles.pick} label={end === null ? 'Ends' : clock12(end.hour, end.minute)} onPress={() => void chooseTime(false)} />}
       />
       <TwoUp
         style={styles.gap}
-        first={<OutlinedButton label={from === '' ? (oneTime ? 'Date' : 'From') : from} onPress={() => void chooseDate(true)} />}
-        second={oneTime ? undefined : <OutlinedButton label={to === '' ? 'Until' : to} onPress={() => void chooseDate(false)} />}
+        first={<OutlinedButton style={styles.pick} label={from === '' ? (oneTime ? 'Date' : 'From') : from} onPress={() => void chooseDate(true)} />}
+        second={oneTime ? undefined : <OutlinedButton style={styles.pick} label={to === '' ? 'Until' : to} onPress={() => void chooseDate(false)} />}
       />
       {problem !== null ? (
         <Text accessibilityLiveRegion="polite" style={[styles.problem, { color: c.statusLateFill }]}>
@@ -130,5 +130,7 @@ export function AddClassDialog({ term, close }: { term: { start: string; end: st
 const styles = StyleSheet.create({
   days: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6 },
   gap: { marginTop: space.xs },
+  // The usual side padding breaks a date like 2027-01-04 onto a second line.
+  pick: { paddingHorizontal: space.xs },
   problem: { marginTop: space.sm },
 });
