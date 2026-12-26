@@ -15,9 +15,10 @@ interface Site {
   /** the season of each published file */
   transit?: string[]
   metro?: string[]
+  missingTrip?: boolean
 }
 /** Runs the refresh in its own folder, with a fixed clock and these files in place of the network. */
-function refresh(now: string, metro: { season: string[]; times?: string; trips?: string; calendar?: string[]; days?: string } | string | null, site: Site, committed = WINTER) {
+function refresh(now: string, metro: { season: string[]; times?: string; trips?: string; calendar?: string[]; days?: string } | string | null, site: Site, committed = WINTER, missingCommittedTrip = false) {
   const dir = mkdtempSync(join(tmpdir(), 'refresh-'))
   for (const d of ['scripts', 'src/transit', 'public/data', 'site', 'gtfs']) mkdirSync(join(dir, d), { recursive: true })
   for (const s of ['scripts/schedule.mjs', 'scripts/gtfs.mjs', 'scripts/build-transit.mjs', 'scripts/build-metro.mjs', 'src/transit/schedule.ts']) cpSync(s, join(dir, s))
@@ -30,11 +31,16 @@ import { basename } from 'node:path'
 globalThis.fetch = async (url) => (existsSync('site/' + basename(url)) ? new Response(readFileSync('site/' + basename(url))) : new Response('', { status: 404 }))
 globalThis.Date = class extends Date { constructor(...a) { super(...(a.length ? a : ['${now}'])) } }`,
   )
-  const copy = (version: string, [start, end]: string[]) =>
-    JSON.stringify({ feed: { version, start, end }, services: [{ d: [1, 1, 1, 1, 1, 1, 1], a: start, z: end, add: [], del: [] }], trips: [{ s: 0 }] })
-  for (const name of ['transit', 'metro', 'places']) write(`public/data/${name}.json`, copy('committed', committed))
+  const copy = (version: string, [start, end]: string[], missingTrip = false) =>
+    JSON.stringify({
+      feed: { version, start, end },
+      services: [{ d: [1, 1, 1, 1, 1, 1, 1], a: start, z: end, add: [], del: [] }],
+      trips: [{ i: 't', s: 0 }, { i: 'u', s: 0 }],
+      patterns: [{ t: [[0, 0, 0, 't'], [0, 0, 0, missingTrip ? 'v' : 'u']] }],
+    })
+  for (const name of ['transit', 'metro', 'places']) write(`public/data/${name}.json`, copy('committed', committed, missingCommittedTrip))
   if (site.transit) write('site/transit.json', copy('published', site.transit))
-  if (site.metro) write('site/metro.json', copy('published', site.metro))
+  if (site.metro) write('site/metro.json', copy('published', site.metro, site.missingTrip))
   if (typeof metro === 'string') write('site/gtfs.zip', metro)
   else if (metro) {
     const [start, end] = metro.season
@@ -122,12 +128,25 @@ describe('npm run schedule', () => {
   })
 
   it.each([
+    ['the published patterns omit a campus trip', null, { ...live(SPRING), missingTrip: true }],
     ['the published one has ended', null, live(WINTER)],
     ['the published one mixes two seasons', null, { transit: SPRING, metro: WINTER }],
     ["METRO's buses stop after a week", { season: SPRING, calendar: ['20270225', '20270303'] }, live(WINTER)],
   ])('uses the committed schedule when only that covers today and %s', (_, metro, site) => {
     const run = refresh(FIRST_SPRING_NIGHT, metro, site, SPRING)
     expect(run.status, run.stderr).toBe(3)
+    expect(run.versions).toEqual(all('committed'))
+  })
+
+  it('rejects committed patterns that omit a campus trip', () => {
+    const run = refresh(FIRST_SPRING_NIGHT, null, live(WINTER), SPRING, true)
+    expect(run.status, run.stderr).toBe(3)
+    expect(run.versions).toEqual(all('published'))
+  })
+
+  it('leaves the files alone when the committed season has ended and the published files mix seasons', () => {
+    const run = refresh(FIRST_SPRING_NIGHT, null, { transit: SPRING, metro: WINTER })
+    expect(run.status, run.stderr).toBe(1)
     expect(run.versions).toEqual(all('committed'))
   })
 

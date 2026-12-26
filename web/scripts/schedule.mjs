@@ -22,13 +22,20 @@ async function download(url) {
   return Buffer.from(await res.arrayBuffer())
 }
 const build = (script, ...args) => execFileSync(process.execPath, [join(here, script), ...args], { stdio: 'inherit' })
+const parse = (copies) => copies.map((copy) => JSON.parse(copy))
 const read = () => files.map((path) => readFileSync(path))
 const write = (copies) => files.forEach((path, i) => writeFileSync(path, copies[i]))
 
-/** Whether both files hold the same season, and today is in it. METRO stops for single holidays, so a season with more days without a campus bus is damaged. No season reaches 200 days. */
-function usable(copies) {
-  const [data, metro] = copies.map((copy) => JSON.parse(copy))
-  if (JSON.stringify(data.feed) !== JSON.stringify(metro.feed) || !feedCovers(data, today)) return false
+function sameSeason([data, metro]) {
+  return data.feed?.start && data.feed.end && JSON.stringify(data.feed) === JSON.stringify(metro.feed)
+}
+
+/** METRO stops for single holidays, so a season with more days without a campus bus is damaged. No season reaches 200 days. */
+function usable(pair) {
+  const [data, metro] = pair
+  if (!sameSeason(pair) || !feedCovers(data, today)) return false
+  const trips = new Set((metro.patterns ?? []).flatMap((p) => p.t.map((t) => t[3])))
+  if (data.trips.some((t) => !trips.has(t.i))) return false
   const days = Array.from({ length: 401 }, (_, i) => shiftDay(today, i - 200)).filter((day) => day.date >= data.feed.start && day.date <= data.feed.end)
   return days.filter((day) => !data.trips.some((t) => serviceRuns(data, t.s, day))).length < days.length / 7
 }
@@ -41,16 +48,20 @@ try {
   early = checkFeed(gtfs(zip)).feed_start_date > today.date
   build('build-transit.mjs', zip)
   build('build-metro.mjs', zip)
-  if (!usable(read())) throw new Error(`METRO's file has no complete season for ${today.date}`)
+  if (!usable(parse(read()))) throw new Error(`METRO's file has no complete season for ${today.date}`)
 } catch (e) {
   console.warn(`${e.message}. Keeping an earlier schedule.`)
   write(before)
   const published = await Promise.all(files.map((path) => download(`https://jmbugarin.github.io/ucsc-campus-router-v2/data/${basename(path)}`)))
-  if (usable(published) || !usable(before)) write(published)
+  const pair = parse(published)
+  if (usable(pair) || !usable(parse(before))) {
+    if (!sameSeason(pair)) throw new Error('Published METRO files do not name the same season')
+    write(published)
+  }
   if (!early) process.exitCode = 3
 }
 build('build-data.mjs')
-if (!usable(read())) {
+if (!usable(parse(read()))) {
   console.warn(`No METRO schedule covers ${today.date}.`)
   process.exitCode = 3
 }
