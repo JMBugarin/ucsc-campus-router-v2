@@ -20,7 +20,7 @@ npm run dev        # http://localhost:5173
 | `npm run e2e` | Browser tests in Chrome with Playwright (builds and serves first) |
 | `npm run gallery` | Render every component state over real map backdrops to `../docs/gallery` (needs `npm run preview` running) |
 | `node scripts/screenshots.mjs` | Screenshots of the real app at real campus locations |
-| `npm run transit` | Rebuild `public/data/transit.json` from METRO's GTFS (needs network and `unzip`) |
+| `npm run schedule` | Rebuild the bus schedule in `public/data` from METRO's current GTFS file (needs network and `unzip`) |
 | `npm run data` | Rebuild `public/data/*.json` from `../graph`, `../data` and `data-src/` |
 
 Playwright drives your installed Google Chrome, so no browser download is needed.
@@ -36,12 +36,20 @@ All routes use the URL hash (`#/p/<place>`, `#/r/<from>/<to>`), so no rewrite ru
 
 ### Hosted beta
 
-`.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages at https://jmbugarin.github.io/ucsc-campus-router-v2/ on every push to main that touches `web/`. Two repository variables feed the build:
+`.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages at https://jmbugarin.github.io/ucsc-campus-router-v2/ on every push to main that touches `web/`. `bus-schedule.yml` runs it twice a day as well. Each run first rebuilds the bus schedule with `npm run schedule`, so a new METRO season goes live without a commit, within half a day of METRO's change:
+
+- METRO's file holds one season. When it already holds the next one, the run checks that season immediately and keeps the live schedule. A failed check is reported even before the new season starts.
+- If METRO's file can't be used for another reason, the scheduled run fails and the site stays as it is. GitHub emails whoever last changed the `cron` line. A push uses the live schedule or, if only the repository has a usable schedule, that copy. If neither is usable, a push keeps the live files only when they name the same season. If the live files can't be read, the push fails too.
+- For a day that no schedule covers, the site says that it has no bus schedule for the date.
+- GitHub turns off the scheduled runs of a public repository after 60 days without a commit. Ten days before, one of them opens an issue for the owner. Pushes still deploy either way.
+
+Three repository variables feed the build:
 
 - `TRANSIT_API`: the classmap-transit public ingress (`https://32-188-109-110.sslip.io`), for live departures.
 - `ACTIVITY_URL`: the same host plus `/v1/activity`, for opt-in weekly counting.
+- `FEEDBACK_URL`: the same host plus `/v1/room-feedback`, for the questions on room pages.
 
-If either is unset, that feature is off: departures fall back to the bundled schedule, and the counting switch is hidden.
+If one is unset, that feature is off: departures fall back to the bundled schedule, and the counting switch or the questions are hidden.
 
 Weekly counting is off until someone turns on "Count my weekly use" in Settings and about. The browser then makes a random id (`crypto.randomUUID`) and keeps it in localStorage. The first place opened in each Pacific week (a building, a room or a stop's departures) sends `{install, week}` and nothing else. Pings made offline are retried for up to 5 weeks. Turning the switch off deletes the server rows for that id, retrying until it succeeds. Settings shows the first 8 characters as a participant code for the private consent record. A different browser, a private window or clearing site data makes a new id.
 

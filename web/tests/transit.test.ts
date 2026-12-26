@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { departures, upcoming, shiftDay, pacificClock, serviceRuns, previousDay, type TransitData } from '../src/transit/schedule'
 import { parseFeed, delayAt } from '../src/transit/realtime'
+import { wednesdayAt } from './season'
 
 const data: TransitData = JSON.parse(readFileSync('public/data/transit.json', 'utf8'))
 const fixture = (n: string) => new Uint8Array(readFileSync(`tests/fixtures/${n}.pb`))
@@ -16,7 +17,7 @@ describe('schedule', () => {
     expect(previousDay({ date: '20261201', secs: 0, dow: 1 }).date).toBe('20261130')
   })
   it('lists the next departures in order from the real feed', () => {
-    const now = pacificClock(new Date('2026-11-04T18:00:00Z')) // Wednesday 10:00
+    const now = pacificClock(new Date(wednesdayAt('10:00')))
     const sci = data.stops.flatMap((s, i) => (s.name === 'Science Hill' ? [i] : []))
     const deps = departures(data, sci, now, 6)
     expect(deps.length).toBeGreaterThan(3)
@@ -32,7 +33,7 @@ describe('schedule', () => {
 
 describe('next service', () => {
   it('moves to the next running day when today has no more buses', () => {
-    const sat = pacificClock(new Date('2026-11-01T06:50:00Z')) // Saturday 23:50 Pacific
+    const sat = shiftDay(pacificClock(new Date(wednesdayAt('23:50'))), 3)
     const sci = data.stops.flatMap((s, i) => (s.name === 'Science Hill' ? [i] : []))
     const r = upcoming(data, sci, sat)
     expect(r.list.length).toBeGreaterThan(0)

@@ -238,7 +238,7 @@ export function leaveAt(net: Network, day: Day, depart: number, access: Map<numb
 }
 
 /**
- * Journeys that get there by `deadline`, latest departure first: one search per five minutes over the two hours before,
+ * Journeys that get there by `deadline`, latest departure first: one search per five minutes over the two and a half hours before,
  * never leaving before `earliestStart` (now), so a bus that has already gone is never offered.
  */
 export function arriveBy(net: Network, day: Day, deadline: number, access: Map<number, number>, egress: Map<number, number>, count = 3, earliestStart = -Infinity, mustRide = false): Journey[] {

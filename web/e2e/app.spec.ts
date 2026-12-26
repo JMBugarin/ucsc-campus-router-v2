@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { wednesdayAt } from '../tests/season'
 
 const ready = async (page: Page, hash = '') => {
   await page.goto(`/?e2e${hash}`)
@@ -102,9 +103,9 @@ const stubLocation = (page: Page, mode: 'denied' | { lat: number; lon: number })
   }, mode)
 
 const weekdayMorning = (page: Page) =>
-  page.addInitScript(() => {
+  page.addInitScript((when) => {
     const R = Date
-    const off = new R('2026-11-04T08:00:00-08:00').getTime() - R.now()
+    const off = new R(when).getTime() - R.now()
     globalThis.Date = class extends R {
       constructor(...a: unknown[]) {
         if (a.length) super(...(a as [string]))
@@ -114,7 +115,7 @@ const weekdayMorning = (page: Page) =>
         return R.now() + off
       }
     } as DateConstructor
-  })
+  }, wednesdayAt('08:00'))
 
 test('current location in town plans the bus instead of a straight line', async ({ page }) => {
   await weekdayMorning(page)
@@ -189,14 +190,14 @@ test('keyboard: slash focuses search, arrows move, enter opens', async ({ page }
 })
 
 test('a METRO stop lists scheduled buses and says live tracking is not connected', async ({ page }) => {
-  await page.addInitScript(() => {
+  await page.addInitScript((when) => {
     const R = Date
-    const off = new R('2026-11-04T18:00:00Z').getTime() - R.now()
+    const off = new R(when).getTime() - R.now()
     globalThis.Date = class extends R {
       constructor(...a: unknown[]) { if (a.length) super(...(a as [string])); else super(R.now() + off) }
       static now() { return R.now() + off }
     } as DateConstructor
-  })
+  }, wednesdayAt('10:00'))
   await ready(page, '#/p/stop-science-hill')
   await expect(page.getByRole('region', { name: 'Next buses' })).toBeVisible()
   await expect(page.getByLabel(/^Route (11|16|18|19|20)$/).first()).toBeVisible()

@@ -91,7 +91,7 @@ export const clockText = (secs: number) => {
   return `${((h + 11) % 12) + 1}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-export function feedCovers(data: TransitData, c: Clock): boolean {
+export function feedCovers(data: Pick<TransitData, 'feed'>, c: Clock): boolean {
   return c.date >= data.feed.start && c.date <= data.feed.end
 }
 

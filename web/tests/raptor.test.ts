@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { arriveBy, earliest, leaveAt, prepareNetwork, stopsNear, type MetroFile } from '../src/transit/raptor'
+import { wednesday } from './season'
 
 // a tiny made-up network: route A runs 0 → 1 → 2, route B runs 3 → 4, and stop 2 is next to stop 3
 const tiny: MetroFile = {
@@ -56,7 +57,7 @@ describe('the real METRO schedule', () => {
     const access = stopsNear(metro, 36.9719, -122.0263, 800)
     const egress = stopsNear(metro, 36.9995, -122.0605, 400)
     const t0 = performance.now()
-    const js = leaveAt(metro, { date: '20261104', dow: 2 }, 8 * 3600, access, egress)
+    const js = leaveAt(metro, { date: wednesday.replaceAll('-', ''), dow: 2 }, 8 * 3600, access, egress)
     const ms = performance.now() - t0
     expect(js.length).toBeGreaterThan(0)
     const j = js[0]

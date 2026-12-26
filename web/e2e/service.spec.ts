@@ -1,17 +1,24 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import type { Place } from '../src/data/types'
+import { buildGraph } from '../src/routing/graph'
+import { endpointOf, planRoute, type Plan } from '../src/routing/plan'
+import { prepareNetwork } from '../src/transit/raptor'
+import { planTrips, type BusPart } from '../src/transit/trip'
+import { wednesday, wednesdayAt } from '../tests/season'
 
 test.use({ baseURL: 'http://localhost:4174' })
 
 const status = (freshness: string) => ({ generation: 7, source_time: 1_794_000_000, fetched_at: null, processed_at: null, freshness })
 const open = async (page: Page) => {
-  await page.addInitScript(() => {
+  await page.addInitScript((when) => {
     const R = Date
-    const off = new R('2026-11-04T18:00:00Z').getTime() - R.now()
+    const off = new R(when).getTime() - R.now()
     globalThis.Date = class extends R {
       constructor(...a: unknown[]) { if (a.length) super(...(a as [string])); else super(R.now() + off) }
       static now() { return R.now() + off }
     } as DateConstructor
-  })
+  }, wednesdayAt('10:00'))
   await page.goto('/?e2e#/p/stop-science-hill')
   await expect(page.getByRole('region', { name: 'Next buses' })).toBeVisible({ timeout: 45_000 })
 }
@@ -82,7 +89,7 @@ test('weekly counting is off until chosen, sends only an id and week, and withdr
   await page.getByRole('combobox', { name: 'Search UCSC' }).fill('mchenry library')
   await page.getByRole('option').first().click()
   await expect.poll(() => posts.length).toBe(1)
-  expect(posts[0]).toEqual({ install: expect.stringMatching(new RegExp(`^${code}-`)), week: '2026-11-02' })
+  expect(posts[0]).toEqual({ install: expect.stringMatching(new RegExp(`^${code}-`)), week: new Date(Date.parse(wednesday) - 2 * 86_400_000).toISOString().slice(0, 10) })
   await page.getByRole('button', { name: 'Settings and about' }).click()
   await page.getByRole('switch', { name: 'Count my weekly use' }).click()
   await expect.poll(() => deletes.length).toBe(1)
@@ -129,25 +136,37 @@ test('a busy server is explained and nothing is marked sent', async ({ page }) =
   await expect(fb.getByRole('button', { name: 'Easy to find' })).toBeEnabled()
 })
 
+/** The first bus the app offers from one place to another, leaving on that Wednesday at 10:00. */
+function firstBus(from: string, to: string): BusPart {
+  const read = (name: string) => JSON.parse(readFileSync(`public/data/${name}.json`, 'utf8'))
+  const graph = buildGraph(read('graph'))
+  const places: Place[] = read('places').places
+  const [a, b] = [from, to].map((id) => endpointOf(places.find((p) => p.id === id)!))
+  const walkOnly = (planRoute(graph, a, b) as Plan).seconds
+  const trips = planTrips(prepareNetwork(read('metro')), graph, a, b, { kind: 'leave', at: Date.parse(wednesdayAt('10:00')) }, false, null, { walkOnly })
+  return trips[0].parts.find((p): p is BusPart => p.kind === 'bus')!
+}
+
 test('a trip shows its bus live with how full it is, and the alerts that touch it', async ({ page }) => {
-  await page.addInitScript(() => {
+  await page.addInitScript((when) => {
     const R = Date
-    const off = new R('2026-11-04T18:00:00Z').getTime() - R.now()
+    const off = new R(when).getTime() - R.now()
     globalThis.Date = class extends R {
       constructor(...a: unknown[]) { if (a.length) super(...(a as [string])); else super(R.now() + off) }
       static now() { return R.now() + off }
     } as DateConstructor
-  })
-  const now = Math.floor(new Date('2026-11-04T18:00:00Z').getTime() / 1000)
+  }, wednesdayAt('10:00'))
+  const bus = firstBus('baskin-engineering', 'oakes-college')
+  const now = Date.parse(wednesdayAt('10:00')) / 1000
   const status = { source_time: now - 10, fetched_at: null, freshness: 'fresh' }
   await page.route('**/svc/v1/departures?**', (r) => r.fulfill({ json: { status: { ...status, generation: 1, processed_at: null }, departures: [] } }))
-  await page.route('**/svc/v1/vehicles', (r) => r.fulfill({ json: { status, vehicles: [{ id: '2214', label: '2214', trip: '970020', route: '18', lat: 36.9985, lon: -122.0602, time: now - 15, occupancy: 'few_seats' }, { id: 'old', trip: 'x', route: '20', lat: 36.99, lon: -122.06, time: now - 900 }] } }))
-  await page.route('**/svc/v1/alerts', (r) => r.fulfill({ json: { status, alerts: [{ id: 'a', header: 'Route 18 detour on Mission St', routes: ['18'] }, { id: 'b', header: 'Route 3 change', routes: ['3'] }] } }))
+  await page.route('**/svc/v1/vehicles', (r) => r.fulfill({ json: { status, vehicles: [{ id: '2214', label: '2214', trip: bus.tripId, route: bus.route, lat: 36.9985, lon: -122.0602, time: now - 15, occupancy: 'few_seats' }, { id: 'old', trip: 'x', route: '20', lat: 36.99, lon: -122.06, time: now - 900 }] } }))
+  await page.route('**/svc/v1/alerts', (r) => r.fulfill({ json: { status, alerts: [{ id: 'a', header: 'Detour on Mission St', routes: [bus.route] }, { id: 'b', header: 'Route 3 change', routes: ['3'] }] } }))
   await page.goto('/?e2e#/r/baskin-engineering/oakes-college')
   await page.waitForFunction(() => (window as any).__map?.loaded(), null, { timeout: 45_000 })
   await page.getByRole('radio', { name: /^Bus/ }).click()
   await expect(page.getByText('Bus 2214 is on the map: few seats.')).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByText('Route 18 detour on Mission St')).toBeVisible()
+  await expect(page.getByText('Detour on Mission St')).toBeVisible()
   await expect(page.getByText('Route 3 change')).toHaveCount(0)
   await page.waitForFunction(() => (window as any).__map.querySourceFeatures('buses').some((f: any) => f.properties.id === '2214' && f.properties.hi === 1), null, { timeout: 15_000 })
   const ids = await page.evaluate(() => (window as any).__map.querySourceFeatures('buses').map((f: any) => f.properties.id))
