@@ -18,7 +18,7 @@ interface Site {
   missingTrip?: boolean
 }
 /** Runs the refresh in its own folder, with a fixed clock and these files in place of the network. */
-function refresh(now: string, metro: { season: string[]; times?: string; trips?: string; calendar?: string[]; days?: string } | string | null, site: Site, committed = WINTER, missingCommittedTrip = false) {
+function refresh(now: string, metro: { season: string[]; times?: string; trips?: string; calendar?: string[]; days?: string; exceptions?: string; route?: string; stop?: string } | string | null, site: Site, committed = WINTER, missingCommittedTrip = false) {
   const dir = mkdtempSync(join(tmpdir(), 'refresh-'))
   for (const d of ['scripts', 'src/transit', 'public/data', 'site', 'gtfs']) mkdirSync(join(dir, d), { recursive: true })
   for (const s of ['scripts/schedule.mjs', 'scripts/gtfs.mjs', 'scripts/build-transit.mjs', 'scripts/build-metro.mjs', 'src/transit/schedule.ts']) cpSync(s, join(dir, s))
@@ -46,10 +46,10 @@ globalThis.Date = class extends Date { constructor(...a) { super(...(a.length ? 
     const [start, end] = metro.season
     write('gtfs/feed_info.txt', `feed_start_date,feed_end_date,feed_version\n${start},${end},METRO\n`)
     write('gtfs/calendar.txt', `service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n1,${metro.days ?? '1,1,1,1,1,1,1'},${metro.calendar ?? metro.season}\n`)
-    write('gtfs/calendar_dates.txt', 'service_id,date,exception_type\n1,20261225,2\n1,20270101,2\n1,20270531,2\n')
-    write('gtfs/routes.txt', 'route_id,route_short_name,route_long_name,route_color\n18,18,UCSC via Main Gate,003d6b\n')
+    write('gtfs/calendar_dates.txt', 'service_id,date,exception_type\n' + (metro.exceptions ?? ''))
+    write('gtfs/routes.txt', 'route_id,route_short_name,route_long_name,route_color\n' + (metro.route ?? '18,18,UCSC via Main Gate,003d6b\n'))
     write('gtfs/trips.txt', 'route_id,service_id,trip_id,trip_headsign,shape_id\n18,1,t,UCSC,\n' + (metro.trips ?? ''))
-    write('gtfs/stops.txt', 'stop_id,stop_name,stop_lat,stop_lon\n1,Pacific Station,36.9719,-122.0263\n2,Science Hill (UCSC),36.9990,-122.0600\n')
+    write('gtfs/stops.txt', 'stop_id,stop_name,stop_lat,stop_lon\n' + (metro.stop ?? '1,Pacific Station,36.9719,-122.0263') + '\n2,Science Hill (UCSC),36.9990,-122.0600\n')
     write('gtfs/stop_times.txt', metro.times ?? times)
     write('gtfs/shapes.txt', 'shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n')
     execFileSync('zip', ['-qr', '../site/gtfs.zip', '.'], { cwd: join(dir, 'gtfs') })
@@ -73,6 +73,18 @@ describe('npm run schedule', () => {
 
   const extra = times + 'u,8:00:00,8:00:00,1,1\nu,8:20:00,8:20:00,1,2\n'
   it.each([
+    ['an invalid weekday', { days: '1,1,1,1,1,1,2' }, 'Invalid weekday'],
+    ['an unknown exception service', { exceptions: '2,20261225,2' }, 'Unknown service'],
+    ['an exception before the season', { exceptions: '1,20261216,2' }, 'Invalid exception date'],
+    ['an exception after the season', { exceptions: '1,20270225,2' }, 'Invalid exception date'],
+    ['a malformed exception date', { exceptions: '1,202612x5,2' }, 'Invalid exception date'],
+    ['an invalid exception type', { exceptions: '1,20261225,3' }, 'Invalid exception type'],
+    ['a repeated sequence', { times: times.replace('2,2\n', '2,1\n') }, 'Repeated stop sequence'],
+    ['a missing route number', { route: '18,,UCSC,003d6b' }, 'Unknown route'],
+    ['a missing headsign', { trips: '18,1,u,,\n', times: extra }, 'Missing headsign'],
+    ['a missing stop name', { stop: '1,,36.9719,-122.0263' }, 'Unknown stop'],
+    ['a missing latitude', { stop: '1,Pacific Station,,-122.0263' }, 'Unknown stop'],
+    ['a missing longitude', { stop: '1,Pacific Station,36.9719,' }, 'Unknown stop'],
     ['an unknown trip', { times: extra }, 'Unknown trip'],
     ['an unknown stop', { times: times + 't,09:00:00,09:00:00,3,3\n' }, 'Unknown stop'],
     ['an unknown route', { trips: '19,1,u,Town,\n', times: extra }, 'Unknown route'],

@@ -36,13 +36,24 @@ export function checkFeed(table) {
   const { feed_start_date: start, feed_end_date: end } = feed
   if (!/^\d{8}$/.test(start) || !/^\d{8}$/.test(end) || start > end) throw new Error('Invalid METRO feed dates')
 
-  const routes = new Set(table('routes.txt').map((r) => r.route_id))
-  const services = new Set(table('calendar.txt').map((s) => s.service_id))
-  const stops = new Set(table('stops.txt').map((s) => s.stop_id))
+  const routes = new Set(table('routes.txt').filter((r) => r.route_short_name?.trim()).map((r) => r.route_id))
+  const services = new Set()
+  for (const s of table('calendar.txt')) {
+    const days = [s.monday, s.tuesday, s.wednesday, s.thursday, s.friday, s.saturday, s.sunday]
+    if (days.some((d) => d !== '0' && d !== '1')) throw new Error(`Invalid weekday on service ${s.service_id}`)
+    services.add(s.service_id)
+  }
+  for (const d of table('calendar_dates.txt')) {
+    if (!services.has(d.service_id)) throw new Error(`Unknown service ${d.service_id} in calendar_dates.txt`)
+    if (!/^\d{8}$/.test(d.date) || d.date < start || d.date > end) throw new Error(`Invalid exception date ${d.date}`)
+    if (d.exception_type !== '1' && d.exception_type !== '2') throw new Error(`Invalid exception type ${d.exception_type}`)
+  }
+  const stops = new Set(table('stops.txt').filter((s) => s.stop_name?.trim() && s.stop_lat?.trim() && s.stop_lon?.trim()).map((s) => s.stop_id))
   const byTrip = new Map()
   for (const t of table('trips.txt')) {
     if (!routes.has(t.route_id)) throw new Error(`Unknown route ${t.route_id} on trip ${t.trip_id}`)
     if (!services.has(t.service_id)) throw new Error(`Unknown service ${t.service_id} on trip ${t.trip_id}`)
+    if (!t.trip_headsign?.trim()) throw new Error(`Missing headsign on trip ${t.trip_id}`)
     byTrip.set(t.trip_id, [])
   }
   for (const row of table('stop_times.txt')) {
@@ -55,7 +66,10 @@ export function checkFeed(table) {
     if (list.length < 2) throw new Error(`Fewer than two stops on trip ${id}`)
     list.sort((a, b) => a.stop_sequence - b.stop_sequence)
     let previous = 0
+    let sequence
     for (const row of list) {
+      if (+row.stop_sequence === sequence) throw new Error(`Repeated stop sequence on trip ${id}`)
+      sequence = +row.stop_sequence
       const arrival = secs(row.arrival_time), departure = secs(row.departure_time)
       if (arrival < previous || departure < arrival) throw new Error(`Times go backwards on trip ${id}`)
       previous = departure
