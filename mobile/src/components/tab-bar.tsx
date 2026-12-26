@@ -42,6 +42,8 @@ export function GlassTabBar({
               {({ pressed }) => (
                 <>
                   <View
+                    // Android would create this view only once it has a colour, and then without its round corners.
+                    collapsable={false}
                     style={[
                       styles.indicator,
                       selected && { backgroundColor: c.accentTint },
