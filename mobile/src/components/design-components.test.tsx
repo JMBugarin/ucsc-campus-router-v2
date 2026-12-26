@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState, type ReactElement } from 'react';
-import { AccessibilityInfo, Dimensions, StyleSheet, View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { FilledButton } from '@/components/buttons';
 import {
@@ -238,6 +238,21 @@ describe.each(looks)('components in %s', (look) => {
     await pumpLook(field, { look });
     const input = screen.getByDisplayValue('');
     expect(Object.keys(StyleSheet.flatten(input.props.style))).not.toContain('lineHeight');
+  });
+
+  it.each([
+    ['search', <GlassSearchField key="search" value="Kresge College Academic Building" onChangeText={() => {}} onClear={() => {}} />],
+    ['form', <OutlinedField key="form" label="Room" value="Kresge College Academic Building" onChangeText={() => {}} />],
+  ])('android: a %s field without focus shows the start of its text', async (_, field) => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    await pumpLook(field, { look });
+    const input = () => screen.getByDisplayValue('Kresge College Academic Building');
+    expect(input().props.selection).toEqual({ start: 0, end: 0 });
+    await fireEvent(input(), 'focus');
+    expect(input().props.selection).toBeUndefined();
+    await fireEvent(input(), 'blur');
+    expect(input().props.selection).toEqual({ start: 0, end: 0 });
+    os.restore();
   });
 
   it('ModeSelector: four segments, the selected one is announced, each at least 44 pt', async () => {

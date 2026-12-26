@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { IconButton, useTooltip } from '@/components/buttons';
+import { startOfText } from '@/components/fields';
 import { GlassSurface } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
 import { withAlpha } from '@/theme/colors';
@@ -110,6 +111,7 @@ export function GlassSearchField({
   autoFocus?: boolean;
 }) {
   const { colors: c } = useTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <GlassSurface level="small" radius={radii.pill} contentStyle={styles.search}>
       <View style={styles.searchStart}>
@@ -122,6 +124,9 @@ export function GlassSearchField({
         placeholderTextColor={c.labelSecondary}
         returnKeyType="search"
         autoFocus={autoFocus}
+        selection={startOfText(focused || autoFocus === true)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         autoCapitalize="none"
         autoCorrect={false}
         selectionColor={c.accentText}

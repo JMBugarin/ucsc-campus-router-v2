@@ -25,6 +25,9 @@ import { useTheme } from '@/theme/use-theme';
 const pressedLayer = (pressed: boolean, color: string) =>
   pressed && Platform.OS !== 'android' ? { backgroundColor: withAlpha(color, 0.1) } : null;
 
+/** Android leaves a one-line field scrolled to the end of its text. One without focus goes back to the start. */
+export const startOfText = (focused: boolean) => (Platform.OS === 'android' && !focused ? { start: 0, end: 0 } : undefined);
+
 /** The arrow of Flutter's dropdowns, which the app theme leaves at Material's grey. */
 const dropdownArrow = (dark: boolean) => (dark ? 'rgba(255, 255, 255, 0.7)' : '#616161');
 
@@ -118,6 +121,7 @@ export function OutlinedField({
         returnKeyType={multiline ? 'default' : 'done'}
         autoFocus={autoFocus}
         rejectResponderTermination={false}
+        selection={multiline ? undefined : startOfText(focused || autoFocus === true)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         selectionColor={c.accentText}
