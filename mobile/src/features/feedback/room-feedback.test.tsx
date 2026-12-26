@@ -60,6 +60,23 @@ describe('feedback on a room', () => {
     expect(screen.getByText('Easy to find')).toBeOnTheScreen();
   });
 
+  it('keeps a note as it is while it is on its way', async () => {
+    const transit = new FakeTransit();
+    let arrive = () => {};
+    transit.hold = new Promise((resolve) => (arrive = resolve));
+    transit.next = 'failed';
+    await openRoom(new TestRig({ transit }));
+    await tapText('Add a tip');
+    await write('How to find the room', 'Left');
+    await tapLabel('Send');
+    await write('How to find the room', 'Right');
+    expect(screen.getByDisplayValue('Left')).toBeOnTheScreen();
+    arrive();
+    await settle();
+    await write('How to find the room', 'Right');
+    expect(screen.getByDisplayValue('Right')).toBeOnTheScreen();
+  });
+
   it('sends a tip, trimmed, and keeps the text when sending fails', async () => {
     const transit = new FakeTransit();
     await openRoom(new TestRig({ transit }));

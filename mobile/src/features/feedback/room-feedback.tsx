@@ -105,7 +105,7 @@ function NoteDialog({ place, kind, initial, close }: { place: string; kind: Note
         minLines={2}
         maxLines={5}
         autoFocus
-        inputProps={{ maxLength: longestNote }}
+        inputProps={{ maxLength: longestNote, editable: !sending }}
       />
       <Text style={[type.footnote, styles.gap]} color="labelSecondary">
         Anonymous: only the room and your note are sent. Leave out names and contact details. Tips are checked on foot before they show
