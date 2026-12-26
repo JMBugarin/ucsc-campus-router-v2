@@ -1,9 +1,11 @@
 import { File, Paths } from 'expo-file-system';
 import { launchImageLibraryAsync, UIImagePickerPreferredAssetRepresentationMode } from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 import { getTextRecognition, type TextRecognition } from '../../../../modules/text-recognition';
 import { PictureException, type PictureReader } from './picture-reader';
 import { RecognizedText } from './recognized-text';
+import { repairMlKit } from './repair-ml-kit';
 
 function codeOf(error: unknown) {
   return error && typeof error === 'object' && 'code' in error ? error.code : null;
@@ -58,7 +60,7 @@ export class DevicePictureReader implements PictureReader {
           timer = setTimeout(() => reject(new PictureException('Reading that picture took too long. Try a smaller screenshot.')), 90_000);
         }),
       ]);
-      return RecognizedText.fromJson(reply);
+      return RecognizedText.fromJson(Platform.OS === 'android' ? repairMlKit(reply) : reply);
     } catch (error) {
       if (error instanceof PictureException) throw error;
       switch (codeOf(error)) {

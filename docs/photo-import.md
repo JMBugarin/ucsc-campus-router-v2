@@ -42,13 +42,24 @@ I ran two invented PNGs per layout from [draw.py](../mobile/scripts/test-picture
 | Layout | iPhone 18 Pro simulator, iOS 27.2 | Pixel 9a emulator, API 36 |
 | --- | --- | --- |
 | MyUCSC Class Schedule | 4/4 | 4/4 |
-| Phone cards | 4/4 | 3/4 |
+| Phone cards | 4/4 | 4/4 |
 | Compact table | 4/4 | 4/4 |
 | One row per day | 4/4 | 4/4 |
 | Days, times and room on one line | 4/4 | 4/4 |
 | Cards with field labels | 4/4 | 4/4 |
-| Total | 24/24 | 23/24 |
+| Total | 24/24 | 24/24 |
 
-ML Kit read MWF as MWE for ART 20 on the light phone card. Friday disappeared without a warning. The same four classes recur across layouts. I also tried a rotated JPEG made from a card, both system pickers, cancel, save, a blank image and an oversized image. To check the unreadable file message, I replaced the picker's cached copy with invalid bytes. Both picker cache folders were empty afterward. I didn't try a physical phone, a camera photo, a cloud-only image or a real schedule.
+The same four classes recur across layouts. I replayed the original Android readings after correcting a missing Friday for ART 20. ML Kit can read MWF as MWE and WF as WE. When either appears before a time, the app now restores Friday and marks the class for review. WE could mean Wednesday alone.
+
+I also checked two sets of 60 invented screenshots with six classes each, drawn as cards and tables in Arial, Helvetica, San Francisco, Helvetica Neue, Verdana and Roboto at 30, 36, 42 and 48 pixels. Each cell below counts wrong rows, how many of those were marked for review, and missing rows separately.
+
+| Set | iOS before | iOS after | Android before | Android after |
+| --- | --- | --- | --- | --- |
+| Seed 7 | 4, 3, 1 | 4, 3, 1 | 22, 2, 9 | 9, 2, 1 |
+| Seed 31 | 0, 0, 0 | 0, 0, 0 | 26, 5, 4 | 15, 5, 0 |
+
+All 18 Friday repairs were marked. Room spelling and spacing still caused errors without a warning.
+
+I also tried a rotated JPEG made from a card, both system pickers, cancel, save, a blank image and an oversized image. To check the unreadable file message, I replaced the picker's cached copy with invalid bytes. Both picker cache folders were empty afterward. I didn't try a physical phone, a camera photo, a cloud-only image or a real schedule.
 
 [ML Kit collects usage data](https://developers.google.com/ml-kit/android-data-disclosure). I found no ML Kit switch to disable collection. The Android manifest removes Google DataTransport's backend discovery service and both upload schedulers across the app. On the emulator, recognition worked with Wi-Fi and mobile data off. DataTransport logged that the CCT backend was unregistered and its database held zero events. ML Kit still stored a local instance ID and attempted to log metrics. I didn't capture network traffic or check other SDK versions.
