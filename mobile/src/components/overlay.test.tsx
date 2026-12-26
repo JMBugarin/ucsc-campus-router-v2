@@ -4,6 +4,7 @@ import { Platform, ScrollView, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TextButton } from '@/components/buttons';
+import { OutlinedField } from '@/components/fields';
 import { BottomSheet, Dialog, SheetScrollView } from '@/components/overlay';
 import { Text } from '@/components/text';
 import { onItsSide } from '@/test/landscape';
@@ -101,46 +102,87 @@ it('gives up margins and large buttons while a keyboard in landscape leaves room
   await phone.upright();
 });
 
-it.each([
-  ['the start of a field with less room than it needs', 'ios', { y: 97, height: 142, room: 75 }, { y: 85 }],
-  ['the whole of a field with enough room', 'ios', { y: 118, height: 142, room: 217 }, { y: 55 }],
-  ['a field that shows already where it is', 'ios', { y: 43, height: 50, room: 217 }, { y: 0 }],
-  ['nothing on Android, which does this itself', 'android', { y: 97, height: 142, room: 75 }, null],
-] as const)('scrolls a dialog to %s once the keyboard is up', async (_, os, { y, height, room }, to) => {
-  const platform = jest.replaceProperty(Platform, 'OS', os);
+/** A dialog whose field in use has this place in its content. */
+async function dialogWithField(field: { y: number; height: number }) {
   const { scrollTo, getInnerViewRef } = ScrollView.prototype;
   scrollTo.mockClear();
   getInnerViewRef.mockReturnValue({});
-  const field = { measureLayout: (_content: object, done: (...frame: number[]) => void) => done(0, y, 300, height) };
-  const focused = jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(field as never);
-  const phone = onItsSide();
+  const input = { measureLayout: (_content: object, done: (...frame: number[]) => void) => done(0, field.y, 300, field.height) };
+  jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(input as never);
   await show(
-    <Dialog scrollable title="Paste" actions={null} onDismiss={() => {}}>
-      <Text>Content</Text>
+    <Dialog title="Paste" actions={null} onDismiss={() => {}}>
+      <OutlinedField label="Schedule" value="" onChangeText={() => {}} multiline minLines={5} maxLines={8} />
     </Dialog>,
   );
-  const view = screen.container.queryAll((n) => n.type === 'RCTScrollView')[0]!;
-  await fireEvent(view, 'layout', { nativeEvent: { layout: { height: room } } });
+  return scrollTo;
+}
+
+it.each([
+  ['the start of a field with less room than it needs', { y: 97, height: 142 }, 75, 85],
+  ['the whole of a field with enough room', { y: 118, height: 142 }, 217, 55],
+  ['a field that shows already where it is', { y: 43, height: 50 }, 217, 0],
+])('scrolls a dialog to %s once the keyboard is up', async (_, field, room, y) => {
+  const phone = onItsSide();
+  const scrollTo = await dialogWithField(field);
+  await layout(room);
   await phone.type();
-  if (to === null) expect(scrollTo).not.toHaveBeenCalled();
-  else expect(scrollTo).toHaveBeenCalledWith(to);
+  expect(scrollTo).toHaveBeenLastCalledWith({ y });
   await phone.upright();
-  focused.mockRestore();
-  getInnerViewRef.mockReset();
-  platform.restore();
+});
+
+it('follows a field that grows while someone types', async () => {
+  const phone = onItsSide();
+  const field = { y: 60, height: 122 };
+  const scrollTo = await dialogWithField(field);
+  await layout(247);
+  await phone.type();
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 0 });
+  field.height = 216;
+  await fireEvent(scroller(), 'contentSizeChange', 300, 400);
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 41 });
+  await phone.upright();
+});
+
+it('keeps a field of many lines within the room that a dialog has', async () => {
+  const phone = onItsSide();
+  await dialogWithField({ y: 0, height: 0 });
+  const input = screen.getByLabelText('Schedule');
+  expect(input).toHaveStyle({ minHeight: 138, maxHeight: 204 });
+  await layout(180);
+  expect(input).toHaveStyle({ minHeight: 138, maxHeight: 166 });
+  await layout(75);
+  expect(input).toHaveStyle({ minHeight: 61, maxHeight: 61 });
+  await phone.upright();
+});
+
+it.each([
+  ['ios', 2],
+  ['android', 1],
+] as const)('covers the text that an iPhone scrolls up to the label of a field (%s)', async (os, parts) => {
+  jest.replaceProperty(Platform, 'OS', os);
+  await dialogWithField({ y: 0, height: 0 });
+  expect(screen.getByLabelText('Schedule').parent!.children).toHaveLength(parts);
+});
+
+it('leaves the field in use to Android, which shows it by itself', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const phone = onItsSide();
+  const scrollTo = await dialogWithField({ y: 97, height: 142 });
+  await phone.type();
+  expect(scrollTo).not.toHaveBeenCalled();
+  expect(scroller().props.onLayout).toBeUndefined();
+  await phone.upright();
 });
 
 it.each(overlays)('gives a field its focus again once its %s is up, so that Android opens the keyboard', async (_, overlay) => {
   jest.useFakeTimers();
-  const os = jest.replaceProperty(Platform, 'OS', 'android');
+  jest.replaceProperty(Platform, 'OS', 'android');
   const field = { blur: jest.fn(), focus: jest.fn() };
-  const focused = jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(field as never);
+  jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(field as never);
   await show(overlay);
   await fireEvent(host(), 'show');
   jest.advanceTimersByTime(200);
   expect(field.blur).toHaveBeenCalledTimes(1);
   expect(field.focus).toHaveBeenCalledTimes(1);
-  focused.mockRestore();
-  os.restore();
   jest.useRealTimers();
 });

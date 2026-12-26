@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { createContext, useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Dimensions, Keyboard, Platform, TextInput, type LayoutChangeEvent, type ScrollView } from 'react-native';
 
 import { space } from '@/theme/scale';
@@ -24,26 +24,27 @@ export function useKeyboardHeight(): number {
 /** Whether a keyboard this high leaves room for little more than one field, as it does in landscape. */
 export const isTight = (height: number, keyboard: number): boolean => height - keyboard < 240;
 
+/** How high a dialog shows its content. A field of many lines stays below it, so that the line in use is never hidden. */
+export const FieldRoom = createContext(Infinity);
+
 /**
- * Props for a scroll view that brings the field in use into view once the keyboard is up. Android does that by itself,
- * and an iPhone does only for a field of one line.
+ * Keeps the field in use in view: [view] goes to the scroll view around it and [room] to [FieldRoom]. Android does that
+ * by itself, and an iPhone does only for a field of one line.
  */
 export function useShownField() {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
-  const room = useRef(0);
+  const [room, setRoom] = useState(Infinity);
+  const show = useCallback(() => {
+    const content = ref.current?.getInnerViewRef();
+    if (!content) return;
+    TextInput.State.currentlyFocusedInput()?.measureLayout(content, (_x, y, _width, height) =>
+      ref.current?.scrollTo({ y: Math.max(0, Math.min(y - space.sm, y + height + space.sm - room)) }),
+    );
+  }, [room]);
   useEffect(() => {
-    if (Platform.OS !== 'ios') return;
-    const shown = Keyboard.addListener('keyboardDidShow', () => {
-      const content = ref.current?.getInnerViewRef();
-      if (!content) return;
-      TextInput.State.currentlyFocusedInput()?.measureLayout(content, (_x, y, _width, height) =>
-        ref.current?.scrollTo({ y: Math.max(0, Math.min(y - space.sm, y + height + space.sm - room.current)) }),
-      );
-    });
+    const shown = Keyboard.addListener('keyboardDidShow', show);
     return () => shown.remove();
-  }, []);
-  const onLayout = (e: LayoutChangeEvent) => {
-    room.current = e.nativeEvent.layout.height;
-  };
-  return { ref, onLayout };
+  }, [show]);
+  const onLayout = (e: LayoutChangeEvent) => setRoom(e.nativeEvent.layout.height);
+  return { room, view: Platform.OS === 'ios' ? { ref, onLayout, onContentSizeChange: show } : null };
 }

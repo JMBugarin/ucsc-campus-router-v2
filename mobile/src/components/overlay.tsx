@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LabelLimit, touchInset, useTooltip } from '@/components/buttons';
 import { Icon } from '@/components/icon';
-import { isTight, useKeyboardHeight, useShownField } from '@/components/keyboard';
+import { FieldRoom, isTight, useKeyboardHeight, useShownField } from '@/components/keyboard';
 import { Modal } from '@/components/modal';
 import { usePullDown } from '@/components/pull-down';
 import { withAlpha } from '@/theme/colors';
@@ -121,7 +121,7 @@ export function Dialog({
   const gap = small ? space.xs : space.xl;
   // Material gives larger text more room: a third of the padding is left at twice the size.
   const padding = small ? space.sm : space.xl * (1 - (2 / 3) * Math.min(Math.max(fontScale - 1, 0), 1));
-  const showsField = useShownField();
+  const { room, view } = useShownField();
   const heading = (
     <NativeText accessibilityRole="header" maxFontSizeMultiplier={2} style={[type.title3, styles.dialogTitle, { color: c.labelPrimary }]}>
       {title}
@@ -146,9 +146,9 @@ export function Dialog({
             { backgroundColor: c.surfaceContent, padding, paddingBottom: gap, marginTop: safe.top + gap, marginBottom: (keyboard > 0 ? 0 : safe.bottom) + gap },
           ]}>
           {scrollable ? (
-            <ScrollView {...showsField} style={styles.dialogScroll} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
+            <ScrollView {...view} style={styles.dialogScroll} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
               {heading}
-              {children}
+              <FieldRoom.Provider value={room}>{children}</FieldRoom.Provider>
             </ScrollView>
           ) : (
             <>

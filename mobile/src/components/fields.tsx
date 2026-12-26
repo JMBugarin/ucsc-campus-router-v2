@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Animated,
   Platform,
@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
+import { FieldRoom } from '@/components/keyboard';
 import { Modal } from '@/components/modal';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
@@ -101,6 +102,9 @@ export function OutlinedField({
   const { colors: c } = useTheme();
   const [focused, setFocused] = useState(false);
   const line = type.body.lineHeight! * useWindowDimensions().fontScale;
+  // Leaves out what stands above a field in view, and the outline under it.
+  const most = useContext(FieldRoom) - space.sm - 2;
+  const lines = (count: number) => Math.min(count * line + 2 * textInset, most);
   const field = (
     <View
       style={[
@@ -131,11 +135,13 @@ export function OutlinedField({
           multiline ? type.body : inputText,
           styles.input,
           { color: c.labelPrimary },
-          multiline && minLines !== undefined && { minHeight: minLines * line + 2 * textInset },
-          multiline && maxLines !== undefined && { maxHeight: maxLines * line + 2 * textInset },
+          multiline && minLines !== undefined && { minHeight: lines(minLines) },
+          multiline && maxLines !== undefined && { maxHeight: lines(maxLines) },
         ]}
         {...inputProps}
       />
+      {/* An iPhone scrolls the text through the space at the top, where it would meet the label. */}
+      {multiline && Platform.OS === 'ios' ? <View pointerEvents="none" style={[styles.above, { backgroundColor: c.surfaceContent }]} /> : null}
       {end}
     </View>
   );
@@ -480,6 +486,7 @@ const styles = StyleSheet.create({
   outline: { borderRadius: radii.md },
   textRow: { flexDirection: 'row', alignItems: 'center' },
   input: { flex: 1, padding: textInset, minHeight: 50 },
+  above: { position: 'absolute', top: 0, left: textInset, right: textInset, height: textInset - 2 },
   label: { position: 'absolute', left: space.sm, right: space.sm, flexDirection: 'row' },
   onOutline: { transform: [{ translateY: '-50%' }] },
   labelBox: { flexShrink: 1, paddingHorizontal: space.xxs },
