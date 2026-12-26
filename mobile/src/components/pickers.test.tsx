@@ -55,7 +55,8 @@ it('gives the found rooms the space of the title above a keyboard in landscape',
   await tapText('Read a photo');
   await tapText('XYZ 10 Lecture');
   await fireEvent.press(screen.getByLabelText('Find the room'));
-  expect(screen.getByRole('header', { name: 'Find the room' })).toBeOnTheScreen();
+  const title = screen.getByRole('header', { name: 'Find the room' });
+  expect(title.parent).not.toHaveStyle({ maxHeight: expect.any(Number) });
   await phone.type();
   expect(screen.queryByRole('header', { name: 'Find the room' })).toBeNull();
   expect(screen.getByText(/Kresge College Academic Building 3201/)).toBeOnTheScreen();

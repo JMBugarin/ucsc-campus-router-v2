@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 
 import { FilledButton, TextButton } from '@/components/buttons';
+import { isShort } from '@/components/keyboard';
 import { Dialog, useOverlay } from '@/components/overlay';
 import { space } from '@/theme/scale';
 import { useTheme } from '@/theme/use-theme';
@@ -75,8 +76,8 @@ function PickerDialog({
 }) {
   const { colors: c } = useTheme();
   const { width, height } = useWindowDimensions();
-  // A phone on its side has room for the wheels, not for a calendar.
-  const short = height < 480;
+  // There is room for the wheels then, not for a calendar.
+  const short = isShort(height);
   const [value, setValue] = useState(initial);
   return (
     <Dialog

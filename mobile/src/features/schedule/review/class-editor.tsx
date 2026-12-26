@@ -6,7 +6,7 @@ import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/componen
 import { TwoUp } from '@/components/controls';
 import { Dropdown, FilterChip, ListTile, OutlinedField } from '@/components/fields';
 import { Icon } from '@/components/icon';
-import { isTight, useKeyboardHeight } from '@/components/keyboard';
+import { isShort, isTight, useKeyboardHeight } from '@/components/keyboard';
 import { BottomSheet, SheetScrollView, useOverlay } from '@/components/overlay';
 import { hhmm, isoOf, localDateOf, usePickers } from '@/components/pickers';
 import { LinearProgress } from '@/components/progress';
@@ -30,7 +30,7 @@ export function RoomFinder({ initial, close }: { initial: string; close: Close<P
   const { text, setText, results, retry } = usePlaceSearch(initial);
   return (
     <BottomSheet onDismiss={() => close()}>
-      <View style={[styles.finder, { maxHeight: 0.7 * height + space.md }, tight && styles.tight]}>
+      <View style={[styles.finder, !isShort(height) && { maxHeight: 0.7 * height + space.md }, tight && styles.tight]}>
         {tight ? null : <Text accessibilityRole="header" variant="titleMedium">Find the room</Text>}
         <OutlinedField label="Building and room" placeholder="Kresge 3201" value={text} onChangeText={setText} autoFocus inputProps={{ autoCorrect: false }} />
         <SheetScrollView>
