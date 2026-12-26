@@ -263,7 +263,6 @@ function PasteDialog({ close }: { close: (text?: string) => void }) {
   return (
     <Dialog
       title="Paste your schedule"
-      scrollable
       onDismiss={() => close()}
       actions={
         <>

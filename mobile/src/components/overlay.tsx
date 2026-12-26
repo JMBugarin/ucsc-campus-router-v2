@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { touchInset, useTooltip } from '@/components/buttons';
+import { LabelLimit, touchInset, useTooltip } from '@/components/buttons';
 import { Icon } from '@/components/icon';
 import { isTight, useKeyboardHeight, useShownField } from '@/components/keyboard';
 import { Modal } from '@/components/modal';
@@ -98,7 +98,7 @@ export function Dialog({
   children,
   actions,
   onDismiss,
-  scrollable = false,
+  scrollable = true,
   wide = false,
   compact = false,
 }: {
@@ -106,6 +106,7 @@ export function Dialog({
   children: ReactNode;
   actions: ReactNode;
   onDismiss: () => void;
+  /** False for content that a finger drags itself, as the wheels of a picker. */
   scrollable?: boolean;
   /** Closer to the sides of the screen, as Material's pickers are. */
   wide?: boolean;
@@ -145,7 +146,7 @@ export function Dialog({
             { backgroundColor: c.surfaceContent, padding, paddingBottom: gap, marginTop: safe.top + gap, marginBottom: (keyboard > 0 ? 0 : safe.bottom) + gap },
           ]}>
           {scrollable ? (
-            <ScrollView {...showsField} style={styles.dialogScroll} keyboardShouldPersistTaps="handled">
+            <ScrollView {...showsField} style={styles.dialogScroll} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
               {heading}
               {children}
             </ScrollView>
@@ -155,7 +156,9 @@ export function Dialog({
               {children}
             </>
           )}
-          <View style={[styles.actions, { paddingTop: gap, paddingHorizontal: small ? 0 : space.xl - padding }]}>{actions}</View>
+          <View style={[styles.actions, { paddingTop: gap, paddingHorizontal: small ? 0 : space.xl - padding }]}>
+            <LabelLimit.Provider value={small ? 2 : undefined}>{actions}</LabelLimit.Provider>
+          </View>
         </View>
       </KeyboardAvoidingView>
       <NestedOverlay />

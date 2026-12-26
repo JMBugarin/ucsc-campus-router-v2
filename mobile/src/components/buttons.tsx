@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text as NativeText, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
@@ -15,6 +15,9 @@ const disabledFill = 0.12;
 /** Material's 48 points of touch reach this far past a button of 44. */
 export const touchInset = (48 - space.tapMin) / 2;
 
+/** How many times its size a button's label can grow, where a dialog has little room. */
+export const LabelLimit = createContext<number | undefined>(undefined);
+
 type ButtonVariant = 'filled' | 'outlined' | 'text';
 
 type ButtonProps = {
@@ -30,6 +33,7 @@ type ButtonProps = {
 /** A Material button in the app theme: `FilledButton`, `OutlinedButton` or `TextButton`, with an optional icon. */
 function MaterialButton({ variant, label, onPress, icon, accessibilityLabel, style }: ButtonProps & { variant: ButtonVariant }) {
   const { colors: c } = useTheme();
+  const limit = useContext(LabelLimit);
   const enabled = typeof onPress === 'function';
   const foreground = enabled
     ? variant === 'filled'
@@ -70,7 +74,7 @@ function MaterialButton({ variant, label, onPress, icon, accessibilityLabel, sty
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.pill, { backgroundColor: withAlpha(c.accentOnFill, pressedLayer) }]} />
           ) : null}
           {icon !== undefined ? <Icon name={icon} size={18} color={foreground} /> : null}
-          <NativeText style={[type.headline, styles.label, { color: foreground }]}>{label}</NativeText>
+          <NativeText maxFontSizeMultiplier={limit} style={[type.headline, styles.label, { color: foreground }]}>{label}</NativeText>
         </>
       )}
     </Pressable>

@@ -88,7 +88,6 @@ function NoteDialog({ place, kind, initial, close }: { place: string; kind: Note
   return (
     <Dialog
       title={note.title}
-      scrollable
       onDismiss={cancel}
       actions={
         <>

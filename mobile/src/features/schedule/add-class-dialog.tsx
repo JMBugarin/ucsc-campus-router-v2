@@ -89,7 +89,6 @@ export function AddClassDialog({ term, close }: { term: { start: string; end: st
   return (
     <Dialog
       title="Add a class"
-      scrollable
       onDismiss={() => close()}
       actions={
         <>
