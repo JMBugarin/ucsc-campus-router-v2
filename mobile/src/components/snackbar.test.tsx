@@ -3,6 +3,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { FilledButton } from '@/components/buttons';
 import { SnackbarHost, useSnackbar, type SnackbarRequest } from '@/components/snackbar';
+import { pullDown } from '@/test/pull-down';
 
 const message = 'Skipped XYZ 10 Lecture on Mon, Oct 12.';
 const action = { label: 'Undo', onPress: jest.fn() };
@@ -27,40 +28,7 @@ async function showing(request: Partial<SnackbarRequest>) {
 
 const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
-/** One finger that moved from [from] to [to] in [ms], as the native touch system reports it. */
-const finger = (from: number, to: number, ms: number) => ({
-  nativeEvent: { touches: [{}] },
-  touchHistory: {
-    numberActiveTouches: 1,
-    indexOfSingleActiveTouch: 0,
-    mostRecentTimeStamp: ms,
-    touchBank: [
-      {
-        touchActive: true,
-        startPageX: 0,
-        startPageY: from,
-        startTimeStamp: 0,
-        previousPageX: 0,
-        previousPageY: from,
-        previousTimeStamp: 0,
-        currentPageX: 0,
-        currentPageY: to,
-        currentTimeStamp: ms,
-      },
-    ],
-  },
-});
-
-/** `fireEvent` skips a view that has not claimed the touch, so the handlers are called directly. */
-const bar = () => screen.getByText(message).parent!.props;
-
-const pull = (points: number, ms: number) =>
-  act(async () => {
-    const { onResponderGrant, onResponderMove, onResponderRelease } = bar();
-    onResponderGrant(finger(0, 0, 0));
-    onResponderMove(finger(0, points, ms));
-    onResponderRelease(finger(0, points, ms));
-  });
+const pull = (points: number, ms: number) => pullDown(screen.getByText(message), points, ms);
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -103,6 +71,6 @@ it('goes with a long or a quick swipe down, not with a short pull', async () => 
 
 it('goes with the escape gesture of a screen reader', async () => {
   await showing({ action });
-  await act(async () => bar().onAccessibilityEscape());
+  await fireEvent(screen.getByText(message).parent!, 'accessibilityEscape');
   expect(screen.queryByText(message)).toBeNull();
 });

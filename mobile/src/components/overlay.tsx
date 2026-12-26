@@ -1,5 +1,6 @@
 import { createContext, useContext, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
+  Animated,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
@@ -17,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTooltip } from '@/components/buttons';
 import { Icon } from '@/components/icon';
 import { useKeyboardHeight } from '@/components/keyboard';
+import { usePullDown } from '@/components/pull-down';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
 import { roles, type } from '@/theme/typography';
@@ -143,37 +145,41 @@ export function Dialog({
 export const dialogTextStyle = type.callout;
 
 /**
- * Material's modal bottom sheet in the app theme: rounded top corners and a drag handle. [maxHeightRatio] caps its
- * height as a share of the screen (Flutter's default is nine sixteenths).
+ * Material's modal bottom sheet in the app theme: rounded top corners and a drag handle. It is as tall as its content,
+ * up to the status bar and above the keyboard. A pull past half its height, a tap outside or the back button calls
+ * [onDismiss].
  */
 export function BottomSheet({
   children,
   onDismiss,
-  maxHeightRatio = 9 / 16,
   label,
 }: {
   children: ReactNode;
   onDismiss: () => void;
-  maxHeightRatio?: number;
   /** What a screen reader calls the sheet. */
   label?: string;
 }) {
   const { colors: c } = useTheme();
-  const { height } = useWindowDimensions();
   const safe = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
+  const [height, setHeight] = useState(Infinity);
+  const { panHandlers, transform } = usePullDown(height / 2, onDismiss);
   return (
     <Modal transparent visible animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onDismiss}>
-      <KeyboardAvoidingView behavior="padding" style={styles.sheetFrame}>
+      <KeyboardAvoidingView behavior="padding" style={[styles.sheetFrame, { paddingTop: safe.top }]}>
         <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={styles.scrim} onPress={onDismiss} />
-        <View
+        <Animated.View
+          {...panHandlers}
           accessibilityViewIsModal
           accessibilityLabel={label}
-          style={[styles.sheet, { backgroundColor: c.surfaceContent, maxHeight: height * maxHeightRatio, paddingBottom: safe.bottom }]}>
+          onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+          style={[styles.sheet, { backgroundColor: c.surfaceContent, paddingBottom: keyboard > 0 ? 0 : safe.bottom, transform }]}>
           <View style={styles.handleArea}>
-            <View style={[styles.handle, { backgroundColor: withAlpha(c.labelSecondary, 0.4) }]} />
+            <View style={[styles.handle, { backgroundColor: c.labelSecondary }]} />
           </View>
           {children}
-        </View>
+          <View style={[styles.underKeyboard, { height: keyboard, backgroundColor: c.surfaceContent }]} />
+        </Animated.View>
       </KeyboardAvoidingView>
       <NestedOverlay />
     </Modal>
@@ -254,7 +260,8 @@ const styles = StyleSheet.create({
   dialogScroll: { flexGrow: 0 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: space.xs, paddingTop: space.xl },
   sheetFrame: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: radii.glass, borderTopRightRadius: radii.glass, overflow: 'hidden' },
+  sheet: { flexShrink: 1, borderTopLeftRadius: radii.glass, borderTopRightRadius: radii.glass },
+  underKeyboard: { position: 'absolute', top: '100%', left: 0, right: 0 },
   handleArea: { height: 48, alignItems: 'center', justifyContent: 'center' },
   handle: { width: 32, height: 4, borderRadius: 2 },
   iconButton: { width: space.tapMin, height: space.tapMin, borderRadius: space.tapMin / 2, alignItems: 'center', justifyContent: 'center' },
