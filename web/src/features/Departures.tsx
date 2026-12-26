@@ -8,6 +8,14 @@ import { freshPredictions, predictedDelay, serviceState, SERVICE_NOTES } from '.
 
 const minutes = (s: number) => Math.round(s / 60)
 
+export function NoSchedule({ feed }: { feed: TransitData['feed'] }) {
+  return (
+    <GlassBanner tone="warning" title="No bus schedule for this date">
+      The bundled METRO schedule covers {feed.start.slice(4, 6)}/{feed.start.slice(6)} to {feed.end.slice(4, 6)}/{feed.end.slice(6)}. Check scmetro.org.
+    </GlassBanner>
+  )
+}
+
 export function Departures({ data, stopIds, now, live }: { data: TransitData; stopIds: string[]; now: Clock; live: LiveState }) {
   const service = useServiceDepartures(stopIds)
   const predictions = freshPredictions(service.value)
@@ -21,11 +29,7 @@ export function Departures({ data, stopIds, now, live }: { data: TransitData; st
     <section aria-label="Next buses" className="departures">
       <SectionLabel>Next buses</SectionLabel>
       {state !== 'off' && <p role="status" className="note">{SERVICE_NOTES[state]}</p>}
-      {!covered && (
-        <GlassBanner tone="warning" title="Schedule out of date">
-          The bundled METRO schedule covers {data.feed.start.slice(4, 6)}/{data.feed.start.slice(6)} to {data.feed.end.slice(4, 6)}/{data.feed.end.slice(6)}. Check scmetro.org for current times.
-        </GlassBanner>
-      )}
+      {!covered && <NoSchedule feed={data.feed} />}
       {alerts.slice(0, 2).map((a, i) => (
         <GlassBanner key={i} tone="warning" title={a.header || 'Service alert'}>
           {a.text}

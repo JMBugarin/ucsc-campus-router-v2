@@ -220,7 +220,7 @@ try {
     })
   }
 } catch {
-  console.log('no transit.json: run npm run transit first for METRO stops')
+  console.log('no transit.json: run npm run schedule for METRO stops')
 }
 
 // OSM features that restate a curated building (same words, within 120 m) are dropped
