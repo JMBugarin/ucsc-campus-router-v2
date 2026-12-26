@@ -30,25 +30,46 @@ function sameSeason([data, metro]) {
   return data.feed?.start && data.feed.end && JSON.stringify(data.feed) === JSON.stringify(metro.feed)
 }
 
-/** METRO stops for single holidays, so a season with more days without a campus bus is damaged. No season reaches 200 days. */
-function usable(pair) {
+function complete(pair) {
   const [data, metro] = pair
-  if (!sameSeason(pair) || !feedCovers(data, today)) return false
-  const trips = new Set((metro.patterns ?? []).flatMap((p) => p.t.map((t) => t[3])))
+  if (!sameSeason(pair)) return false
+  // A pattern fixes the route, headsign and stops. The start and profile fix all departure times.
+  const trips = new Map()
+  for (const [pattern, p] of (metro.patterns ?? []).entries()) {
+    for (const [, start, profile, id] of p.t) trips.set(id, `${pattern},${start},${profile}`)
+  }
   if (data.trips.some((t) => !trips.has(t.i))) return false
-  const days = Array.from({ length: 401 }, (_, i) => shiftDay(today, i - 200)).filter((day) => day.date >= data.feed.start && day.date <= data.feed.end)
-  return days.filter((day) => !data.trips.some((t) => serviceRuns(data, t.s, day))).length < days.length / 7
+  const { start, end } = data.feed
+  const first = pacificClock(new Date(`${start.slice(0, 4)}-${start.slice(4, 6)}-${start.slice(6)}T12:00:00Z`))
+  let empty = 0
+  for (let day = first; day.date <= end; day = shiftDay(day, 1)) {
+    const runs = data.services.map((_, i) => serviceRuns(data, i, day))
+    const seen = new Set()
+    for (const t of data.trips) {
+      if (!runs[t.s]) continue
+      const key = trips.get(t.i)
+      if (seen.has(key)) return false
+      seen.add(key)
+    }
+    if (!seen.size && ++empty > 5) return false
+  }
+  return true
 }
+
+const usable = (pair) => sameSeason(pair) && feedCovers(pair[0], today) && complete(pair)
 
 const before = read()
 let early = false
 try {
   const zip = join(mkdtempSync(join(tmpdir(), 'gtfs-')), 'gtfs.zip')
   writeFileSync(zip, await download('https://developer.scmetro.org/gtfs.zip'))
-  early = checkFeed(gtfs(zip)).feed_start_date > today.date
+  const feed = checkFeed(gtfs(zip))
   build('build-transit.mjs', zip)
   build('build-metro.mjs', zip)
-  if (!usable(parse(read()))) throw new Error(`METRO's file has no complete season for ${today.date}`)
+  const pair = parse(read())
+  if (!complete(pair)) throw new Error("METRO's schedule is incomplete")
+  early = feed.feed_start_date > today.date
+  if (!feedCovers(pair[0], today)) throw new Error(`METRO's file does not cover ${today.date}`)
 } catch (e) {
   console.warn(`${e.message}. Keeping an earlier schedule.`)
   write(before)

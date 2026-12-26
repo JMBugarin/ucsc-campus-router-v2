@@ -16,9 +16,21 @@ interface Site {
   transit?: string[]
   metro?: string[]
   missingTrip?: boolean
+  duplicate?: boolean
+}
+interface Feed {
+  season: string[]
+  times?: string
+  trips?: string
+  calendar?: string[]
+  days?: string
+  service?: string
+  exceptions?: string
+  route?: string
+  stop?: string
 }
 /** Runs the refresh in its own folder, with a fixed clock and these files in place of the network. */
-function refresh(now: string, metro: { season: string[]; times?: string; trips?: string; calendar?: string[]; days?: string; exceptions?: string; route?: string; stop?: string } | string | null, site: Site, committed = WINTER, missingCommittedTrip = false) {
+function refresh(now: string, metro: Feed | string | null, site: Site, committed = WINTER, missingCommittedTrip = false) {
   const dir = mkdtempSync(join(tmpdir(), 'refresh-'))
   for (const d of ['scripts', 'src/transit', 'public/data', 'site', 'gtfs']) mkdirSync(join(dir, d), { recursive: true })
   for (const s of ['scripts/schedule.mjs', 'scripts/gtfs.mjs', 'scripts/build-transit.mjs', 'scripts/build-metro.mjs', 'src/transit/schedule.ts']) cpSync(s, join(dir, s))
@@ -31,21 +43,21 @@ import { basename } from 'node:path'
 globalThis.fetch = async (url) => (existsSync('site/' + basename(url)) ? new Response(readFileSync('site/' + basename(url))) : new Response('', { status: 404 }))
 globalThis.Date = class extends Date { constructor(...a) { super(...(a.length ? a : ['${now}'])) } }`,
   )
-  const copy = (version: string, [start, end]: string[], missingTrip = false) =>
+  const copy = (version: string, [start, end]: string[], missingTrip = false, duplicate = false) =>
     JSON.stringify({
       feed: { version, start, end },
       services: [{ d: [1, 1, 1, 1, 1, 1, 1], a: start, z: end, add: [], del: [] }],
       trips: [{ i: 't', s: 0 }, { i: 'u', s: 0 }],
-      patterns: [{ t: [[0, 0, 0, 't'], [0, 0, 0, missingTrip ? 'v' : 'u']] }],
+      patterns: [{ t: [[0, 0, 0, 't'], [0, duplicate ? 0 : 60, 0, missingTrip ? 'v' : 'u']] }],
     })
   for (const name of ['transit', 'metro', 'places']) write(`public/data/${name}.json`, copy('committed', committed, missingCommittedTrip))
   if (site.transit) write('site/transit.json', copy('published', site.transit))
-  if (site.metro) write('site/metro.json', copy('published', site.metro, site.missingTrip))
+  if (site.metro) write('site/metro.json', copy('published', site.metro, site.missingTrip, site.duplicate))
   if (typeof metro === 'string') write('site/gtfs.zip', metro)
   else if (metro) {
     const [start, end] = metro.season
     write('gtfs/feed_info.txt', `feed_start_date,feed_end_date,feed_version\n${start},${end},METRO\n`)
-    write('gtfs/calendar.txt', `service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n1,${metro.days ?? '1,1,1,1,1,1,1'},${metro.calendar ?? metro.season}\n`)
+    write('gtfs/calendar.txt', `service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n1,${metro.days ?? '1,1,1,1,1,1,1'},${metro.calendar ?? metro.season}\n${metro.service ?? ''}`)
     write('gtfs/calendar_dates.txt', 'service_id,date,exception_type\n' + (metro.exceptions ?? ''))
     write('gtfs/routes.txt', 'route_id,route_short_name,route_long_name,route_color\n' + (metro.route ?? '18,18,UCSC via Main Gate,003d6b\n'))
     write('gtfs/trips.txt', 'route_id,service_id,trip_id,trip_headsign,shape_id\n18,1,t,UCSC,\n' + (metro.trips ?? ''))
@@ -118,6 +130,31 @@ describe('npm run schedule', () => {
     expect(run.versions).toEqual(all('METRO'))
   })
 
+  const duplicate = { trips: '18,2,u,UCSC,\n', times: times + times.slice(times.indexOf('\n') + 1).replaceAll('t,', 'u,') }
+  it.each([
+    ['current', WINTER],
+    ['next', SPRING],
+  ])('reports duplicate trips in the %s season', (_, season) => {
+    const service = `2,1,1,1,1,1,1,1,${season[1]},${season[1]}`
+    const run = refresh(LAST_WINTER_EVENING, { season, ...duplicate, service }, live(WINTER))
+    expect(run.status, run.stderr).toBe(3)
+    expect(run.versions).toEqual(all('published'))
+  })
+
+  it('allows identical trips on separate days when the exception table is complete', () => {
+    const service = '2,1,1,1,1,1,1,1,20270224,20270224'
+    const run = refresh(LAST_WINTER_EVENING, { season: WINTER, ...duplicate, service, exceptions: '1,20270224,2' }, live(WINTER))
+    expect(run.status, run.stderr).toBe(0)
+    expect(run.versions).toEqual(all('METRO'))
+  })
+
+  it.each([[5, 0], [6, 3]])('checks a season with %i days without campus buses', (count, status) => {
+    const exceptions = Array.from({ length: count }, (_, i) => `1,${20261217 + i},2`).join('\n')
+    const run = refresh(LAST_WINTER_EVENING, { season: WINTER, exceptions }, live(WINTER))
+    expect(run.status, run.stderr).toBe(status)
+    expect(run.versions).toEqual(all(status ? 'published' : 'METRO'))
+  })
+
   it('keeps the published schedule while METRO already has the next season', () => {
     const run = refresh(LAST_WINTER_EVENING, { season: SPRING }, live(WINTER))
     expect(run.status, run.stderr).toBe(0)
@@ -140,6 +177,7 @@ describe('npm run schedule', () => {
   })
 
   it.each([
+    ['the published calendar doubles a trip', null, { ...live(SPRING), duplicate: true }],
     ['the published patterns omit a campus trip', null, { ...live(SPRING), missingTrip: true }],
     ['the published one has ended', null, live(WINTER)],
     ['the published one mixes two seasons', null, { transit: SPRING, metro: WINTER }],
