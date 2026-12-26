@@ -74,11 +74,14 @@ function PickerDialog({
   close: (value?: Date) => void;
 }) {
   const { colors: c } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  // A phone on its side has room for the wheels, not for a calendar.
+  const short = height < 480;
   const [value, setValue] = useState(initial);
   return (
     <Dialog
       wide
+      compact={short}
       title={title}
       onDismiss={() => close()}
       actions={
@@ -93,7 +96,7 @@ function PickerDialog({
         accentColor={c.accentText}
         value={value}
         mode={mode}
-        display={mode === 'date' ? 'inline' : 'spinner'}
+        display={mode === 'date' && !short ? 'inline' : 'spinner'}
         minimumDate={first}
         maximumDate={last}
         onValueChange={(_, date) => setValue(date)}

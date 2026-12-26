@@ -99,6 +99,7 @@ export function Dialog({
   onDismiss,
   scrollable = false,
   wide = false,
+  compact = false,
 }: {
   title: string;
   children: ReactNode;
@@ -107,15 +108,18 @@ export function Dialog({
   scrollable?: boolean;
   /** Closer to the sides of the screen, as Material's pickers are. */
   wide?: boolean;
+  /** With small margins, for a phone on its side. */
+  compact?: boolean;
 }) {
   const { colors: c } = useTheme();
   const { height, fontScale } = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   const tight = isTight(height - safe.top, keyboard);
-  const gap = tight ? space.xs : space.xl;
+  const small = tight || compact;
+  const gap = small ? space.xs : space.xl;
   // Material gives larger text more room: a third of the padding is left at twice the size.
-  const padding = tight ? space.sm : space.xl * (1 - (2 / 3) * Math.min(Math.max(fontScale - 1, 0), 1));
+  const padding = small ? space.sm : space.xl * (1 - (2 / 3) * Math.min(Math.max(fontScale - 1, 0), 1));
   const body = scrollable ? (
     <ScrollView style={styles.dialogScroll} keyboardShouldPersistTaps="handled">
       {children}
@@ -141,11 +145,14 @@ export function Dialog({
             wide && styles.wide,
             { backgroundColor: c.surfaceContent, padding, paddingBottom: gap, marginTop: safe.top + gap, marginBottom: (keyboard > 0 ? 0 : safe.bottom) + gap },
           ]}>
-          <NativeText accessibilityRole="header" style={[type.title3, styles.dialogTitle, { color: c.labelPrimary, display: tight ? 'none' : 'flex' }]}>
+          <NativeText
+            accessibilityRole="header"
+            maxFontSizeMultiplier={2}
+            style={[type.title3, styles.dialogTitle, { color: c.labelPrimary, display: tight ? 'none' : 'flex' }]}>
             {title}
           </NativeText>
           {body}
-          <View style={[styles.actions, { paddingTop: gap, paddingHorizontal: tight ? 0 : space.xl - padding }]}>{actions}</View>
+          <View style={[styles.actions, { paddingTop: gap, paddingHorizontal: small ? 0 : space.xl - padding }]}>{actions}</View>
         </View>
       </KeyboardAvoidingView>
       <NestedOverlay />

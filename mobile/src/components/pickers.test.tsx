@@ -34,6 +34,21 @@ function withPicture() {
   return rig;
 }
 
+it.each([
+  ['2026-09-24', 'Select date'],
+  ['Starts', 'Select time'],
+])('leaves room for OK under the wheels when a phone on its side opens %s', async (button, title) => {
+  const phone = onItsSide();
+  await addClass();
+  await tapText(button);
+  const card = screen.getByText(title).parent;
+  expect(card).toHaveStyle({ padding: 12, marginTop: 8 });
+  const picker = screen.container.queryAll((node) => typeof node.type === 'string' && node.props.displayIOS)[0]!;
+  expect(picker.props.displayIOS).toBe('spinner');
+  await phone.upright();
+  expect(card).toHaveStyle({ marginTop: 24 });
+});
+
 it('opens a menu longer than the screen at its chosen item', async () => {
   const phone = onItsSide();
   await openApp(withPicture(), 'schedule');
