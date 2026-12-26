@@ -43,12 +43,13 @@ import { basename } from 'node:path'
 globalThis.fetch = async (url) => (existsSync('site/' + basename(url)) ? new Response(readFileSync('site/' + basename(url))) : new Response('', { status: 404 }))
 globalThis.Date = class extends Date { constructor(...a) { super(...(a.length ? a : ['${now}'])) } }`,
   )
+  const ids = [...'abcdefghij']
   const copy = (version: string, [start, end]: string[], missingTrip = false, duplicate = false) =>
     JSON.stringify({
       feed: { version, start, end },
       services: [{ d: [1, 1, 1, 1, 1, 1, 1], a: start, z: end, add: [], del: [] }],
-      trips: [{ i: 't', s: 0 }, { i: 'u', s: 0 }],
-      patterns: [{ t: [[0, 0, 0, 't'], [0, duplicate ? 0 : 60, 0, missingTrip ? 'v' : 'u']] }],
+      trips: ids.map((i) => ({ i, s: 0 })),
+      patterns: [{ t: ids.map((id, i) => [0, duplicate ? 0 : 60 * i, 0, missingTrip && !i ? 'x' : id]) }],
     })
   for (const name of ['transit', 'metro', 'places']) write(`public/data/${name}.json`, copy('committed', committed, missingCommittedTrip))
   if (site.transit) write('site/transit.json', copy('published', site.transit))
@@ -130,7 +131,14 @@ describe('npm run schedule', () => {
     expect(run.versions).toEqual(all('METRO'))
   })
 
-  const duplicate = { trips: '18,2,u,UCSC,\n', times: times + times.slice(times.indexOf('\n') + 1).replaceAll('t,', 'u,') }
+  /** METRO's rows for campus buses that leave at these hours. */
+  const buses = (id: string, service: number, hours: number[]) => ({
+    trips: hours.map((_, i) => `18,${service},${id}${i},UCSC,\n`).join(''),
+    times: hours.map((h, i) => `${id}${i},${h}:00:00,${h}:00:00,1,1\n${id}${i},${h}:20:00,${h}:20:00,2,2\n`).join(''),
+  })
+  const day = [9, 10, 11, 12, 13, 14, 15, 16, 17]
+  const [first, second] = [buses('u', 1, day), buses('v', 2, day)]
+  const duplicate = { trips: first.trips + second.trips, times: times + first.times + second.times }
   it.each([
     ['current', WINTER],
     ['next', SPRING],
@@ -148,21 +156,19 @@ describe('npm run schedule', () => {
     expect(run.versions).toEqual(all('METRO'))
   })
 
-  it.each([[1, 0], [2, 3]])('checks a day on which %i of 10 buses repeat another', (repeats, status) => {
-    const hours = Array.from({ length: 10 }, (_, i) => 8 + (i % (10 - repeats))).slice(1)
-    const trips = hours.map((_, i) => `18,1,u${i},UCSC,\n`).join('')
-    const rows = hours.map((h, i) => `u${i},${h}:00:00,${h}:00:00,1,1\nu${i},${h}:20:00,${h}:20:00,2,2\n`).join('')
+  it.each([[8, 0], [9, 3]])('checks a day on which %i buses repeat another', (repeats, status) => {
+    const { trips, times: rows } = buses('u', 1, Array(repeats).fill(8))
     const run = refresh(LAST_WINTER_EVENING, { season: WINTER, trips, times: times + rows }, live(WINTER))
     expect(run.status, run.stderr).toBe(status)
     expect(run.versions).toEqual(all(status ? 'published' : 'METRO'))
   })
 
   it.each([
-    ['sign', '18,1,u,Town,\n', '20'],
-    ['time at the next stop', '18,1,u,UCSC,\n', '30'],
-  ])('allows two buses at the same time with another %s', (_, trips, minute) => {
-    const both = `${times}u,8:00:00,8:00:00,1,1\nu,8:${minute}:00,8:${minute}:00,2,2\n`
-    const run = refresh(LAST_WINTER_EVENING, { season: WINTER, trips, times: both }, live(WINTER))
+    ['sign', { ...second, trips: second.trips.replaceAll('UCSC', 'Town') }],
+    ['time at the next stop', { ...second, times: second.times.replaceAll(':20:', ':30:') }],
+  ])('allows buses at the same times with another %s', (_, other) => {
+    const both = { trips: first.trips + other.trips, times: times + first.times + other.times, service: `2,1,1,1,1,1,1,1,${WINTER}` }
+    const run = refresh(LAST_WINTER_EVENING, { season: WINTER, ...both }, live(WINTER))
     expect(run.status, run.stderr).toBe(0)
     expect(run.versions).toEqual(all('METRO'))
   })

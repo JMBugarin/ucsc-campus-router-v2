@@ -45,8 +45,8 @@ function complete(pair) {
   for (let day = first; day.date <= end; day = shiftDay(day, 1)) {
     const runs = data.services.map((_, i) => serviceRuns(data, i, day))
     const buses = data.trips.filter((t) => runs[t.s]).map((t) => trips.get(t.i))
-    // METRO may run a few extra buses at the time of another. Two calendars on one day repeat about half of the trips.
-    if (buses.length - new Set(buses).size > buses.length / 10) return false
+    // METRO may run a few extra buses at the time of another: three a day in 2017. Two calendars on one day repeat many more.
+    if (buses.length - new Set(buses).size > 8) return false
     if (!buses.length && ++empty > 5) return false
   }
   return true
