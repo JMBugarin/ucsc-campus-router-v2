@@ -1,10 +1,10 @@
 # Reading a schedule from a picture
 
-On iOS, **Read a photo** on the Schedule tab takes a screenshot or photo of your schedule (the MyUCSC Class Schedule page, or a phone calendar or timetable app). The phone reads it itself with Apple's Vision text recognition, and Dart code in the app turns the text into classes. It is free and needs no account or key, and the reading itself works offline. The picture never leaves the phone, and neither does anything it read: the rooms are checked against the campus data bundled with the app.
+**Read a photo** on the Schedule tab takes a screenshot or photo of your schedule (the MyUCSC Class Schedule page, or a phone calendar or timetable app). The phone reads it itself, with Apple's Vision text recognition on an iPhone and ML Kit's bundled Latin text model on Android. The app then turns the text into classes. It is free and needs no account or key, and the reading itself works offline. The picture never leaves the phone, and neither does anything it read: the rooms are checked against the campus data bundled with the app.
 
-| Check your classes | A class to look at |
+| Check your classes | Editing a class |
 |---|---|
-| <img src="screenshots/12-import-review.png" width="200" alt="The Check your classes screen listing three classes read from an invented picture"> | <img src="screenshots/13-import-marked.png" width="200" alt="A class marked for the student to look at, with the room search's match one tap away"> |
+| <img src="screenshots/mobile/ios/photo-review.png" width="200" alt="The Check your classes screen: six classes read from an invented picture, one marked because its room isn't known, with the room search's match one tap away"> | <img src="screenshots/mobile/ios/class-editor.png" width="200" alt="Changing the days, times, room and dates of a class before saving"> |
 
 Nothing is saved until you tap Save on the **Check your classes** screen:
 
@@ -13,29 +13,11 @@ Nothing is saved until you tap Save on the **Check your classes** screen:
 - A room that cannot be placed is marked. The room search's best match is one tap away (`Use Porter Academic Building 148`), and `Find the room` opens the full search.
 - A picture that shows no dates (the card layouts tried here showed none) takes the term's dates from the current term, or you choose them.
 
-**How well it works.** Invented schedules were drawn in six layouts (MyUCSC's page at several sizes, phone-style cards in light and dark, a compact table, an export with a row for each day, cards with everything on one line, and cards that label each field), read through the app in the iOS Simulator with the real Vision framework and the bundled campus data, and the review screen was compared with what each picture says. A class counts as right only if its course, days, start, end and room text all match. Each set was 23 pictures that had not been read before:
+A picture that cannot be read says so and adds nothing: one with no text, text that is not a schedule, a blurry picture, or one over 120 megapixels. A very large picture is shrunk before it is read, and a table cut off part way down gives the rows that are there. I tried each of these with the Flutter app in the Simulator, and the blank, unreadable and oversized pictures again on both phones.
 
-| Layout | Set 1, before any fix | Set 2, after set 1's fixes | Set 3, final code |
-|---|---|---|---|
-| MyUCSC Class Schedule page | 20 of 26 | 18 of 30 | 28 of 28 |
-| Phone cards | 16 of 16 | 16 of 16 | 16 of 16 |
-| Compact table | 34 of 36 | 29 of 31 | 37 of 37 |
-| One row for each day | 20 of 23 | 20 of 21 | 20 of 20 |
-| Days, times and room on one line | 29 of 30 | 27 of 29 | 29 of 29 |
-| Cards that label each field | 12 of 12 | 12 of 12 | 11 of 12 |
-| **All** | **131 of 143 (92%)** | **122 of 139 (88%)** | **141 of 142 (99%)** |
+## Both phones, December 2026
 
-Set 1's mistakes led to the first repairs and set 2's to the rest; set 3 was read once, on the final code. Every wrong class was marked for review except two in set 1, where a course number read with a letter O split one class in two. The mistakes were mostly letters misread in room names (`Clrm` read as `CIrm`), an end time the phone did not read, and table headings it misread. In set 3, 24 of the 141 right classes were marked anyway, 17 of them because the campus data did not know the way the picture wrote a room (`BE 156` where it expects `J Baskin Engr 156`); the room search finds those.
-
-These are invented pictures in fonts and layouts the project chose, so they flatter real use: they say nothing about glare, a tilted photo of a screen, heavy compression, another app's layout or any language but English. They did not exercise the system photo picker, a photo kept only in iCloud or a HEIC photo from the camera. The one try on a real phone did worse: it read 4 of the 6 classes on a photographed synthetic schedule ([device runs](iphone-beta.md#device-runs)). It has not been tried on a real schedule. The pictures and the scripts that drew and scored them are not in the repository; the readings recorded from 22 pictures like them are, in `app/test/fixtures/ocr`, and run in CI. Reading takes about a second in the Simulator on a Mac. Android has no reader yet, so the button is not shown there.
-
-A picture that cannot be read says so and adds nothing: one with no text, text that is not a schedule, a blurry picture, or one over 120 megapixels. A very large picture is shrunk before it is read, and a table cut off part way down gives the rows that are there; each of these was tried in the Simulator.
-
-The measurements above were taken before the schedule reader moved from a Python server into the app. The app's reader gives the same answers on the recorded cases (`app/test/port_parity_test.dart`), but the six layouts were not read again.
-
-## Expo app
-
-The Expo app uses Apple Vision on iOS and ML Kit's bundled Latin text model on Android. Both apply the picture's orientation, limit the longest side to 4,096 pixels and reject pictures over 120 megapixels.
+Both readers apply the picture's orientation, limit the longest side to 4,096 pixels and reject pictures over 120 megapixels.
 
 I ran two invented PNGs per layout from [draw.py](../mobile/scripts/test-pictures/draw.py) through each native module and the same TypeScript parser. Each picture had two classes. I checked the course, days, start, end and room against the drawing.
 
@@ -69,13 +51,33 @@ Without the repair, a Friday was lost without a mark in 18 classes of the first 
 
 What still goes wrong, mostly without a warning:
 
-- A bar before the time, as in `MWF | 9:20 AM`, fails on both phones. The reader can take the bar for a 1 or an I, which changes the time or the course, or drops the class. Of 84 such classes, 27 were wrong or missing on iOS and 20 on Android. The Flutter app reads pictures with the same rules.
+- A bar before the time, as in `MWF | 9:20 AM`, fails on both phones. The reader can take the bar for a 1 or an I, which changes the time or the course, or drops the class. Of 84 such classes, 27 were wrong or missing on iOS and 20 on Android.
 - A course number can lose its end, as in `FILM 1` for `FILM 115A`. That happened to 3 classes of 1,392 on Android and to none on iOS. On iOS, 4 had a wrong or an extra character.
 - ML Kit can read a bullet as a dash or a dot, which stays in front of the room name.
-- A name or a room that looks like a day code is added to the days when it stands right beside them, such as an instructor called `MO` or a room `WE 120`. I found this with made-up text, not in the pictures. It happens on both phones and in the Flutter app.
+- A name or a room that looks like a day code is added to the days when it stands right beside them, such as an instructor called `MO` or a room `WE 120`. I found this with made-up text, not in the pictures. It happens on both phones.
 
 A room the campus data doesn't know does get a warning, so the review screen caught most misread rooms.
 
 I also tried a rotated JPEG made from a card, both system pickers, cancel, save, a blank image and an oversized image. To check the unreadable file message, I replaced the picker's cached copy with invalid bytes. Both picker cache folders were empty afterward. I didn't try a physical phone, a camera photo, a cloud-only image or a real schedule.
 
 [ML Kit collects usage data](https://developers.google.com/ml-kit/android-data-disclosure). I found no ML Kit switch to disable collection. The Android manifest removes Google DataTransport's backend discovery service and both upload schedulers across the app. On the emulator, recognition worked with Wi-Fi and mobile data off. DataTransport logged that the CCT backend was unregistered and its database held zero events. ML Kit still stored a local instance ID and attempted to log metrics. Android's own counters showed that a release build sent and received 0 bytes during two readings. I didn't capture the traffic or check other SDK versions.
+
+## Earlier measurements on the iPhone
+
+These come from October 2026. The app was the Flutter app that this one replaced, and its reader ran on a Python server. The rules were ported twice since then, to Dart and to TypeScript, and give the same answers on the recorded readings.
+
+I drew invented schedules in six layouts (MyUCSC's page at several sizes, phone-style cards in light and dark, a compact table, an export with a row for each day, cards with everything on one line, and cards that label each field), read them through the app in the iOS Simulator with the real Vision framework and the bundled campus data, and compared the review screen with what each picture says. A class counts as right only if its course, days, start, end and room text all match. Each set was 23 pictures that had not been read before:
+
+| Layout | Set 1, before any fix | Set 2, after set 1's fixes | Set 3, final code |
+|---|---|---|---|
+| MyUCSC Class Schedule page | 20 of 26 | 18 of 30 | 28 of 28 |
+| Phone cards | 16 of 16 | 16 of 16 | 16 of 16 |
+| Compact table | 34 of 36 | 29 of 31 | 37 of 37 |
+| One row for each day | 20 of 23 | 20 of 21 | 20 of 20 |
+| Days, times and room on one line | 29 of 30 | 27 of 29 | 29 of 29 |
+| Cards that label each field | 12 of 12 | 12 of 12 | 11 of 12 |
+| **All** | **131 of 143 (92%)** | **122 of 139 (88%)** | **141 of 142 (99%)** |
+
+Set 1's mistakes led to the first repairs and set 2's to the rest; set 3 was read once, on the final code. Every wrong class was marked for review except two in set 1, where a course number read with a letter O split one class in two. The mistakes were mostly letters misread in room names (`Clrm` read as `CIrm`), an end time the phone did not read, and table headings it misread. In set 3, 24 of the 141 right classes were marked anyway, 17 of them because the campus data did not know the way the picture wrote a room (`BE 156` where it expects `J Baskin Engr 156`); the room search finds those.
+
+These are invented pictures in fonts and layouts the project chose, so they flatter real use: they say nothing about glare, a tilted photo of a screen, heavy compression, another app's layout or any language but English. They did not exercise the system photo picker, a photo kept only in iCloud or a HEIC photo from the camera. The one try on a real phone did worse: it read 4 of the 6 classes on a photographed synthetic schedule ([device runs](iphone-beta.md#device-runs)). It has not been tried on a real schedule. The pictures and the scripts that drew and scored them are not in the repository; the readings recorded from 22 pictures like them are, in `mobile/src/test/fixtures/ocr`, and run in CI. Reading takes about a second in the Simulator on a Mac.

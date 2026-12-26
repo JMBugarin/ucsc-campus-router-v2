@@ -2,42 +2,46 @@
 
 ## Layout
 
-`app/lib`:
+`mobile/src`:
 
-- `campus/` — `Campus` (resolve a schedule-style room, rank search results), the bundled data loaders, terms and holidays. Plain Dart.
+- `app/` — the routes (Expo Router): four tabs and the week.
+- `services.ts` — everything the screens use, made once at start. Each part sits behind a small interface, so tests use fakes (`test/rig.ts`).
+- `lib/campus/` — `Campus` (resolve a schedule-style room, rank search results), the bundled data, terms and holidays.
+- `lib/transit/` — the client for classmap-transit. Its types come from `api/openapi.yaml`.
+- `lib/storage/` — the phone's key-value store and the one-time copy from the Flutter app.
+- `lib/dart/`, `lib/time/` — sorting, rounding, dates and time zones that give the same results as the Flutter app.
 - `features/schedule/` — the saved schedule, the paste, calendar and by-hand readers (`import/`), photo import (`ocr/`, `review/`) and the Schedule screen.
-- `features/today/` — `day_plan.dart` works out the day from the schedule and the clock; the Today screen and week view show it.
+- `features/today/` — `day-plan.ts` works out the day from the schedule and the clock; the Today screen and week view show it.
 - `features/map/`, `features/search/` — the map, search and the place card.
 - `features/directions/` — which door to walk to and the link that opens the phone's maps app.
+- `features/transit/`, `features/feedback/`, `features/activity/` — next buses, room feedback and the opt-in weekly count.
 - `features/reminders/` — plans a reminder before each class and keeps the phone's scheduled notifications in step.
-- `design/` — tokens, glass and solid components.
+- `components/`, `theme/` — tokens, glass and solid components.
 
-State uses Riverpod notifiers; repositories sit behind small interfaces so tests use fakes.
+`mobile/modules` has the native code: `text-recognition` reads pictures (Apple Vision, ML Kit), and `flutter-prefs` reads what the Flutter app saved.
 
 ## Commands
 
-```bash
-cd app
-flutter pub get
-flutter analyze
-flutter test
-TZ=Pacific/Kiritimati flutter test        # CI also runs the tests where the calendar date differs from Pacific
-flutter test integration_test/app_test.dart -d <simulator>
-```
+From `mobile/`: `npm run check` runs the types, lint and tests, then the tests again in a time zone where the calendar date differs from Pacific. CI does the same. [mobile/README.md](../mobile/README.md) has the rest.
 
-## Simulator checks
+## On a phone or simulator
+
+Jest runs on Node, but the phones run Hermes and draw with their own views. Try a change in a release build too:
 
 ```bash
-xcrun simctl boot "iPhone 17"
-cd app && flutter test integration_test/app_test.dart -d <simulator id>
-flutter test integration_test/picture_import_test.dart -d <simulator id>   # real Vision framework
+npx expo run:ios --configuration Release
+npx expo run:android --variant release
 ```
 
-`scripts/sim_screenshots.sh` is a host-side watcher that takes screenshots when an integration test asks for one (`SHOT_DIR`).
+Faults the tests didn't show came from a phone on its side, the largest text size, the open keyboard and small screens. On an Android emulator 1,080 pixels wide, `adb shell wm density 480` gives the common width of 360 dp and `540` gives 320 dp; `adb shell wm density reset` undoes it. The [screen checks](screenshots/mobile/README.md) list what was tried.
+
+CI compiles the native code when `modules/`, `plugins/`, the config or the packages change (`.github/workflows/native.yml`).
 
 ## Where the logic came from
 
-The room search, schedule reader and calendar reader were Python (`room_parser.py`, `timetable.py`, `ics.py`) behind a server. They are Dart now. `app/test/port_parity_test.dart` runs them against `app/test/fixtures/golden_port.json`, recorded from the Python, and `app/test/day_plan_test.dart` runs the day logic against `fixtures/schedule_cases.json`. `data-pipeline/room_parser.py` is kept as the reference the parity cases came from and for its tests.
+The room search, schedule reader and calendar reader were Python (`room_parser.py`, `timetable.py`, `ics.py`) behind a server, then Dart in a Flutter app. They are TypeScript now. In `mobile/src/test`, `port-parity.test.ts` runs them against `fixtures/golden_port.json`, recorded from the Python, and `dart-app-parity.test.ts` against what the Flutter app returned for edge inputs. `day-plan.test.ts` runs the day logic against `fixtures/schedule_cases.json`. The web map's tests read the same files. `data-pipeline/room_parser.py` is kept as the reference the parity cases came from and for its tests.
+
+The Flutter app is at the tag `baseline/flutter-app`, in `app/`.
 
 ## Campus data
 
