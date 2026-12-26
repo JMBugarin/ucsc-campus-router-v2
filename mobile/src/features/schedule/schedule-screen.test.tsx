@@ -6,6 +6,7 @@ import { tabBarHeight } from '@/components/floating-bar';
 import { goToTab, openApp, settle, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
+import { announced } from '@/test/voice-over';
 
 import { ScheduleError } from './import/clean';
 import type { LocationInfo } from './meeting';
@@ -126,6 +127,7 @@ describe('Schedule', () => {
     await tapText('Add a class');
     await tapText('Add');
     expect(screen.getByText('Enter the course, like CSE 130.')).toBeOnTheScreen();
+    expect(announced()).toBe('Enter the course, like CSE 130.');
 
     await fireEvent.changeText(screen.getByLabelText('Course'), 'cse 130');
     await tapText('Add');

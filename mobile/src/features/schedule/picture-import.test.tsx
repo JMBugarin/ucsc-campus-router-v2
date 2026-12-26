@@ -8,6 +8,7 @@ import { openApp, settle, tapLabel, tapText } from '@/test/app';
 import { mondayNoon } from '@/test/helpers';
 import { classRow, course, myUcscPage, OcrPage, sampleCourses } from '@/test/ocr-pages';
 import { TestRig } from '@/test/rig';
+import { announced } from '@/test/voice-over';
 
 import { Meeting } from './meeting';
 import { PictureException } from './ocr/picture-reader';
@@ -233,9 +234,11 @@ it('can undo a removal', async () => {
   await setup().read();
   await tapLabel('Remove XYZ 10 Lecture');
   shows('Found 3 classes.');
+  expect(announced()).toBe('Removed XYZ 10 Lecture.');
   absent('XYZ 10 Lecture');
   await tapText('Undo');
   shows('Found 4 classes.');
+  expect(announced()).toBe('Found 4 classes.');
   shows('XYZ 10 Lecture');
 });
 
@@ -256,6 +259,7 @@ it('validates the editor and lets the student remove a class', async () => {
   await fireEvent.changeText(screen.getByLabelText('Course'), '');
   await tapText('Done');
   shows('Enter the course, like CSE 130.');
+  expect(announced()).toBe('Enter the course, like CSE 130.');
   await tapText('Remove class');
   shows('Found 1 class.');
 });

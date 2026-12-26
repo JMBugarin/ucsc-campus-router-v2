@@ -1,8 +1,10 @@
-import { screen } from 'expo-router/testing-library';
+import { fireEvent, screen } from 'expo-router/testing-library';
 
-import { goToTab, openApp, tapLabel, tapText } from '@/test/app';
+import { answerMeasurements, goToTab, openApp, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
+import { onItsSide } from '@/test/landscape';
 import { TestRig } from '@/test/rig';
+import { escape } from '@/test/voice-over';
 
 const rigFor = ({ remindersOn = false } = {}) => new TestRig({ stored: [meeting()], now: mondayNoon, remindersOn });
 
@@ -31,6 +33,28 @@ describe('skipping a day on Today', () => {
     await tapText('Undo');
     expect(only(rig.schedule.stored).skipDates).toEqual([]);
     expect(screen.getByLabelText('More for XYZ 10 Lecture')).toBeOnTheScreen();
+  });
+
+  it('the menu of a class at the bottom of the screen stays on it, and closes when the phone turns', async () => {
+    const phone = onItsSide();
+    await openApp(rigFor());
+    answerMeasurements(600, 290, 48, 48);
+    await tapLabel('More for XYZ 10 Lecture');
+    const menu = screen.getByRole('menuitem').parent!;
+    expect(menu).toHaveStyle({ top: 290 });
+    await fireEvent(menu, 'layout', { nativeEvent: { layout: { width: 224, height: 160 } } });
+    expect(menu).toHaveStyle({ top: 207 });
+    await phone.upright();
+    expect(screen.queryByRole('menuitem')).toBeNull();
+  });
+
+  it('the escape gesture of VoiceOver closes the menu and skips nothing', async () => {
+    const rig = rigFor();
+    await openApp(rig);
+    await tapLabel('More for XYZ 10 Lecture');
+    await escape();
+    expect(screen.queryByText('Skip this day')).toBeNull();
+    expect(only(rig.schedule.stored).skipDates).toEqual([]);
   });
 
   it('another day can be skipped too, with that day in the message', async () => {

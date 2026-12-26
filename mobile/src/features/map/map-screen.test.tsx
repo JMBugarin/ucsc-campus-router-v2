@@ -1,6 +1,7 @@
 import * as maplibre from '@maplibre/maplibre-react-native';
-import { act, fireEvent, screen } from 'expo-router/testing-library';
-import { Keyboard, type KeyboardEvent } from 'react-native';
+import { act, fireEvent, screen, within } from 'expo-router/testing-library';
+import { Keyboard, Platform, ScrollView, StyleSheet, type KeyboardEvent, type ViewStyle } from 'react-native';
+import type { TestInstance } from 'test-renderer';
 
 import { walkTarget } from '@/features/directions/directions';
 import { placeFor } from '@/features/search/place';
@@ -8,10 +9,19 @@ import type { SearchRepository } from '@/features/search/search-repository';
 import { GeoPoint } from '@/lib/campus/geo';
 import { openApp, settle, tap, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon, testCampus, testHousing } from '@/test/helpers';
+import { FakeTransit } from '@/test/fakes';
+import { insets, onItsSide, scales, windows } from '@/test/landscape';
 import { TestRig } from '@/test/rig';
 
-import { checkedText, fromDoor } from './map-screen';
+import { checkedText, fromDoor, scrollCard } from './map-screen';
 import { campusCenter, mapCredits, mapStyleUrl } from './map-style';
+
+let mockSide = 0;
+let mockTop = 0;
+jest.mock('react-native-safe-area-context', () => {
+  const real = jest.requireActual<typeof import('react-native-safe-area-context')>('react-native-safe-area-context');
+  return { ...real, useSafeAreaInsets: () => ({ ...real.useSafeAreaInsets(), top: mockTop, bottom: mockTop ? 24 : 0, left: mockSide, right: mockSide }) };
+});
 
 async function type(text: string) {
   await fireEvent.changeText(screen.getByPlaceholderText('Search a room or building'), text);
@@ -27,9 +37,12 @@ const pins = () => screen.queryAllByTestId('destination-pin');
 const destinations = (urls: readonly string[]) => urls.map((u) => new URL(u).searchParams.get('daddr'));
 
 beforeEach(() => {
+  mockSide = 0;
+  mockTop = 0;
   cameraCalls.length = 0;
   mapLoad.delayMs = 50;
 });
+afterEach(() => jest.restoreAllMocks());
 
 describe('Map tab', () => {
   it('is the first thing a fresh install shows, with no schedule, on OpenFreeMap at the campus', async () => {
@@ -153,7 +166,8 @@ describe('Map tab', () => {
     expect(screen.queryByText('Walk there')).toBeNull();
   });
 
-  it("today's classes are pinned, once for each place, and a pin opens its card", async () => {
+  it.each(['ios', 'android'] as const)("on %s today's classes are pinned, once for each place, and a pin opens its card", async (os) => {
+    jest.replaceProperty(Platform, 'OS', os);
     const rig = new TestRig({
       stored: [
         meeting({ start: '09:00', end: '09:50', days: [0] }),
@@ -294,6 +308,76 @@ describe('Map tab', () => {
     expect(screen.getByText('© OpenStreetMap')).toBeOnTheScreen();
   });
 
+  it('keeps the search field, the chips and the place card clear of the camera in landscape', async () => {
+    mockSide = 62;
+    await openApp(new TestRig(), 'map');
+    const inside = (n: TestInstance | null): boolean =>
+      n !== null && (StyleSheet.flatten(n.props.style as ViewStyle | undefined)?.paddingLeft === 78 || inside(n.parent));
+    expect(inside(screen.getByPlaceholderText('Search a room or building'))).toBe(true);
+    expect(inside(screen.getByText('Set your home'))).toBe(true);
+    await type('mchenry 1340');
+    await tapText('McHenry Library 1340');
+    expect(inside(screen.getByText('Walk there'))).toBe(true);
+  });
+
+  it('pins actions only with room for the measured name and another line', () => {
+    for (const [, height] of windows) for (const scale of scales) for (const safe of insets) {
+      const room = Math.min(height * 0.6, height - safe.top - Math.max(12, safe.bottom) - 114 - 52);
+      for (const buttons of [62, 110, 168]) for (const name of [25 * scale, 75 * scale]) {
+        expect(scrollCard(room, name, buttons, scale)).toBe(room - 42 - buttons - name < Math.ceil(20 * scale));
+      }
+    }
+  });
+
+  it.each([
+    [808, 360, 1, 'c9 apt 2', 'College Nine Apartment Building 2'],
+    [808, 360, 1, 'kresge 3201', 'Kresge College Academic Building 3201'],
+    [808, 360, 1, 'science hill', 'Science Hill bus stop'],
+    [718, 320, 1, 'c9 apt 2', 'College Nine Apartment Building 2'],
+    [375, 667, 3.571, 'c9 apt 2', 'College Nine Apartment Building 2'],
+  ] as const)('scrolls the actions at %d × %d, %dx, %s', async (width, height, scale, query, name) => {
+    const phone = onItsSide(scale, width, height);
+    try {
+      mockTop = height <= 360 ? 52 : 0;
+      await openApp(new TestRig({ transit: new FakeTransit() }), 'map');
+      const search = screen.container.queryAll((n) => n.props.onLayout && within(n).queryByPlaceholderText('Search a room or building')).at(-1)!;
+      await fireEvent(search, 'layout', { nativeEvent: { layout: { height: 52 } } });
+      await type(query);
+      await tapText(name);
+      await settle();
+      ScrollView.prototype.flashScrollIndicators.mockClear();
+      await measureCard(name, scale > 1 ? 360 : 25, scale > 1 ? 300 : query === 'c9 apt 2' ? 110 : 62);
+      const card = screen.container.queryAll((n) => n.type === 'RCTScrollView' && within(n).queryByText(name) !== null).at(-1)!;
+      expect(within(card).getByText('Walk there')).toBeOnTheScreen();
+      expect(card.props.persistentScrollbar).toBe(true);
+      expect(ScrollView.prototype.flashScrollIndicators).toHaveBeenCalledTimes(1);
+      if (query === 'c9 apt 2') expect(within(card).getByText('Set as home')).toBeOnTheScreen();
+      if (query === 'science hill') {
+        expect(within(card).getAllByText(/Can't load bus times|Walk there/)[0]).toHaveTextContent("Can't load bus times");
+      }
+    } finally {
+      await phone.upright();
+    }
+  });
+
+  it.each([
+    [1, 48, 201, false],
+    [1.5, 62, 187, true],
+  ])('keeps the place card below the search field in landscape, with its buttons in reach (text size %dx)', async (fontScale, field, room, scrolls) => {
+    const phone = onItsSide(fontScale);
+    await openApp(new TestRig(), 'map');
+    const around = screen.container.queryAll((n) => n.props.onLayout !== undefined && within(n).queryByPlaceholderText('Search a room or building') !== null).at(-1)!;
+    await fireEvent(around, 'layout', { nativeEvent: { layout: { height: field } } });
+    await type('mchenry 1340');
+    await tapText('McHenry Library 1340');
+    await measureCard('McHenry Library 1340', 25 * fontScale, fontScale > 1 ? 120 : 62);
+    const words = screen.container.queryAll((n) => n.type === 'RCTScrollView' && within(n).queryByText(/^Floor 1/) !== null).at(-1)!;
+    expect(words.parent).toHaveStyle({ maxHeight: room });
+    expect(within(words).queryByText('Walk there') !== null).toBe(scrolls);
+    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    await phone.upright();
+  });
+
   it('choosing a place counts toward the weekly count', async () => {
     const services = await openApp(new TestRig(), 'map');
     const counted = jest.spyOn(services.activity, 'meaningfulAction');
@@ -324,3 +408,18 @@ describe('place card text', () => {
     );
   });
 });
+
+async function measureCard(name: string, title: number, buttons: number) {
+  await fireEvent(screen.getByText(name), 'layout', { nativeEvent: { layout: { height: title } } });
+  const layout = (height: number, width = 300) => ({ nativeEvent: { layout: { width, height } } });
+  const home = screen.queryByTestId('home-action');
+  if (home) await fireEvent(home, 'layout', layout(48));
+  const measure = screen.queryByTestId('side-by-side-measure', { includeHiddenElements: true });
+  if (measure) {
+    for (const child of measure.children) if (typeof child !== 'string') await fireEvent(child, 'layout', layout(50, 100));
+    await fireEvent(measure.parent!, 'layout', layout(50));
+    await fireEvent(screen.getByTestId('side-by-side'), 'layout', layout(buttons - 12 - (home ? 48 : 0)));
+  } else {
+    await fireEvent(screen.getByRole('button', { name: 'Walk there' }).parent!, 'layout', layout(50));
+  }
+}

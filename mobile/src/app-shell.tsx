@@ -7,11 +7,13 @@ import { useServices } from '@/app-services';
 import { OverlayHost } from '@/components/overlay';
 import { SnackbarHost } from '@/components/snackbar';
 import { type } from '@/theme/typography';
+import { usePageStyle } from '@/theme/use-page-style';
 import { useTheme } from '@/theme/use-theme';
 
 /** The app once its saved data is open: the tabs, the week page, and the hosts for messages and dialogs. */
 export function AppShell() {
   const { colors: c } = useTheme();
+  const page = usePageStyle();
   const services = useServices();
   useEffect(() => {
     let last = AppState.currentState;
@@ -30,7 +32,7 @@ export function AppShell() {
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: c.bgCanvas },
+            contentStyle: page,
             headerStyle: { backgroundColor: c.bgCanvas },
             headerTintColor: c.labelPrimary,
             headerTitleStyle: { fontSize: type.headline.fontSize, fontWeight: '600', color: c.labelPrimary },

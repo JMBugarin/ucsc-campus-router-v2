@@ -11,4 +11,5 @@ As of November 2026. The app is feature-complete for its scope and covered by ab
 | Reminders | Planned from the schedule when the app opens. One was delivered in the iPhone run |
 | Data | 32 buildings and the 87 general-assignment classrooms. Any other room resolves to its building's main door. Term dates run through Spring 2027 and must be extended by hand each year in `data/holidays.json` |
 | Map tiles | OpenStreetMap's public tile server until a hosted provider key is set (see [app/README.md](../app/README.md)); fine for development, not for a wide release |
+| Expo version (`mobile/`) | Has every screen of the app, plus bus departures, room feedback and photo import on Android. Checked on an iPhone simulator and an Android emulator in December 2026 ([checks](screenshots/mobile/README.md)), not on a phone. Not released |
 | Not built | Saved places, indoor floor guidance, a map overlay of buildings, Android photo import |

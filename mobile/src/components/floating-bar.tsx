@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { isTight } from '@/components/keyboard';
 import { withAlpha } from '@/theme/colors';
 import { space } from '@/theme/scale';
 import { useTheme } from '@/theme/use-theme';
@@ -14,9 +15,13 @@ export function tabBarPlacement(safeBottom: number): { barBottom: number; inset:
   return { barBottom, inset: tabBarHeight + barBottom + space.sm };
 }
 
-/** The same above the keyboard, which keeps the small margin the way the Flutter app's resized body did. */
-export function floatingBarLayout(safeBottom: number, keyboard: number): { barBottom: number; inset: number } {
+/**
+ * The same above the keyboard, which keeps the small margin the way the Flutter app's resized body did. In landscape
+ * the bar stays behind the keyboard, because above it there is only room for the search results.
+ */
+export function floatingBarLayout(safeBottom: number, keyboard: number, height: number): { barBottom: number; inset: number } {
   if (keyboard <= 0) return tabBarPlacement(safeBottom);
+  if (isTight(height, keyboard)) return { ...tabBarPlacement(safeBottom), inset: keyboard + space.sm };
   const barBottom = keyboard + space.sm;
   return { barBottom, inset: barBottom + tabBarHeight + space.sm };
 }

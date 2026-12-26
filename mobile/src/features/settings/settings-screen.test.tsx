@@ -3,6 +3,7 @@ import { screen } from 'expo-router/testing-library';
 import { openApp, tap, tapText } from '@/test/app';
 import { FakeTransit } from '@/test/fakes';
 import { TestRig } from '@/test/rig';
+import { announced } from '@/test/voice-over';
 
 const reminders = () => screen.getByRole('switch', { name: /^Class reminders/ });
 
@@ -34,6 +35,7 @@ describe('Settings', () => {
     await tap(reminders());
     expect(reminders()).not.toBeChecked();
     expect(screen.getAllByText(/Notifications are blocked/)).toHaveLength(1);
+    expect(announced()).toMatch(/^Notifications are blocked/);
 
     rig.scheduler.allowed = true;
     await tap(reminders());

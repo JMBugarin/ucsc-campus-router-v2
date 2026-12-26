@@ -13,11 +13,12 @@ import {
 } from 'react-native';
 
 import { IconButton, useTooltip } from '@/components/buttons';
+import { startOfText } from '@/components/fields';
 import { GlassSurface } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
-import { type } from '@/theme/typography';
+import { inputText, type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
 const pressedOverlay = (pressed: boolean, color: string) =>
@@ -110,22 +111,30 @@ export function GlassSearchField({
   autoFocus?: boolean;
 }) {
   const { colors: c } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const [focused, setFocused] = useState(false);
   return (
     <GlassSurface level="small" radius={radii.pill} contentStyle={styles.search}>
       <View style={styles.searchStart}>
         <Icon name="search" color={c.labelSecondary} />
       </View>
       <TextInput
+        // An iPhone keeps the height of a filled field when the text size changes, so the field starts again.
+        key={fontScale}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={c.labelSecondary}
         returnKeyType="search"
         autoFocus={autoFocus}
+        selection={startOfText(focused || autoFocus === true)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        autoCapitalize="none"
         autoCorrect={false}
         selectionColor={c.accentText}
         cursorColor={c.accentText}
-        style={[type.body, styles.searchInput, { color: c.labelPrimary }]}
+        style={[inputText, styles.searchInput, { color: c.labelPrimary }]}
       />
       {value.length > 0 ? (
         <IconButton icon="cancel" tooltip="Clear search" color={c.labelSecondary} onPress={onClear} />
@@ -207,7 +216,12 @@ export function sideBySideLayout(
  * width when they would not fit on one line, as with large text on a small phone. Their natural widths come from a
  * hidden copy that a screen reader and taps never reach.
  */
-export function SideBySide({ primary, secondary, gap = space.xs }: { primary: ReactNode; secondary: ReactNode; gap?: number }) {
+export function SideBySide({ primary, secondary, gap = space.xs, onHeight }: {
+  primary: ReactNode;
+  secondary: ReactNode;
+  gap?: number;
+  onHeight?: (height: number) => void;
+}) {
   const [width, setWidth] = useState<number | null>(null);
   const [natural, setNatural] = useState<{ primary?: number; secondary?: number }>({});
   const measure = (key: 'primary' | 'secondary') => (e: LayoutChangeEvent) => {
@@ -232,7 +246,11 @@ export function SideBySide({ primary, secondary, gap = space.xs }: { primary: Re
           {secondary}
         </View>
       </View>
-      <View testID="side-by-side" style={stacked ? { gap } : [styles.line, { gap }]}>
+      <View
+        key={onHeight && known ? 'measured' : 'row'}
+        testID="side-by-side"
+        onLayout={known && onHeight ? (e) => onHeight(e.nativeEvent.layout.height) : undefined}
+        style={stacked ? { gap } : [styles.line, { gap }]}>
         <View style={stacked ? null : styles.grow}>{primary}</View>
         <View>{secondary}</View>
       </View>
@@ -246,7 +264,8 @@ export function TwoUp({ first, second, style }: { first: ReactNode; second?: Rea
   const column = 14 * fontScale > 21;
   const items = second === undefined || second === null ? [first] : [first, second];
   return (
-    <View testID={column ? 'two-up-column' : 'two-up-row'} style={[column ? styles.column : styles.row, style]}>
+    // Yoga takes the heights from the column for widths in the row unless the views are new.
+    <View key={String(column)} testID={column ? 'two-up-column' : 'two-up-row'} style={[column ? styles.column : styles.row, style]}>
       {items.map((item, i) => (
         <View key={i} style={column ? null : styles.grow}>
           {item}
@@ -291,6 +310,6 @@ const styles = StyleSheet.create({
   natural: { flexShrink: 0 },
   line: { flexDirection: 'row', alignItems: 'center' },
   grow: { flex: 1 },
-  row: { flexDirection: 'row', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   column: { gap: 8 },
 });

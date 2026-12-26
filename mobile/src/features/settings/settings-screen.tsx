@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useServices, useStore } from '@/app-services';
+import { useAnnouncement } from '@/components/announcement';
 import { TextButton } from '@/components/buttons';
 import { ListTile, SwitchListTile, UnderlineDropdown } from '@/components/fields';
 import { useFloatingBarInset } from '@/components/floating-bar';
@@ -57,6 +58,7 @@ export function SettingsScreen() {
     });
 
   const problem = reminderMessage ?? planProblem;
+  useAnnouncement(problem);
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <ScrollView contentContainerStyle={[styles.list, { paddingBottom: space.md + inset }]}>

@@ -5,6 +5,7 @@ import type { Departure, Departures, Freshness } from '@/lib/transit/transit-cli
 import { goToTab, openApp, settle, tapLabel, tapText } from '@/test/app';
 import { FakeTransit } from '@/test/fakes';
 import { TestRig } from '@/test/rig';
+import { announced } from '@/test/voice-over';
 
 import { keepMs, pollMs } from './use-departures';
 
@@ -201,6 +202,7 @@ describe('asking again', () => {
     await settle(2000);
     expect(rows()).toHaveLength(0);
     expect(screen.getByText("Can't load bus times")).toBeOnTheScreen();
+    expect(announced()).toBe("Can't load bus times. The bus service didn't answer. The app keeps trying.");
 
     for (const [stop, answer] of kept) transit.answers.set(stop, answer);
     await tapText('Try again');

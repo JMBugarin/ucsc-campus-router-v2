@@ -10,9 +10,13 @@ type TextProps = NativeTextProps & {
   color?: ColorToken;
 };
 
+/** Apple's large title grows by this much at most, so that its words still fit on a line. */
+const largestTitle = 60 / 34;
+
 export function Text({ variant = 'bodyMedium', color, style, ...props }: TextProps) {
   const { colors } = useTheme();
   const { secondary, ...ramp } = roles[variant];
   const tint = colors[color ?? (secondary ? 'labelSecondary' : 'labelPrimary')];
-  return <NativeText style={[ramp, { color: tint }, style]} {...props} />;
+  const cap = variant === 'displayMedium' ? largestTitle : undefined;
+  return <NativeText maxFontSizeMultiplier={cap} style={[ramp, { color: tint }, style]} {...props} />;
 }
