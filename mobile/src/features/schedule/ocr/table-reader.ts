@@ -1,7 +1,7 @@
 import { compareNum, dartSort } from '@/lib/dart/sort';
 import { dartToLowerCase } from '@/lib/dart/string';
 
-import { courseStatus, editDistance, findCourse, findDays } from './fields';
+import { courseStatus, editDistance, findCourse, findDays, hasClock, possibleFriday } from './fields';
 import { Token, VisualLine, visualLines } from './layout';
 import { ColumnKind, RawRow } from './raw-row';
 
@@ -243,8 +243,8 @@ class Table {
     return 1.5 * this.h;
   }
 
-  kindOf(t: Token): ColumnKind | null {
-    const typed = typedKinds(t.text);
+  kindOf(t: Token, text = t.text): ColumnKind | null {
+    const typed = typedKinds(text);
     if (typed !== null) {
       let nearest: Column | null = null;
       for (const c of this.columns) {
@@ -301,6 +301,34 @@ function rowAnchors(region: VisualLine[], table: Table): Token[] {
   return rows;
 }
 
+const dayColumn = (kind: ColumnKind | null) => kind === 'days' || kind === 'daysTimes';
+
+const listSeparator = /^(?:[,/&]|and)$/i;
+
+function fridayColumn(table: Table, words: readonly Token[], i: number): ColumnKind | null {
+  const t = words[i]!;
+  const f = possibleFriday(t.text, null)?.replace(/,+$/, '');
+  if (!f) return null;
+  const days = findDays(f);
+  if (!days || days.from !== 0 || days.to !== f.length) return null;
+  const next = /^(?:[•·|@-]|lec|at)$/i.test(words[i + 1]?.text ?? '') ? i + 2 : i + 1;
+  const separator = words[i - 1];
+  const joined = days.days.length > 1 && separator && t.left - separator.right < table.tolerance && listSeparator.test(separator.text);
+  if (joined || clockWord.test(words[next]?.text ?? '')) {
+    const kind = table.kindOf(t, f);
+    if (dayColumn(kind)) return kind;
+  }
+  if (t.source.startsWith(t.text + ' ') && !hasClock(t.source)) return null;
+  while (i > 0 && words[i]!.left - words[i - 1]!.right < table.tolerance) {
+    const prev = words[--i]!;
+    if (listSeparator.test(prev.text)) continue;
+    const kind = table.kindOf(prev);
+    const before = findDays(prev.text);
+    return dayColumn(kind) && before && !before.days.includes(4) && !prev.text.endsWith('E') ? kind : null;
+  }
+  return null;
+}
+
 function readBand(
   lines: VisualLine[],
   band: Band,
@@ -308,6 +336,7 @@ function readBand(
   limit: number,
   h: number,
   notes: string[],
+  readsFAsE: boolean,
 ): RawRow[] {
   const hasRowKey = band.columns.some((c) => c.kind === 'nbr' || c.kind === 'section' || c.kind === 'course');
   if (!hasRowKey) return [];
@@ -330,16 +359,20 @@ function readBand(
   // row, up to the height of a cell of three lines
   const reach = 2.6 * h;
   const cells = anchors.map(() => new Map<ColumnKind, Token[]>());
+  const uncertain = new Set<number>();
   const used = anchors.map(() => [] as Token[]);
   for (const line of region) {
-    for (const t of line.tokens) {
-      const kind = table.kindOf(t);
+    for (const [i, t] of line.tokens.entries()) {
+      const original = table.kindOf(t);
+      const friday = readsFAsE && !dayColumn(original) ? fridayColumn(table, line.tokens, i) : null;
+      const kind = friday ?? original;
       if (kind === null) continue;
       let nearest = 0;
       for (let k = 1; k < anchors.length; k++) {
         if (Math.abs(anchors[k]!.centerY - t.centerY) < Math.abs(anchors[nearest]!.centerY - t.centerY)) nearest = k;
       }
       if (Math.abs(anchors[nearest]!.centerY - t.centerY) > reach) continue;
+      if (friday) uncertain.add(nearest);
       const cell = cells[nearest]!;
       if (!cell.has(kind)) cell.set(kind, []);
       cell.get(kind)!.push(t);
@@ -348,6 +381,7 @@ function readBand(
   }
   return anchors.map((_, k) => {
     const row = new RawRow('table');
+    row.guessedDays = uncertain.has(k);
     row.tokens.push(...used[k]!);
     for (const [kind, tokens] of cells[k]!) {
       row.cells.set(
@@ -364,7 +398,7 @@ function readBand(
 }
 
 /** The rows of every table with a heading row in the picture, as MyUCSC and most portals show a schedule. */
-export function readTables(lines: VisualLine[], h: number, notes: string[]): RawRow[] {
+export function readTables(lines: VisualLine[], h: number, notes: string[], readsFAsE = false): RawRow[] {
   const bands = findBands(lines, h);
   borrowColumns(bands, h);
   const titles = bands.map((band) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, h)));
@@ -376,6 +410,7 @@ export function readTables(lines: VisualLine[], h: number, notes: string[]): Raw
       b + 1 < bands.length ? (titles[b + 1]?.top ?? bands[b + 1]!.top) - 0.2 * h : Infinity,
       h,
       notes,
+      readsFAsE,
     ),
   );
 }

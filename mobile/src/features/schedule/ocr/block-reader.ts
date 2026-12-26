@@ -1,7 +1,18 @@
 import { dartTrim, dartTrimRight } from '@/lib/dart/num';
 import { dartToLowerCase } from '@/lib/dart/string';
 
-import { cleanRoom, courseStatus, findComponent, findCourse, findTimeRange, findDays, findLoneTime, hasClock, looksLikeRoom } from './fields';
+import {
+  cleanRoom,
+  courseStatus,
+  findComponent,
+  findCourse,
+  findDays,
+  findDaysWithLostF,
+  findLoneTime,
+  findTimeRange,
+  hasClock,
+  looksLikeRoom,
+} from './fields';
 import { cellBreak, VisualLine } from './layout';
 import { RawRow } from './raw-row';
 
@@ -109,7 +120,7 @@ class Page {
 }
 
 /** Classes from lines of text with no table: cards, lists and the agenda views of other apps. */
-export function readLines(lines: VisualLine[], h: number, notes: string[]): RawRow[] {
+export function readLines(lines: VisualLine[], h: number, notes: string[], readsFAsE = false): RawRow[] {
   const page = new Page(lines, h, notes);
   const rows: RawRow[] = [];
   let skip = -1;
@@ -130,7 +141,7 @@ export function readLines(lines: VisualLine[], h: number, notes: string[]): RawR
     }
     // a lone time (its partner was lost) still makes a class when days and a course are there
     const lone = range === null ? findLoneTime(text) : null;
-    if (range === null && (lone === null || findDays(text) === null)) continue;
+    if (range === null && (lone === null || (readsFAsE ? findDaysWithLostF(text, null, null) : findDays(text)) === null)) continue;
     const timeFrom = range?.from ?? lone!.from;
     const timeTo = range?.to ?? lone!.to;
     const before = text.substring(0, timeFrom);

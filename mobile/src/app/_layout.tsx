@@ -10,6 +10,7 @@ import { FilledButton } from '@/components/buttons';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
 import { ExpoReminderScheduler, showRemindersInForeground } from '@/features/reminders/expo-scheduler';
+import { devicePictureReader } from '@/features/schedule/ocr/device-picture-reader';
 import { loadDevicePrefs } from '@/lib/storage/device-prefs';
 import { PrefTypeError } from '@/lib/storage/prefs';
 import { deviceAccessibility, GlassProvider, glassSupportedOnThisPhone } from '@/theme/accessibility';
@@ -41,7 +42,10 @@ function Starting() {
     async function startApp() {
       try {
         const prefs = await loadDevicePrefs();
-        if (live) setStart({ kind: 'ready', services: createAppServices({ prefs, scheduler: new ExpoReminderScheduler() }) });
+        if (live) {
+          const services = createAppServices({ prefs, scheduler: new ExpoReminderScheduler(), pictures: devicePictureReader() });
+          setStart({ kind: 'ready', services });
+        }
       } catch (error) {
         if (!live) return;
         const invalidSetting = error instanceof PrefTypeError;

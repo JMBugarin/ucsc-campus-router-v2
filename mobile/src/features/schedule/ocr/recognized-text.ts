@@ -49,6 +49,8 @@ export class RecognizedText {
     readonly width: number,
     readonly height: number,
     readonly lines: readonly RecognizedLine[],
+    /** The reader often takes the F of a day code for an E, as in `MWE`. */
+    readonly readsFAsE = false,
   ) {}
 
   static fromJson(json: unknown): RecognizedText {
@@ -79,7 +81,7 @@ export class RecognizedText {
           : [],
       });
     }
-    return new RecognizedText(width, height, lines);
+    return new RecognizedText(width, height, lines, map.readsFAsE === true);
   }
 
   toJson(): { width: number; height: number; lines: Record<string, unknown>[] } {

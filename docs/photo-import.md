@@ -32,3 +32,50 @@ These are invented pictures in fonts and layouts the project chose, so they flat
 A picture that cannot be read says so and adds nothing: one with no text, text that is not a schedule, a blurry picture, or one over 120 megapixels. A very large picture is shrunk before it is read, and a table cut off part way down gives the rows that are there; each of these was tried in the Simulator.
 
 The measurements above were taken before the schedule reader moved from a Python server into the app. The app's reader gives the same answers on the recorded cases (`app/test/port_parity_test.dart`), but the six layouts were not read again.
+
+## Expo app
+
+The Expo app uses Apple Vision on iOS and ML Kit's bundled Latin text model on Android. Both apply the picture's orientation, limit the longest side to 4,096 pixels and reject pictures over 120 megapixels.
+
+I ran two invented PNGs per layout from [draw.py](../mobile/scripts/test-pictures/draw.py) through each native module and the same TypeScript parser. Each picture had two classes. I checked the course, days, start, end and room against the drawing.
+
+| Layout | iPhone 18 Pro simulator, iOS 27.2 | Pixel 9a emulator, API 36 |
+| --- | --- | --- |
+| MyUCSC Class Schedule | 4/4 | 4/4 |
+| Phone cards | 4/4 | 4/4 |
+| Compact table | 4/4 | 4/4 |
+| One row per day | 4/4 | 4/4 |
+| Days, times and room on one line | 4/4 | 4/4 |
+| Cards with field labels | 4/4 | 4/4 |
+| Total | 24/24 | 24/24 |
+
+The same four classes recur across layouts. The Android numbers include the repair below. Without it, ART 20 loses its Friday on one phone card.
+
+ML Kit often reads the F at the end of a day code as an E. On Android the app tries reading the days with an F in its place. For example, it fills in Monday, Wednesday and Friday for `MWE`.
+
+If the days stay the same and include Friday, the app skips the extra check. Otherwise it looks for a possible Friday in the days it chose and in words joined to them by spaces, commas, slashes, `&` or `and`. If it finds one, it shows “The days may be wrong.” This can flag correct text such as `WE TH`, `MOWE` or a title ending in `E` right beside the days. Day names are left alone except for `TUE`. It stays Tuesday, with a warning unless the picture shows another day name such as `WED`.
+
+For `WE` the app fills in Wednesday and Friday, or just Wednesday if the picture has days printed like `MO`, `FR` or `WED`. In a table it keeps a possible Friday with the preceding day in Days or Days & Times when the gap is less than one and a half line heights. A time after the word can also place it under the right heading. The app asks you to check any class where it moved a word into the day column. A room starting with a separate `E` can lose that letter if the columns are close together. If the preceding day code already includes Friday, as in `MWF E Baskin Woodshop 120`, the room keeps its `E`.
+
+I also read three larger sets of invented screenshots with six classes each, in Arial, Helvetica, San Francisco, Helvetica Neue, Verdana and Roboto at 30, 36, 42 and 48 pixels. Seeds 7 and 31 are 60 pictures each, drawn as cards and tables. The third set is 112 pictures of classes that meet on Wednesday, 448 of 672 also on Friday. It adds cards with a class type before the days, with a bullet, a comma or a bar after them, with times like `9:20AM`, and with everything on one line. Each cell counts wrong classes, how many of those were marked for review, and missing classes.
+
+| Set | Classes | iOS | Android without the repair | Android |
+| --- | --- | --- | --- | --- |
+| Seed 7 | 360 | 4, 3, 1 | 22, 2, 9 | 9, 2, 1 |
+| Seed 31 | 360 | 0, 0, 0 | 25, 5, 4 | 15, 5, 0 |
+| Wednesdays and Fridays | 672 | 21, 4, 13 | 102, 11, 23 | 34, 15, 10 |
+
+Without the repair, a Friday was lost without a mark in 18 classes of the first two sets and in 68 of the third, 30 of those in Roboto. With it, all 86 have the right days and a mark.
+
+What still goes wrong, mostly without a warning:
+
+- A bar before the time, as in `MWF | 9:20 AM`, fails on both phones. The reader can take the bar for a 1 or an I, which changes the time or the course, or drops the class. Of 84 such classes, 27 were wrong or missing on iOS and 20 on Android. The Flutter app reads pictures with the same rules.
+- A course number can lose its end, as in `FILM 1` for `FILM 115A`. That happened to 3 classes of 1,392 on Android and to none on iOS. On iOS, 4 had a wrong or an extra character.
+- ML Kit can read a bullet as a dash or a dot, which stays in front of the room name.
+- A name or a room that looks like a day code is added to the days when it stands right beside them, such as an instructor called `MO` or a room `WE 120`. I found this with made-up text, not in the pictures. It happens on both phones and in the Flutter app.
+
+A room the campus data doesn't know does get a warning, so the review screen caught most misread rooms.
+
+I also tried a rotated JPEG made from a card, both system pickers, cancel, save, a blank image and an oversized image. To check the unreadable file message, I replaced the picker's cached copy with invalid bytes. Both picker cache folders were empty afterward. I didn't try a physical phone, a camera photo, a cloud-only image or a real schedule.
+
+[ML Kit collects usage data](https://developers.google.com/ml-kit/android-data-disclosure). I found no ML Kit switch to disable collection. The Android manifest removes Google DataTransport's backend discovery service and both upload schedulers across the app. On the emulator, recognition worked with Wi-Fi and mobile data off. DataTransport logged that the CCT backend was unregistered and its database held zero events. ML Kit still stored a local instance ID and attempted to log metrics. Android's own counters showed that a release build sent and received 0 bytes during two readings. I didn't capture the traffic or check other SDK versions.
