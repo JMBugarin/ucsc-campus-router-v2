@@ -1,0 +1,71 @@
+name: Native builds
+
+# CI only bundles the Expo app's JavaScript. This compiles its Swift, Kotlin and generated projects.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/native.yml
+      - mobile/modules/**
+      - mobile/plugins/**
+      - mobile/app.json
+      - mobile/app.config.js
+      - mobile/package.json
+      - mobile/package-lock.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EXPO_NO_DOTENV: "1"
+  EXPO_NO_TELEMETRY: "1"
+
+jobs:
+  android:
+    name: Expo app for Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64
+        working-directory: mobile/android
+
+  ios:
+    name: Expo app for iPhone
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      - name: Release build for the simulator, unsigned
+        run: >-
+          xcodebuild -quiet -workspace ios/Classmap.xcworkspace -scheme Classmap -configuration Release
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
