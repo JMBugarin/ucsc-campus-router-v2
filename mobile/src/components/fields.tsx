@@ -209,11 +209,13 @@ function OptionMenu({
   const chosen = Math.max(0, items.findIndex((item) => item.selected));
   const top = at.y + at.height / 2 - row * (chosen + 0.5) - space.xs;
   const lowest = height - menuRow - row * items.length - 2 * space.xs;
+  const tallest = height - 2 * menuRow;
   return (
     <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
       <ScrollView
         accessibilityViewIsModal
+        contentOffset={{ x: 0, y: Math.max(0, row * (chosen + 1) + 2 * space.xs - tallest) }}
         contentContainerStyle={styles.menuItems}
         style={[
           styles.menu,
@@ -221,7 +223,7 @@ function OptionMenu({
             left: at.x - space.md,
             width: at.width + space.md + space.xl,
             top: Math.max(menuRow, Math.min(top, lowest)),
-            maxHeight: height - 2 * menuRow,
+            maxHeight: tallest,
             backgroundColor: c.bgCanvas,
           },
         ]}>
