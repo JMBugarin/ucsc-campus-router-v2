@@ -289,6 +289,10 @@ export function UnderlineDropdown<T>({
   );
 }
 
+const chipHeight = 38;
+/** How far a chip can be tapped above and below its border. */
+export const chipInset = (48 - chipHeight) / 2;
+
 const ChipIcon = ({ name, color }: { name: IconName; color: string }) => (
   <View style={styles.chipIcon}>
     <Icon name={name} size={18} color={color} />
@@ -304,7 +308,7 @@ export function FilterChip({ label, selected, onPress }: { label: string; select
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      hitSlop={{ top: 5, bottom: 5 }}
+      hitSlop={{ top: chipInset, bottom: chipInset }}
       android_ripple={{ color: withAlpha(c.labelPrimary, 0.12) }}
       style={({ pressed }) => [
         styles.chip,
@@ -327,7 +331,7 @@ export function ActionChip({ label, icon, onPress }: { label: string; icon: Icon
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      hitSlop={{ top: 5, bottom: 5 }}
+      hitSlop={{ top: chipInset, bottom: chipInset }}
       android_ripple={{ color: withAlpha(c.labelPrimary, 0.12) }}
       style={({ pressed }) => [
         styles.chip,
@@ -483,7 +487,7 @@ const styles = StyleSheet.create({
   menu: { position: 'absolute', flexGrow: 0, borderRadius: 2, boxShadow: '0px 2px 6px rgba(0, 0, 0, 0.25)' },
   menuItems: { paddingVertical: space.xs },
   menuItem: { minHeight: menuRow, paddingHorizontal: space.md, justifyContent: 'center' },
-  chip: { minHeight: 38, maxWidth: '100%', borderRadius: radii.sm, borderWidth: 1, paddingVertical: space.xs, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  chip: { minHeight: chipHeight, maxWidth: '100%', borderRadius: radii.sm, borderWidth: 1, paddingVertical: space.xs, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: space.xs },
   chipWithIcon: { paddingStart: 7 },
   chipIcon: { width: 20, alignItems: 'center' },
   chipLabel: { flexShrink: 1 },

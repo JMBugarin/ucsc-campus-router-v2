@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useServices, useStore } from '@/app-services';
 import { TextButton } from '@/components/buttons';
 import { GlassSearchField } from '@/components/controls';
-import { ActionChip } from '@/components/fields';
+import { ActionChip, chipInset } from '@/components/fields';
 import { useFloatingBarInset } from '@/components/floating-bar';
 import { GlassSurface } from '@/components/glass';
 import { Icon } from '@/components/icon';
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   results: { marginTop: space.xs, borderRadius: radii.xl, borderWidth: 1, overflow: 'hidden', boxShadow: elevation.raised, flexShrink: 1 },
   message: { padding: space.md },
   start: { alignSelf: 'flex-start' },
-  chips: { marginTop: space.xs, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  chips: { marginTop: space.xs + chipInset, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   bottom: { position: 'absolute', left: 0, right: 0 },
   card: { paddingBottom: space.sm },
   cardInner: { padding: space.lg },
