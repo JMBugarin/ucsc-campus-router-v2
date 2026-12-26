@@ -49,17 +49,28 @@ I ran two invented PNGs per layout from [draw.py](../mobile/scripts/test-picture
 | Cards with field labels | 4/4 | 4/4 |
 | Total | 24/24 | 24/24 |
 
-The same four classes recur across layouts. I replayed the original Android readings after correcting a missing Friday for ART 20. ML Kit can read MWF as MWE and WF as WE. When either appears before a time, the app now restores Friday and marks the class for review. WE could mean Wednesday alone.
+The same four classes recur across layouts. The Android numbers include the repair below. Without it, ART 20 loses its Friday on one phone card.
 
-I also checked two sets of 60 invented screenshots with six classes each, drawn as cards and tables in Arial, Helvetica, San Francisco, Helvetica Neue, Verdana and Roboto at 30, 36, 42 and 48 pixels. Each cell below counts wrong rows, how many of those were marked for review, and missing rows separately.
+ML Kit often reads the F at the end of a day code as an E. The parser takes `MWE` for Monday and Wednesday, so on Android the app puts the Friday back and asks you to check the days. A `WE` in capitals could also mean Wednesday alone. The app adds the Friday there too, unless the picture has other codes in capitals, such as `MO` or `FR`.
 
-| Set | iOS before | iOS after | Android before | Android after |
+I also read three larger sets of invented screenshots with six classes each, in Arial, Helvetica, San Francisco, Helvetica Neue, Verdana and Roboto at 30, 36, 42 and 48 pixels. Seeds 7 and 31 are 60 pictures each, drawn as cards and tables. The third set is 112 pictures of classes that meet on Wednesday, 448 of 672 also on Friday. It adds cards with a class type before the days, with a bullet, a comma or a bar after them, with times like `9:20AM`, and with everything on one line. Each cell counts wrong classes, how many of those were marked for review, and missing classes.
+
+| Set | Classes | iOS | Android without the repair | Android |
 | --- | --- | --- | --- | --- |
-| Seed 7 | 4, 3, 1 | 4, 3, 1 | 22, 2, 9 | 9, 2, 1 |
-| Seed 31 | 0, 0, 0 | 0, 0, 0 | 26, 5, 4 | 15, 5, 0 |
+| Seed 7 | 360 | 4, 3, 1 | 22, 2, 9 | 9, 2, 1 |
+| Seed 31 | 360 | 0, 0, 0 | 25, 5, 4 | 15, 5, 0 |
+| Wednesdays and Fridays | 672 | 21, 4, 13 | 102, 11, 23 | 34, 15, 10 |
 
-All 18 Friday repairs were marked. Room spelling and spacing still caused errors without a warning.
+Without the repair, a Friday was lost without a mark in 18 classes of the first two sets and in 68 of the third, 30 of those in Roboto. With it, all 86 have the right days and a mark.
+
+What still goes wrong, mostly without a warning:
+
+- A bar before the time, as in `MWF | 9:20 AM`, fails on both phones. The reader can take the bar for a 1 or an I, which changes the time or the course, or drops the class. Of 84 such classes, 27 were wrong or missing on iOS and 20 on Android. The Flutter app reads pictures with the same rules.
+- A course number can lose its end, as in `FILM 1` for `FILM 115A`. That happened to 3 classes of 1,392 on Android and to none on iOS. On iOS, 4 had a wrong or an extra character.
+- ML Kit can read a bullet as a dash or a dot, which stays in front of the room name.
+
+A room the campus data doesn't know does get a warning, so the review screen caught most misread rooms.
 
 I also tried a rotated JPEG made from a card, both system pickers, cancel, save, a blank image and an oversized image. To check the unreadable file message, I replaced the picker's cached copy with invalid bytes. Both picker cache folders were empty afterward. I didn't try a physical phone, a camera photo, a cloud-only image or a real schedule.
 
-[ML Kit collects usage data](https://developers.google.com/ml-kit/android-data-disclosure). I found no ML Kit switch to disable collection. The Android manifest removes Google DataTransport's backend discovery service and both upload schedulers across the app. On the emulator, recognition worked with Wi-Fi and mobile data off. DataTransport logged that the CCT backend was unregistered and its database held zero events. ML Kit still stored a local instance ID and attempted to log metrics. I didn't capture network traffic or check other SDK versions.
+[ML Kit collects usage data](https://developers.google.com/ml-kit/android-data-disclosure). I found no ML Kit switch to disable collection. The Android manifest removes Google DataTransport's backend discovery service and both upload schedulers across the app. On the emulator, recognition worked with Wi-Fi and mobile data off. DataTransport logged that the CCT backend was unregistered and its database held zero events. ML Kit still stored a local instance ID and attempted to log metrics. Android's own counters showed that a release build sent and received 0 bytes during two readings. I didn't capture the traffic or check other SDK versions.
