@@ -51,9 +51,11 @@ I ran two invented PNGs per layout from [draw.py](../mobile/scripts/test-picture
 
 The same four classes recur across layouts. The Android numbers include the repair below. Without it, ART 20 loses its Friday on one phone card.
 
-ML Kit often reads the F at the end of a day code as an E. The parser takes `MWE` for Monday and Wednesday, so on Android the app also reads the days with that E as an F. If the two readings differ, it fills in the one with the Friday and asks you to check the days.
+ML Kit often reads the F at the end of a day code as an E. On Android the app tries reading the days with an F in its place. For example, it fills in Monday, Wednesday and Friday for `MWE`.
 
-A `WE` in capitals could also mean Wednesday alone. The app fills in Wednesday and Friday, or just Wednesday if the picture has days printed like `MO`, `FR` or `WED`. It asks you to check either way. A `TUE` stays Tuesday, with the same request unless another day is printed like `WED`.
+The app also checks the day list for any word that could be a day code with an F in place of an E. It shows “The days may be wrong.” even if it kept the original days. This can flag correct text such as `WE TH`, `MOWE` or a title ending in `E` right beside the days. Day names are left alone except for `TUE`. It stays Tuesday, with a warning unless the picture shows another day name such as `WED`.
+
+For `WE` the app fills in Wednesday and Friday, or just Wednesday if the picture has days printed like `MO`, `FR` or `WED`. In a table it keeps a possible Friday with the preceding day in Days or Days & Times when the gap is less than one line high. A room starting with a separate `E` can lose that letter if the columns are close together. The class gets the same warning.
 
 I also read three larger sets of invented screenshots with six classes each, in Arial, Helvetica, San Francisco, Helvetica Neue, Verdana and Roboto at 30, 36, 42 and 48 pixels. Seeds 7 and 31 are 60 pictures each, drawn as cards and tables. The third set is 112 pictures of classes that meet on Wednesday, 448 of 672 also on Friday. It adds cards with a class type before the days, with a bullet, a comma or a bar after them, with times like `9:20AM`, and with everything on one line. Each cell counts wrong classes, how many of those were marked for review, and missing classes.
 
