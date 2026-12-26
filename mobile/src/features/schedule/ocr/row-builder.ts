@@ -34,6 +34,7 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   else if (range.certainty === 'repaired') issues.add('correctedText');
   const daysCell = cell('days');
   const daysMatch = daysCell !== '' ? readDays(daysCell) : readDays(timeText, range?.from ?? null);
+  if (raw.guessedDays) issues.add('guessedDays');
   if (daysMatch === null) issues.add('noDays');
   else if (daysMatch.certainty === 'guessed') issues.add('guessedDays');
   else if (daysMatch.certainty === 'repaired') issues.add('correctedText');

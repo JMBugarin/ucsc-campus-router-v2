@@ -1,7 +1,7 @@
 import { compareNum, dartSort } from '@/lib/dart/sort';
 import { dartToLowerCase } from '@/lib/dart/string';
 
-import { courseStatus, editDistance, findCourse, findDays } from './fields';
+import { courseStatus, editDistance, findCourse, findDays, hasClock, possibleFriday } from './fields';
 import { Token, VisualLine, visualLines } from './layout';
 import { ColumnKind, RawRow } from './raw-row';
 
@@ -243,8 +243,8 @@ class Table {
     return 1.5 * this.h;
   }
 
-  kindOf(t: Token): ColumnKind | null {
-    const typed = typedKinds(t.text);
+  kindOf(t: Token, text = t.text): ColumnKind | null {
+    const typed = typedKinds(text);
     if (typed !== null) {
       let nearest: Column | null = null;
       for (const c of this.columns) {
@@ -301,12 +301,37 @@ function rowAnchors(region: VisualLine[], table: Table): Token[] {
   return rows;
 }
 
-/** The day a word follows in a list like `M W F` or `M / W / F`, with its words a space apart. */
-function dayBefore(words: readonly Token[], i: number, h: number): Token | null {
-  const word = words[i - 1];
-  if (word === undefined || words[i]!.left - word.right >= h) return null;
-  if (/^(?:[/&]|and)$/i.test(word.text)) return dayBefore(words, i - 1, h);
-  return findDays(word.text) === null || word.text.endsWith('E') ? null : word;
+const dayColumn = (kind: ColumnKind | null) => kind === 'days' || kind === 'daysTimes';
+
+function fridayColumn(table: Table, words: readonly Token[], i: number, original: ColumnKind | null) {
+  const t = words[i]!;
+  if (!t.text.includes('E')) return null;
+  const f = possibleFriday(t.text, dayColumn(original) ? 'names' : null)?.replace(/,+$/, '');
+  if (!f) return null;
+  const days = findDays(f);
+  if (!days || days.from !== 0 || days.to !== f.length) return null;
+  if (dayColumn(original)) return { kind: original };
+  const kind = table.kindOf(t, f);
+  const source = t.source
+    .split(' ')
+    .map((word) => (word === t.text ? f : word))
+    .join(' ');
+  const list = findDays(source);
+  const inList = list?.from === 0 && (list.to === source.length || hasClock(source));
+  if (dayColumn(kind) && t.text.indexOf('E') > 0 && (inList || hasClock(words[i + 1]?.text ?? ''))) return { kind };
+  if (!inList && t.source.startsWith(t.text + ' ')) return null;
+  while (i > 0) {
+    const prev = words[i - 1]!;
+    if (words[i]!.left - prev.right >= table.h) break;
+    i--;
+    if (/^(?:[,/&]|and)$/i.test(prev.text)) continue;
+    if (!findDays(prev.text) || (!inList && prev.text.endsWith('E'))) break;
+    const before = table.kindOf(prev);
+    if (dayColumn(before)) return { kind: before };
+    break;
+  }
+  // Wide gaps can split a printed list across columns. Warn without moving the word.
+  return inList && source !== f ? { kind: original } : null;
 }
 
 function readBand(
@@ -339,16 +364,20 @@ function readBand(
   // row, up to the height of a cell of three lines
   const reach = 2.6 * h;
   const cells = anchors.map(() => new Map<ColumnKind, Token[]>());
+  const uncertain = new Set<number>();
   const used = anchors.map(() => [] as Token[]);
   for (const line of region) {
     for (const [i, t] of line.tokens.entries()) {
-      const kind = table.kindOf((readsFAsE && t.text === 'E' && dayBefore(line.tokens, i, h)) || t);
+      const original = table.kindOf(t);
+      const friday = readsFAsE ? fridayColumn(table, line.tokens, i, original) : null;
+      const kind = friday?.kind ?? original;
       if (kind === null) continue;
       let nearest = 0;
       for (let k = 1; k < anchors.length; k++) {
         if (Math.abs(anchors[k]!.centerY - t.centerY) < Math.abs(anchors[nearest]!.centerY - t.centerY)) nearest = k;
       }
       if (Math.abs(anchors[nearest]!.centerY - t.centerY) > reach) continue;
+      if (friday) uncertain.add(nearest);
       const cell = cells[nearest]!;
       if (!cell.has(kind)) cell.set(kind, []);
       cell.get(kind)!.push(t);
@@ -357,6 +386,7 @@ function readBand(
   }
   return anchors.map((_, k) => {
     const row = new RawRow('table');
+    row.guessedDays = uncertain.has(k);
     row.tokens.push(...used[k]!);
     for (const [kind, tokens] of cells[k]!) {
       row.cells.set(

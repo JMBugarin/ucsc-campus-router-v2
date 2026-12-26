@@ -328,17 +328,32 @@ function withF(text: string, keepWe = false): string {
   });
 }
 
-/**
- * The days in a text whose reader often takes an F for an E. Days that such an E could change are always a guess. The
- * style of the page only decides if a `WE` is filled in as Wednesday alone, and names make `TUE` certain.
- */
+export function possibleFriday(text: string, style: DayStyle, match?: DaysMatch): string | null {
+  for (const m of text.matchAll(wordSpan)) {
+    const word = m[0].replace(/[.,;:]+$/, '');
+    if (word.length > 14 || !word.includes('E')) continue;
+    if (match) {
+      const end = m.index + m[0].length;
+      const gap = end <= match.from ? text.slice(end, match.from) : text.slice(match.to, m.index);
+      if (!dayJoiner.test(gap)) continue;
+    }
+    if (Object.hasOwn(dayNames, dartToLowerCase(word)) && (word !== 'TUE' || style === 'names')) continue;
+    for (let i = word.indexOf('E'); i >= 0; i = word.indexOf('E', i + 1)) {
+      if (dayWord(word.slice(0, i) + 'F' + word.slice(i + 1))) {
+        const at = m.index + i;
+        return text.slice(0, at) + 'F' + text.slice(at + 1);
+      }
+    }
+  }
+  return null;
+}
+
 export function findDaysWithLostF(text: string, near: number | null | undefined, style: DayStyle): DaysMatch | null {
   const asRead = findDays(text, near);
   const asF = findDays(withF(text), near);
   const same = asF && asRead && String(asF.days) === String(asRead.days);
-  if (same && (style === 'names' || !/^TUE\b/.test(text.substring(asRead.from)))) return asRead;
-  const best = (style ? findDays(withF(text, true), near) : asF) ?? asRead;
-  return best && { ...best, certainty: 'guessed' };
+  const best = same ? asRead : (style ? findDays(withF(text, true), near) : asF) ?? asRead;
+  return best && (!same || possibleFriday(text, style, best)) ? { ...best, certainty: 'guessed' } : best;
 }
 
 // ---- courses, sections, components ----------------------------------------------------------------------

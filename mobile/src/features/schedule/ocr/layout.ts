@@ -8,6 +8,7 @@ export class Token {
     readonly text: string,
     readonly box: Box,
     readonly confidence: number,
+    readonly source = text,
   ) {}
 
   get left(): number {
@@ -55,14 +56,14 @@ export function tokensOf(reading: RecognizedText, limit = 6000): Token[] {
       .map((w) => [normalizeText(w.text), w.box]);
     if (words.length === pieces.length && words.map((w) => w[0]).join(' ') === text) {
       for (const [word, box] of words) {
-        if (isFiniteBox(box)) tokens.push(new Token(word, box, line.confidence));
+        if (isFiniteBox(box)) tokens.push(new Token(word, box, line.confidence, text));
       }
     } else {
       let at = 0;
       for (const piece of pieces) {
         const from = line.box.left + (line.box.width * at) / text.length;
         const to = line.box.left + (line.box.width * (at + piece.length)) / text.length;
-        tokens.push(new Token(piece, new Box(from, line.box.top, to, line.box.bottom), line.confidence));
+        tokens.push(new Token(piece, new Box(from, line.box.top, to, line.box.bottom), line.confidence, text));
         at += piece.length + 1;
       }
     }

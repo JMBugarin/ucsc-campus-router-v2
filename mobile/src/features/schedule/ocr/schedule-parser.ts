@@ -20,7 +20,7 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   if (raw.length === 0) raw = readLines(lines, h, notes, reading.readsFAsE);
   const rowsWith = (readDays: ReadDays) => raw.map((r) => buildRow(r, readDays)).filter((r): r is ParsedRow => r !== null);
   const rows = rowsWith(reading.readsFAsE ? withLostF(rowsWith) : findDays);
-  const merged = mergeRepeats(rows, notes);
+  const merged = mergeRepeats(rows, notes, reading.readsFAsE);
   return { rows: merged, notes, problem: merged.length === 0 ? 'noClasses' : null };
 }
 
@@ -43,7 +43,7 @@ const dartString = (v: string | null) => (v === null ? 'null' : v);
 const sameClass = (r: ParsedRow) =>
   [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate].map(dartString).join('|');
 
-function mergeRepeats(rows: ParsedRow[], notes: string[]): ParsedRow[] {
+function mergeRepeats(rows: ParsedRow[], notes: string[], readsFAsE: boolean): ParsedRow[] {
   const merged: ParsedRow[] = [];
   let repeats = 0;
   for (const row of rows) {
@@ -54,6 +54,9 @@ function mergeRepeats(rows: ParsedRow[], notes: string[]): ParsedRow[] {
     }
     const other = merged[i]!;
     if (row.days.every((d) => other.days.includes(d))) {
+      if (readsFAsE && row.issues.has('guessedDays') && !other.issues.has('guessedDays')) {
+        merged[i] = { ...other, confidence: Math.min(other.confidence, row.confidence), issues: new Set([...other.issues, 'guessedDays']) };
+      }
       repeats++;
     } else if (row.days.every((d) => !other.days.includes(d))) {
       merged[i] = {

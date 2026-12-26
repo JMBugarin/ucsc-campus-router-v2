@@ -475,6 +475,62 @@ describe('a reader that often takes the F of a day code for an E', () => {
     expect(read(roomAfter(gap, days, room)).map((r) => [r.days, r.location, reasonsOf(r)])).toEqual([[[0, 2, 4], room, [ask]]]);
   });
 
+  const time = '9:20 AM - 10:25 AM';
+  const room = 'Kresge Acad 3201';
+  const details = (page: OcrPage) => read(page).map((r) => [r.days, reasonsOf(r), r.title, r.location]);
+
+  it.each([
+    ['W & E.', [2, 4]],
+    ['M W E:', [0, 2, 4]],
+    ['M TE', [0, 1, 4]],
+    ['M TUE', [0, 1]],
+    ['M/TUE', [0, 1]],
+    ['M, and TUE;', [0, 1]],
+  ] as const)('keeps %s in a narrow Days column', (days, expected) => {
+    const page = table([['HIS 10', days, 'Smith', time, room]], {
+      head: ['Course', 'Days', 'Instructor', 'Time', 'Room'],
+      xs: [20, 150, 205, 390, 660],
+    });
+    expect(details(page)).toEqual([[expected, [ask], '', room]]);
+  });
+
+  it.each(['T&E 10:40AM - 11:45AM', 'TU E; 2:40 p.m. - 3:45 p.m.'])('reads %s left of a centred heading', (when) => {
+    const page = new OcrPage()
+      .cells(60, { 20: 'Course', 140: 'Title', 420: 'Days & Times', 820: 'Room' })
+      .cells(130, { 20: 'HIS 10', 140: 'MORE THAN ME' })
+      .line(340, 130, when)
+      .line(820, 130, room);
+    expect(details(page)).toEqual([[[1, 4], [ask], 'MORE THAN ME', room]]);
+  });
+
+  it.each(['Title', 'Room'])('leaves the E after an instructor initial in %s', (column) => {
+    const title = column === 'Title' ? 'E COMMERCE' : '';
+    const location = title ? room : 'E Baskin Woodshop 120';
+    const page = table([['HIS 10', 'Smith, W.', title || location, 'TuTh', time, ...(title ? [room] : [])]], {
+      head: ['Course', 'Instructor', column, 'Days', 'Time', ...(title ? ['Room'] : [])],
+      xs: [10, 110, 236, 570, 640, 885],
+    });
+    expect(details(page)).toEqual([[[1, 3], [], title, location]]);
+  });
+
+  it('warns when a wide gap splits the list without moving the distant word', () => {
+    const page = new OcrPage()
+      .cells(60, { 20: 'Course', 150: 'Days', 230: 'Title', 390: 'Time', 660: 'Room' })
+      .cells(130, { 20: 'HIS 10', 240: 'History', 390: time, 660: room })
+      .cells(130, { 150: 'W', 198: 'E.' });
+    expect(details(page)).toEqual([[[2], [ask], 'E. History', room]]);
+  });
+
+  it('marks an ambiguous day in the cell even if a different day is selected', () => {
+    const page = table([['HIS 10', 'ET | M', time, room]]);
+    expect(details(page)).toEqual([[[0], [ask], '', room]]);
+  });
+
+  it('keeps the warning when the guessed days repeat a class', () => {
+    const page = table(['MT', 'M TUE'].map((days) => ['HIS 10', days, time, room]));
+    expect(details(page)).toEqual([[[0, 1], [ask], '', room]]);
+  });
+
   it('an E that is no day stays in its column', () => {
     const rows = [
       ['HIS 10', 'MW', '9:20 AM - 10:25 AM', 'E Baskin Woodshop 120'],
