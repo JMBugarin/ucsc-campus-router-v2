@@ -25,7 +25,7 @@ jest.mock('expo-notifications', () => {
 
 const reminder: Reminder = { stage: 'class', key: '2026-10-12T14:40:00-07:00|class', inSeconds: 600, title: 'CSE 30 in 10 min', body: 'Room 1' };
 const id = String(notificationId(reminder.key));
-const content = { title: reminder.title, body: reminder.body };
+const content = { title: reminder.title, body: reminder.body, threadIdentifier: 'class_reminders' };
 const names = () => mockCalls.map(([name]) => name);
 
 beforeEach(() => {
@@ -53,7 +53,7 @@ describe('on Android', () => {
     expect(await new ExpoReminderScheduler().requestPermission()).toBe(true);
   });
 
-  it('makes the channel once and uses it for every reminder', async () => {
+  it('puts every reminder in one channel, made once, and in one group', async () => {
     const scheduler = new ExpoReminderScheduler();
     const at = utcMs(2026, 10, 12, 21, 30);
     await scheduler.schedule(reminder, at);
