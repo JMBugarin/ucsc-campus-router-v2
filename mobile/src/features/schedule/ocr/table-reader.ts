@@ -303,35 +303,29 @@ function rowAnchors(region: VisualLine[], table: Table): Token[] {
 
 const dayColumn = (kind: ColumnKind | null) => kind === 'days' || kind === 'daysTimes';
 
-function fridayColumn(table: Table, words: readonly Token[], i: number, original: ColumnKind | null) {
+const listSeparator = /^(?:[,/&]|and)$/i;
+
+function fridayColumn(table: Table, words: readonly Token[], i: number): ColumnKind | null {
   const t = words[i]!;
-  if (!t.text.includes('E')) return null;
-  const f = possibleFriday(t.text, dayColumn(original) ? 'names' : null)?.replace(/,+$/, '');
+  const f = possibleFriday(t.text, null)?.replace(/,+$/, '');
   if (!f) return null;
   const days = findDays(f);
   if (!days || days.from !== 0 || days.to !== f.length) return null;
-  if (dayColumn(original)) return { kind: original };
-  const kind = table.kindOf(t, f);
-  const source = t.source
-    .split(' ')
-    .map((word) => (word === t.text ? f : word))
-    .join(' ');
-  const list = findDays(source);
-  const inList = list?.from === 0 && (list.to === source.length || hasClock(source));
-  if (dayColumn(kind) && t.text.indexOf('E') > 0 && (inList || hasClock(words[i + 1]?.text ?? ''))) return { kind };
-  if (!inList && t.source.startsWith(t.text + ' ')) return null;
-  while (i > 0) {
-    const prev = words[i - 1]!;
-    if (words[i]!.left - prev.right >= table.h) break;
-    i--;
-    if (/^(?:[,/&]|and)$/i.test(prev.text)) continue;
-    if (!findDays(prev.text) || (!inList && prev.text.endsWith('E'))) break;
-    const before = table.kindOf(prev);
-    if (dayColumn(before)) return { kind: before };
-    break;
+  const next = /^(?:[•·|@-]|lec|at)$/i.test(words[i + 1]?.text ?? '') ? i + 2 : i + 1;
+  const separator = words[i - 1];
+  const joined = days.days.length > 1 && separator && t.left - separator.right < table.tolerance && listSeparator.test(separator.text);
+  if (joined || clockWord.test(words[next]?.text ?? '')) {
+    const kind = table.kindOf(t, f);
+    if (dayColumn(kind)) return kind;
   }
-  // Wide gaps can split a printed list across columns. Warn without moving the word.
-  return inList && source !== f ? { kind: original } : null;
+  if (t.source.startsWith(t.text + ' ') && !hasClock(t.source)) return null;
+  while (i > 0 && words[i]!.left - words[i - 1]!.right < table.tolerance) {
+    const prev = words[--i]!;
+    if (listSeparator.test(prev.text)) continue;
+    const kind = table.kindOf(prev);
+    return dayColumn(kind) && findDays(prev.text) && !prev.text.endsWith('E') ? kind : null;
+  }
+  return null;
 }
 
 function readBand(
@@ -369,8 +363,8 @@ function readBand(
   for (const line of region) {
     for (const [i, t] of line.tokens.entries()) {
       const original = table.kindOf(t);
-      const friday = readsFAsE ? fridayColumn(table, line.tokens, i, original) : null;
-      const kind = friday?.kind ?? original;
+      const friday = readsFAsE && !dayColumn(original) ? fridayColumn(table, line.tokens, i) : null;
+      const kind = friday ?? original;
       if (kind === null) continue;
       let nearest = 0;
       for (let k = 1; k < anchors.length; k++) {

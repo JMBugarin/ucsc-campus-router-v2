@@ -503,6 +503,20 @@ describe('a reader that often takes the F of a day code for an E', () => {
     expect(details(page)).toEqual([[[1, 4], [ask], 'MORE THAN ME', room]]);
   });
 
+  it.each([
+    ['W, E • 11;40 AM - 1;15 PM', [2, 4]],
+    ['W and E; Lec 7;10 PM - 8;45 PM', [2, 4]],
+    ['M / TU/W&E. Staff 9:20 AM - 10:25 AM', [1, 2, 4]],
+  ] as const)('places %s like the printed Friday under a centred heading', (when, expected) => {
+    const page = (text: string) => new OcrPage()
+      .cells(60, { 20: 'Course', 140: 'Title', 420: 'Days & Times', 820: 'Room' })
+      .cells(130, { 20: 'HIS 10', 140: when.startsWith('W') ? 'Who Are We' : 'History' })
+      .line(330, 130, text)
+      .line(820, 130, room);
+    const printed = parse(page(when.replace('E', 'F'))).rows[0]!;
+    expect(details(page(when))).toEqual([[expected, [ask], printed.title, room]]);
+  });
+
   it.each(['Title', 'Room'])('leaves the E after an instructor initial in %s', (column) => {
     const title = column === 'Title' ? 'E COMMERCE' : '';
     const location = title ? room : 'E Baskin Woodshop 120';
@@ -513,22 +527,30 @@ describe('a reader that often takes the F of a day code for an E', () => {
     expect(details(page)).toEqual([[[1, 3], [], title, location]]);
   });
 
-  it('warns when a wide gap splits the list without moving the distant word', () => {
+  it.each([26, 34])('keeps a Friday across a gap of %i pixels in the day column', (gap) => {
     const page = new OcrPage()
-      .cells(60, { 20: 'Course', 150: 'Days', 230: 'Title', 390: 'Time', 660: 'Room' })
+      .cells(60, { 20: 'Course', 150: 'Days', 220: 'Title', 390: 'Time', 660: 'Room' })
       .cells(130, { 20: 'HIS 10', 240: 'History', 390: time, 660: room })
-      .cells(130, { 150: 'W', 198: 'E.' });
-    expect(details(page)).toEqual([[[2], [ask], 'E. History', room]]);
+      .cells(130, { 150: 'W', [162 + gap]: 'E.' });
+    expect(details(page)).toEqual([[[2, 4], [ask], 'History', room]]);
   });
 
-  it('marks an ambiguous day in the cell even if a different day is selected', () => {
-    const page = table([['HIS 10', 'ET | M', time, room]]);
-    expect(details(page)).toEqual([[[0], [ask], '', room]]);
+  it.each(['ET | M', 'S&E | M'])('ignores words separated from the chosen days in %s', (days) => {
+    const page = table([['HIS 10', days, time, room]]);
+    expect(details(page)).toEqual([[[0], [], '', room]]);
   });
 
   it('keeps the warning when the guessed days repeat a class', () => {
     const page = table(['MT', 'M TUE'].map((days) => ['HIS 10', days, time, room]));
     expect(details(page)).toEqual([[[0, 1], [ask], '', room]]);
+  });
+
+  it('keeps the E that starts a separate room line beside the days', () => {
+    const page = new OcrPage()
+      .cells(60, { 20: 'Course', 150: 'Days', 205: 'Room', 500: 'Time' })
+      .cells(130, { 20: 'HIS 10', 150: 'MW', 500: time })
+      .line(205, 130, 'E Baskin Woodshop 120');
+    expect(details(page)).toEqual([[[0, 2], [], '', 'E Baskin Woodshop 120']]);
   });
 
   it('an E that is no day stays in its column', () => {
@@ -540,7 +562,7 @@ describe('a reader that often takes the F of a day code for an E', () => {
       [[0, 2], 'E Baskin Woodshop 120', false],
       [[1, 3], 'Kresge Acad 3201', false],
     ]);
-    expect(read(roomAfter(26, 'MW', 'E Baskin Woodshop 120'))[0]?.location).toBe('E Baskin Woodshop 120');
+    expect(read(roomAfter(38, 'MW', 'E Baskin Woodshop 120'))[0]?.location).toBe('E Baskin Woodshop 120');
     expect(read(roomAfter(20, 'MW', 'Kresge Acad 3201'))[0]?.location).toBe('Kresge Acad 3201');
     expect(parse(roomAfter(20, 'M W E', 'Kresge Acad 3201')).rows[0]?.location).toBe('E Kresge Acad 3201');
   });

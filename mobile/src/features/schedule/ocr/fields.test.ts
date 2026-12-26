@@ -257,8 +257,7 @@ describe('days whose F may be read as an E', () => {
   });
 
   it.each([
-    'WETH', 'WE TH', 'WE, TH', 'WE/TH', 'WE & TH', 'WE and TH', 'MOWE', 'MO WE FR',
-    'VITAMIN E MWF 9:20 AM - 10:25 AM', 'E / M', 'M and ET', 'E & W and ET', 'WEE TH',
+    'WETH', 'WE TH', 'WE, TH', 'WE/TH', 'WE & TH', 'WE and TH', 'MOWE', 'E / M', 'M and ET', 'E & W and ET', 'WEE TH',
   ])('%s needs review even when the days stay the same', (text) => {
     expect(read(text)).toEqual({ ...findDays(text, near(text)), certainty: 'guessed' });
   });
@@ -266,7 +265,7 @@ describe('days whose F may be read as an E', () => {
   it.each([
     'MWF', 'MW', 'W', 'F', 'M W F', 'TuTh', 'TUTH', 'We', 'MoWe', 'MoWeFr', 'MOWEFR', 'Tue', 'Tue Thu', 'WED', 'MON WED FRI',
     'TUES', 'TUESDAY', 'WEDNESDAY', 'THE BODY TuTh 9:20 AM - 10:25 AM', 'MWF 9:20 AM - 10:25 AM Theater Arts E 100', 'Room 12',
-    'ET | MW', 'MW • ET',
+    'ET | MW', 'MW • ET', 'MO WE FR', 'WE TH FR', 'VITAMIN E MWF 9:20 AM - 10:25 AM',
   ])('%s is read as before', (text) => {
     expect(read(text)).toEqual(findDays(text, near(text)));
   });

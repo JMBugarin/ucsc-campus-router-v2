@@ -353,7 +353,7 @@ export function findDaysWithLostF(text: string, near: number | null | undefined,
   const asF = findDays(withF(text), near);
   const same = asF && asRead && String(asF.days) === String(asRead.days);
   const best = same ? asRead : (style ? findDays(withF(text, true), near) : asF) ?? asRead;
-  return best && (!same || possibleFriday(text, style, best)) ? { ...best, certainty: 'guessed' } : best;
+  return best && (!same || (!best.days.includes(4) && possibleFriday(text, style, best))) ? { ...best, certainty: 'guessed' } : best;
 }
 
 // ---- courses, sections, components ----------------------------------------------------------------------
