@@ -82,7 +82,6 @@ function PickerDialog({
   return (
     <Dialog
       wide
-      scrollable={false}
       compact={short}
       title={title}
       onDismiss={() => close()}

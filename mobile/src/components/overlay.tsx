@@ -98,7 +98,6 @@ export function Dialog({
   children,
   actions,
   onDismiss,
-  scrollable = true,
   wide = false,
   compact = false,
 }: {
@@ -106,8 +105,6 @@ export function Dialog({
   children: ReactNode;
   actions: ReactNode;
   onDismiss: () => void;
-  /** False for content that a finger drags itself, as the wheels of a picker. */
-  scrollable?: boolean;
   /** Closer to the sides of the screen, as Material's pickers are. */
   wide?: boolean;
   /** With small margins, for a phone on its side. */
@@ -122,11 +119,6 @@ export function Dialog({
   // Material gives larger text more room: a third of the padding is left at twice the size.
   const padding = small ? space.sm : space.xl * (1 - (2 / 3) * Math.min(Math.max(fontScale - 1, 0), 1));
   const { room, view } = useShownField();
-  const heading = (
-    <NativeText accessibilityRole="header" maxFontSizeMultiplier={2} style={[type.title3, styles.dialogTitle, { color: c.labelPrimary }]}>
-      {title}
-    </NativeText>
-  );
   return (
     <Modal
       transparent
@@ -145,17 +137,12 @@ export function Dialog({
             wide && styles.wide,
             { backgroundColor: c.surfaceContent, padding, paddingBottom: gap, marginTop: safe.top + gap, marginBottom: (keyboard > 0 ? 0 : safe.bottom) + gap },
           ]}>
-          {scrollable ? (
-            <ScrollView {...view} style={styles.dialogScroll} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
-              {heading}
-              <FieldRoom.Provider value={room}>{children}</FieldRoom.Provider>
-            </ScrollView>
-          ) : (
-            <>
-              {heading}
-              {children}
-            </>
-          )}
+          <ScrollView {...view} style={styles.dialogScroll} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
+            <NativeText accessibilityRole="header" maxFontSizeMultiplier={2} style={[type.title3, styles.dialogTitle, { color: c.labelPrimary }]}>
+              {title}
+            </NativeText>
+            <FieldRoom.Provider value={room}>{children}</FieldRoom.Provider>
+          </ScrollView>
           <View style={[styles.actions, { paddingTop: gap, paddingHorizontal: small ? 0 : space.xl - padding }]}>
             <LabelLimit.Provider value={small ? 2 : undefined}>{actions}</LabelLimit.Provider>
           </View>

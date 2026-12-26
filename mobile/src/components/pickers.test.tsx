@@ -41,7 +41,8 @@ it.each([
   const phone = onItsSide();
   await addClass();
   await tapText(button);
-  const card = screen.getByText(title).parent;
+  expect(screen.getByText(title)).toBeOnTheScreen();
+  const card = screen.container.queryAll((node) => node.props.accessibilityViewIsModal === true).at(-1);
   expect(card).toHaveStyle({ padding: 12, marginTop: 8 });
   const picker = screen.container.queryAll((node) => typeof node.type === 'string' && node.props.displayIOS)[0]!;
   expect(picker.props.displayIOS).toBe('spinner');
