@@ -67,15 +67,18 @@ function Snackbar({ shown, onDone }: { shown: Shown; onDone: () => void }) {
     return () => clearTimeout(timer);
   }, [stays, onDone, shown.durationMs]);
   const bottom = Math.max(shown.inset ?? 0, safe.bottom) + space.sm;
+  // TalkBack has no escape gesture, so what it can focus here offers this.
+  const dismissable = { accessibilityActions: [{ name: 'dismiss', label: 'Dismiss' }], onAccessibilityAction: onDone };
   return (
     <Animated.View
       {...panHandlers}
       accessibilityLiveRegion="polite"
       onAccessibilityEscape={onDone}
       style={[styles.snackbar, { left: safe.left + space.md, right: safe.right + space.md, bottom, opacity, transform, backgroundColor: c.inverseSurface }]}>
-      <NativeText style={[type.subhead, styles.message, { color: c.onInverseSurface }]}>{shown.message}</NativeText>
+      <NativeText {...dismissable} style={[type.subhead, styles.message, { color: c.onInverseSurface }]}>{shown.message}</NativeText>
       {shown.action !== undefined ? (
         <Pressable
+          {...dismissable}
           accessibilityRole="button"
           onPress={() => {
             shown.action!.onPress();

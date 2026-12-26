@@ -30,7 +30,10 @@ const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
 const pull = (points: number, ms: number) => pullDown(screen.getByText(message), points, ms);
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {
+  jest.useFakeTimers();
+  action.onPress.mockClear();
+});
 afterEach(() => jest.useRealTimers());
 
 it('goes after four seconds, or after the time the screen asks for', async () => {
@@ -73,6 +76,15 @@ it('goes with the escape gesture of a screen reader', async () => {
   await showing({ action });
   await fireEvent(screen.getByText(message).parent!, 'accessibilityEscape');
   expect(screen.queryByText(message)).toBeNull();
+});
+
+it.each([message, 'Undo'])('has an action on "%s" for a screen reader without that gesture, which keeps the change', async (text) => {
+  await showing({ action });
+  const focused = text === message ? screen.getByText(text) : screen.getByRole('button', { name: text });
+  expect(focused.props.accessibilityActions).toEqual([{ name: 'dismiss', label: 'Dismiss' }]);
+  await fireEvent(focused, 'accessibilityAction', { nativeEvent: { actionName: 'dismiss' } });
+  expect(screen.queryByText(message)).toBeNull();
+  expect(action.onPress).not.toHaveBeenCalled();
 });
 
 it('stays clear of the camera beside a phone in landscape', async () => {
