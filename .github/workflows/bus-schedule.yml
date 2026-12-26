@@ -1,0 +1,15 @@
+name: Daily bus schedule
+
+# After 60 days without activity GitHub turns off a workflow that has a schedule, with all its other triggers.
+# In its own file, that leaves pages.yml deploying every push.
+on:
+  schedule:
+    - cron: '17 10 * * *' # after the last bus of the night in Santa Cruz
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

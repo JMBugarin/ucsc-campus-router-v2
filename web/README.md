@@ -36,18 +36,19 @@ All routes use the URL hash (`#/p/<place>`, `#/r/<from>/<to>`), so no rewrite ru
 
 ### Hosted beta
 
-`.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages at https://jmbugarin.github.io/ucsc-campus-router-v2/ on every push to main that touches `web/`, and once a day. Each run first rebuilds the bus schedule with `npm run schedule`, so a new METRO season goes live on its first day without a commit:
+`.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages at https://jmbugarin.github.io/ucsc-campus-router-v2/ on every push to main that touches `web/`. `bus-schedule.yml` runs it once a day as well. Each run first rebuilds the bus schedule with `npm run schedule`, so a new METRO season goes live on its first day without a commit:
 
-- METRO's file holds one season. If it already holds the next one, or can't be read, the run keeps the schedule that is live.
-- If no schedule covers today, the daily run fails and the site stays as it is, with a notice that its schedule is out of date. GitHub emails whoever last changed the `cron` line.
-- GitHub turns off scheduled runs in a public repository after 60 days without activity. Turn the workflow back on in the Actions tab.
+- METRO's file holds one season. If it already holds the next one, or can't be read, the run keeps the schedule that is live, or uses the one in the repository if only that covers today.
+- If no schedule covers today, the daily run fails and the site stays as it is, with a notice that it has no bus schedule for the day. GitHub emails whoever last changed the `cron` line.
+- GitHub turns off the daily run in a public repository after 60 days without activity. Turn "Daily bus schedule" back on in the Actions tab. Pushes still deploy.
 
-Two repository variables feed the build:
+Three repository variables feed the build:
 
 - `TRANSIT_API`: the classmap-transit public ingress (`https://32-188-109-110.sslip.io`), for live departures.
 - `ACTIVITY_URL`: the same host plus `/v1/activity`, for opt-in weekly counting.
+- `FEEDBACK_URL`: the same host plus `/v1/room-feedback`, for the questions on room pages.
 
-If either is unset, that feature is off: departures fall back to the bundled schedule, and the counting switch is hidden.
+If one is unset, that feature is off: departures fall back to the bundled schedule, and the counting switch or the questions are hidden.
 
 Weekly counting is off until someone turns on "Count my weekly use" in Settings and about. The browser then makes a random id (`crypto.randomUUID`) and keeps it in localStorage. The first place opened in each Pacific week (a building, a room or a stop's departures) sends `{install, week}` and nothing else. Pings made offline are retried for up to 5 weeks. Turning the switch off deletes the server rows for that id, retrying until it succeeds. Settings shows the first 8 characters as a participant code for the private consent record. A different browser, a private window or clearing site data makes a new id.
 
