@@ -32,6 +32,18 @@ These captures come from a development build of the `fix/map-closeout` working t
 - Typing in the search field with a card open hid the card and showed the results.
 - On December 18, at the largest accessibility text size, the McHenry Library 1340 card stayed within 60% of the screen and its buttons stayed visible. Search results for "college" stopped above the keyboard and the tab bar.
 
+## Bus stops and room feedback on both phones
+
+On December 26, 2026, I checked a development build of the `feat/expo-departures` working tree on the iPhone 18 Pro simulator (iOS 27.2) and the Pixel 9a emulator (Android 16). A stand-in server on my Mac played the bus service, so the buses in these pictures are invented.
+
+- Bus stop on [iPhone](ios/bus-stop.png) and [Android](android/bus-stop.png): the next buses from both sides of the road at Kresge College.
+- The stand-in server sent scheduled times only, a stale feed, no live feed, an empty list, buses without a route or sign, and errors. The card said so each time. After an error, Try again loaded the buses.
+- The app asked for both platforms every 20 seconds. It stopped in the background and asked again on return.
+- A tip kept its text after a "too much feedback" answer and was sent on the second try. The request held the room, the kind and the note.
+- With Google's keyboard open on Android, the form and the tab bar stay above it. Before this change the keyboard covered the Send button.
+- With very large text, each bus takes three lines and no word is cut.
+- With the live service, Science Hill listed METRO's Saturday timetable, starting at 7:06 AM. No bus was running at 1 AM, so live predictions are not checked on a phone yet.
+
 ## Android
 
 The Pixel 9a API 36 emulator ran Flutter with the invented classes. Device access failed during alarm permission setup. Expo upgrade, alarm replacement, picker behavior and Android screenshots remain unverified.
