@@ -5,7 +5,7 @@ import { readingFromJson } from '../src/schedule/ocr/recognized'
 import { needsReview } from '../src/schedule/ocr/rows'
 import { findDays, findTimeRange, findCourse, cleanRoom, sectionOfCell } from '../src/schedule/ocr/fields'
 
-const DIR = '../app/test/fixtures/ocr'
+const DIR = '../mobile/src/test/fixtures/ocr'
 const fixtures = readdirSync(DIR)
   .filter((f) => f.endsWith('.json'))
   .sort()

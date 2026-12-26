@@ -25,8 +25,8 @@ import { fixture, meeting, testCampus as campus, testHousing as housing } from '
 import { OcrPage } from './ocr-pages';
 
 /**
- * Edge inputs run through the Flutter app's own code (`scripts/dart-parity/app_parity_test.dart`), and the port's
- * answer for each: the same value, or an error of the same Dart type.
+ * Edge inputs run through the Flutter app's own code, and this app's answer for each: the same value, or an error of
+ * the same Dart type. The recorder is `scripts/dart-parity/app_parity_test.dart` at the tag `baseline/flutter-app`.
  */
 type Case<I = string> = { input: I; out: unknown };
 const recorded = fixture<Record<string, unknown>>('dart-app-parity');

@@ -1,5 +1,5 @@
 // Writes src/lib/time/tzdb.gen.ts from the time zone database of the Dart `timezone` package the Flutter app
-// uses (data/latest.dart), so Pacific times in the Expo app match the Flutter app's exactly.
+// used (data/latest.dart), so Pacific times match that app's exactly.
 // Run from mobile/scripts/dart-parity: dart pub get && dart run tzdb.dart > ../../src/lib/time/tzdb.gen.ts
 import 'dart:convert';
 

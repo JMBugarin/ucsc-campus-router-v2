@@ -5,7 +5,7 @@
     >>> r.kind, r.building_id, r.room
     ('building', 'baskin-engineering', '152')
 
-Rules (shared test cases live in tests/room_cases.json so a Dart port can reuse them):
+Rules (the test cases are in tests/room_cases.json):
   1. Normalize: lowercase, "&" -> "and", every run of non-alphanumerics -> one space.
   2. "online", "remote", "tba" and blank strings are not physical places.
   3. Names the classroom directory prints with no room ("Humn Lecture Hall") match whole.

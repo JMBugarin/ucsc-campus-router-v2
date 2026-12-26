@@ -1,6 +1,6 @@
-# Classmap (Expo)
+# Classmap for iPhone and Android
 
-The Expo (React Native, TypeScript) port of the Flutter app in `../app`. One codebase for iOS and Android.
+Your UCSC class schedule on an interactive campus map, in Expo (React Native and TypeScript). The [main README](../README.md) shows what it does, and the [screen checks](../docs/screenshots/mobile/README.md) say what was tried on which phone.
 
 ## Checks
 
@@ -43,7 +43,7 @@ Set these before `expo run` or `expo start`. When a value is not set, the featur
 | Variable | Use |
 | --- | --- |
 | `EXPO_PUBLIC_TRANSIT_URL` | Base URL of the classmap-transit service (bus departures, room feedback). |
-| `EXPO_PUBLIC_ACTIVITY_URL` | The opt-in weekly-count endpoint. Same meaning as `ACTIVITY_URL` in the Flutter app. |
+| `EXPO_PUBLIC_ACTIVITY_URL` | The endpoint of the opt-in weekly count, for example `https://<host>/v1/activity`. |
 
 EAS does not read your shell. For a build there, set the values in the profile's `env` in `eas.json` or in the project's EAS environment variables. No profile sets them yet.
 
@@ -54,3 +54,17 @@ The address of the web map's transit service holds the server's IP address. Give
 `assets/data/` is a copy of `../data/`. The one exception is `stops.json`: it has the bus stops of the web map (`../web/public/data/places.json`). After a change to either source, run `../scripts/sync_app_data.sh`. A test fails when the copies differ.
 
 `api/openapi.yaml` is a copy of the contract in [classmap-transit](https://github.com/JMBugarin/classmap-transit/blob/main/api/openapi.yaml). When the contract changes, copy it again and run `npm run api:types`.
+
+## How it behaves
+
+**Walk there** ends at the door checked for the room in `data/rooms.json`. Without one it takes the door nearest the room, then the main entrance, then any entrance, then the room, then the middle of the building. Only the destination goes to the maps app.
+
+**Reminders** are local notifications, one before each class over the next seven days, without holidays and skipped days. The app plans them again when the schedule or the settings change and when you come back to it, so open it about once a week. An iPhone keeps at most 64 pending notifications, so the app sets the 60 soonest. On Android they come on time with the Alarms & reminders permission and can be a few minutes late without it.
+
+**The weekly count** is off until a student turns it on in Settings, and the switch is hidden without `EXPO_PUBLIC_ACTIVITY_URL`. Turning it on makes a random install id. After the first room found or class opened on the map in a Pacific week, the phone sends that id and the week's Monday. It tries again for up to five weeks if it was offline. Turning it off deletes the server's rows for that id, and the next opt-in gets a new one. Settings shows the first eight characters as a participant code for the private consent record.
+
+**An update from the Flutter app**, which this app replaced, keeps the classes, home, lead time, skipped days and reminders. `modules/flutter-prefs` reads what that app saved, and `src/lib/storage/flutter-migration.ts` copies it once.
+
+## App icon
+
+`swift scripts/make_icon.swift mobile/assets/images/icon.png`, run from the top of the repository on a Mac, draws the icon.

@@ -1,8 +1,7 @@
 import AppKit
 
-// Draws the app icon (opaque, 1024 px) and the launch glyph (transparent, 480 px).
-// Run it through scripts/make_icons.sh, which also writes the sizes the iOS and Android projects need.
-// Usage: swift make_icon.swift <icon.png> <launch.png>
+// Draws the app icon (1024 px, no transparency). Expo makes every other size from it.
+// Usage, on a Mac: swift scripts/make_icon.swift mobile/assets/images/icon.png
 
 let blue = NSColor(red: 0.0, green: 0.235, blue: 0.424, alpha: 1)       // #003C6C
 let gold = NSColor(red: 0.992, green: 0.78, blue: 0.0, alpha: 1)        // #FDC700
@@ -100,9 +99,3 @@ let icon = withoutAlpha(render(size: 1024) { s in
     glyph(s, pinInner: blue)
 })
 try icon.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
-
-let launch = render(size: 480) { s in
-    glyph(s, pinInner: blue)
-}
-try launch.write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
-print("icon \(icon.count) bytes, launch glyph \(launch.count) bytes")

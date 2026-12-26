@@ -1,10 +1,9 @@
 #!/bin/sh
-# Copies the campus data the apps ship from data/ into app/assets/data/ and mobile/assets/data/. Run after changing data/.
-# The bus stops for mobile/ come from the web map's places. Run it after `npm run schedule` too.
+# Copies the campus data the phone app ships from data/ into mobile/assets/data/. Run after changing data/.
+# Its bus stops come from the web map's places. Run it after `npm run schedule` too.
 set -e
 cd "$(dirname "$0")/.."
 for f in buildings.json rooms.json floors.json housing.json search_aliases.json holidays.json; do
-  cp "data/$f" "app/assets/data/$f"
   cp "data/$f" "mobile/assets/data/$f"
 done
 node -e '

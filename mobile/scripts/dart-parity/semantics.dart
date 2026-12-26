@@ -7,7 +7,7 @@ import 'dart:math';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
-// Copied from app/lib/features/reminders/reminder_scheduler.dart, which imports Flutter plugins.
+// Copied from the Flutter app's reminder_scheduler.dart (tag baseline/flutter-app), which imports plugins.
 int notificationId(String key) {
   var hash = 0x811c9dc5; // FNV-1a
   for (final unit in key.codeUnits) {

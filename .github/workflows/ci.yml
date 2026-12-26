@@ -42,25 +42,6 @@ jobs:
       - run: npm run build
       - run: npx playwright test --retries=1
 
-  app:
-    name: Flutter app
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.7
-          cache: true
-      - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
-      - name: Tests again in a time zone a day ahead of Pacific, where the calendar date differs
-        run: TZ=Pacific/Kiritimati flutter test
-
   mobile:
     name: Expo app
     runs-on: ubuntu-24.04
@@ -92,23 +73,3 @@ jobs:
         run: TZ=Pacific/Kiritimati npm test -- --ci --runInBand
       - run: npx --yes expo-doctor@1.21.5
       - run: npx expo export --platform ios --platform android --output-dir dist --max-workers 2
-
-  android:
-    name: Android build
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.7
-          cache: true
-      - run: flutter pub get
-      - run: flutter build apk --debug
