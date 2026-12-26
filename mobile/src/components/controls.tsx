@@ -17,7 +17,7 @@ import { GlassSurface } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
-import { type } from '@/theme/typography';
+import { inputText, type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
 const pressedOverlay = (pressed: boolean, color: string) =>
@@ -126,7 +126,7 @@ export function GlassSearchField({
         autoCorrect={false}
         selectionColor={c.accentText}
         cursorColor={c.accentText}
-        style={[type.body, styles.searchInput, { color: c.labelPrimary, lineHeight: undefined }]}
+        style={[inputText, styles.searchInput, { color: c.labelPrimary }]}
       />
       {value.length > 0 ? (
         <IconButton icon="cancel" tooltip="Clear search" color={c.labelSecondary} onPress={onClear} />

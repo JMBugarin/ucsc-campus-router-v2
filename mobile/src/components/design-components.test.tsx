@@ -11,6 +11,7 @@ import {
   SideBySide,
   sideBySideLayout,
 } from '@/components/controls';
+import { OutlinedField } from '@/components/fields';
 import { GlassSurface } from '@/components/glass';
 import { ClassCard, ListRow, StatusBanner, StatusChip, WakingCard } from '@/components/surfaces';
 import { GlassTabBar } from '@/components/tab-bar';
@@ -228,6 +229,15 @@ describe.each(looks)('components in %s', (look) => {
     expect(field.length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Clear search' }));
     expect(cleared).toBe(1);
+  });
+
+  it.each([
+    ['search', <GlassSearchField key="search" value="" onChangeText={() => {}} onClear={() => {}} />],
+    ['form', <OutlinedField key="form" label="Course" value="" onChangeText={() => {}} />],
+  ])('a one-line %s field names no line height, which Android would read as 0', async (_, field) => {
+    await pumpLook(field, { look });
+    const input = screen.getByDisplayValue('');
+    expect(Object.keys(StyleSheet.flatten(input.props.style))).not.toContain('lineHeight');
   });
 
   it('ModeSelector: four segments, the selected one is announced, each at least 44 pt', async () => {

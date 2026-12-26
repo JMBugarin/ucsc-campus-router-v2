@@ -27,6 +27,10 @@ export const type = {
 
 export type TypeVariant = keyof typeof type;
 
+/** `body` for one-line fields. The key is left out because Android reads `lineHeight: undefined` as 0. */
+const { lineHeight, ...inputText } = type.body;
+export { inputText };
+
 /**
  * The Material text roles the Flutter screens use, mapped onto the ramp as `AppText.textTheme` does. `secondary`
  * roles take `labelSecondary`, the rest `labelPrimary`.

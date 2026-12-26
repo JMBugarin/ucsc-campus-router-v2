@@ -19,7 +19,7 @@ import {
 import { Icon, type IconName } from '@/components/icon';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
-import { roles, type } from '@/theme/typography';
+import { inputText, roles, type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
 const pressedLayer = (pressed: boolean, color: string) =>
@@ -124,10 +124,9 @@ export function OutlinedField({
         cursorColor={c.accentText}
         textAlignVertical={multiline ? 'top' : 'center'}
         style={[
-          type.body,
+          multiline ? type.body : inputText,
           styles.input,
           { color: c.labelPrimary },
-          !multiline && { lineHeight: undefined },
           multiline && minLines !== undefined && { minHeight: minLines * line + 2 * textInset },
           multiline && maxLines !== undefined && { maxHeight: maxLines * line + 2 * textInset },
         ]}
