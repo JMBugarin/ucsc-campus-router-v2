@@ -57,10 +57,10 @@ On December 26, 2026, I checked reminders on the iPhone 18 Pro simulator (iOS 27
 - With the app in the background, the iPhone's reminder for a 4:16 AM class came at 4:06 with sound.
 - With the app closed, Android's reminders came on the second, with sound and vibration. One still came after I restarted the emulator and left the app closed.
 - Android 16 muted a reminder that came while an earlier one was still in the list. Reminders now share [one group](android/reminders-group.png), and each one makes a sound.
-- Turning reminders on asks to send notifications. Android then opens its Alarms & reminders page. Without that permission, reminders still work but can come a few minutes late.
+- Turning reminders on asks to send notifications. From Android 12 on, the app then opens the phone's Alarms & reminders page if that permission is missing. Without it, reminders still work but can come a few minutes late.
 - With notifications blocked, the switch stays off and the app says where to allow them. I checked this on both.
 - Tapping a reminder opens the app.
-- The Android release build asks for 6 permissions. It asked for 27 before. Android counted no network traffic by the app during these checks, which left the map closed, so the Firebase code inside `expo-notifications` stays silent.
+- The Android release build asks for six Android system permissions, down from 27. Android counted no network traffic by the app during these checks, which left the map closed. The Firebase code inside `expo-notifications` sent nothing in that time.
 
 ## Android
 
