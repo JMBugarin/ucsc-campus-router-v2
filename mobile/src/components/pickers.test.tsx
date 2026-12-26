@@ -5,6 +5,7 @@ import type { TestInstance } from 'test-renderer';
 
 import { openApp, tapText } from '@/test/app';
 import { mondayNoon } from '@/test/helpers';
+import { onItsSide } from '@/test/landscape';
 import { myUcscPage, sampleCourses } from '@/test/ocr-pages';
 import { TestRig } from '@/test/rig';
 
@@ -23,6 +24,62 @@ async function addClass() {
   await tapText('Add a class');
 }
 
+function withPicture() {
+  const rig = new TestRig({ now: mondayNoon });
+  rig.pictures = {
+    pick: async () => '/fake/schedule.png',
+    recognize: async () => myUcscPage(sampleCourses).build(),
+    release: async () => {},
+  };
+  return rig;
+}
+
+it.each([
+  ['2026-09-24', 'Select date'],
+  ['Starts', 'Select time'],
+])('leaves room for OK under the wheels when a phone on its side opens %s', async (button, title) => {
+  const phone = onItsSide();
+  await addClass();
+  await tapText(button);
+  expect(screen.getByText(title)).toBeOnTheScreen();
+  const card = screen.container.queryAll((node) => node.props.accessibilityViewIsModal === true).at(-1);
+  expect(card).toHaveStyle({ padding: 12, marginTop: 8 });
+  const picker = screen.container.queryAll((node) => typeof node.type === 'string' && node.props.displayIOS)[0]!;
+  expect(picker.props.displayIOS).toBe('spinner');
+  await phone.upright();
+  expect(card).toHaveStyle({ marginTop: 24 });
+});
+
+it('gives the found rooms the space of the title above a keyboard in landscape', async () => {
+  const phone = onItsSide();
+  await openApp(withPicture(), 'schedule');
+  await tapText('Read a photo');
+  await tapText('XYZ 10 Lecture');
+  await fireEvent.press(screen.getByLabelText('Find the room'));
+  const title = screen.getByRole('header', { name: 'Find the room' });
+  expect(title.parent).not.toHaveStyle({ maxHeight: expect.any(Number) });
+  await phone.type();
+  expect(screen.queryByRole('header', { name: 'Find the room' })).toBeNull();
+  expect(screen.getByText(/Kresge College Academic Building 3201/)).toBeOnTheScreen();
+  await phone.upright();
+});
+
+it('opens a menu longer than the screen at its chosen item', async () => {
+  const phone = onItsSide();
+  await openApp(withPicture(), 'schedule');
+  await tapText('Read a photo');
+  await tapText('XYZ 10 Lecture');
+  const scrolled = async (button: string) => {
+    await fireEvent.press(screen.getByLabelText(button));
+    return screen.container.queryAll((node) => typeof node.type === 'string' && node.props.contentOffset)[0]!.props.contentOffset;
+  };
+  expect(await scrolled('Type, Lecture')).toEqual({ x: 0, y: 0 });
+  await tapText('Studio');
+  // Six rows of 48 and 16 of padding, on a screen with room for 279.
+  expect(await scrolled('Type, Studio')).toEqual({ x: 0, y: 25 });
+  await phone.upright();
+});
+
 it('presents the iOS date picker inside Add a class and returns the chosen date', async () => {
   await addClass();
   await fireEvent.changeText(screen.getByLabelText('Course'), 'SAMPLE 2');
@@ -36,13 +93,7 @@ it('presents the iOS date picker inside Add a class and returns the chosen date'
 });
 
 it('presents another sheet or a picker inside the editor and keeps its edits', async () => {
-  const rig = new TestRig({ now: mondayNoon });
-  rig.pictures = {
-    pick: async () => '/fake/schedule.png',
-    recognize: async () => myUcscPage(sampleCourses).build(),
-    release: async () => {},
-  };
-  await openApp(rig, 'schedule');
+  await openApp(withPicture(), 'schedule');
   await tapText('Read a photo');
   await tapText('XYZ 10 Lecture');
   const depth = modalDepth(screen.getByText('Edit class'));

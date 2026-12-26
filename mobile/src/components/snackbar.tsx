@@ -2,21 +2,26 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text as NativeText } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePullDown } from '@/components/pull-down';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
-import { type } from '@/theme/typography';
+import { roles, type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
 export type SnackbarRequest = {
   message: string;
+  /** A message with an action stays until it is used, swiped down or replaced. */
   action?: { label: string; onPress: () => void };
-  /** Four seconds unless the screen asks for longer. */
+  /** Without an action: four seconds unless the screen asks for longer. */
   durationMs?: number;
-  /** How far the floating tab bar reaches up (`useFloatingBarInset`), so the message floats above it. */
+  /** How far the bar at the bottom of the screen reaches up, so the message floats above it. */
   inset?: number;
 };
 
 type Shown = SnackbarRequest & { id: number };
+
+/** How far down, in points, a pull sends the message away. */
+const swipeAway = 28;
 
 type Snackbars = { show: (request: SnackbarRequest) => void; hide: () => void };
 
@@ -50,37 +55,30 @@ function Snackbar({ shown, onDone }: { shown: Shown; onDone: () => void }) {
   const { colors: c } = useTheme();
   const safe = useSafeAreaInsets();
   const [opacity] = useState(() => new Animated.Value(0));
-  const [screenReader, setScreenReader] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isScreenReaderEnabled().then(
-      (on) => live && setScreenReader(on),
-      () => {},
-    );
-    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', (on) => live && setScreenReader(on));
-    return () => {
-      live = false;
-      subscription.remove();
-    };
-  }, []);
+  const { panHandlers, transform } = usePullDown(swipeAway, onDone);
   useEffect(() => {
     Animated.timing(opacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(shown.message);
   }, [opacity, shown.message]);
-  const waits = screenReader && shown.action !== undefined;
+  const stays = shown.action !== undefined;
   useEffect(() => {
-    if (waits) return;
+    if (stays) return;
     const timer = setTimeout(onDone, shown.durationMs ?? 4000);
     return () => clearTimeout(timer);
-  }, [waits, onDone, shown.durationMs]);
+  }, [stays, onDone, shown.durationMs]);
   const bottom = Math.max(shown.inset ?? 0, safe.bottom) + space.sm;
+  // TalkBack has no escape gesture, so what it can focus here offers this.
+  const dismissable = { accessibilityActions: [{ name: 'dismiss', label: 'Dismiss' }], onAccessibilityAction: onDone };
   return (
     <Animated.View
+      {...panHandlers}
       accessibilityLiveRegion="polite"
-      style={[styles.snackbar, { bottom, opacity, backgroundColor: c.inverseSurface }]}>
-      <NativeText style={[type.subhead, styles.message, { color: c.onInverseSurface }]}>{shown.message}</NativeText>
+      onAccessibilityEscape={onDone}
+      style={[styles.snackbar, { left: safe.left + space.md, right: safe.right + space.md, bottom, opacity, transform, backgroundColor: c.inverseSurface }]}>
+      <NativeText {...dismissable} style={[type.subhead, styles.message, { color: c.onInverseSurface }]}>{shown.message}</NativeText>
       {shown.action !== undefined ? (
         <Pressable
+          {...dismissable}
           accessibilityRole="button"
           onPress={() => {
             shown.action!.onPress();
@@ -88,7 +86,7 @@ function Snackbar({ shown, onDone }: { shown: Shown; onDone: () => void }) {
           }}
           android_ripple={{ color: withAlpha(c.inverseAccentText, 0.2) }}
           style={({ pressed }) => [styles.action, pressed && Platform.OS !== 'android' && { backgroundColor: withAlpha(c.inverseAccentText, 0.1) }]}>
-          <NativeText style={[type.headline, { color: c.inverseAccentText }]}>{shown.action.label}</NativeText>
+          <NativeText style={[roles.labelLarge, { color: c.inverseAccentText }]}>{shown.action.label}</NativeText>
         </Pressable>
       ) : null}
     </Animated.View>
@@ -98,8 +96,6 @@ function Snackbar({ shown, onDone }: { shown: Shown; onDone: () => void }) {
 const styles = StyleSheet.create({
   snackbar: {
     position: 'absolute',
-    left: space.md,
-    right: space.md,
     minHeight: 48,
     borderRadius: radii.md,
     paddingStart: space.md,
@@ -109,5 +105,5 @@ const styles = StyleSheet.create({
     boxShadow: '0px 3px 8px rgba(0, 0, 0, 0.3)',
   },
   message: { flex: 1, paddingVertical: 14 },
-  action: { minHeight: space.tapMin, minWidth: space.tapMin, paddingHorizontal: space.xs, justifyContent: 'center', borderRadius: radii.pill },
+  action: { minHeight: space.tapMin, minWidth: space.tapMin, paddingHorizontal: space.md, justifyContent: 'center', borderRadius: radii.pill },
 });

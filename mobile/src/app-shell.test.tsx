@@ -1,7 +1,8 @@
 import { act, screen } from 'expo-router/testing-library';
-import { AppState, type AppStateStatus } from 'react-native';
+import { AppState, Dimensions, StyleSheet, type AppStateStatus, type ViewStyle } from 'react-native';
 
-import { openApp, settle } from '@/test/app';
+import { openApp, settle, tapLabel } from '@/test/app';
+import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 
 afterEach(() => jest.restoreAllMocks());
@@ -36,4 +37,26 @@ it('opens Map at the root and refreshes the clock and reminders once per return'
   await change('active');
   expect(refresh).toHaveBeenCalledTimes(1);
   expect(replan).toHaveBeenCalledTimes(1);
+});
+
+it('changes a style of the open page with the text size, without which an iPhone keeps the old size', async () => {
+  const [window, device] = [Dimensions.get('window'), Dimensions.get('screen')];
+  const textSize = (fontScale: number) => act(() => Dimensions.set({ window: { ...window, fontScale }, screen: device }));
+  const leastWidthsAround = (label: string) => {
+    const found = [];
+    for (let view = screen.getByLabelText(label).parent; view; view = view.parent) {
+      const width = StyleSheet.flatten(view.props.style as ViewStyle)?.minWidth;
+      if (width !== undefined) found.push(width);
+    }
+    return found;
+  };
+  await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'today');
+  for (const size of [1, 1.5]) {
+    await textSize(size);
+    expect(leastWidthsAround('Next day')).toEqual([size, size]);
+  }
+  await tapLabel('Week');
+  await textSize(3);
+  expect(leastWidthsAround('Next week')).toEqual([3]);
+  await act(() => Dimensions.set({ window, screen: device }));
 });

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState, type ReactElement } from 'react';
-import { AccessibilityInfo, Dimensions, StyleSheet, View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { FilledButton } from '@/components/buttons';
 import {
@@ -10,7 +10,9 @@ import {
   ModeSelector,
   SideBySide,
   sideBySideLayout,
+  TwoUp,
 } from '@/components/controls';
+import { OutlinedField } from '@/components/fields';
 import { GlassSurface } from '@/components/glass';
 import { ClassCard, ListRow, StatusBanner, StatusChip, WakingCard } from '@/components/surfaces';
 import { GlassTabBar } from '@/components/tab-bar';
@@ -230,6 +232,30 @@ describe.each(looks)('components in %s', (look) => {
     expect(cleared).toBe(1);
   });
 
+  it.each([
+    ['search', <GlassSearchField key="search" value="" onChangeText={() => {}} onClear={() => {}} />],
+    ['form', <OutlinedField key="form" label="Course" value="" onChangeText={() => {}} />],
+  ])('a one-line %s field names no line height, which Android would read as 0', async (_, field) => {
+    await pumpLook(field, { look });
+    const input = screen.getByDisplayValue('');
+    expect(Object.keys(StyleSheet.flatten(input.props.style))).not.toContain('lineHeight');
+  });
+
+  it.each([
+    ['search', <GlassSearchField key="search" value="Kresge College Academic Building" onChangeText={() => {}} onClear={() => {}} />],
+    ['form', <OutlinedField key="form" label="Room" value="Kresge College Academic Building" onChangeText={() => {}} />],
+  ])('android: a %s field without focus shows the start of its text', async (_, field) => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    await pumpLook(field, { look });
+    const input = () => screen.getByDisplayValue('Kresge College Academic Building');
+    expect(input().props.selection).toEqual({ start: 0, end: 0 });
+    await fireEvent(input(), 'focus');
+    expect(input().props.selection).toBeUndefined();
+    await fireEvent(input(), 'blur');
+    expect(input().props.selection).toEqual({ start: 0, end: 0 });
+    os.restore();
+  });
+
   it('ModeSelector: four segments, the selected one is announced, each at least 44 pt', async () => {
     let picked: string | null = null;
     await pumpLook(
@@ -368,6 +394,18 @@ describe.each(looks)('components in %s', (look) => {
     expect(taps).toBe(1);
     expect(styleOf(screen.getByRole('button', { name: /Jack Baskin Engineering 152/ }).props.style).minHeight).toBeGreaterThanOrEqual(56);
   });
+});
+
+it.each([
+  ['a filled search field', <GlassSearchField key="field" value="Kresge" onChangeText={() => {}} onClear={() => {}} />, () => screen.getByDisplayValue('Kresge')],
+  ['a pair that leaves its column', <TwoUp key="pair" first={<Text>Starts</Text>} second={<Text>Ends</Text>} />, () => screen.getByText('Ends')],
+])('%s is new after a change of the text size', async (_, child, find) => {
+  await pumpLook(child, { look: 'large' });
+  const before = find();
+  const window = Dimensions.get('window');
+  await act(() => Dimensions.set({ window: { ...window, fontScale: 1 }, screen: Dimensions.get('screen') }));
+  expect(before).not.toBeOnTheScreen();
+  expect(find()).toBeOnTheScreen();
 });
 
 describe('two buttons side by side', () => {

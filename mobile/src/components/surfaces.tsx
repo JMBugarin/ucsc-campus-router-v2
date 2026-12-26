@@ -11,6 +11,10 @@ import { radii, space } from '@/theme/scale';
 import { roles, type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
+/** A line just inside a card's edge. It takes no room, as on a Material shape. */
+export const edge = (color: string, width = 1) =>
+  ({ outlineStyle: 'solid', outlineColor: color, outlineWidth: width, outlineOffset: -width }) as const;
+
 /** A status that always carries a word, never colour alone: `ok`, `tight`, `late` or anything else for `?`. */
 export function StatusChip({ status }: { status: string }) {
   const { colors: c } = useTheme();
@@ -69,12 +73,7 @@ export function ClassCard({
   onPress?: () => void;
 }) {
   const { colors: c } = useTheme();
-  const border =
-    role === 'next'
-      ? { borderColor: c.accentFill, borderWidth: 2 }
-      : role === 'now'
-        ? { borderColor: c.statusOkFill, borderWidth: 2 }
-        : { borderColor: c.separator, borderWidth: 1 };
+  const line = role === 'next' ? edge(c.accentFill, 2) : role === 'now' ? edge(c.statusOkFill, 2) : edge(c.separator);
   const content = (
     <>
       {header !== undefined && header !== null ? <View style={styles.below}>{header}</View> : null}
@@ -110,7 +109,7 @@ export function ClassCard({
       {action !== undefined && action !== null ? <View style={styles.action}>{action}</View> : null}
     </>
   );
-  const card = [styles.classCard, { backgroundColor: c.surfaceContent }, border];
+  const card = [styles.classCard, { backgroundColor: c.surfaceContent }, line];
   if (onPress === undefined) return <View style={card}>{content}</View>;
   return (
     <Pressable
@@ -258,13 +257,13 @@ export function LargeTitleHeader({ title, actions }: { title: string; actions?: 
 /** A solid rounded group for settings rows. */
 export function GroupCard({ children }: { children: ReactNode }) {
   const { colors: c } = useTheme();
-  return <View style={[styles.group, { backgroundColor: c.surfaceContent, borderColor: c.separator }]}>{children}</View>;
+  return <View style={[styles.group, { backgroundColor: c.surfaceContent }, edge(c.separator)]}>{children}</View>;
 }
 
 /** Material's `Card` in the app theme: solid, rounded, a hairline edge, a little space above and below. */
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors: c } = useTheme();
-  return <View style={[styles.card, { backgroundColor: c.surfaceContent, borderColor: c.separator }, style]}>{children}</View>;
+  return <View style={[styles.card, { backgroundColor: c.surfaceContent }, edge(c.separator), style]}>{children}</View>;
 }
 
 /** A 1 pt separator line. */
@@ -300,7 +299,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  group: { borderRadius: radii.xl, borderWidth: 1, paddingHorizontal: space.md, paddingVertical: space.sm, overflow: 'hidden' },
-  card: { borderRadius: radii.xl, borderWidth: 1, marginVertical: space.xxs, overflow: 'hidden' },
+  group: { borderRadius: radii.xl, paddingHorizontal: space.md, paddingVertical: space.sm, overflow: 'hidden' },
+  card: { borderRadius: radii.xl, marginVertical: space.xxs, overflow: 'hidden' },
   divider: { height: 1, alignSelf: 'stretch' },
 });

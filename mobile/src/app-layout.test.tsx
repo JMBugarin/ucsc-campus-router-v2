@@ -10,6 +10,7 @@ import { TestRig } from '@/test/rig';
 const phones = {
   'an iPhone 17': { width: 402, height: 874, scale: 3 },
   'an iPhone SE': { width: 375, height: 667, scale: 2 },
+  'an iPhone SE on its side': { width: 667, height: 375, scale: 2 },
 };
 
 const everyDay = [0, 1, 2, 3, 4, 5, 6];

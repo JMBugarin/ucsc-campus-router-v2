@@ -1,42 +1,49 @@
 # Classmap screen checks
 
-## iPhone 18 Pro simulator, iOS 27.2
+The classes in these pictures are invented. All times are Pacific.
 
-On December 15, 2026, I added three invented classes in Flutter for December 1–23. All times are Pacific.
+## Main screens on both phones
+
+On December 26, 2026, I went through the app on an iPhone 18 Pro simulator (iOS 27.2) and a Pixel 9a emulator (Android 16). Both had a release build of the `fix/expo-device-pass` branch. I pasted these four classes, which run from December 26, 2026 to March 12, 2027, and chose Casa Primera at Stevenson College as home.
 
 | Class | Days | Time | Room |
 | --- | --- | --- | --- |
+| BIO 5 Laboratory | Monday and Wednesday | 9:20 AM–12:25 PM | Thimann Lab 003 |
 | ART 20 Lecture | Weekdays | 2:40–3:45 PM | Kresge Acad 3201 |
 | CSE 130 Lecture | Tuesday and Thursday | 5:40–6:45 PM | J Baskin Engr 156 |
-| MUS 11 Seminar | Weekdays | 7:30–8:40 PM | Thim Lecture 003 |
+| MUS 11 Seminar | Every day | 7:30–8:40 PM | Thim Lecture 003 |
 
-I enabled reminders, allowed notifications and installed the Expo development build over Flutter with the same bundle ID. [Schedule](ios/schedule.png) showed all three classes. [Settings](ios/settings.png) showed reminders on with a ten-minute lead. The simulator had 11 pending requests before the update and 11 after it. Requests with Flutter's `NotificationId` went from 11 to zero. This checks the queue, not delivery.
+| Screen | iPhone | Android |
+| --- | --- | --- |
+| Today, on a Monday | [today](ios/today.png) | [today](android/today.png) |
+| Week | [week](ios/week.png) | [week](android/week.png) |
+| Map with the day's three pins | [map](ios/map.png) | [map](android/map.png) |
+| Place card, opened by tapping a pin | [map-place](ios/map-place.png) | [map-place](android/map-place.png) |
+| Schedule | [schedule](ios/schedule.png) | [schedule](android/schedule.png) |
+| Add a class | [add-class](ios/add-class.png) | [add-class](android/add-class.png) |
+| Settings | [settings](ios/settings.png) | [settings](android/settings.png) |
+| Review of six classes read from a picture | [photo-review](ios/photo-review.png) | [photo-review](android/photo-review.png) |
+| Editing a class in that review | [class-editor](ios/class-editor.png) | |
+| Map search with the phone on its side | [landscape-search](ios/landscape-search.png) | |
 
-[Today](ios/today.png) highlighted the next lecture. [Week](ios/week.png) showed the same three classes on Tuesday and Thursday and two on the other weekdays. The [Add a class dialog](ios/add-class.png) opened with the next term's dates. Its dates wrap on this screen.
+- **Next to the Flutter app.** I ran both apps on two iPhone SE simulators and one after the other on the emulator, and compared every screen, menu and dialog in light and dark. The Flutter app has no picture import on Android, so its review and room finder have no reference there.
+- **Update from the Flutter app.** I gave the Flutter app classes, a home, a lead time and a skipped day, turned reminders on, and installed this app over it. Both phones kept everything. The iPhone's 15 pending reminders became 15 with the same identifiers. On Android the 15 old alarms were gone, and 15 new ones had the same times.
+- **Adding classes.** On both phones I pasted a schedule, opened a calendar file, a broken one and an empty one, and read a picture. Pasting had failed on both until this pass. Hermes, the phones' JavaScript engine, leaves the named groups out of what `matchAll` returns. The unit tests run on Node, which keeps them.
+- **Maps.** Walk there and Bus open Apple Maps on the iPhone and Google Maps on Android with the destination filled in. The maps app then asks for the location. Classmap does not read it.
+- **Large text.** At 2.14 times the normal size on the iPhone SE and twice the size on the Pixel, text wraps and nothing runs past the edge of the screen. Long words in the home card in Settings break in the middle, as in the Flutter app. At the iPhone's largest size, 3.57 times, every dialog, sheet and menu works upright and on its side, and scrolls when it doesn't fit. A dialog's title and buttons stop at twice their size. Other long words break in the middle there. In the room finder, and in the map search on its side, you see the results once you close the keyboard. If you change the text size on an iPhone, the open screen follows at once.
+- **Landscape.** I opened every dialog, menu and card on the iPhone SE on its side. Dialogs stay in landscape, and the controls stay clear of the camera. With the keyboard open, you can see what you type and the first search result. The iPhone picks dates with wheels there, because its calendar pushed the OK button off the screen. A place's card stays below the search field. With large text, its buttons come right after the name and scroll with the directions.
+- **Typing.** Notes and pasted schedules of many lines keep the line in use in view, also after the phone turns.
+- **Screen reader.** With TalkBack on, the Undo message has a Dismiss action that keeps the change.
 
-The title, day selector, cards and floating tabs follow the [Flutter Today reference](../03-today.png). The [Schedule](../04-schedule.png) and [Settings](../05-settings.png) references predate the large headings, outlined secondary buttons and grouped settings in the current Flutter source. The port follows that source.
+### Known gaps
 
-[Photo review](ios/photo-review.png) shows two invented classes from a dark phone card in the Expo app on December 25, 2026.
-
-### Build record
-
-- Flutter came from `app/build/ios/iphonesimulator/Runner.app` in the screens checkout.
-- The Expo native app came from `mobile/build/ios/Build/Products/Debug-iphonesimulator/Classmap.app` in the separate storage checkout at `3035303`. Native modules, configuration and package files match the screens checkout.
-- Metro served local files from the screens checkout. HEAD was `e24a08c` for the first four screens at 4:14–4:15 PM and `a54aa4f` for Add a class at 4:16 PM. These are working-tree captures. They do not establish a clean build of either commit.
-- The captures predate the nested picker fix. In a later live reload, the picker opened and closed but the form still showed January 4 after a January 5 selection. Repeat the selection and migration with a clean build before signing off on iOS.
-
-### Map
-
-These captures come from a development build of the `fix/map-closeout` working tree on December 22, 2026, on an iPhone 18 Pro simulator (iOS 27.2), with Metro serving that tree. They show OpenFreeMap tiles under MapLibre.
-
-- [Map](ios/map.png): the campus at zoom 14 with the day's three class pins, the Home chip and the map data credit.
-- [Place card](ios/map-place.png): Kresge College Academic Building 3201, opened by tapping its pin. The pin sits above the card and the credit. In the first check on December 18, Walk there opened Apple Maps with the walking destination. The location prompt that followed came from Maps. Classmap does not read the location.
-- Typing in the search field with a card open hid the card and showed the results.
-- On December 18, at the largest accessibility text size, the McHenry Library 1340 card stayed within 60% of the screen and its buttons stayed visible. Search results for "college" stopped above the keyboard and the tab bar.
+- TalkBack can't reach the pins on Android's map, because MapLibre gives its markers no size there ([issue 1617](https://github.com/maplibre/maplibre-react-native/issues/1617)). The map button on each class in Today opens the same card.
+- On Android, changing the phone's text size, display size or language while Classmap is open starts its screen again. It opens on the Map tab, and an import you haven't saved is gone. Saved classes stay. The Flutter app keeps its place.
+- I have not tried a physical phone, a picture taken with a phone's camera, or an Android version before 16.
 
 ## Bus stops and room feedback on both phones
 
-On December 26, 2026, I checked a development build of the `feat/expo-departures` working tree on the iPhone 18 Pro simulator (iOS 27.2) and the Pixel 9a emulator (Android 16). A stand-in server on my Mac played the bus service, so the buses in these pictures are invented.
+On December 26, 2026, I checked a development build of the `feat/expo-departures` working tree on the iPhone 18 Pro simulator (iOS 27.2) and the Pixel 9a emulator (Android 16). A stand-in server on my Mac played the bus service, so the buses in the two pictures are invented.
 
 - Bus stop on [iPhone](ios/bus-stop.png) and [Android](android/bus-stop.png): the next buses from both sides of the road at Kresge College.
 - The stand-in server sent scheduled times only, a stale feed, no live feed, an empty list, buses without a route or sign, and errors. The card said so each time. After an error, Try again loaded the buses.
@@ -47,7 +54,7 @@ On December 26, 2026, I checked a development build of the `feat/expo-departures
 - On a slow connection, I marked a room easy to find, closed it and opened it again. One vote was sent. A note can't change while it is being sent; Android's keyboard still could until I fixed it.
 - With Google's keyboard open on Android, the form and the tab bar stay above it. Before this change the keyboard covered the Send button.
 - With very large text, each bus takes three lines and no word is cut.
-- With the live service, Science Hill listed METRO's Saturday timetable, starting at 7:06 AM. No bus was running at 1 AM, so live predictions are not checked on a phone yet.
+- With the live service, Science Hill showed route 11 at 6:23 AM as "7:06 AM · Live", the same prediction as in the service's own answer. At 8:22 AM, The Farm showed live times for routes 18 and 20.
 
 ## Reminders on both phones
 
@@ -61,9 +68,3 @@ On December 26, 2026, I checked reminders on the iPhone 18 Pro simulator (iOS 27
 - With notifications blocked, the switch stays off and the app says where to allow them. I checked this on both.
 - Tapping a reminder opens the app.
 - The Android release build asks for six Android system permissions, down from 27. Android counted no network traffic by the app during these checks, which left the map closed. The Firebase code inside `expo-notifications` sent nothing in that time.
-
-## Android
-
-The Pixel 9a API 36 emulator ran Flutter with the invented classes. Device access failed during alarm permission setup. The upgrade and alarm replacement remain unverified.
-
-[Photo review](android/photo-review.png) shows the same invented classes after choosing the dark phone card in the Expo app on December 25, 2026.

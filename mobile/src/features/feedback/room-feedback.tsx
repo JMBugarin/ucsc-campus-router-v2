@@ -88,7 +88,6 @@ function NoteDialog({ place, kind, initial, close }: { place: string; kind: Note
   return (
     <Dialog
       title={note.title}
-      scrollable
       onDismiss={cancel}
       actions={
         <>
@@ -104,6 +103,7 @@ function NoteDialog({ place, kind, initial, close }: { place: string; kind: Note
         onChangeText={(next) => {
           if (!sending) setText(next);
         }}
+        autoCapitalize="sentences"
         multiline
         minLines={2}
         maxLines={5}
@@ -166,5 +166,5 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   strong: { fontWeight: '600' },
   gap: { marginTop: space.sm },
-  missing: { alignSelf: 'flex-start', marginHorizontal: space.xs },
+  missing: { alignSelf: 'flex-start', marginHorizontal: space.xs, paddingVertical: space.xs },
 });

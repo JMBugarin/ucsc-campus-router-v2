@@ -10,7 +10,7 @@ import { useFloatingBarInset } from '@/components/floating-bar';
 import { Dialog, dialogTextStyle, useOverlay } from '@/components/overlay';
 import { CircularProgress, LinearProgress } from '@/components/progress';
 import { useSnackbar } from '@/components/snackbar';
-import { Card, LargeTitleHeader } from '@/components/surfaces';
+import { Card, edge, LargeTitleHeader } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { shortDayLabel } from '@/features/today/day-plan';
 import { shown, valueOf } from '@/lib/async-value';
@@ -231,7 +231,7 @@ function MeetingTile({
   const place = placeOf(location, meeting);
   const unknown = location?.kind === 'unknown';
   return (
-    <Card style={unknown ? [styles.unknownCard, { borderColor: warningOrange }] : undefined}>
+    <Card style={unknown ? [styles.unknownCard, edge(warningOrange, 1.5)] : undefined}>
       <View style={styles.tile}>
         <View style={styles.grow}>
           <Text variant="bodyLarge">{meeting.label === '' ? '(untitled)' : meeting.label}</Text>
@@ -247,7 +247,7 @@ function MeetingTile({
             </View>
           ) : null}
         </View>
-        <IconButton icon="close" tooltip={`Remove ${meeting.label}`} onPress={onDelete} />
+        <IconButton icon="close" tooltip={`Remove ${meeting.label}`} color={c.labelSecondary} onPress={onDelete} />
       </View>
     </Card>
   );
@@ -263,7 +263,6 @@ function PasteDialog({ close }: { close: (text?: string) => void }) {
   return (
     <Dialog
       title="Paste your schedule"
-      scrollable
       onDismiss={() => close()}
       actions={
         <>
@@ -296,9 +295,9 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   empty: { paddingVertical: space.xxl, alignItems: 'center' },
   centerText: { textAlign: 'center' },
-  tile: { flexDirection: 'row', alignItems: 'flex-start', minHeight: 88, paddingVertical: space.xs, paddingStart: space.md, paddingEnd: space.xl - space.sm, gap: space.md },
+  tile: { flexDirection: 'row', alignItems: 'flex-start', minHeight: 88, paddingVertical: space.xs, paddingStart: space.md, paddingEnd: space.xl, gap: space.md },
   grow: { flex: 1 },
   skipRow: { flexDirection: 'row', alignItems: 'center' },
-  unknownCard: { borderRadius: 12, borderWidth: 1.5 },
+  unknownCard: { borderRadius: 12 },
   pasteField: { marginTop: space.sm },
 });

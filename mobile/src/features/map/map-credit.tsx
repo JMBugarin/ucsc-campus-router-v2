@@ -16,7 +16,7 @@ export function MapCredit() {
   return (
     <View style={[styles.credit, { backgroundColor: withAlpha(c.bgCanvas, 0.85) }]}>
       {mapCredits.map(({ label, url }) => (
-        <Text key={url} style={type.caption} accessibilityRole="link" onPress={() => void openUrl(url).catch(() => {})}>
+        <Text key={url} style={type.caption} maxFontSizeMultiplier={1.5} accessibilityRole="link" onPress={() => void openUrl(url).catch(() => {})}>
           {label}
         </Text>
       ))}
@@ -30,7 +30,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignSelf: 'flex-start',
     columnGap: space.xs,
-    marginHorizontal: space.md,
     marginBottom: space.xs,
     paddingHorizontal: space.xs,
     borderRadius: radii.sm,

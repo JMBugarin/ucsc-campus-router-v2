@@ -1,17 +1,17 @@
 import { Camera, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useServices, useStore } from '@/app-services';
 import { TextButton } from '@/components/buttons';
 import { GlassSearchField } from '@/components/controls';
-import { ActionChip } from '@/components/fields';
+import { ActionChip, chipInset } from '@/components/fields';
 import { useFloatingBarInset } from '@/components/floating-bar';
 import { GlassSurface } from '@/components/glass';
 import { Icon } from '@/components/icon';
-import { useKeyboardHeight } from '@/components/keyboard';
+import { isShort, useKeyboardHeight } from '@/components/keyboard';
 import { useSnackbar } from '@/components/snackbar';
 import { Divider, ListRow } from '@/components/surfaces';
 import { Text } from '@/components/text';
@@ -74,6 +74,7 @@ export function MapScreen() {
   const s = useServices();
   const { colors: c } = useTheme();
   const safe = useSafeAreaInsets();
+  const sides = { paddingLeft: safe.left + space.md, paddingRight: safe.right + space.md };
   const inset = useFloatingBarInset();
   const keyboardOpen = useKeyboardHeight() > 0;
   const { height } = useWindowDimensions();
@@ -83,6 +84,7 @@ export function MapScreen() {
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Place | null>(null);
+  const [fieldHeight, setFieldHeight] = useState(0);
   const schedule = useStore(s.schedule);
   const viewDay = useStore(s.viewedDay);
   const now = useStore(s.now);
@@ -124,12 +126,15 @@ export function MapScreen() {
     const place = placeFor(campus, occurrence.meeting.location);
     if (place !== null) classPlaces.set(place.label, place);
   }
+  // Below the search field, which grows with the text.
+  const cardRoom = height - inset - space.sm - (safe.top + space.md + fieldHeight + space.xs);
   const pins = (selected === null ? [...classPlaces.values()] : [selected]).filter((p) => p.point !== null);
 
   return (
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFill} accessible={false} accessibilityLabel="Campus map">
-        <Map style={StyleSheet.absoluteFill} mapStyle={mapStyleUrl} logo={false} compass={false} attribution={false}
+        {/* With Android's default surface view, the strip behind the gesture bar turns black on the other tabs. */}
+        <Map style={StyleSheet.absoluteFill} mapStyle={mapStyleUrl} logo={false} compass={false} attribution={false} androidView="texture"
           onDidFinishLoadingMap={() => {
             if (mapLoaded.current) return;
             mapLoaded.current = true;
@@ -137,7 +142,12 @@ export function MapScreen() {
           }}>
           <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} />
           {pins.map((place) => (
-            <Marker key={`${place.label}|${place.point!.toString()}`} lngLat={lngLatOf(place.point!)} anchor="bottom">
+            <Marker
+              key={`${place.label}|${place.point!.toString()}`}
+              lngLat={lngLatOf(place.point!)}
+              anchor="bottom"
+              // Android's markers pass no touches to their children (maplibre-react-native#1617).
+              onPress={Platform.OS === 'android' ? () => choose(place) : undefined}>
               <Pressable accessibilityRole="button" onPress={() => choose(place)}>
                 <DestinationPin label={place.label} />
               </Pressable>
@@ -147,29 +157,32 @@ export function MapScreen() {
       </View>
       {/* The clock and battery are white in dark mode and the map is always light, so they get a veil. */}
       <View testID="status-bar-veil" style={[styles.veil, { height: safe.top, backgroundColor: withAlpha(c.bgCanvas, 0.85) }]} />
-      <View style={[styles.bottom, { bottom: inset }]} pointerEvents="box-none">
-        <MapCredit />
+      <View style={[styles.bottom, sides, { bottom: inset }]} pointerEvents="box-none">
+        {/* The results would cut its text in half. */}
+        {query === '' ? <MapCredit /> : null}
         {/* While the student types, the card would cover the field and its results. */}
         {selected !== null && query === '' && !keyboardOpen ? (
           <View style={styles.card}>
-            <PlaceCard place={selected} />
+            <PlaceCard place={selected} maxHeight={Math.min(height * 0.6, cardRoom)} />
           </View>
         ) : null}
       </View>
-      <View style={[styles.top, { paddingTop: safe.top + space.md, bottom: inset }]} pointerEvents="box-none">
-        <GlassSearchField
-          value={text}
-          onChangeText={(t) => {
-            setText(t);
-            setQuery(t.trim());
-          }}
-          onClear={() => {
-            selectedPoint.current = null;
-            setSelected(null);
-            setQuery('');
-            setText('');
-          }}
-        />
+      <View style={[styles.top, sides, { paddingTop: safe.top + space.md, bottom: inset }]} pointerEvents="box-none">
+        <View onLayout={(e) => setFieldHeight(e.nativeEvent.layout.height)}>
+          <GlassSearchField
+            value={text}
+            onChangeText={(t) => {
+              setText(t);
+              setQuery(t.trim());
+            }}
+            onClear={() => {
+              selectedPoint.current = null;
+              setSelected(null);
+              setQuery('');
+              setText('');
+            }}
+          />
+        </View>
         {query !== '' ? (
           <SearchResults query={query} onChoose={choose} />
         ) : selected === null ? (
@@ -268,10 +281,10 @@ export function fromDoor(door: GeoPoint, room: GeoPoint): string {
   return `Walk there ends at the door nearest the room; the room is about ${about} m ${door.compassTo(room)} of it.`;
 }
 
-function PlaceCard({ place }: { place: Place }) {
+function PlaceCard({ place, maxHeight }: { place: Place; maxHeight: number }) {
   const s = useServices();
   const { colors: c } = useTheme();
-  const { height } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
   const focused = useIsFocused();
   const home = useStore(s.home);
   const campus = s.campus();
@@ -298,12 +311,30 @@ function PlaceCard({ place }: { place: Place }) {
   ];
   const isHome = place.isHousing && home === place.buildingId;
   const detail = [floor, guide?.wing ?? null].filter((part) => part !== null);
-  // Large text must not push the card off the screen: it takes at most 60% of the height, and the words scroll
-  // while the buttons stay in reach.
+  const buttons = (
+    <>
+      {target !== null ? (
+        <View style={styles.buttons}>
+          <GoButtons target={target} home={isHome} walkOnly={place.stops !== undefined} />
+        </View>
+      ) : null}
+      {place.isHousing ? (
+        <TextButton
+          label={isHome ? 'Remove home' : 'Set as home'}
+          icon={isHome ? 'close' : 'home_outlined'}
+          onPress={() => void s.home.set(isHome ? null : place.buildingId)}
+        />
+      ) : null}
+    </>
+  );
+  // Large text must not push the card off the screen: the words scroll while the buttons stay in reach. On a phone on
+  // its side, large buttons would leave the words no room, so they scroll too, right under the name.
+  const allScrolls = isShort(height) && fontScale >= 1.5;
   return (
-    <GlassSurface level="strong" strong style={{ maxHeight: height * 0.6 }} contentStyle={[styles.cardInner, { maxHeight: height * 0.6 }]}>
+    <GlassSurface level="strong" strong style={{ maxHeight }} contentStyle={{ maxHeight, padding: allScrolls ? space.sm : space.lg }}>
       <ScrollView style={styles.shrink}>
         <Text style={type.title3}>{place.label}</Text>
+        {allScrolls ? <View style={styles.underName}>{buttons}</View> : null}
         {place.subtitle !== null ? (
           <Text style={type.subhead} color="labelSecondary">
             {place.subtitle}
@@ -341,18 +372,7 @@ function PlaceCard({ place }: { place: Place }) {
         ) : null}
         {place.room !== null && place.roomKnown === true ? <RoomFeedback room={roomPlaceId(place.buildingId, place.room)} /> : null}
       </ScrollView>
-      {target !== null ? (
-        <View style={styles.buttons}>
-          <GoButtons target={target} home={isHome} walkOnly={place.stops !== undefined} />
-        </View>
-      ) : null}
-      {place.isHousing ? (
-        <TextButton
-          label={isHome ? 'Remove home' : 'Set as home'}
-          icon={isHome ? 'close' : 'home_outlined'}
-          onPress={() => void s.home.set(isHome ? null : place.buildingId)}
-        />
-      ) : null}
+      {allScrolls ? null : buttons}
     </GlassSurface>
   );
 }
@@ -384,18 +404,18 @@ function HomeChip({ onChoose }: { onChoose: (p: Place) => void }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   veil: { position: 'absolute', top: 0, left: 0, right: 0 },
-  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space.md, paddingBottom: space.md },
+  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingBottom: space.md },
   results: { marginTop: space.xs, borderRadius: radii.xl, borderWidth: 1, overflow: 'hidden', boxShadow: elevation.raised, flexShrink: 1 },
   message: { padding: space.md },
   start: { alignSelf: 'flex-start' },
-  chips: { marginTop: space.xs, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  chips: { marginTop: space.xs + chipInset, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   bottom: { position: 'absolute', left: 0, right: 0 },
-  card: { paddingHorizontal: space.md, paddingBottom: space.sm },
-  cardInner: { padding: space.lg },
+  card: { paddingBottom: space.sm },
   shrink: { flexShrink: 1 },
   line: { marginTop: space.xs },
   strong: { fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs },
   buttons: { marginTop: space.sm },
+  underName: { marginBottom: space.xs },
   buses: { marginTop: space.sm },
 });

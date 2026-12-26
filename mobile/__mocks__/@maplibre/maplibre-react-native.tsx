@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useImperativeHandle, type ReactNode, type Ref } from 'react';
-import { View, type ViewProps } from 'react-native';
+import { Platform, Pressable, View, type ViewProps } from 'react-native';
 
 /** Camera moves the map screen asked for after the map loaded, newest last. Tests read and clear it. */
 export const cameraCalls: { method: string; options: unknown }[] = [];
@@ -52,10 +52,14 @@ export function Camera({ ref }: { ref?: Ref<CameraHandle> }) {
   return null;
 }
 
-export function Marker({ children, lngLat }: { children?: ReactNode; lngLat: [number, number] }) {
+type MarkerProps = { children?: ReactNode; lngLat: [number, number]; onPress?: () => void };
+
+/** On Android the native marker passes no touches to its children: it calls `onPress` itself. */
+export function Marker({ children, lngLat, onPress }: MarkerProps) {
+  const android = Platform.OS === 'android';
   return (
-    <View testID="maplibre-marker" accessibilityValue={{ text: lngLat.join(',') }}>
-      {children}
-    </View>
+    <Pressable testID="maplibre-marker" accessible={false} accessibilityValue={{ text: lngLat.join(',') }} onPress={android ? onPress : undefined}>
+      <View pointerEvents={android ? 'none' : 'auto'}>{children}</View>
+    </Pressable>
   );
 }

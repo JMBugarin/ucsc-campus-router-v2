@@ -29,11 +29,11 @@ export async function settle(ms = 400): Promise<void> {
 type MeasureInWindow = (callback: (x: number, y: number, width: number, height: number) => void) => void;
 
 /** Jest's View answers no measurements, so menus that open beside their button would never open. */
-function answerMeasurements() {
+export function answerMeasurements(x = 0, y = 0, width = 320, height = 48) {
   const methods = jest.requireActual<{ default: { measureInWindow: jest.Mock<ReturnType<MeasureInWindow>, Parameters<MeasureInWindow>> } }>(
     '@react-native/jest-preset/jest/MockNativeMethods',
   ).default;
-  methods.measureInWindow.mockImplementation((callback) => callback(0, 0, 320, 48));
+  methods.measureInWindow.mockImplementation((callback) => callback(x, y, width, height));
 }
 
 /** Opens the whole app on [tab] with the rig's fakes, as the Flutter tests' `open` did. */

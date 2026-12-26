@@ -19,6 +19,13 @@ const row = new RegExp(
 );
 const rowStart = /\b\d{4,5} \d{2}[A-Z]? (?:Lecture|Discussion|Laboratory|Lab|Seminar|Studio|Section)\b/g;
 
+/** Every match with its named groups, which Hermes leaves out of `matchAll`. */
+function allMatches(pattern: RegExp, text: string): RegExpExecArray[] {
+  const found: RegExpExecArray[] = [];
+  for (let m = pattern.exec(text); m !== null; m = pattern.exec(text)) found.push(m);
+  return found;
+}
+
 function to24h(text: string): string {
   const m = /^(\d{1,2}):(\d{2})([AP]M)$/.exec(text.replaceAll(' ', ''));
   const hour = m === null ? 0 : dartIntParse(m[1]!);
@@ -51,12 +58,12 @@ export function parsePasted(text: string, campus: Campus): { meetings: Meeting[]
     .split(/\s+/)
     .filter((w) => w !== '')
     .join(' ');
-  const headers = [...flat.matchAll(courseHeader)];
-  const statuses = [...flat.matchAll(statusHeader)];
+  const headers = allMatches(courseHeader, flat);
+  const statuses = allMatches(statusHeader, flat);
   const meetings: Meeting[] = [];
   const notes: string[] = [];
   const claimed: [number, number][] = [];
-  for (const m of flat.matchAll(row)) {
+  for (const m of allMatches(row, flat)) {
     const g = m.groups!;
     const start = m.index;
     claimed.push([start, start + m[0].length]);

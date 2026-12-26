@@ -1,13 +1,13 @@
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { StyleSheet, View } from 'react-native';
+import { Keyboard, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { floatingBarLayout, FloatingBarInset, ScrollEdgeFade } from '@/components/floating-bar';
 import { useKeyboardHeight } from '@/components/keyboard';
 import { GlassTabBar, type TabDestination } from '@/components/tab-bar';
 import { space } from '@/theme/scale';
-import { useTheme } from '@/theme/use-theme';
+import { usePageStyle } from '@/theme/use-page-style';
 
 const destinations: Record<string, TabDestination> = {
   index: { label: 'Map', icon: 'map_outlined', selectedIcon: 'map' },
@@ -17,14 +17,14 @@ const destinations: Record<string, TabDestination> = {
 };
 
 export default function TabsLayout() {
-  const { colors: c } = useTheme();
+  const page = usePageStyle();
   const { bottom } = useSafeAreaInsets();
-  const { inset, barBottom } = floatingBarLayout(bottom, useKeyboardHeight());
+  const { inset, barBottom } = floatingBarLayout(bottom, useKeyboardHeight(), useWindowDimensions().height);
   return (
     <FloatingBarInset value={inset}>
       <Tabs
         tabBar={(props) => <FloatingTabBar {...props} inset={inset} barBottom={barBottom} />}
-        screenOptions={{ headerShown: false, lazy: false, sceneStyle: { backgroundColor: c.bgCanvas } }}>
+        screenOptions={{ headerShown: false, lazy: false, sceneStyle: page }}>
         <Tabs.Screen name="index" options={{ title: 'Map' }} />
         <Tabs.Screen name="today" options={{ title: 'Today' }} />
         <Tabs.Screen name="schedule" options={{ title: 'Schedule' }} />
@@ -40,7 +40,10 @@ function FloatingTabBar({ state, emitter, navigateToTab, inset, barBottom }: Bot
     const route = routes[index];
     if (route === undefined) return;
     const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-    if (index !== state.index && !event.defaultPrevented) navigateToTab(route.key);
+    if (index === state.index || event.defaultPrevented) return;
+    // iOS would open the keyboard again on the way back to a field that kept its focus.
+    Keyboard.dismiss();
+    navigateToTab(route.key);
   };
   return (
     <>

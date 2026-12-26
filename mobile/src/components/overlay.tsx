@@ -1,8 +1,8 @@
-import { createContext, useContext, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
+  Animated,
   Keyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -11,11 +11,15 @@ import {
   TextInput,
   View,
   useWindowDimensions,
+  type ScrollViewProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTooltip } from '@/components/buttons';
+import { LabelLimit, touchInset, useTooltip } from '@/components/buttons';
 import { Icon } from '@/components/icon';
+import { FieldRoom, isTight, useKeyboardHeight, useShownField } from '@/components/keyboard';
+import { Modal } from '@/components/modal';
+import { usePullDown } from '@/components/pull-down';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
 import { roles, type } from '@/theme/typography';
@@ -86,29 +90,35 @@ function openKeyboard() {
 
 /**
  * Material's `AlertDialog` in the app theme: a rounded card over a dimmed screen, a title, the content, and the
- * actions at the end. A tap outside or the back button calls [onDismiss].
+ * actions at the end. A tap outside or the back button calls [onDismiss]. The card stays clear of the status bar and
+ * the keyboard.
  */
 export function Dialog({
   title,
   children,
   actions,
   onDismiss,
-  scrollable = false,
+  wide = false,
+  compact = false,
 }: {
   title: string;
   children: ReactNode;
   actions: ReactNode;
   onDismiss: () => void;
-  scrollable?: boolean;
+  /** Closer to the sides of the screen, as Material's pickers are. */
+  wide?: boolean;
+  /** With small margins, for a phone on its side. */
+  compact?: boolean;
 }) {
   const { colors: c } = useTheme();
-  const body = scrollable ? (
-    <ScrollView style={styles.dialogScroll} keyboardShouldPersistTaps="handled">
-      {children}
-    </ScrollView>
-  ) : (
-    children
-  );
+  const { height, fontScale } = useWindowDimensions();
+  const safe = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
+  const small = compact || isTight(height - safe.top, keyboard);
+  const gap = small ? space.xs : space.xl;
+  // Material gives larger text more room: a third of the padding is left at twice the size.
+  const padding = small ? space.sm : space.xl * (1 - (2 / 3) * Math.min(Math.max(fontScale - 1, 0), 1));
+  const { room, view } = useShownField();
   return (
     <Modal
       transparent
@@ -120,12 +130,22 @@ export function Dialog({
       onRequestClose={onDismiss}>
       <KeyboardAvoidingView behavior="padding" style={styles.center}>
         <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={styles.scrim} onPress={onDismiss} />
-        <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: c.surfaceContent }]}>
-          <NativeText accessibilityRole="header" style={[type.title3, styles.dialogTitle, { color: c.labelPrimary }]}>
-            {title}
-          </NativeText>
-          {body}
-          <View style={styles.actions}>{actions}</View>
+        <View
+          accessibilityViewIsModal
+          style={[
+            styles.dialog,
+            wide && styles.wide,
+            { backgroundColor: c.surfaceContent, padding, paddingBottom: gap, marginTop: safe.top + gap, marginBottom: (keyboard > 0 ? 0 : safe.bottom) + gap },
+          ]}>
+          <ScrollView {...view} style={styles.dialogScroll} keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
+            <NativeText accessibilityRole="header" maxFontSizeMultiplier={2} style={[type.title3, styles.dialogTitle, { color: c.labelPrimary }]}>
+              {title}
+            </NativeText>
+            <FieldRoom.Provider value={room}>{children}</FieldRoom.Provider>
+          </ScrollView>
+          <View style={[styles.actions, { paddingTop: gap, paddingHorizontal: small ? 0 : space.xl - padding }]}>
+            <LabelLimit.Provider value={2}>{actions}</LabelLimit.Provider>
+          </View>
         </View>
       </KeyboardAvoidingView>
       <NestedOverlay />
@@ -136,38 +156,71 @@ export function Dialog({
 /** The text style of dialog content (`dialogTheme.contentTextStyle`). */
 export const dialogTextStyle = type.callout;
 
+const SheetScrolls = createContext<(scrolls: boolean) => void>(() => {});
+
+/** The part of a sheet that scrolls. While it has more than it shows, a finger scrolls it and pulls the sheet only by its handle. */
+export function SheetScrollView(props: ScrollViewProps) {
+  const report = useContext(SheetScrolls);
+  const [frame, setFrame] = useState(0);
+  const [content, setContent] = useState(0);
+  const scrolls = content > frame + 1;
+  useEffect(() => report(scrolls), [report, scrolls]);
+  return (
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      alwaysBounceVertical={false}
+      onLayout={(e) => setFrame(e.nativeEvent.layout.height)}
+      onContentSizeChange={(_width, height) => setContent(height)}
+      {...props}
+    />
+  );
+}
+
 /**
- * Material's modal bottom sheet in the app theme: rounded top corners and a drag handle. [maxHeightRatio] caps its
- * height as a share of the screen (Flutter's default is nine sixteenths).
+ * Material's modal bottom sheet in the app theme: rounded top corners and a drag handle. It is as tall as its content,
+ * up to the status bar and above the keyboard. A pull past half its height, a tap outside or the back button calls
+ * [onDismiss].
  */
 export function BottomSheet({
   children,
   onDismiss,
-  maxHeightRatio = 9 / 16,
   label,
 }: {
   children: ReactNode;
   onDismiss: () => void;
-  maxHeightRatio?: number;
   /** What a screen reader calls the sheet. */
   label?: string;
 }) {
   const { colors: c } = useTheme();
-  const { height } = useWindowDimensions();
   const safe = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
+  const [height, setHeight] = useState(Infinity);
+  const [scrolls, setScrolls] = useState(false);
+  const { panHandlers, transform } = usePullDown(height / 2, onDismiss);
+  const tight = isTight(useWindowDimensions().height - safe.top, keyboard);
   return (
-    <Modal transparent visible animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onDismiss}>
-      <KeyboardAvoidingView behavior="padding" style={styles.sheetFrame}>
+    <Modal
+      transparent
+      visible
+      animationType="slide"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onShow={() => void setTimeout(openKeyboard, 100)}
+      onRequestClose={onDismiss}>
+      <KeyboardAvoidingView behavior="padding" style={[styles.sheetFrame, { paddingTop: safe.top }]}>
         <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={styles.scrim} onPress={onDismiss} />
-        <View
+        <Animated.View
+          {...(scrolls ? null : panHandlers)}
           accessibilityViewIsModal
           accessibilityLabel={label}
-          style={[styles.sheet, { backgroundColor: c.surfaceContent, maxHeight: height * maxHeightRatio, paddingBottom: safe.bottom }]}>
-          <View style={styles.handleArea}>
-            <View style={[styles.handle, { backgroundColor: withAlpha(c.labelSecondary, 0.4) }]} />
+          onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+          style={[styles.sheet, { backgroundColor: c.surfaceContent, paddingBottom: keyboard > 0 ? 0 : safe.bottom, transform }]}>
+          <View {...(scrolls ? panHandlers : null)} style={[styles.handleArea, tight && styles.lowHandle]}>
+            <View style={[styles.handle, { backgroundColor: c.labelSecondary }]} />
           </View>
-          {children}
-        </View>
+          <SheetScrolls.Provider value={setScrolls}>{children}</SheetScrolls.Provider>
+          <View style={[styles.underKeyboard, { height: keyboard, backgroundColor: c.surfaceContent }]} />
+        </Animated.View>
       </KeyboardAvoidingView>
       <NestedOverlay />
     </Modal>
@@ -176,26 +229,32 @@ export function BottomSheet({
 
 export type MenuItem = { label: string; onPress: () => void };
 
+/** Material's menus are as wide as a whole number of these, from two to five. */
+const menuStep = 56;
+const narrowestMenu = 2 * menuStep;
+
 /**
  * Material's `PopupMenuButton`: the platform's "more" icon, and a menu next to it. [tooltip] is what a screen reader
  * says and what a long press shows.
  */
 export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: readonly MenuItem[] }) {
   const { colors: c } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const anchor = useRef<ComponentRef<typeof View>>(null);
   const [menu, setMenu] = useState<{ top: number; right: number } | null>(null);
+  const [menuWidth, setMenuWidth] = useState(narrowestMenu);
+  const [menuHeight, setMenuHeight] = useState(0);
   const { show, bubble } = useTooltip(tooltip);
   const openMenu = () =>
     anchor.current?.measureInWindow((x, y, w) => setMenu({ top: y, right: Math.max(space.xs, width - (x + w)) }));
   return (
-    <View>
+    <View ref={anchor} collapsable={false} style={styles.touch}>
       <Pressable
-        ref={anchor}
         accessibilityRole="button"
         accessibilityLabel={tooltip}
         onPress={openMenu}
         onLongPress={show}
+        hitSlop={touchInset}
         android_ripple={{ color: withAlpha(c.labelPrimary, 0.2), borderless: true, radius: 22 }}
         style={({ pressed }) => [styles.iconButton, pressed && Platform.OS !== 'android' && { backgroundColor: withAlpha(c.labelPrimary, 0.1) }]}>
         <Icon name={Platform.OS === 'ios' ? 'more_horiz' : 'more_vert'} color={c.labelPrimary} />
@@ -204,7 +263,16 @@ export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: re
       {menu !== null ? (
         <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={() => setMenu(null)}>
           <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setMenu(null)} />
-          <View accessibilityViewIsModal style={[styles.menu, { top: menu.top, right: menu.right, backgroundColor: c.surfaceContent }]}>
+          <View
+            accessibilityViewIsModal
+            onLayout={(e) => {
+              setMenuWidth(Math.ceil(e.nativeEvent.layout.width / menuStep) * menuStep);
+              setMenuHeight(e.nativeEvent.layout.height);
+            }}
+            style={[
+              styles.menu,
+              { top: Math.min(menu.top, height - menuHeight - space.xs), right: menu.right, minWidth: menuWidth, backgroundColor: c.surfaceContent },
+            ]}>
             {items.map((item) => (
               <Pressable
                 key={item.label}
@@ -215,7 +283,7 @@ export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: re
                 }}
                 android_ripple={{ color: withAlpha(c.labelPrimary, 0.1) }}
                 style={({ pressed }) => [styles.menuItem, pressed && Platform.OS !== 'android' && { backgroundColor: withAlpha(c.labelPrimary, 0.1) }]}>
-                <NativeText style={[roles.bodyLarge, { color: c.labelPrimary }]}>{item.label}</NativeText>
+                <NativeText style={[roles.labelLarge, { color: c.labelPrimary }]}>{item.label}</NativeText>
               </Pressable>
             ))}
           </View>
@@ -232,23 +300,24 @@ const styles = StyleSheet.create({
     minWidth: 280,
     maxWidth: 560,
     marginHorizontal: 40,
-    marginVertical: space.xl,
     borderRadius: radii.glass,
-    padding: space.xl,
-    maxHeight: '90%',
+    flexShrink: 1,
   },
+  wide: { marginHorizontal: space.md },
   dialogTitle: { marginBottom: space.md },
   dialogScroll: { flexGrow: 0 },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: space.xs, paddingTop: space.xl },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: space.xs },
   sheetFrame: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: radii.glass, borderTopRightRadius: radii.glass, overflow: 'hidden' },
+  sheet: { flexShrink: 1, width: '100%', maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: radii.glass, borderTopRightRadius: radii.glass },
+  underKeyboard: { position: 'absolute', top: '100%', left: 0, right: 0 },
   handleArea: { height: 48, alignItems: 'center', justifyContent: 'center' },
+  lowHandle: { height: 20 },
   handle: { width: 32, height: 4, borderRadius: 2 },
+  touch: { padding: touchInset },
   iconButton: { width: space.tapMin, height: space.tapMin, borderRadius: space.tapMin / 2, alignItems: 'center', justifyContent: 'center' },
   menu: {
     position: 'absolute',
-    minWidth: 112,
-    maxWidth: 280,
+    maxWidth: 5 * menuStep,
     borderRadius: 4,
     paddingVertical: space.xs,
     boxShadow: '0px 2px 6px rgba(0, 0, 0, 0.25)',

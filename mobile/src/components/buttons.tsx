@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text as NativeText, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { withAlpha } from '@/theme/colors';
-import { space, radii } from '@/theme/scale';
+import { space } from '@/theme/scale';
 import { roles, type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
@@ -11,6 +11,12 @@ import { useTheme } from '@/theme/use-theme';
 const pressedLayer = 0.1;
 const disabledContent = 0.38;
 const disabledFill = 0.12;
+
+/** Material's 48 points of touch reach this far past a button of 44. */
+export const touchInset = (48 - space.tapMin) / 2;
+
+/** How many times its size a button's label can grow, where it shares a dialog with the content. */
+export const LabelLimit = createContext<number | undefined>(undefined);
 
 type ButtonVariant = 'filled' | 'outlined' | 'text';
 
@@ -27,6 +33,7 @@ type ButtonProps = {
 /** A Material button in the app theme: `FilledButton`, `OutlinedButton` or `TextButton`, with an optional icon. */
 function MaterialButton({ variant, label, onPress, icon, accessibilityLabel, style }: ButtonProps & { variant: ButtonVariant }) {
   const { colors: c } = useTheme();
+  const limit = useContext(LabelLimit);
   const enabled = typeof onPress === 'function';
   const foreground = enabled
     ? variant === 'filled'
@@ -51,6 +58,7 @@ function MaterialButton({ variant, label, onPress, icon, accessibilityLabel, sty
       accessibilityState={{ disabled: !enabled }}
       disabled={!enabled}
       onPress={enabled ? onPress : undefined}
+      hitSlop={variant === 'text' ? { top: touchInset, bottom: touchInset } : undefined}
       android_ripple={enabled ? { color: withAlpha(foreground, pressedLayer * 2) } : undefined}
       style={({ pressed }) => [
         variant === 'text' ? styles.textButton : styles.pillButton,
@@ -66,7 +74,7 @@ function MaterialButton({ variant, label, onPress, icon, accessibilityLabel, sty
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.pill, { backgroundColor: withAlpha(c.accentOnFill, pressedLayer) }]} />
           ) : null}
           {icon !== undefined ? <Icon name={icon} size={18} color={foreground} /> : null}
-          <NativeText style={[type.headline, styles.label, { color: foreground }]}>{label}</NativeText>
+          <NativeText maxFontSizeMultiplier={limit} style={[type.headline, styles.label, { color: foreground }]}>{label}</NativeText>
         </>
       )}
     </Pressable>
@@ -105,7 +113,7 @@ export function useTooltip(message: string): { show: () => void; bubble: ReactNo
   return { show, bubble };
 }
 
-/** Material's `IconButton`: a 44 pt round target. [tooltip] is what a screen reader says and what a long press shows. */
+/** Material's `IconButton`: a 44 pt circle. [tooltip] is what a screen reader says and what a long press shows. */
 export function IconButton({
   icon,
   tooltip,
@@ -124,7 +132,7 @@ export function IconButton({
   const enabled = typeof onPress === 'function';
   const foreground = enabled ? (color ?? c.labelPrimary) : withAlpha(c.labelPrimary, disabledContent);
   return (
-    <View>
+    <View style={styles.touch}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={tooltip}
@@ -132,6 +140,7 @@ export function IconButton({
         disabled={!enabled}
         onPress={enabled ? onPress : undefined}
         onLongPress={show}
+        hitSlop={touchInset}
         android_ripple={{ color: withAlpha(foreground, pressedLayer * 2), borderless: true, radius: 22 }}
         style={({ pressed }) => [
           styles.iconButton,
@@ -145,20 +154,24 @@ export function IconButton({
 }
 
 const styles = StyleSheet.create({
+  // Half the height of one line, so that the corners don't cut into a label of several lines.
   pillButton: {
     minHeight: 50,
-    borderRadius: radii.pill,
+    maxWidth: '100%',
+    borderRadius: 25,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.xs,
     overflow: 'hidden',
   },
-  pill: { borderRadius: radii.pill },
+  pill: { borderRadius: 25 },
   textButton: {
     minHeight: space.tapMin,
     minWidth: space.tapMin,
-    borderRadius: radii.pill,
+    maxWidth: '100%',
+    marginVertical: touchInset,
+    borderRadius: space.tapMin / 2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -166,6 +179,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   label: { textAlign: 'center', flexShrink: 1 },
+  touch: { padding: touchInset },
   iconButton: {
     width: space.tapMin,
     height: space.tapMin,
