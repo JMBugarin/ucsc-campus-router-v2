@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   dialogScroll: { flexGrow: 0 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: space.xs, paddingTop: space.xl },
   sheetFrame: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { flexShrink: 1, borderTopLeftRadius: radii.glass, borderTopRightRadius: radii.glass },
+  sheet: { flexShrink: 1, width: '100%', maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: radii.glass, borderTopRightRadius: radii.glass },
   underKeyboard: { position: 'absolute', top: '100%', left: 0, right: 0 },
   handleArea: { height: 48, alignItems: 'center', justifyContent: 'center' },
   handle: { width: 32, height: 4, borderRadius: 2 },
