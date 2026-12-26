@@ -172,7 +172,7 @@ export class ActivityController extends Store<ActivityState> {
     }
     const install = this.state.install;
     if (install === null) return;
-    // Local-time dates, as in the Flutter app: see PORT_PLAN.md on the week five back.
+    // Local-time dates, as in the Flutter app: if the clocks went back since, the week five back is dropped, not sent.
     const oldest = dartDateTimeParse(pacificWeek(this.clock())).ms - 7 * weeksBack * dayMs;
     for (const week of this.prefs.getStringList(kPending) ?? []) {
       const keep = !(dartDateTimeParse(week).ms < oldest);

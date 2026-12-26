@@ -12,7 +12,7 @@ export const repoRoot = join(__dirname, '../../..');
 
 const data = (name: string) => readFileSync(join(repoRoot, 'mobile/assets/data', `${name}.json`), 'utf8');
 
-/** A fixture copied from the Flutter tests (`app/test/fixtures`). */
+/** A recorded fixture. The web map's tests read the same files. */
 export function fixture<T = Record<string, unknown>>(name: string): T {
   return JSON.parse(readFileSync(join(__dirname, 'fixtures', `${name}.json`), 'utf8')) as T;
 }

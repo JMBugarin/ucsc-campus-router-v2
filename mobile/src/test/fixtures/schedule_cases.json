@@ -1,5 +1,5 @@
 {
- "note": "Shared by server/test_schedule_cases.py and app/test/offline_analysis_test.py's Dart twin. Walk times are looked up by 'origin>destination' ('*' = the student's own location).",
+ "note": "Shared by the tests of mobile/ and web/. Walk times are looked up by 'origin>destination' ('*' = the student's own location).",
  "holidays": [
   "2026-11-11",
   "2026-11-26",
