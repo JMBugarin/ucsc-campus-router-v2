@@ -21,18 +21,27 @@ const kinds: readonly unknown[] = [...freshness, 'scheduled'];
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isTextOrNull = (v: unknown) => v === null || typeof v === 'string';
+/** Whole seconds since 1970, up to the year 5138. The same moment in milliseconds is past that. */
+const isTime = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 1e11;
+const isTimeOrNull = (v: unknown) => v === null || isTime(v);
 
-const isDeparture = (v: unknown) =>
+const isDeparture = (v: unknown, stop: string) =>
   isRecord(v) &&
   typeof v.trip === 'string' &&
-  typeof v.stop === 'string' &&
-  Number.isFinite(v.time) &&
+  v.stop === stop &&
+  isTime(v.time) &&
+  isTimeOrNull(v.event_time) &&
   isTextOrNull(v.route) &&
   isTextOrNull(v.headsign) &&
   kinds.includes(v.kind);
 
-const isDepartures = (v: unknown): v is Departures =>
-  isRecord(v) && isRecord(v.status) && freshness.includes(v.status.freshness) && Array.isArray(v.departures) && v.departures.every(isDeparture);
+const isDepartures = (v: unknown, stop: string): v is Departures =>
+  isRecord(v) &&
+  isRecord(v.status) &&
+  freshness.includes(v.status.freshness) &&
+  isTimeOrNull(v.status.source_time) &&
+  Array.isArray(v.departures) &&
+  v.departures.every((d) => isDeparture(d, stop));
 
 export class HttpTransitClient implements TransitClient {
   static readonly timeoutMs = 10_000;
@@ -65,7 +74,7 @@ export class HttpTransitClient implements TransitClient {
   async departures(stop: string): Promise<Departures> {
     const { status, text } = await this.ask(`/v1/departures?stop=${encodeURIComponent(stop)}&limit=20`);
     const body: unknown = status === 200 ? JSON.parse(text) : null;
-    if (!isDepartures(body)) throw new Error(`Unusable transit answer (${status})`);
+    if (!isDepartures(body, stop)) throw new Error(`Unusable transit answer (${status})`);
     return body;
   }
 

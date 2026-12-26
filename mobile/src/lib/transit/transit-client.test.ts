@@ -19,6 +19,9 @@ function client(reply: (url: string, init: RequestInit) => Promise<Response>, ba
 const says = (body: unknown, status = 200) => async () =>
   new Response(status === 204 ? null : typeof body === 'string' ? body : JSON.stringify(body), { status });
 
+/** The answer with something else in its second bus. */
+const withRow = (change: Record<string, unknown>) => says({ ...answer, departures: [answer.departures[0], { ...answer.departures[1], ...change }] });
+
 /** A server that never answers until the app gives up. */
 const silence = (_: string, init: RequestInit) =>
   new Promise<Response>((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(new Error('aborted'))));
@@ -26,9 +29,9 @@ const silence = (_: string, init: RequestInit) =>
 describe('departures', () => {
   it('asks for one stop and sends nothing about the phone', async () => {
     const { calls, transit } = client(says(answer));
-    await expect(transit.departures('11 18')).resolves.toEqual(answer);
+    await expect(transit.departures('1118')).resolves.toEqual(answer);
     expect(calls).toHaveLength(1);
-    expect(calls[0]!.url).toBe('https://bus.test/v1/departures?stop=11%2018&limit=20');
+    expect(calls[0]!.url).toBe('https://bus.test/v1/departures?stop=1118&limit=20');
     expect(calls[0]!.init).toMatchObject({ credentials: 'omit', headers: { 'User-Agent': 'classmap' } });
     expect(calls[0]!.init.body).toBeUndefined();
   });
@@ -39,9 +42,16 @@ describe('departures', () => {
     ['an empty body', says('')],
     ['no status', says({ departures: [] })],
     ['an unknown freshness', says({ ...answer, status: { ...answer.status, freshness: 'soon' } })],
-    ['an unknown kind', says({ ...answer, departures: [{ ...answer.departures[0], kind: 'maybe' }] })],
-    ['a time that is text', says({ ...answer, departures: [{ ...answer.departures[0], time: '8:00' }] })],
-    ['a missing route', says({ ...answer, departures: [{ ...answer.departures[0], route: undefined }] })],
+    ['a feed time that is text', says({ ...answer, status: { ...answer.status, source_time: '8:00' } })],
+    ['an unknown kind', withRow({ kind: 'maybe' })],
+    ['a time that is text', withRow({ time: '8:00' })],
+    ['a time with a fraction', withRow({ time: 1798300300.5 })],
+    ['a time before 1970', withRow({ time: -1 })],
+    ['a time in milliseconds', withRow({ time: 1798300300000 })],
+    ['an update time in milliseconds', withRow({ event_time: 1798299990000 })],
+    ['a missing update time', withRow({ event_time: undefined })],
+    ['a missing route', withRow({ route: undefined })],
+    ["another stop's bus", withRow({ stop: '1599' })],
   ])('rejects %s', async (_, reply) => {
     await expect(client(reply).transit.departures('1118')).rejects.toThrow();
   });
