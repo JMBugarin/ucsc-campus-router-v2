@@ -1,5 +1,6 @@
 import { LocalSearchRepository, type SearchRepository } from '@/features/search/search-repository';
 import { ActivityController, defaultActivitySender, type ActivitySender } from '@/features/activity/activity';
+import { EasyRooms } from '@/features/feedback/easy-rooms';
 import { HomePlace } from '@/features/home/home-place';
 import type { ReminderScheduler } from '@/features/reminders/reminder';
 import { ReminderController } from '@/features/reminders/reminder-controller';
@@ -28,7 +29,7 @@ export type ServiceOptions = {
   repository?: ScheduleRepository;
   /** Null is a build without the weekly count. */
   activitySender?: ActivitySender | null;
-  /** Null is a build without the transit service, which shows no bus stops. */
+  /** Null is a build without the transit service, which shows no bus stops and takes no room feedback. */
   transit?: TransitClient | null;
   /** How often Today's clock ticks; null stops it (tests). */
   refreshIntervalMs?: number | null;
@@ -67,6 +68,7 @@ export function createServices(o: ServiceOptions) {
     now: new MinuteClock(clock, o.refreshIntervalMs === undefined ? 60_000 : o.refreshIntervalMs),
     transit,
     busStops,
+    easyRooms: new EasyRooms(o.prefs),
     scheduler: o.scheduler,
     reminders: new ReminderController(schedule, settings, terms, new ReminderSync(o.scheduler, o.prefs), clock),
     activity: new ActivityController(o.prefs, clock, o.activitySender === undefined ? defaultActivitySender() : o.activitySender),

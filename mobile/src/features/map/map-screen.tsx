@@ -17,6 +17,8 @@ import { Divider, ListRow } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { GoButtons } from '@/features/directions/go-buttons';
 import { walkTarget, type WalkTarget } from '@/features/directions/directions';
+import { roomPlaceId } from '@/features/feedback/easy-rooms';
+import { MissingRoom, RoomFeedback } from '@/features/feedback/room-feedback';
 import { isRoom, placeFor, placeFromHousing, placeFromStop, type Place } from '@/features/search/place';
 import { dayPlanOf } from '@/features/today/today-controller';
 import { NextBuses } from '@/features/transit/next-buses';
@@ -190,6 +192,10 @@ export function MapScreen() {
   );
 }
 
+/** A number names a room, so only a room, a home or a stop answers it. Anything answers a query without one. */
+const roomMissing = (query: string, places: readonly Place[]) =>
+  /\d/.test(query) ? !places.some((p) => p.roomKnown === true || p.isHousing || p.stops !== undefined) : places.length === 0;
+
 function SearchResults({ query, onChoose }: { query: string; onChoose: (p: Place) => void }) {
   const { colors: c } = useTheme();
   const { results, retry } = useResults(query);
@@ -228,6 +234,7 @@ function SearchResults({ query, onChoose }: { query: string; onChoose: (p: Place
             </View>
           ))
         )}
+        {results.kind === 'ready' && roomMissing(query, results.places) ? <MissingRoom query={query} /> : null}
       </ScrollView>
     </View>
   );
@@ -332,6 +339,7 @@ function PlaceCard({ place }: { place: Place }) {
             </Text>
           </View>
         ) : null}
+        {place.room !== null && place.roomKnown === true ? <RoomFeedback room={roomPlaceId(place.buildingId, place.room)} /> : null}
       </ScrollView>
       {target !== null ? (
         <View style={styles.buttons}>

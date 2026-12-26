@@ -122,7 +122,7 @@ export function SettingsScreen() {
         {buses ? (
           <Line>
             Bus times come from the Classmap bus service. It sees which stop you open and your network address, never your schedule or
-            location.
+            location. Feedback on a room sends the room and your note, without your name.
           </Line>
         ) : null}
         {counting ? (
