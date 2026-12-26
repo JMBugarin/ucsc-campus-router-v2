@@ -1,6 +1,6 @@
 # iPhone beta path
 
-Two install routes for the five observed sessions. Neither has been run on a physical iPhone yet. Record each device run with the checklist below.
+Two install routes for the five observed sessions. Route A has been run once, on Joshua's own phone, and no sessions have been held. Record each device run with the checklist below.
 
 ## Verified so far (Nov 14, 2026, Mac only)
 
@@ -9,6 +9,12 @@ Two install routes for the five observed sessions. Neither has been run on a phy
 - No code-signing identity is installed on this Mac. Xcode lists Joshua's iPhone Air as paired but `unavailable` (not connected or locked).
 
 Raw output is in `docs/evidence/iphone-beta/`.
+
+## Device runs
+
+| Date | Build and route | Device | Result |
+|---|---|---|---|
+| Nov 17–18, 2026 | `978d95d`, route A | iPhone Air, iOS 26.7.1 | Every item passed except photo import, which read 4 of the 6 classes on a printed synthetic schedule. The photo and per-item notes were not kept, so the two misses have not been reproduced or fixed. The Bus item was added to the checklist after this run. |
 
 ## Route A — direct install from Xcode (free Apple ID, for the tester sessions on your own phone)
 
