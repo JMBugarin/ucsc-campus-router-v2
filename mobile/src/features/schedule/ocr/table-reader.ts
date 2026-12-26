@@ -301,6 +301,14 @@ function rowAnchors(region: VisualLine[], table: Table): Token[] {
   return rows;
 }
 
+/** The day a word follows in a list like `M W F` or `M / W / F`, with its words a space apart. */
+function dayBefore(words: readonly Token[], i: number, h: number): Token | null {
+  const word = words[i - 1];
+  if (word === undefined || words[i]!.left - word.right >= h) return null;
+  if (/^(?:[/&]|and)$/i.test(word.text)) return dayBefore(words, i - 1, h);
+  return findDays(word.text) === null || word.text.endsWith('E') ? null : word;
+}
+
 function readBand(
   lines: VisualLine[],
   band: Band,
@@ -308,6 +316,7 @@ function readBand(
   limit: number,
   h: number,
   notes: string[],
+  readsFAsE: boolean,
 ): RawRow[] {
   const hasRowKey = band.columns.some((c) => c.kind === 'nbr' || c.kind === 'section' || c.kind === 'course');
   if (!hasRowKey) return [];
@@ -332,8 +341,8 @@ function readBand(
   const cells = anchors.map(() => new Map<ColumnKind, Token[]>());
   const used = anchors.map(() => [] as Token[]);
   for (const line of region) {
-    for (const t of line.tokens) {
-      const kind = table.kindOf(t);
+    for (const [i, t] of line.tokens.entries()) {
+      const kind = table.kindOf((readsFAsE && t.text === 'E' && dayBefore(line.tokens, i, h)) || t);
       if (kind === null) continue;
       let nearest = 0;
       for (let k = 1; k < anchors.length; k++) {
@@ -364,7 +373,7 @@ function readBand(
 }
 
 /** The rows of every table with a heading row in the picture, as MyUCSC and most portals show a schedule. */
-export function readTables(lines: VisualLine[], h: number, notes: string[]): RawRow[] {
+export function readTables(lines: VisualLine[], h: number, notes: string[], readsFAsE = false): RawRow[] {
   const bands = findBands(lines, h);
   borrowColumns(bands, h);
   const titles = bands.map((band) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, h)));
@@ -376,6 +385,7 @@ export function readTables(lines: VisualLine[], h: number, notes: string[]): Raw
       b + 1 < bands.length ? (titles[b + 1]?.top ?? bands[b + 1]!.top) - 0.2 * h : Infinity,
       h,
       notes,
+      readsFAsE,
     ),
   );
 }

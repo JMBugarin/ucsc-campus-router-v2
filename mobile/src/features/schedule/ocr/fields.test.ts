@@ -1,10 +1,12 @@
 import {
   cleanRoom,
   closestComponent,
+  type DayStyle,
   findComponent,
   findCourse,
   findDates,
   findDays,
+  findDaysWithLostF,
   findLoneTime,
   findSection,
   findTimeRange,
@@ -211,6 +213,77 @@ describe('days misread', () => {
     expect(days('W• 1:20pm-2:25pm')).toEqual([2]);
     expect(days('MWF • 12:00pm')).toEqual([0, 2, 4]);
     expect(days('TuTh•')).toEqual([1, 3]);
+  });
+});
+
+describe('days whose F may be read as an E', () => {
+  const near = (text: string) => findTimeRange(text)?.from;
+  const read = (text: string, style: DayStyle = null) => findDaysWithLostF(text, near(text), style);
+
+  it.each([
+    ['MWE', [0, 2, 4]],
+    ['WE', [2, 4]],
+    ['E', [4]],
+    ['ME', [0, 4]],
+    ['TuE', [1, 4]],
+    ['ThE', [3, 4]],
+    ['MTWE', [0, 1, 2, 4]],
+    ['MTuWE', [0, 1, 2, 4]],
+    ['MTWRE', [0, 1, 2, 3, 4]],
+    ['MTUE', [0, 1, 4]],
+    ['MWE.', [0, 2, 4]],
+    ['M W E', [0, 2, 4]],
+    ['M, W, E', [0, 2, 4]],
+    ['T/Th/E', [1, 3, 4]],
+    ['W & E', [2, 4]],
+    ['M, W, and E', [0, 2, 4]],
+    ['Mo We Er', [0, 2, 4]],
+    ['WE 9:20 AM - 10:25 AM', [2, 4]],
+    ['WE 9: 20 AM - 10:25 AM', [2, 4]],
+    ['WE 9;20 AM - 10:25 AM', [2, 4]],
+    ['WE • 9:20 AM - 10:25 AM', [2, 4]],
+    ['WE Lec 9:20 AM - 10:25 AM', [2, 4]],
+    ['9:20 AM - 10:25 AM WE', [2, 4]],
+    ['HOW WE LEARN MWE 9:20 AM - 10:25 AM', [0, 2, 4]],
+    ['VITAMIN E MWE 9:20 AM - 10:25 AM', [0, 2, 4]],
+    ['VITAMIN E WE 9:20 AM - 10:25 AM', [2, 4]],
+    ['VITAMIN E, MWE 9:20 AM - 10:25 AM', [0, 2, 4]],
+    ['VITAMIN E ME 9:20 AM - 10:25 AM', [0, 4]],
+    ['MWE E Baskin', [0, 2, 4]],
+    ['M W E E Baskin', [0, 2, 4]],
+    ['MWF E Baskin', [0, 2, 4]],
+  ])('%s gets its Friday back, as a guess', (text, days) => {
+    expect(read(text)).toMatchObject({ days, certainty: 'guessed' });
+  });
+
+  it.each([
+    'MWF', 'MW', 'W', 'F', 'M W F', 'TuTh', 'TUTH', 'WETH', 'WE TH', 'WE, TH', 'WE/TH', 'WE & TH', 'WE and TH', 'We', 'MoWe', 'MoWeFr', 'MOWE', 'MOWEFR', 'MO WE FR', 'Tue', 'Tue Thu', 'WED', 'MON WED FRI',
+    'TUES', 'TUESDAY', 'WEDNESDAY', 'VITAMIN E MWF 9:20 AM - 10:25 AM', 'THE BODY TuTh 9:20 AM - 10:25 AM', 'MWF 9:20 AM - 10:25 AM Theater Arts E 100', 'Room 12',
+  ])('%s is read as before', (text) => {
+    expect(read(text)).toEqual(findDays(text, near(text)));
+  });
+
+  it.each([
+    ['WE', null, [2, 4], 'guessed'],
+    ['WE', 'codes', [2], 'guessed'],
+    ['WE', 'names', [2], 'guessed'],
+    ['TUWE', 'codes', [1, 2], 'guessed'],
+    ['MO WE', null, [0, 2, 4], 'guessed'],
+    ['MO WE', 'codes', [0, 2], 'guessed'],
+    ['MWE', 'codes', [0, 2, 4], 'guessed'],
+    ['TWE', 'codes', [1, 2, 4], 'guessed'],
+    ['W E', 'codes', [2, 4], 'guessed'],
+    ['TUE', null, [1], 'guessed'],
+    ['TUE', 'codes', [1], 'guessed'],
+    ['TUE', 'names', [1], 'exact'],
+  ] as const)('%s on a page with %s is %j, %s', (text, style, days, certainty) => {
+    expect(read(text, style)).toMatchObject({ days, certainty });
+  });
+
+  it('says where it was found', () => {
+    const text = 'ART 20 MWE 9:20 AM - 10:25 AM';
+    const m = read(text)!;
+    expect(text.substring(m.from, m.to)).toBe('MWE');
   });
 });
 

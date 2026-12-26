@@ -35,40 +35,21 @@ it.each([
 
 it('keeps each word where it was, and splits the box of a joined one', () => {
   const at = (text: string, x: number, w: number) => ({ text, x, y: 0.5, w, h: 0.02 });
-  const line = { ...at('Lec MWE9:20 AM', 0.1, 0.3), confidence: 1, words: [at('Lec', 0.1, 0.06), at('MWE9:20', 0.2, 0.14), at('AM', 0.36, 0.04)] };
+  const line = { ...at('Lec MWF9:20 AM', 0.1, 0.3), confidence: 1, words: [at('Lec', 0.1, 0.06), at('MWF9:20', 0.2, 0.14), at('AM', 0.36, 0.04)] };
   const { words } = repairMlKit({ ...readings.card, lines: [line] }).lines[0]!;
   expect(words.map((word) => [word.text, word.x.toFixed(2), word.w.toFixed(2)])).toEqual([
     ['Lec', '0.10', '0.06'],
-    ['MWfr', '0.20', '0.06'],
+    ['MWF', '0.20', '0.06'],
     ['9:20', '0.26', '0.08'],
     ['AM', '0.36', '0.04'],
   ]);
   expect(words.every((word) => word.y === 0.5 && word.h === 0.02)).toBe(true);
 });
 
-const fix = (...texts: string[]) => {
-  const lines = texts.map((text) => ({ ...readings.card.lines[0]!, text, words: [] }));
-  return repairMlKit({ ...readings.card, lines }).lines[0]!.text;
-};
+const fix = (text: string) => repairMlKit({ ...readings.card, lines: [{ ...readings.card.lines[0]!, text, words: [] }] }).lines[0]!.text;
 
 it.each([
-  ['MWE', 'MWfr'],
-  ['MTWE 9:20 AM', 'MTWfr 9:20 AM'],
-  ['TWE 9:20 AM', 'TWfr 9:20 AM'],
-  ['MTuWE 9:20 AM', 'MTuWfr 9:20 AM'],
-  ['TuE 9:20 AM', 'Tufr 9:20 AM'],
-  ['M W E 9:20 AM', 'M W fr 9:20 AM'],
-  ['M, E 9:20 AM', 'M, fr 9:20 AM'],
-  ['T/Th/E 9:20 AM', 'T/Th/fr 9:20 AM'],
-  ['CSE 101 - 01 LEC MWE 9:20AM-10:25AM', 'CSE 101 - 01 LEC MWfr 9:20AM-10:25AM'],
-  ['WE', 'Wfr'],
-  ['CSE 30 WE', 'CSE 30 Wfr'],
-  ['WE 9:20 AM', 'Wfr 9:20 AM'],
-  ['WE 1O:4O AM', 'Wfr 1O:4O AM'],
-  ['WE at 9 am', 'Wfr at 9 am'],
-  ['WE • 9:50 AM', 'Wfr • 9:50 AM'],
-  ['9:20 AM - 10:25 AM WE', '9:20 AM - 10:25 AM Wfr'],
-  ['MWE9:20 AM', 'MWfr 9:20 AM'],
+  ['MWE9:20 AM', 'MWE 9:20 AM'],
   ['Lec Tu9:20 AM', 'Lec Tu 9:20 AM'],
   ['MoWeFr1O:40AM', 'MoWeFr 1O:40AM'],
   ['Ml0:4O AM', 'M l0:4O AM'],
@@ -80,21 +61,21 @@ it.each([
   expect(fix(read)).toBe(repaired);
 });
 
-it.each([
-  'HOW WE LEARN', "WE'RE OPEN", 'WE at Kresge', 'Hall WE 120', 'WE 10', 'OWE', 'WED 9:20 AM', 'We 2:40 PM', 'MOWE 9:20 AM',
-  'MoWeFr 8:00AM', 'at9:20', 'MW|7:10 PM', 'Tue 9:20 AM', 'TUE 9:20 AM', 'ROOM E', 'MW Earth&Marine B206', 'Media Theater M110', 'HIS 190O', 'M 9:2O AM',
-])('leaves %s alone', (text) => {
-  expect(fix(text)).toBe(text);
-});
+it.each(['MWE 9:20 AM', 'WHO ARE WE?', 'MoWeFr 8:00AM', 'at9:20', 'MW|7:10 PM', 'Media Theater M110', 'HIS 19O', 'HIS 190O', 'M 9:2O AM'])(
+  'leaves %s alone',
+  (text) => {
+    expect(fix(text)).toBe(text);
+  },
+);
 
-it('takes WE for Wednesday next to MO or FR', () => {
-  expect(fix('WE 9:20 AM', 'MO 9:20 AM')).toBe('WE 9:20 AM');
-  expect(fix('WE 9:20 AM', 'WEFR 9:20 AM')).toBe('WE 9:20 AM');
-  expect(fix('WE 9:20 AM', 'TUTH 9:20 AM')).toBe('Wfr 9:20 AM');
+it('gives the words of a line the text of the line', () => {
+  for (const line of Object.values(readings).flatMap((reading) => repairMlKit(reading).lines)) {
+    expect(line.words.map((word) => word.text).join(' ')).toBe(line.text);
+  }
 });
 
 it('leaves a correct reading alone', () => {
-  expect(repairMlKit(readings.untouched)).toEqual(readings.untouched);
+  expect(repairMlKit(readings.untouched)).toEqual({ ...readings.untouched, readsFAsE: true });
 });
 
 it.each(['android', 'ios'] as const)('uses the platform reading on %s', async (os) => {
@@ -102,7 +83,7 @@ it.each(['android', 'ios'] as const)('uses the platform reading on %s', async (o
   try {
     const reader = new DevicePictureReader({ recognize: async () => readings.card });
     const reading = await reader.recognize('/cache/card.png');
-    expect(reading.lines[1]?.text).toBe(os === 'android' ? 'MWfr 7:10 PM - 8:45 PM' : 'MWE 7:10 PM - 8:45 PM');
+    expect([reading.readsFAsE, reading.lines[4]?.text]).toEqual(os === 'android' ? [true, 'F 2:40 PM - 3:45 PM'] : [false, 'F2:40 PM - 3:45 PM']);
   } finally {
     platform.restore();
   }

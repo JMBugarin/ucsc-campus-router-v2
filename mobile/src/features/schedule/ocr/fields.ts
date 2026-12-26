@@ -263,6 +263,8 @@ function misreadShortName(word: string): [number[], Certainty] | null {
 const wordSpan = /[^\s,/&•·●○◦▪▫■□|]+/g;
 const dayJoiner = /^(?:\s|,|\/|&|and)*$/i;
 
+export type ReadDays = (text: string, near?: number | null) => DaysMatch | null;
+
 export function findDays(text: string, near?: number | null): DaysMatch | null {
   const groups: DaysMatch[] = [];
   let from: number | null = null;
@@ -301,6 +303,42 @@ export function findDays(text: string, near?: number | null): DaysMatch | null {
   if (near == null) return groups[0]!;
   const gap = (g: DaysMatch) => (near < g.from ? g.from - near : near > g.to ? near - g.to : 0);
   return groups.reduce((best, g) => (gap(g) < gap(best) ? g : best));
+}
+
+/** How a page prints its days, if any of them tells: `MO` and `FR` are codes, `MON` and `FRI` are names. */
+export type DayStyle = 'codes' | 'names' | null;
+
+// Friday is `FR` beside `MO`, and `TUE` is mostly a name
+const keepsE = /MO|^TUE/;
+const nextWord = /^(?:\s|,|\/|&|and\b)+([^\s,/&]+)/i;
+
+// the text with the E of its day codes as an F, where a Friday can stand: once in a list, and not before an earlier day
+function withF(text: string, keepWe = false): string {
+  let listEnd = -1;
+  return text.replace(wordSpan, (word, at: number) => {
+    const f = word.replace('E', 'F');
+    const days = dayWord(f)?.[0];
+    if (f === word || !days || keepsE.test(word) || (keepWe && /^(?:TU)?WE/.test(word))) return word;
+    const next = nextWord.exec(text.substring(at + word.length))?.[1] ?? '';
+    const after = dayWord(next)?.[0][0] ?? dayWord(next.replace('E', 'F'))?.[0].find((d) => d < 4) ?? 5;
+    const inOrder = [...days, after].every((d, i, all) => i === 0 || d > all[i - 1]!);
+    if (!inOrder || (listEnd >= 0 && dayJoiner.test(text.substring(listEnd, at)))) return word;
+    listEnd = at + word.length;
+    return f;
+  });
+}
+
+/**
+ * The days in a text whose reader often takes an F for an E. Days that such an E could change are always a guess. The
+ * style of the page only decides if a `WE` is filled in as Wednesday alone, and names make `TUE` certain.
+ */
+export function findDaysWithLostF(text: string, near: number | null | undefined, style: DayStyle): DaysMatch | null {
+  const asRead = findDays(text, near);
+  const asF = findDays(withF(text), near);
+  const same = asF && asRead && String(asF.days) === String(asRead.days);
+  if (same && (style === 'names' || !/^TUE\b/.test(text.substring(asRead.from)))) return asRead;
+  const best = (style ? findDays(withF(text, true), near) : asF) ?? asRead;
+  return best && { ...best, certainty: 'guessed' };
 }
 
 // ---- courses, sections, components ----------------------------------------------------------------------
