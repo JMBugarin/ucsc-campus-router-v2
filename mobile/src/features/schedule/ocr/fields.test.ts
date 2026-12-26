@@ -264,7 +264,7 @@ describe('days whose F may be read as an E', () => {
 
   it.each([
     'MWF', 'MW', 'W', 'F', 'M W F', 'TuTh', 'TUTH', 'We', 'MoWe', 'MoWeFr', 'MOWEFR', 'Tue', 'Tue Thu', 'WED', 'MON WED FRI',
-    'TUES', 'TUESDAY', 'WEDNESDAY', 'THE BODY TuTh 9:20 AM - 10:25 AM', 'MWF 9:20 AM - 10:25 AM Theater Arts E 100', 'Room 12',
+    'Tue, Thu', 'TUES. THU', 'TUES', 'TUESDAY', 'WEDNESDAY', 'THE BODY TuTh 9:20 AM - 10:25 AM', 'MWF 9:20 AM - 10:25 AM Theater Arts E 100', 'Room 12',
     'ET | MW', 'MW • ET', 'MO WE FR', 'WE TH FR', 'VITAMIN E MWF 9:20 AM - 10:25 AM',
   ])('%s is read as before', (text) => {
     expect(read(text)).toEqual(findDays(text, near(text)));

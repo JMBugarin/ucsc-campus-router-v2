@@ -481,6 +481,8 @@ describe('a reader that often takes the F of a day code for an E', () => {
 
   it.each([
     ['W & E.', [2, 4]],
+    ['W E,', [2, 4]],
+    ['W , E', [2, 4]],
     ['M W E:', [0, 2, 4]],
     ['M TE', [0, 1, 4]],
     ['M TUE', [0, 1]],
@@ -505,7 +507,8 @@ describe('a reader that often takes the F of a day code for an E', () => {
 
   it.each([
     ['W, E • 11;40 AM - 1;15 PM', [2, 4]],
-    ['W and E; Lec 7;10 PM - 8;45 PM', [2, 4]],
+    ['W, E at 11;40 AM - 1;15 PM', [2, 4]],
+    ['W E; Lec 7;10 PM - 8;45 PM', [2, 4]],
     ['M / TU/W&E. Staff 9:20 AM - 10:25 AM', [1, 2, 4]],
   ] as const)('places %s like the printed Friday under a centred heading', (when, expected) => {
     const page = (text: string) => new OcrPage()
@@ -543,6 +546,51 @@ describe('a reader that often takes the F of a day code for an E', () => {
   it('keeps the warning when the guessed days repeat a class', () => {
     const page = table(['MT', 'M TUE'].map((days) => ['HIS 10', days, time, room]));
     expect(details(page)).toEqual([[[0, 1], [ask], '', room]]);
+    expect(needsReview(read(page)[0]!)).toBe(true);
+  });
+
+  it('keeps the first plain reading when a less certain row repeats it', () => {
+    const page = table(['MWF', 'MoWer'].map((days) => ['HIS 10', days, time, room]));
+    expect(parse(page).rows.map(reasonsOf)).toEqual([[]]);
+  });
+
+  it('warns about a moved word even when the first day group wins', () => {
+    const page = table([['HIS 10', 'M | W E', 'Smith', time, room]], {
+      head: ['Course', 'Days', 'Instructor', 'Time', 'Room'],
+      xs: [20, 150, 245, 390, 660],
+    });
+    expect(details(page)).toEqual([[[0], [ask], '', room]]);
+  });
+
+  it('keeps a room initial after AM in a joined line', () => {
+    const page = table([['HIS 10', 'MW ' + time, 'E Baskin Woodshop 120']], {
+      head: ['Course', 'Days & Times', 'Room'],
+      xs: [20, 150, 420],
+    });
+    expect(details(page)).toEqual([[[0, 2], [], '', 'E Baskin Woodshop 120']]);
+  });
+
+  it('keeps a room initial after a Friday', () => {
+    expect(details(roomAfter(20, 'MWF', 'E Baskin Woodshop 120'))).toEqual([[[0, 2, 4], [], '', 'E Baskin Woodshop 120']]);
+  });
+
+  it.each(['ART&E', 'E&ART'])('keeps a room starting with a partial day code %s', (prefix) => {
+    expect(details(roomAfter(20, 'MW', prefix + ' 120'))).toEqual([[[0, 2], [], '', prefix + ' 120']]);
+  });
+
+  it.each([[145, 'E 120'], [210, 'ME 120']] as const)('keeps the room at %i after a slash', (x, location) => {
+    const page = new OcrPage()
+      .cells(60, { 20: 'Course', [x]: 'Room', [x + location.length * 14]: 'Days', 550: 'Time' })
+      .cells(130, { 20: 'HIS 10 /', [x]: location, [x + location.length * 14]: 'MW', 550: time });
+    expect(details(page)).toEqual([[[0, 2], [], '/', location]]);
+  });
+
+  it('keeps a Friday at the start of a line that continues with a time', () => {
+    const page = new OcrPage()
+      .cells(60, { 20: 'Course', 150: 'Days', 205: 'Instructor', 390: 'Time', 660: 'Room' })
+      .cells(130, { 20: 'HIS 10', 150: 'W', 660: room })
+      .cells(130, { 180: 'E', 220: 'Smith', 390: time });
+    expect(details(page)).toEqual([[[2, 4], [ask], '', room]]);
   });
 
   it('keeps the E that starts a separate room line beside the days', () => {

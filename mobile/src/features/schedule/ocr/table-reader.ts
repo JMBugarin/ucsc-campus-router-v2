@@ -323,7 +323,8 @@ function fridayColumn(table: Table, words: readonly Token[], i: number): ColumnK
     const prev = words[--i]!;
     if (listSeparator.test(prev.text)) continue;
     const kind = table.kindOf(prev);
-    return dayColumn(kind) && findDays(prev.text) && !prev.text.endsWith('E') ? kind : null;
+    const before = findDays(prev.text);
+    return dayColumn(kind) && before && !before.days.includes(4) && !prev.text.endsWith('E') ? kind : null;
   }
   return null;
 }
