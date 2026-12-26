@@ -239,10 +239,11 @@ const narrowestMenu = 2 * menuStep;
  */
 export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: readonly MenuItem[] }) {
   const { colors: c } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const anchor = useRef<ComponentRef<typeof View>>(null);
   const [menu, setMenu] = useState<{ top: number; right: number } | null>(null);
   const [menuWidth, setMenuWidth] = useState(narrowestMenu);
+  const [menuHeight, setMenuHeight] = useState(0);
   const { show, bubble } = useTooltip(tooltip);
   const openMenu = () =>
     anchor.current?.measureInWindow((x, y, w) => setMenu({ top: y, right: Math.max(space.xs, width - (x + w)) }));
@@ -264,8 +265,14 @@ export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: re
           <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setMenu(null)} />
           <View
             accessibilityViewIsModal
-            onLayout={(e) => setMenuWidth(Math.ceil(e.nativeEvent.layout.width / menuStep) * menuStep)}
-            style={[styles.menu, { top: menu.top, right: menu.right, minWidth: menuWidth, backgroundColor: c.surfaceContent }]}>
+            onLayout={(e) => {
+              setMenuWidth(Math.ceil(e.nativeEvent.layout.width / menuStep) * menuStep);
+              setMenuHeight(e.nativeEvent.layout.height);
+            }}
+            style={[
+              styles.menu,
+              { top: Math.min(menu.top, height - menuHeight - space.xs), right: menu.right, minWidth: menuWidth, backgroundColor: c.surfaceContent },
+            ]}>
             {items.map((item) => (
               <Pressable
                 key={item.label}
