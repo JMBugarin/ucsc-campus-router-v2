@@ -11,7 +11,7 @@ import { ActionChip, chipInset } from '@/components/fields';
 import { useFloatingBarInset } from '@/components/floating-bar';
 import { GlassSurface } from '@/components/glass';
 import { Icon } from '@/components/icon';
-import { useKeyboardHeight } from '@/components/keyboard';
+import { isShort, useKeyboardHeight } from '@/components/keyboard';
 import { useSnackbar } from '@/components/snackbar';
 import { Divider, ListRow } from '@/components/surfaces';
 import { Text } from '@/components/text';
@@ -84,6 +84,7 @@ export function MapScreen() {
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Place | null>(null);
+  const [fieldHeight, setFieldHeight] = useState(0);
   const schedule = useStore(s.schedule);
   const viewDay = useStore(s.viewedDay);
   const now = useStore(s.now);
@@ -125,6 +126,8 @@ export function MapScreen() {
     const place = placeFor(campus, occurrence.meeting.location);
     if (place !== null) classPlaces.set(place.label, place);
   }
+  // Below the search field, which grows with the text.
+  const cardRoom = height - inset - space.sm - (safe.top + space.md + fieldHeight + space.xs);
   const pins = (selected === null ? [...classPlaces.values()] : [selected]).filter((p) => p.point !== null);
 
   return (
@@ -160,24 +163,26 @@ export function MapScreen() {
         {/* While the student types, the card would cover the field and its results. */}
         {selected !== null && query === '' && !keyboardOpen ? (
           <View style={styles.card}>
-            <PlaceCard place={selected} />
+            <PlaceCard place={selected} maxHeight={Math.min(height * 0.6, cardRoom)} />
           </View>
         ) : null}
       </View>
       <View style={[styles.top, sides, { paddingTop: safe.top + space.md, bottom: inset }]} pointerEvents="box-none">
-        <GlassSearchField
-          value={text}
-          onChangeText={(t) => {
-            setText(t);
-            setQuery(t.trim());
-          }}
-          onClear={() => {
-            selectedPoint.current = null;
-            setSelected(null);
-            setQuery('');
-            setText('');
-          }}
-        />
+        <View onLayout={(e) => setFieldHeight(e.nativeEvent.layout.height)}>
+          <GlassSearchField
+            value={text}
+            onChangeText={(t) => {
+              setText(t);
+              setQuery(t.trim());
+            }}
+            onClear={() => {
+              selectedPoint.current = null;
+              setSelected(null);
+              setQuery('');
+              setText('');
+            }}
+          />
+        </View>
         {query !== '' ? (
           <SearchResults query={query} onChoose={choose} />
         ) : selected === null ? (
@@ -276,10 +281,10 @@ export function fromDoor(door: GeoPoint, room: GeoPoint): string {
   return `Walk there ends at the door nearest the room; the room is about ${about} m ${door.compassTo(room)} of it.`;
 }
 
-function PlaceCard({ place }: { place: Place }) {
+function PlaceCard({ place, maxHeight }: { place: Place; maxHeight: number }) {
   const s = useServices();
   const { colors: c } = useTheme();
-  const { height } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
   const focused = useIsFocused();
   const home = useStore(s.home);
   const campus = s.campus();
@@ -306,12 +311,30 @@ function PlaceCard({ place }: { place: Place }) {
   ];
   const isHome = place.isHousing && home === place.buildingId;
   const detail = [floor, guide?.wing ?? null].filter((part) => part !== null);
-  // Large text must not push the card off the screen: it takes at most 60% of the height, and the words scroll
-  // while the buttons stay in reach.
+  const buttons = (
+    <>
+      {target !== null ? (
+        <View style={styles.buttons}>
+          <GoButtons target={target} home={isHome} walkOnly={place.stops !== undefined} />
+        </View>
+      ) : null}
+      {place.isHousing ? (
+        <TextButton
+          label={isHome ? 'Remove home' : 'Set as home'}
+          icon={isHome ? 'close' : 'home_outlined'}
+          onPress={() => void s.home.set(isHome ? null : place.buildingId)}
+        />
+      ) : null}
+    </>
+  );
+  // Large text must not push the card off the screen: the words scroll while the buttons stay in reach. On a phone on
+  // its side, large buttons would leave the words no room, so they scroll too, right under the name.
+  const allScrolls = isShort(height) && fontScale >= 1.5;
   return (
-    <GlassSurface level="strong" strong style={{ maxHeight: height * 0.6 }} contentStyle={[styles.cardInner, { maxHeight: height * 0.6 }]}>
+    <GlassSurface level="strong" strong style={{ maxHeight }} contentStyle={{ maxHeight, padding: allScrolls ? space.sm : space.lg }}>
       <ScrollView style={styles.shrink}>
         <Text style={type.title3}>{place.label}</Text>
+        {allScrolls ? <View style={styles.underName}>{buttons}</View> : null}
         {place.subtitle !== null ? (
           <Text style={type.subhead} color="labelSecondary">
             {place.subtitle}
@@ -349,18 +372,7 @@ function PlaceCard({ place }: { place: Place }) {
         ) : null}
         {place.room !== null && place.roomKnown === true ? <RoomFeedback room={roomPlaceId(place.buildingId, place.room)} /> : null}
       </ScrollView>
-      {target !== null ? (
-        <View style={styles.buttons}>
-          <GoButtons target={target} home={isHome} walkOnly={place.stops !== undefined} />
-        </View>
-      ) : null}
-      {place.isHousing ? (
-        <TextButton
-          label={isHome ? 'Remove home' : 'Set as home'}
-          icon={isHome ? 'close' : 'home_outlined'}
-          onPress={() => void s.home.set(isHome ? null : place.buildingId)}
-        />
-      ) : null}
+      {allScrolls ? null : buttons}
     </GlassSurface>
   );
 }
@@ -399,11 +411,11 @@ const styles = StyleSheet.create({
   chips: { marginTop: space.xs + chipInset, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   bottom: { position: 'absolute', left: 0, right: 0 },
   card: { paddingBottom: space.sm },
-  cardInner: { padding: space.lg },
   shrink: { flexShrink: 1 },
   line: { marginTop: space.xs },
   strong: { fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs },
   buttons: { marginTop: space.sm },
+  underName: { marginBottom: space.xs },
   buses: { marginTop: space.sm },
 });

@@ -1,5 +1,5 @@
 import * as maplibre from '@maplibre/maplibre-react-native';
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 import { Keyboard, Platform, StyleSheet, type KeyboardEvent, type ViewStyle } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
@@ -9,6 +9,7 @@ import type { SearchRepository } from '@/features/search/search-repository';
 import { GeoPoint } from '@/lib/campus/geo';
 import { openApp, settle, tap, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon, testCampus, testHousing } from '@/test/helpers';
+import { onItsSide } from '@/test/landscape';
 import { TestRig } from '@/test/rig';
 
 import { checkedText, fromDoor } from './map-screen';
@@ -314,6 +315,23 @@ describe('Map tab', () => {
     await type('mchenry 1340');
     await tapText('McHenry Library 1340');
     expect(inside(screen.getByText('Walk there'))).toBe(true);
+  });
+
+  it.each([
+    [1, 48, 201, false],
+    [1.5, 62, 187, true],
+  ])('keeps the place card below the search field in landscape, with its buttons in reach (text size %dx)', async (fontScale, field, room, scrolls) => {
+    const phone = onItsSide(fontScale);
+    await openApp(new TestRig(), 'map');
+    const around = screen.container.queryAll((n) => n.props.onLayout !== undefined && within(n).queryByPlaceholderText('Search a room or building') !== null).at(-1)!;
+    await fireEvent(around, 'layout', { nativeEvent: { layout: { height: field } } });
+    await type('mchenry 1340');
+    await tapText('McHenry Library 1340');
+    const words = screen.container.queryAll((n) => n.type === 'RCTScrollView' && within(n).queryByText(/^Floor 1/) !== null).at(-1)!;
+    expect(words.parent).toHaveStyle({ maxHeight: room });
+    expect(within(words).queryByText('Walk there') !== null).toBe(scrolls);
+    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    await phone.upright();
   });
 
   it('choosing a place counts toward the weekly count', async () => {
