@@ -6,6 +6,9 @@ import { notificationId, type Reminder, type ReminderScheduler } from './reminde
 
 const channelId = 'class_reminders';
 
+// Without a group, Android 16 mutes a reminder that comes while an earlier one is still on the screen.
+const contentOf = ({ title, body }: Reminder) => ({ title, body, threadIdentifier: channelId });
+
 /** What the phone shows while the app is open: the banner and the sound, as the Flutter app's iOS defaults did. */
 export function showRemindersInForeground(): void {
   Notifications.setNotificationHandler({
@@ -29,6 +32,7 @@ export class ExpoReminderScheduler implements ReminderScheduler {
             name: 'Class reminders',
             description: 'Tells you when a class is about to start',
             importance: AndroidImportance.HIGH,
+            enableVibrate: true,
           }).then(() => {})
         : Promise.resolve());
   }
@@ -36,6 +40,8 @@ export class ExpoReminderScheduler implements ReminderScheduler {
   async requestPermission(): Promise<boolean> {
     await this.init();
     const result = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true } });
+    // Android opens a settings page for this if it has to. Without it a reminder can arrive some minutes late.
+    if (result.granted) await Notifications.requestExactAlarmPermissionsAsync();
     return result.granted;
   }
 
@@ -43,7 +49,7 @@ export class ExpoReminderScheduler implements ReminderScheduler {
     await this.init();
     await Notifications.scheduleNotificationAsync({
       identifier: String(notificationId(reminder.key)),
-      content: { title: reminder.title, body: reminder.body },
+      content: contentOf(reminder),
       trigger: Platform.OS === 'android' ? { channelId } : null,
     });
   }
@@ -52,7 +58,7 @@ export class ExpoReminderScheduler implements ReminderScheduler {
     await this.init();
     await Notifications.scheduleNotificationAsync({
       identifier: String(notificationId(reminder.key)),
-      content: { title: reminder.title, body: reminder.body },
+      content: contentOf(reminder),
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: atMs, channelId },
     });
   }
