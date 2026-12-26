@@ -175,7 +175,14 @@ export function BottomSheet({
   const [height, setHeight] = useState(Infinity);
   const { panHandlers, transform } = usePullDown(height / 2, onDismiss);
   return (
-    <Modal transparent visible animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onDismiss}>
+    <Modal
+      transparent
+      visible
+      animationType="slide"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onShow={() => void setTimeout(openKeyboard, 100)}
+      onRequestClose={onDismiss}>
       <KeyboardAvoidingView behavior="padding" style={[styles.sheetFrame, { paddingTop: safe.top }]}>
         <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={styles.scrim} onPress={onDismiss} />
         <Animated.View

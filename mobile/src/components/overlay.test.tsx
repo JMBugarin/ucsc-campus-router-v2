@@ -1,19 +1,21 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { Platform, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { BottomSheet } from '@/components/overlay';
+import { BottomSheet, Dialog } from '@/components/overlay';
 import { Text } from '@/components/text';
 import { pullDown } from '@/test/pull-down';
 
+const metrics = { frame: { x: 0, y: 0, width: 375, height: 667 }, insets: { top: 20, left: 0, right: 0, bottom: 0 } };
+const show = (overlay: ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{overlay}</SafeAreaProvider>);
+
 it('closes a sheet pulled down past half its height or with a fling, not with a short pull', async () => {
   const onDismiss = jest.fn();
-  const metrics = { frame: { x: 0, y: 0, width: 375, height: 667 }, insets: { top: 20, left: 0, right: 0, bottom: 0 } };
-  await render(
-    <SafeAreaProvider initialMetrics={metrics}>
-      <BottomSheet label="Sheet" onDismiss={onDismiss}>
-        <Text>Edit class</Text>
-      </BottomSheet>
-    </SafeAreaProvider>,
+  await show(
+    <BottomSheet label="Sheet" onDismiss={onDismiss}>
+      <Text>Edit class</Text>
+    </BottomSheet>,
   );
   const sheet = screen.getByLabelText('Sheet');
   await fireEvent(sheet, 'layout', { nativeEvent: { layout: { height: 300 } } });
@@ -24,4 +26,22 @@ it('closes a sheet pulled down past half its height or with a fling, not with a 
   expect(onDismiss).toHaveBeenCalledTimes(1);
   await pullDown(screen.getByText('Edit class'), 40, 40);
   expect(onDismiss).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  ['dialog', <Dialog key="dialog" title="Paste" actions={null} onDismiss={() => {}}><Text>Content</Text></Dialog>],
+  ['sheet', <BottomSheet key="sheet" onDismiss={() => {}}><Text>Content</Text></BottomSheet>],
+])('gives a field its focus again once its %s is up, so that Android opens the keyboard', async (_, overlay) => {
+  jest.useFakeTimers();
+  const os = jest.replaceProperty(Platform, 'OS', 'android');
+  const field = { blur: jest.fn(), focus: jest.fn() };
+  const focused = jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(field as never);
+  await show(overlay);
+  await fireEvent(screen.container.queryAll((n) => n.type === 'Modal')[0]!, 'show');
+  jest.advanceTimersByTime(200);
+  expect(field.blur).toHaveBeenCalledTimes(1);
+  expect(field.focus).toHaveBeenCalledTimes(1);
+  focused.mockRestore();
+  os.restore();
+  jest.useRealTimers();
 });
