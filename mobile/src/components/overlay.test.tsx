@@ -66,9 +66,9 @@ it.each(overlays)('leaves an iPhone in landscape when a %s opens', async (_, ove
   expect(host().props.supportedOrientations).toContain('landscape');
 });
 
-it('scrolls everything in a dialog but its buttons', async () => {
+it('scrolls everything in a dialog but its buttons, which grow to twice their size', async () => {
   await show(
-    <Dialog title="Remove all classes?" actions={<Text>Cancel</Text>} onDismiss={() => {}}>
+    <Dialog title="Remove all classes?" actions={<TextButton label="Cancel" onPress={() => {}} />} onDismiss={() => {}}>
       <Text>This clears the schedule.</Text>
     </Dialog>,
   );
@@ -76,13 +76,14 @@ it('scrolls everything in a dialog but its buttons', async () => {
   expect(content.getByText('Remove all classes?')).toBeOnTheScreen();
   expect(content.getByText('This clears the schedule.')).toBeOnTheScreen();
   expect(content.queryByText('Cancel')).toBeNull();
+  expect(screen.getByText('Cancel').props.maxFontSizeMultiplier).toBe(2);
 });
 
-it('gives up margins and large buttons while a keyboard in landscape leaves room for little more than one field', async () => {
+it('gives up margins while a keyboard in landscape leaves room for little more than one field', async () => {
   const phone = onItsSide();
   await show(
     <>
-      <Dialog title="Paste" actions={<TextButton label="Import" onPress={() => {}} />} onDismiss={() => {}}>
+      <Dialog title="Paste" actions={null} onDismiss={() => {}}>
         <Text>Content</Text>
       </Dialog>
       <BottomSheet label="Sheet" onDismiss={() => {}}>
@@ -94,11 +95,9 @@ it('gives up margins and large buttons while a keyboard in landscape leaves room
   const handle = screen.getByLabelText('Sheet').children[0];
   expect(card).toHaveStyle({ padding: 24, marginTop: 44 });
   expect(handle).toHaveStyle({ height: 48 });
-  expect(screen.getByText('Import').props.maxFontSizeMultiplier).toBeUndefined();
   await phone.type();
   expect(card).toHaveStyle({ padding: 12, marginTop: 28 });
   expect(handle).toHaveStyle({ height: 20 });
-  expect(screen.getByText('Import').props.maxFontSizeMultiplier).toBe(2);
   await phone.upright();
 });
 

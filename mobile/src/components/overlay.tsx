@@ -144,7 +144,7 @@ export function Dialog({
             <FieldRoom.Provider value={room}>{children}</FieldRoom.Provider>
           </ScrollView>
           <View style={[styles.actions, { paddingTop: gap, paddingHorizontal: small ? 0 : space.xl - padding }]}>
-            <LabelLimit.Provider value={small ? 2 : undefined}>{actions}</LabelLimit.Provider>
+            <LabelLimit.Provider value={2}>{actions}</LabelLimit.Provider>
           </View>
         </View>
       </KeyboardAvoidingView>

@@ -15,7 +15,7 @@ const disabledFill = 0.12;
 /** Material's 48 points of touch reach this far past a button of 44. */
 export const touchInset = (48 - space.tapMin) / 2;
 
-/** How many times its size a button's label can grow, where a dialog has little room. */
+/** How many times its size a button's label can grow, where it shares a dialog with the content. */
 export const LabelLimit = createContext<number | undefined>(undefined);
 
 type ButtonVariant = 'filled' | 'outlined' | 'text';
