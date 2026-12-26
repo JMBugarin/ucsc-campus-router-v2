@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
 
 import { openApp, settle, tapLabel, tapText } from '@/test/app';
 import { FakeTransit } from '@/test/fakes';
@@ -86,7 +86,9 @@ describe('feedback on a room', () => {
     await tapText('Add a tip');
     await write('How to find the room', 'Left');
     await tapLabel('Send');
-    await write('How to find the room', 'Right');
+    const field = screen.getByLabelText('How to find the room');
+    expect(field.props.editable).toBe(false);
+    await act(async () => field.props.onChangeText('Right'));
     expect(screen.getByDisplayValue('Left')).toBeOnTheScreen();
     arrive();
     await settle();

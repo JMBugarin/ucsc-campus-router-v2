@@ -100,7 +100,10 @@ function NoteDialog({ place, kind, initial, close }: { place: string; kind: Note
         label={note.label}
         placeholder={note.placeholder}
         value={text}
-        onChangeText={setText}
+        // An Android keyboard can still write into a field that is not editable.
+        onChangeText={(next) => {
+          if (!sending) setText(next);
+        }}
         multiline
         minLines={2}
         maxLines={5}
