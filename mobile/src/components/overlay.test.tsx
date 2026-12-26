@@ -129,13 +129,16 @@ it.each([
   await phone.upright();
 });
 
-it('follows a field that grows while someone types', async () => {
+it('follows a field that grows while someone types, and nothing else that grows', async () => {
   const phone = onItsSide();
   const field = { y: 60, height: 122 };
   const scrollTo = await dialogWithField(field);
   await layout(247);
   await phone.type();
   expect(scrollTo).toHaveBeenLastCalledWith({ y: 0 });
+  scrollTo.mockClear();
+  await fireEvent(scroller(), 'contentSizeChange', 300, 320);
+  expect(scrollTo).not.toHaveBeenCalled();
   field.height = 216;
   await fireEvent(scroller(), 'contentSizeChange', 300, 400);
   expect(scrollTo).toHaveBeenLastCalledWith({ y: 41 });

@@ -36,18 +36,24 @@ export const FieldRoom = createContext(Infinity);
  */
 export function useShownField() {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
+  const shownHeight = useRef(0);
   const [room, setRoom] = useState(Infinity);
-  const show = useCallback(() => {
-    const content = ref.current?.getInnerViewRef();
-    if (!content) return;
-    TextInput.State.currentlyFocusedInput()?.measureLayout(content, (_x, y, _width, height) =>
-      ref.current?.scrollTo({ y: Math.max(0, Math.min(y - space.sm, y + height + space.sm - room)) }),
-    );
-  }, [room]);
+  const show = useCallback(
+    (onlyIfGrown: boolean) => {
+      const content = ref.current?.getInnerViewRef();
+      if (!content) return;
+      TextInput.State.currentlyFocusedInput()?.measureLayout(content, (_x, y, _width, height) => {
+        if (onlyIfGrown && height === shownHeight.current) return;
+        shownHeight.current = height;
+        ref.current?.scrollTo({ y: Math.max(0, Math.min(y - space.sm, y + height + space.sm - room)) });
+      });
+    },
+    [room],
+  );
   useEffect(() => {
-    const shown = Keyboard.addListener('keyboardDidShow', show);
+    const shown = Keyboard.addListener('keyboardDidShow', () => show(false));
     return () => shown.remove();
   }, [show]);
   const onLayout = (e: LayoutChangeEvent) => setRoom(e.nativeEvent.layout.height);
-  return { room, view: Platform.OS === 'ios' ? { ref, onLayout, onContentSizeChange: show } : null };
+  return { room, view: Platform.OS === 'ios' ? { ref, onLayout, onContentSizeChange: () => show(true) } : null };
 }
