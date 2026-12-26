@@ -6,11 +6,12 @@ import { prepareNetwork, type MetroFile } from '../src/transit/raptor'
 import { planTrips, tripGeoJSON } from '../src/transit/trip'
 import { parsePointId, pointId, searchAddresses } from '../src/data/geocode'
 import type { GraphFile, PlacesFile } from '../src/data/types'
-import { walkingWins, wednesdayAt } from './season'
+import { goesToCampus, walkingWins, wednesdayAt } from './season'
 
 const g = buildGraph(JSON.parse(readFileSync('public/data/graph.json', 'utf8')) as GraphFile)
 const places = (JSON.parse(readFileSync('public/data/places.json', 'utf8')) as PlacesFile).places
-const net = prepareNetwork(JSON.parse(readFileSync('public/data/metro.json', 'utf8')) as MetroFile)
+const metro = JSON.parse(readFileSync('public/data/metro.json', 'utf8')) as MetroFile
+const net = prepareNetwork(metro)
 const be152 = endpointOf(places.find((p) => p.id === 'baskin-engineering-152')!)
 const downtown = { id: pointId(36.9719, -122.0263), name: 'Downtown', lat: 36.9719, lon: -122.0263 }
 const at = (time: string) => new Date(wednesdayAt(time)).getTime()
@@ -56,6 +57,21 @@ describe('trips from off campus', () => {
   })
   it('works the other way, from a room to home', () => {
     expect(planTrips(net, g, be152, downtown, { kind: 'leave', at: at('17:00') }).length).toBeGreaterThan(0)
+  })
+  it('names the sign the bus has where you get on, which changes at Science Hill', () => {
+    const buses = (n: typeof net, from: typeof downtown, to: typeof downtown) => planTrips(n, g, from, to, { kind: 'leave', at: at('08:00') }).map((t) => t.parts.filter((p) => p.kind === 'bus'))
+    const last = buses(net, downtown, be152).map((b) => b.at(-1)!)
+    expect(last.length).toBeGreaterThan(0)
+    expect(last.every((b) => goesToCampus(b.headsign))).toBe(true)
+    const down = buses(net, be152, downtown).flat()
+    const hill = down.filter((b) => b.boardName.includes('Science Hill'))
+    expect(hill.length).toBeGreaterThan(0)
+    expect(hill.some((b) => goesToCampus(b.headsign))).toBe(false)
+    // an older file has one sign for the whole trip
+    const { signs: _, ...old } = metro
+    const before = buses(prepareNetwork({ ...old, patterns: metro.patterns.map(({ sg: _, ...p }) => p) }), be152, downtown).flat()
+    expect(before.map((b) => b.tripId)).toEqual(down.map((b) => b.tripId))
+    expect(before.every((b) => metro.patterns.some((p) => p.h === b.headsign && p.t.some((t) => t[3] === b.tripId)))).toBe(true)
   })
 })
 

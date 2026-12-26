@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { departures, upcoming, shiftDay, pacificClock, serviceRuns, previousDay, type TransitData } from '../src/transit/schedule'
+import { departures, upcoming, shiftDay, pacificClock, serviceRuns, signAt, previousDay, stopsNamed, type TransitData } from '../src/transit/schedule'
 import { parseFeed, delayAt } from '../src/transit/realtime'
-import { wednesdayAt } from './season'
+import { goesToCampus, wednesdayAt } from './season'
 
 const data: TransitData = JSON.parse(readFileSync('public/data/transit.json', 'utf8'))
 const fixture = (n: string) => new Uint8Array(readFileSync(`tests/fixtures/${n}.pb`))
@@ -24,6 +24,21 @@ describe('schedule', () => {
     for (let i = 1; i < deps.length; i++) expect(deps[i].secs).toBeGreaterThanOrEqual(deps[i - 1].secs)
     expect(deps[0].secs).toBeGreaterThanOrEqual(now.secs)
     expect(serviceRuns(data, deps[0].trip.s, now)).toBe(true)
+  })
+  it('names where the bus goes from this stop on, which changes at Science Hill', () => {
+    const now = { ...pacificClock(new Date(wednesdayAt('10:00'))), secs: 0 }
+    const toCampus = (stop: string) => departures(data, stopsNamed(data, stop), now, 1000).map((d) => goesToCampus(signAt(data, d)))
+    expect(toCampus('Kerr Hall')).toContain(true)
+    expect(toCampus('Science Hill').length).toBeGreaterThan(20)
+    expect(toCampus('Science Hill')).not.toContain(true)
+    // both ways stop here
+    expect(new Set(toCampus('Kresge College'))).toEqual(new Set([true, false]))
+  })
+  it('falls back to the one sign of the trip in an older file', () => {
+    const { signs: _, ...rest } = data
+    const old = { ...rest, trips: data.trips.map((t) => ({ ...t, t: t.t.map(([stop, secs]): [number, number] => [stop, secs]) })) }
+    const [d] = departures(old, stopsNamed(old, 'Science Hill'), pacificClock(new Date(wednesdayAt('10:00'))))
+    expect(signAt(old, d)).toBe(d.trip.h)
   })
   it('has no weekday service on a service exception that removes it', () => {
     const del = data.services.find((s) => s.del.length)

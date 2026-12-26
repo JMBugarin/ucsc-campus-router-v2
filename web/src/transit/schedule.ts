@@ -4,7 +4,9 @@ export interface TransitData {
   stops: { id: string; name: string; full: string; lat: number; lon: number }[]
   routes: Record<string, { n: string; c: string }>
   services: { d: number[]; a: string; z: string; add: string[]; del: string[] }[]
-  trips: { i: string; r: string; h: string; s: number; t: [number, number][] }[]
+  /** what the buses' signs say; `t` gives the one at each stop. Missing in a file built before it was added */
+  signs?: string[]
+  trips: { i: string; r: string; h: string; s: number; t: [stop: number, secs: number, sign?: number][] }[]
 }
 
 export interface Clock {
@@ -66,6 +68,9 @@ export interface Departure {
   secs: number // seconds after midnight of the campus date being asked about; may exceed 86400
   pos: number // position of the stop in the trip
 }
+
+/** Where the bus is headed when it leaves this stop. Its sign changes on campus, so `h`, one sign for the whole trip, is only a fallback. */
+export const signAt = (data: TransitData, d: Departure) => data.signs?.[d.trip.t[d.pos][2] ?? -1] ?? d.trip.h
 
 /** Scheduled departures from any of these stops at or after `now`, soonest first. */
 export function departures(data: TransitData, stops: number[], now: Clock, limit = 8, from = now.secs): Departure[] {

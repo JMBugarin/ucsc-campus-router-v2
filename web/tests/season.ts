@@ -26,6 +26,9 @@ export const wednesday = dashed(best.date)
 export const wednesdayAt = (time: string) =>
   ['-08:00', '-07:00'].map((zone) => `${wednesday}T${time}:00${zone}`).find((iso) => pacificClock(new Date(iso)).secs === +time.slice(0, 2) * 3600 + +time.slice(3) * 60)!
 
+/** METRO has printed both `UCSC Main Gate via Mission` and `Mission to UCSC via Main Gate`. `UCSC to Capitola Mall` leaves campus. */
+export const goesToCampus = (sign: string) => /^UCSC(?! to )|to UCSC/.test(sign)
+
 /** The first five minutes from 10:00 that Wednesday when no bus from Quarry Plaza to Baskin Engineering beats walking. */
 export function walkingWins(): string {
   const [g, net, { places }] = [buildGraph(read<GraphFile>('graph')), prepareNetwork(read<MetroFile>('metro')), read<PlacesFile>('places')]

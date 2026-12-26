@@ -37,7 +37,7 @@ test('the bus is offered even when walking is quicker, with both arrival times s
   // choosing the bus draws it, lists the buses, and is remembered for the next trip
   await bus.click()
   await expect(bus).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByRole('region', { name: 'Trips by bus' })).toContainText(/Route \d+ toward/)
+  await expect(page.getByRole('region', { name: 'Trips by bus' })).toContainText(/Route \d+ marked “/)
   await page.waitForFunction(() => (window as any).__map.querySourceFeatures('route').some((f: any) => f.properties.kind === 'bus'), null, { timeout: 15_000 })
   await ready(page, '#/r/mchenry-library/college-nine-apartment-building-2')
   await expect(page.getByRole('radio', { name: /^Bus/ })).toHaveAttribute('aria-checked', 'true')
