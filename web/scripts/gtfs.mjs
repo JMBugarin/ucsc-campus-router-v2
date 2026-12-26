@@ -41,16 +41,25 @@ export function checkFeed(table) {
   if (!/^\d{8}$/.test(start) || !/^\d{8}$/.test(end) || start > end) throw new Error('Invalid METRO feed dates')
 
   const routes = new Set(table('routes.txt').filter((r) => r.route_short_name?.trim()).map((r) => r.route_id))
-  const services = new Set()
+  const services = new Map()
   for (const s of table('calendar.txt')) {
     const days = [s.monday, s.tuesday, s.wednesday, s.thursday, s.friday, s.saturday, s.sunday]
     if (days.some((d) => d !== '0' && d !== '1')) throw new Error(`Invalid weekday on service ${s.service_id}`)
-    services.add(s.service_id)
+    services.set(s.service_id, { start: s.start_date, end: s.end_date, flags: days.join(''), cancelled: new Set() })
   }
   for (const d of table('calendar_dates.txt')) {
     if (!services.has(d.service_id)) throw new Error(`Unknown service ${d.service_id} in calendar_dates.txt`)
     if (!/^\d{8}$/.test(d.date) || d.date < start || d.date > end) throw new Error(`Invalid exception date ${d.date}`)
     if (d.exception_type !== '1' && d.exception_type !== '2') throw new Error(`Invalid exception type ${d.exception_type}`)
+    if (d.exception_type === '2') services.get(d.service_id).cancelled.add(d.date)
+  }
+  // METRO repeats every cancellation on weekday variants, even on days they don't run.
+  for (const [id, service] of services) {
+    const suffix = '-' + service.flags
+    if (!id.endsWith(suffix)) continue
+    const base = services.get(id.slice(0, -suffix.length))
+    if (!base || base.start !== service.start || base.end !== service.end) continue
+    if (base.cancelled.symmetricDifference(service.cancelled).size) throw new Error(`Mismatched cancellations on service ${id}`)
   }
   const stops = new Set(table('stops.txt').filter((s) => s.stop_name?.trim() && s.stop_lat?.trim() && s.stop_lon?.trim()).map((s) => s.stop_id))
   const byTrip = new Map()
