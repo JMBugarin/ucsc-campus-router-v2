@@ -1,10 +1,11 @@
-name: Daily bus schedule
+name: Bus schedule
 
-# After 60 days without activity GitHub turns off a workflow that has a schedule, with all its other triggers.
+# After 60 days without a commit GitHub turns off a workflow that has a schedule, with all its other triggers.
 # In its own file, that leaves pages.yml deploying every push.
 on:
   schedule:
-    - cron: '17 10 * * *' # after the last bus of the night in Santa Cruz
+    # After the last bus of the night in Santa Cruz, and in the afternoon, in case METRO replaces its file during the day.
+    - cron: '17 10,22 * * *'
 
 jobs:
   deploy:
@@ -13,3 +14,20 @@ jobs:
       contents: read
       pages: write
       id-token: write
+  remind:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open an issue ten days before GitHub turns this off
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(git log -1 --format=%ct)
+          (( $(date +%s) - last >= 50 * 86400 )) || exit 0
+          title="The bus schedule refresh stops on $(date -ud "@$((last + 60 * 86400))" +%F)"
+          known=$(gh issue list --state all --limit 1000 --json title --jq "any(.title == \"$title\")")
+          [ "$known" = true ] || gh issue create --title "$title" --assignee "$GITHUB_REPOSITORY_OWNER" \
+            --body 'GitHub then turns it off, 60 days after the last commit. Any commit to main before that day prevents it. Later, turn "Bus schedule" back on in the Actions tab.'

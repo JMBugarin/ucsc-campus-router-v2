@@ -36,11 +36,12 @@ All routes use the URL hash (`#/p/<place>`, `#/r/<from>/<to>`), so no rewrite ru
 
 ### Hosted beta
 
-`.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages at https://jmbugarin.github.io/ucsc-campus-router-v2/ on every push to main that touches `web/`. `bus-schedule.yml` runs it once a day as well. Each run first rebuilds the bus schedule with `npm run schedule`, so a new METRO season goes live on its first day without a commit:
+`.github/workflows/pages.yml` builds `web/` and publishes it to GitHub Pages at https://jmbugarin.github.io/ucsc-campus-router-v2/ on every push to main that touches `web/`. `bus-schedule.yml` runs it twice a day as well. Each run first rebuilds the bus schedule with `npm run schedule`, so a new METRO season goes live without a commit, within half a day of METRO's change:
 
-- METRO's file holds one season. If it already holds the next one, or can't be read, the run keeps the schedule that is live, or uses the one in the repository if only that covers today.
-- If no schedule covers today, the daily run fails and the site stays as it is, with a notice that it has no bus schedule for the day. GitHub emails whoever last changed the `cron` line.
-- GitHub turns off the daily run in a public repository after 60 days without activity. Turn "Daily bus schedule" back on in the Actions tab. Pushes still deploy.
+- METRO's file holds one season. While it already holds the next one, the run keeps the schedule that is live.
+- If METRO's file can't be used for another reason, the scheduled run fails and the site stays as it is. GitHub emails whoever last changed the `cron` line. A push still deploys, with the live schedule or, if only that covers today, the one in the repository. If the live schedule can't be read either, the push fails too.
+- For a day that no schedule covers, the site says that it has no bus schedule for the date.
+- GitHub turns off the scheduled runs of a public repository after 60 days without a commit. Ten days before, one of them opens an issue for the owner. Pushes still deploy either way.
 
 Three repository variables feed the build:
 
