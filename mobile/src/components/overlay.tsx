@@ -98,16 +98,22 @@ export function Dialog({
   actions,
   onDismiss,
   scrollable = false,
+  wide = false,
 }: {
   title: string;
   children: ReactNode;
   actions: ReactNode;
   onDismiss: () => void;
   scrollable?: boolean;
+  /** Closer to the sides of the screen, as Material's pickers are. */
+  wide?: boolean;
 }) {
   const { colors: c } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const safeBottom = useKeyboardHeight() > 0 ? 0 : safe.bottom;
+  // Material gives larger text more room: a third of the padding is left at twice the size.
+  const padding = space.xl * (1 - (2 / 3) * Math.min(Math.max(fontScale - 1, 0), 1));
   const body = scrollable ? (
     <ScrollView style={styles.dialogScroll} keyboardShouldPersistTaps="handled">
       {children}
@@ -128,12 +134,16 @@ export function Dialog({
         <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={styles.scrim} onPress={onDismiss} />
         <View
           accessibilityViewIsModal
-          style={[styles.dialog, { backgroundColor: c.surfaceContent, marginTop: safe.top + space.xl, marginBottom: safeBottom + space.xl }]}>
+          style={[
+            styles.dialog,
+            wide && styles.wide,
+            { backgroundColor: c.surfaceContent, padding, paddingBottom: space.xl, marginTop: safe.top + space.xl, marginBottom: safeBottom + space.xl },
+          ]}>
           <NativeText accessibilityRole="header" style={[type.title3, styles.dialogTitle, { color: c.labelPrimary }]}>
             {title}
           </NativeText>
           {body}
-          <View style={styles.actions}>{actions}</View>
+          <View style={[styles.actions, { paddingHorizontal: space.xl - padding }]}>{actions}</View>
         </View>
       </KeyboardAvoidingView>
       <NestedOverlay />
@@ -253,9 +263,9 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     marginHorizontal: 40,
     borderRadius: radii.glass,
-    padding: space.xl,
     flexShrink: 1,
   },
+  wide: { marginHorizontal: space.md },
   dialogTitle: { marginBottom: space.md },
   dialogScroll: { flexGrow: 0 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: space.xs, paddingTop: space.xl },

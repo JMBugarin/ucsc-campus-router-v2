@@ -1,9 +1,11 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 
 import { FilledButton, TextButton } from '@/components/buttons';
 import { Dialog, useOverlay } from '@/components/overlay';
+import { space } from '@/theme/scale';
+import { useTheme } from '@/theme/use-theme';
 
 export type TimeOfDay = { hour: number; minute: number };
 
@@ -11,7 +13,13 @@ export type TimeOfDay = { hour: number; minute: number };
 export function usePickers() {
   const { open } = useOverlay();
 
-  const pickDate = async ({ initial, first, last }: { initial: Date; first: Date; last: Date }): Promise<Date | null> => {
+  /** [title] is for the iPhone's dialog; Android's calendar shows the chosen day in its place. */
+  const pickDate = async ({ title = 'Select date', initial, first, last }: {
+    title?: string;
+    initial: Date;
+    first: Date;
+    last: Date;
+  }): Promise<Date | null> => {
     if (Platform.OS === 'android') {
       return new Promise((resolve) =>
         DateTimePickerAndroid.open({
@@ -25,7 +33,7 @@ export function usePickers() {
       );
     }
     const picked = await open<Date>((close) => (
-      <PickerDialog title="Select date" mode="date" initial={initial} first={first} last={last} close={close} />
+      <PickerDialog title={title} mode="date" initial={initial} first={first} last={last} close={close} />
     ));
     return picked ?? null;
   };
@@ -65,9 +73,12 @@ function PickerDialog({
   last?: Date;
   close: (value?: Date) => void;
 }) {
+  const { colors: c } = useTheme();
+  const { width } = useWindowDimensions();
   const [value, setValue] = useState(initial);
   return (
     <Dialog
+      wide
       title={title}
       onDismiss={() => close()}
       actions={
@@ -77,6 +88,9 @@ function PickerDialog({
         </>
       }>
       <DateTimePicker
+        // The native calendar is 320 points wide and needs 280.
+        style={{ maxWidth: Math.max(280, width - 2 * (space.md + space.xl)) }}
+        accentColor={c.accentText}
         value={value}
         mode={mode}
         display={mode === 'date' ? 'inline' : 'spinner'}

@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, Text as NativeText, View, type StylePr
 
 import { Icon, type IconName } from '@/components/icon';
 import { withAlpha } from '@/theme/colors';
-import { space, radii } from '@/theme/scale';
+import { space } from '@/theme/scale';
 import { roles, type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
@@ -145,20 +145,23 @@ export function IconButton({
 }
 
 const styles = StyleSheet.create({
+  // Half the height of one line, so that the corners don't cut into a label of several lines.
   pillButton: {
     minHeight: 50,
-    borderRadius: radii.pill,
+    maxWidth: '100%',
+    borderRadius: 25,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.xs,
     overflow: 'hidden',
   },
-  pill: { borderRadius: radii.pill },
+  pill: { borderRadius: 25 },
   textButton: {
     minHeight: space.tapMin,
     minWidth: space.tapMin,
-    borderRadius: radii.pill,
+    maxWidth: '100%',
+    borderRadius: space.tapMin / 2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

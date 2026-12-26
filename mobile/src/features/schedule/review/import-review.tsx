@@ -96,10 +96,10 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
 
   const chooseDates = async () => {
     const last = new Date(2100, 0, 1);
-    const from = await pickDate({ first: new Date(2020, 0, 1), last, initial: localDateOf(dates?.start ?? '') ?? new Date() });
+    const from = await pickDate({ title: 'Start date', first: new Date(2020, 0, 1), last, initial: localDateOf(dates?.start ?? '') ?? new Date() });
     if (!from) return;
     const end = localDateOf(dates?.end ?? '');
-    const to = await pickDate({ first: from, last, initial: end && end > from ? end : from });
+    const to = await pickDate({ title: 'End date', first: from, last, initial: end && end > from ? end : from });
     if (!to) return;
     const range = { start: isoOf(from), end: isoOf(to) };
     setDates(range);
