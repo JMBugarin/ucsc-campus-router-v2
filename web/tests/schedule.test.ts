@@ -11,8 +11,8 @@ import { draftFromMeeting, newDraft, problem, toMeeting } from '../src/schedule/
 import { ScheduleStore } from '../src/schedule/store'
 
 const read = (f: string) => JSON.parse(readFileSync(f, 'utf8'))
-const golden = read('../app/test/fixtures/golden_port.json')
-const cases = read('../app/test/fixtures/schedule_cases.json')
+const golden = read('../mobile/src/test/fixtures/golden_port.json')
+const cases = read('../mobile/src/test/fixtures/schedule_cases.json')
 const campus = new Campus(read('public/data/campus.json') as CampusFile)
 const ms = (iso: string) => Date.parse(iso)
 

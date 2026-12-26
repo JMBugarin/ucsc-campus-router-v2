@@ -1,7 +1,7 @@
 /**
  * Readers for the fields of a class (days, times, course, room, dates) in text recognized from a picture.
  * Each repairs the mistakes recognition makes in that kind of field and says how sure it is of the result.
- * A port of the phone app's fields.dart.
+ * A port of the phone app's fields.ts.
  */
 export type Certainty = 'exact' | 'repaired' | 'guessed'
 const RANK: Record<Certainty, number> = { exact: 0, repaired: 1, guessed: 2 }
