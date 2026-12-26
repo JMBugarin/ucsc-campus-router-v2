@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Keyboard, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { floatingBarLayout, FloatingBarInset, ScrollEdgeFade } from '@/components/floating-bar';
@@ -40,7 +40,10 @@ function FloatingTabBar({ state, emitter, navigateToTab, inset, barBottom }: Bot
     const route = routes[index];
     if (route === undefined) return;
     const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-    if (index !== state.index && !event.defaultPrevented) navigateToTab(route.key);
+    if (index === state.index || event.defaultPrevented) return;
+    // iOS would open the keyboard again on the way back to a field that kept its focus.
+    Keyboard.dismiss();
+    navigateToTab(route.key);
   };
   return (
     <>
