@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { touchInset, useTooltip } from '@/components/buttons';
 import { Icon } from '@/components/icon';
-import { useKeyboardHeight } from '@/components/keyboard';
+import { isTight, useKeyboardHeight } from '@/components/keyboard';
 import { Modal } from '@/components/modal';
 import { usePullDown } from '@/components/pull-down';
 import { withAlpha } from '@/theme/colors';
@@ -109,11 +109,13 @@ export function Dialog({
   wide?: boolean;
 }) {
   const { colors: c } = useTheme();
-  const { fontScale } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
   const safe = useSafeAreaInsets();
-  const safeBottom = useKeyboardHeight() > 0 ? 0 : safe.bottom;
+  const keyboard = useKeyboardHeight();
+  const tight = isTight(height - safe.top, keyboard);
+  const gap = tight ? space.xs : space.xl;
   // Material gives larger text more room: a third of the padding is left at twice the size.
-  const padding = space.xl * (1 - (2 / 3) * Math.min(Math.max(fontScale - 1, 0), 1));
+  const padding = tight ? space.sm : space.xl * (1 - (2 / 3) * Math.min(Math.max(fontScale - 1, 0), 1));
   const body = scrollable ? (
     <ScrollView style={styles.dialogScroll} keyboardShouldPersistTaps="handled">
       {children}
@@ -137,13 +139,13 @@ export function Dialog({
           style={[
             styles.dialog,
             wide && styles.wide,
-            { backgroundColor: c.surfaceContent, padding, paddingBottom: space.xl, marginTop: safe.top + space.xl, marginBottom: safeBottom + space.xl },
+            { backgroundColor: c.surfaceContent, padding, paddingBottom: gap, marginTop: safe.top + gap, marginBottom: (keyboard > 0 ? 0 : safe.bottom) + gap },
           ]}>
-          <NativeText accessibilityRole="header" style={[type.title3, styles.dialogTitle, { color: c.labelPrimary }]}>
+          <NativeText accessibilityRole="header" style={[type.title3, styles.dialogTitle, { color: c.labelPrimary, display: tight ? 'none' : 'flex' }]}>
             {title}
           </NativeText>
           {body}
-          <View style={[styles.actions, { paddingHorizontal: space.xl - padding }]}>{actions}</View>
+          <View style={[styles.actions, { paddingTop: gap, paddingHorizontal: tight ? 0 : space.xl - padding }]}>{actions}</View>
         </View>
       </KeyboardAvoidingView>
       <NestedOverlay />
@@ -275,7 +277,7 @@ const styles = StyleSheet.create({
   wide: { marginHorizontal: space.md },
   dialogTitle: { marginBottom: space.md },
   dialogScroll: { flexGrow: 0 },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: space.xs, paddingTop: space.xl },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: space.xs },
   sheetFrame: { flex: 1, justifyContent: 'flex-end' },
   sheet: { flexShrink: 1, width: '100%', maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: radii.glass, borderTopRightRadius: radii.glass },
   underKeyboard: { position: 'absolute', top: '100%', left: 0, right: 0 },

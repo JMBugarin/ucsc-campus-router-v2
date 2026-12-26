@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
-import { Platform, TextInput } from 'react-native';
+import { Dimensions, Keyboard, Platform, TextInput, type KeyboardEvent } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BottomSheet, Dialog } from '@/components/overlay';
@@ -37,6 +37,21 @@ const host = () => screen.container.queryAll((n) => n.type === 'Modal')[0]!;
 it.each(overlays)('leaves an iPhone in landscape when a %s opens', async (_, overlay) => {
   await show(overlay);
   expect(host().props.supportedOrientations).toContain('landscape');
+});
+
+it("drops a dialog's title while a keyboard in landscape leaves room for one field", async () => {
+  const [window, size] = [Dimensions.get('window'), Dimensions.get('screen')];
+  const landscape = { width: 667, height: 375, scale: 2, fontScale: 1 };
+  Dimensions.set({ window: landscape, screen: landscape });
+  const listen = jest.spyOn(Keyboard, 'addListener');
+  await show(overlays[0][1]);
+  expect(screen.getByText('Paste')).toBeVisible();
+  const opened = { endCoordinates: { screenX: 0, screenY: 169, width: 667, height: 206 } } as KeyboardEvent;
+  await act(async () => listen.mock.calls.filter(([name]) => name === 'keyboardWillShow').forEach(([, shown]) => shown(opened)));
+  expect(screen.queryByText('Paste')).toBeNull();
+  expect(screen.getByText('Content')).toBeVisible();
+  listen.mockRestore();
+  await act(async () => Dimensions.set({ window, screen: size }));
 });
 
 it.each(overlays)('gives a field its focus again once its %s is up, so that Android opens the keyboard', async (_, overlay) => {

@@ -18,3 +18,6 @@ export function useKeyboardHeight(): number {
   }, []);
   return height;
 }
+
+/** Whether a keyboard this high leaves room for little more than one field, as it does in landscape. */
+export const isTight = (height: number, keyboard: number): boolean => height - keyboard < 240;

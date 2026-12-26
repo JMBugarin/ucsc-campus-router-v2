@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { floatingBarLayout, FloatingBarInset, ScrollEdgeFade } from '@/components/floating-bar';
@@ -19,7 +19,7 @@ const destinations: Record<string, TabDestination> = {
 export default function TabsLayout() {
   const { colors: c } = useTheme();
   const { bottom } = useSafeAreaInsets();
-  const { inset, barBottom } = floatingBarLayout(bottom, useKeyboardHeight());
+  const { inset, barBottom } = floatingBarLayout(bottom, useKeyboardHeight(), useWindowDimensions().height);
   return (
     <FloatingBarInset value={inset}>
       <Tabs
