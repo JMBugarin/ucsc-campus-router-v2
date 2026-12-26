@@ -17,7 +17,7 @@ interface Site {
   metro?: string[]
 }
 /** Runs the refresh in its own folder, with a fixed clock and these files in place of the network. */
-function refresh(now: string, metro: { season: string[]; times?: string; calendar?: string[]; days?: string } | string | null, site: Site, committed = WINTER) {
+function refresh(now: string, metro: { season: string[]; times?: string; trips?: string; calendar?: string[]; days?: string } | string | null, site: Site, committed = WINTER) {
   const dir = mkdtempSync(join(tmpdir(), 'refresh-'))
   for (const d of ['scripts', 'src/transit', 'public/data', 'site', 'gtfs']) mkdirSync(join(dir, d), { recursive: true })
   for (const s of ['scripts/schedule.mjs', 'scripts/gtfs.mjs', 'scripts/build-transit.mjs', 'scripts/build-metro.mjs', 'src/transit/schedule.ts']) cpSync(s, join(dir, s))
@@ -42,7 +42,7 @@ globalThis.Date = class extends Date { constructor(...a) { super(...(a.length ? 
     write('gtfs/calendar.txt', `service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n1,${metro.days ?? '1,1,1,1,1,1,1'},${metro.calendar ?? metro.season}\n`)
     write('gtfs/calendar_dates.txt', 'service_id,date,exception_type\n1,20261225,2\n1,20270101,2\n1,20270531,2\n')
     write('gtfs/routes.txt', 'route_id,route_short_name,route_long_name,route_color\n18,18,UCSC via Main Gate,003d6b\n')
-    write('gtfs/trips.txt', 'route_id,service_id,trip_id,trip_headsign,shape_id\n18,1,t,UCSC,\n')
+    write('gtfs/trips.txt', 'route_id,service_id,trip_id,trip_headsign,shape_id\n18,1,t,UCSC,\n' + (metro.trips ?? ''))
     write('gtfs/stops.txt', 'stop_id,stop_name,stop_lat,stop_lon\n1,Pacific Station,36.9719,-122.0263\n2,Science Hill (UCSC),36.9990,-122.0600\n')
     write('gtfs/stop_times.txt', metro.times ?? times)
     write('gtfs/shapes.txt', 'shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\n')
@@ -61,6 +61,41 @@ describe('npm run schedule', () => {
     ['last', LAST_WINTER_EVENING, WINTER],
   ])("uses METRO's file on the %s day of its season", (_, now, season) => {
     const run = refresh(now, { season }, live(WINTER))
+    expect(run.status, run.stderr).toBe(0)
+    expect(run.versions).toEqual(all('METRO'))
+  })
+
+  const extra = times + 'u,8:00:00,8:00:00,1,1\nu,8:20:00,8:20:00,1,2\n'
+  it.each([
+    ['an unknown trip', { times: extra }, 'Unknown trip'],
+    ['an unknown stop', { times: times + 't,09:00:00,09:00:00,3,3\n' }, 'Unknown stop'],
+    ['an unknown route', { trips: '19,1,u,Town,\n', times: extra }, 'Unknown route'],
+    ['an unknown service', { trips: '18,2,u,Town,\n', times: extra }, 'Unknown service'],
+    ['a trip without stops', { trips: '18,1,u,Town,\n' }, 'Fewer than two stops'],
+    ['only the campus stop left', { times: times.replace('t,08:00:00,08:00:00,1,1\n', '') }, 'Fewer than two stops'],
+    ['a missing arrival', { times: times.replace('08:00:00,', ',') }, 'for a time'],
+    ['a missing departure', { times: times.replace(',08:00:00,', ',,') }, 'for a time'],
+    ['a malformed time', { times: times.replace('08:00:00', '8:0:00') }, 'for a time'],
+    ['a padded time', { times: times.replace('08:00:00', ' 08:00:00') }, 'for a time'],
+    ['99 minutes', { times: times.replaceAll('08:20:00', '08:99:00') }, 'for a time'],
+    ['60 seconds', { times: times.replaceAll('08:20:00', '08:20:60') }, 'for a time'],
+    ['departure before arrival', { times: times.replace('08:00:00', '08:00:01') }, 'Times go backwards'],
+    ['arrival before the previous departure', { times: times.replace(',08:00:00,', ',08:20:01,') }, 'Times go backwards'],
+    ['a short start date', { season: ['2026121', WINTER[1]] }, 'Invalid METRO feed dates'],
+    ['a nonnumeric end date', { season: [WINTER[0], '2027022x'] }, 'Invalid METRO feed dates'],
+    ['reversed dates', { season: [SPRING[0], WINTER[1]] }, 'Invalid METRO feed dates'],
+  ])('rejects a feed with %s before building', (_, changes, error) => {
+    const run = refresh(LAST_WINTER_EVENING, { season: WINTER, calendar: WINTER, ...changes }, live(WINTER))
+    expect(run.status, run.stderr).toBe(3)
+    expect(run.stderr).toContain(error)
+    expect(run.stdout).not.toContain('transit:')
+    expect(run.versions).toEqual(all('published'))
+  })
+
+  it('orders stops by sequence and allows gaps and times past midnight', () => {
+    const rows = times.split('\n')
+    const unordered = [rows[0], 't,25:59:59,25:59:59,2,10', 't,8:00:00,8:00:00,1,2'].join('\n')
+    const run = refresh(LAST_WINTER_EVENING, { season: WINTER, times: unordered }, live(WINTER))
     expect(run.status, run.stderr).toBe(0)
     expect(run.versions).toEqual(all('METRO'))
   })

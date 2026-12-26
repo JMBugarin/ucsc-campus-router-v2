@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { feedCovers, pacificClock, serviceRuns, shiftDay } from '../src/transit/schedule.ts'
-import { gtfs } from './gtfs.mjs'
+import { checkFeed, gtfs } from './gtfs.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const files = ['transit.json', 'metro.json'].map((name) => join(here, '..', 'public', 'data', name))
@@ -38,7 +38,7 @@ let early = false
 try {
   const zip = join(mkdtempSync(join(tmpdir(), 'gtfs-')), 'gtfs.zip')
   writeFileSync(zip, await download('https://developer.scmetro.org/gtfs.zip'))
-  early = gtfs(zip)('feed_info.txt')[0].feed_start_date > today.date
+  early = checkFeed(gtfs(zip)).feed_start_date > today.date
   build('build-transit.mjs', zip)
   build('build-metro.mjs', zip)
   if (!usable(read())) throw new Error(`METRO's file has no complete season for ${today.date}`)

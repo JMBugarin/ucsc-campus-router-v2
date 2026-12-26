@@ -26,7 +26,40 @@ function parseCsv(text) {
 
 export const gtfs = (zip) => (name) => parseCsv(execFileSync('unzip', ['-p', zip, name], { maxBuffer: 1 << 30 }).toString('utf8'))
 export function secs(t) {
-  const [, h, m, s] = /^\s*(\d+):(\d\d):(\d\d)\s*$/.exec(t) ?? []
-  if (!s) throw new Error(`The METRO file has "${t}" for a time`)
+  const [, h, m, s] = /^(\d+):(\d\d):(\d\d)$/.exec(t) ?? []
+  if (!s || +m > 59 || +s > 59) throw new Error(`The METRO file has "${t}" for a time`)
   return +h * 3600 + +m * 60 + +s
+}
+
+export function checkFeed(table) {
+  const [feed] = table('feed_info.txt')
+  const { feed_start_date: start, feed_end_date: end } = feed
+  if (!/^\d{8}$/.test(start) || !/^\d{8}$/.test(end) || start > end) throw new Error('Invalid METRO feed dates')
+
+  const routes = new Set(table('routes.txt').map((r) => r.route_id))
+  const services = new Set(table('calendar.txt').map((s) => s.service_id))
+  const stops = new Set(table('stops.txt').map((s) => s.stop_id))
+  const byTrip = new Map()
+  for (const t of table('trips.txt')) {
+    if (!routes.has(t.route_id)) throw new Error(`Unknown route ${t.route_id} on trip ${t.trip_id}`)
+    if (!services.has(t.service_id)) throw new Error(`Unknown service ${t.service_id} on trip ${t.trip_id}`)
+    byTrip.set(t.trip_id, [])
+  }
+  for (const row of table('stop_times.txt')) {
+    const list = byTrip.get(row.trip_id)
+    if (!list) throw new Error(`Unknown trip ${row.trip_id} in stop_times.txt`)
+    if (!stops.has(row.stop_id)) throw new Error(`Unknown stop ${row.stop_id} on trip ${row.trip_id}`)
+    list.push(row)
+  }
+  for (const [id, list] of byTrip) {
+    if (list.length < 2) throw new Error(`Fewer than two stops on trip ${id}`)
+    list.sort((a, b) => a.stop_sequence - b.stop_sequence)
+    let previous = 0
+    for (const row of list) {
+      const arrival = secs(row.arrival_time), departure = secs(row.departure_time)
+      if (arrival < previous || departure < arrival) throw new Error(`Times go backwards on trip ${id}`)
+      previous = departure
+    }
+  }
+  return feed
 }
