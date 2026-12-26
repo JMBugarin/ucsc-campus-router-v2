@@ -126,28 +126,25 @@ export function RoomFeedback({ room }: { room: string }) {
   const snackbar = useSnackbar();
   const inset = useFloatingBarInset();
   const openNote = useNote();
-  const easy = useStore(easyRooms).includes(room);
-  const [sending, setSending] = useState(false);
+  const votes = useStore(easyRooms);
+  const easy = votes.marked.includes(room);
+  const sending = votes.sending.includes(room);
   if (transit === null) return null;
 
   const markEasy = async () => {
-    if (sending) return;
-    setSending(true);
-    const result = await transit.sendFeedback({ place: room, kind: 'easy' });
-    setSending(false);
-    if (result === 'ok') await easyRooms.add(room);
-    snackbar.show({ message: result === 'ok' ? 'Thanks. Marked easy to find.' : failureText[result], inset });
+    const result = await easyRooms.vote(room, () => transit.sendFeedback({ place: room, kind: 'easy' }));
+    if (result !== null) snackbar.show({ message: result === 'ok' ? 'Thanks. Marked easy to find.' : failureText[result], inset });
   };
   return (
     <View style={styles.feedback}>
       <Text style={[type.subhead, styles.strong]}>Did this get you there?</Text>
       <View style={styles.chips}>
-        {easy ? null : <ActionChip icon="check" label="Easy to find" onPress={() => void markEasy()} />}
+        {easy || sending ? null : <ActionChip icon="check" label="Easy to find" onPress={() => void markEasy()} />}
         <ActionChip icon="warning_amber_rounded" label="Pin or route was off" onPress={() => void openNote(room, 'unclear')} />
         <ActionChip icon="add" label="Add a tip" onPress={() => void openNote(room, 'tip')} />
       </View>
       <Text style={type.footnote} color="labelSecondary">
-        {easy ? 'You marked this room easy to find.' : 'Sent without your name, schedule or location.'}
+        {easy ? 'You marked this room easy to find.' : sending ? 'Sending…' : 'Sent without your name, schedule or location.'}
       </Text>
     </View>
   );

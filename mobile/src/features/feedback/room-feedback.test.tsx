@@ -48,7 +48,7 @@ describe('feedback on a room', () => {
     expect(screen.getByText('Thanks. Marked easy to find.')).toBeOnTheScreen();
     expect(screen.queryByText('Easy to find')).toBeNull();
     expect(screen.getByText('You marked this room easy to find.')).toBeOnTheScreen();
-    expect(rig.services().easyRooms.state).toEqual([room]);
+    expect(rig.services().easyRooms.state).toEqual({ marked: [room], sending: [] });
   });
 
   it('does not count a vote that was not sent', async () => {
@@ -58,6 +58,23 @@ describe('feedback on a room', () => {
     await tapText('Easy to find');
     expect(screen.getByText("Couldn't reach the server. Try again when you're online.")).toBeOnTheScreen();
     expect(screen.getByText('Easy to find')).toBeOnTheScreen();
+  });
+
+  it('sends one vote when the room is opened again before it arrived', async () => {
+    const transit = new FakeTransit();
+    let arrive = () => {};
+    transit.hold = new Promise((resolve) => (arrive = resolve));
+    await openRoom(new TestRig({ transit }));
+    await tapText('Easy to find');
+    await tapLabel('Clear search');
+    await search('kresge 3201');
+    await tapText('Kresge College Academic Building 3201');
+    expect(screen.queryByText('Easy to find')).toBeNull();
+    expect(screen.getByText('Sending…')).toBeOnTheScreen();
+    arrive();
+    await settle();
+    expect(screen.getByText('You marked this room easy to find.')).toBeOnTheScreen();
+    expect(transit.sent).toHaveLength(1);
   });
 
   it('keeps a note as it is while it is on its way', async () => {
@@ -158,12 +175,19 @@ describe('a missing room', () => {
   });
 });
 
+it('sends one easy vote per room, also when tapped twice', async () => {
+  const rooms = new EasyRooms(new TestRig().prefs);
+  const send = jest.fn(async () => 'ok' as const);
+  await expect(Promise.all([rooms.vote('a', send), rooms.vote('a', send)])).resolves.toEqual(['ok', null]);
+  await expect(rooms.vote('a', send)).resolves.toBeNull();
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
 it('keeps the last 200 easy rooms, the newest first', async () => {
   const { prefs } = new TestRig();
   const rooms = new EasyRooms(prefs);
-  for (let i = 0; i < 201; i++) await rooms.add(`room-${i}`);
-  await rooms.add('room-150');
-  expect(rooms.state).toHaveLength(200);
-  expect(rooms.state.slice(0, 2)).toEqual(['room-150', 'room-200']);
+  for (let i = 0; i < 201; i++) await rooms.vote(`room-${i}`, async () => 'ok');
+  expect(rooms.state.marked).toHaveLength(200);
+  expect(rooms.state.marked.slice(0, 2)).toEqual(['room-200', 'room-199']);
   expect(new EasyRooms(prefs).state).toEqual(rooms.state);
 });

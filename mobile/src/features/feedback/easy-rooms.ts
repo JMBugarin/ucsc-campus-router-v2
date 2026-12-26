@@ -1,18 +1,35 @@
 import type { Prefs } from '@/lib/storage/prefs';
 import { Store } from '@/lib/store';
+import type { FeedbackResult } from '@/lib/transit/transit-client';
 
 const kEasy = 'feedback_easy';
 const kept = 200;
 
-/** The rooms this student marked easy to find, kept on this phone only, so a room gets one vote from it. */
-export class EasyRooms extends Store<readonly string[]> {
+type EasyVotes = {
+  /** The rooms this student marked easy to find, kept on this phone only. */
+  readonly marked: readonly string[];
+  /** The rooms whose vote is on its way. */
+  readonly sending: readonly string[];
+};
+
+/** Gives a room one vote from this phone, also when its card is closed and opened again while the vote is on its way. */
+export class EasyRooms extends Store<EasyVotes> {
   constructor(private readonly prefs: Prefs) {
-    super(prefs.getStringList(kEasy) ?? []);
+    super({ marked: prefs.getStringList(kEasy) ?? [], sending: [] });
   }
 
-  async add(room: string): Promise<void> {
-    this.state = [room, ...this.state.filter((r) => r !== room)].slice(0, kept);
-    await this.prefs.setStringList(kEasy, this.state);
+  /** Null when [room] has its vote already. */
+  async vote(room: string, send: () => Promise<FeedbackResult>): Promise<FeedbackResult | null> {
+    if (this.state.marked.includes(room) || this.state.sending.includes(room)) return null;
+    this.state = { ...this.state, sending: [...this.state.sending, room] };
+    const result = await send();
+    const { marked, sending } = this.state;
+    this.state = {
+      marked: result === 'ok' ? [room, ...marked].slice(0, kept) : marked,
+      sending: sending.filter((r) => r !== room),
+    };
+    if (result === 'ok') await this.prefs.setStringList(kEasy, this.state.marked);
+    return result;
   }
 }
 
