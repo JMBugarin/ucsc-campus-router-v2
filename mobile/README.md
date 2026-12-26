@@ -10,6 +10,7 @@ Run from `mobile/`:
 npm ci
 npm run typecheck
 npm run lint
+npm run api:check         # the transit types match api/openapi.yaml
 npm test
 npm run test:kiritimati   # the same tests in a time zone a day ahead of Pacific
 ```
@@ -47,3 +48,5 @@ Set these before `expo run` or `expo start`. When a value is not set, the featur
 ## Data
 
 `assets/data/` is a copy of `../data/`. The one exception is `stops.json`: it has the bus stops of the web map (`../web/public/data/places.json`). After a change to either source, run `../scripts/sync_app_data.sh`. A test fails when the copies differ.
+
+`api/openapi.yaml` is a copy of the contract in [classmap-transit](https://github.com/JMBugarin/classmap-transit/blob/main/api/openapi.yaml). When the contract changes, copy it again and run `npm run api:types`.

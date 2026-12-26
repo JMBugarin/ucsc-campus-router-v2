@@ -86,6 +86,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run api:check
       - run: npm test -- --ci --runInBand
       - name: Tests again in a time zone a day ahead of Pacific, where the calendar date differs
         run: TZ=Pacific/Kiritimati npm test -- --ci --runInBand
