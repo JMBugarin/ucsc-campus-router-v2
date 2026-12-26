@@ -13,6 +13,16 @@ describe('bundled campus data', () => {
     },
   );
 
+  it("stops.json has the web map's bus stops (run scripts/sync_app_data.sh)", () => {
+    const read = (file: string) => JSON.parse(readFileSync(join(root, file), 'utf8')) as unknown;
+    const { places } = read('web/public/data/places.json') as {
+      places: { id: string; aliases: string[]; lat: number; lon: number; stops?: string[] }[];
+    };
+    const onTheWeb = places.flatMap((p) => (p.stops ? [{ id: p.id, name: p.aliases[0], lat: p.lat, lon: p.lon, stops: p.stops }] : []));
+    expect(onTheWeb.length).toBeGreaterThan(0);
+    expect(read('mobile/assets/data/stops.json')).toEqual(onTheWeb);
+  });
+
   it('the terms cover the next two years of classes', () => {
     const { terms } = JSON.parse(readFileSync(join(root, 'mobile/assets/data/holidays.json'), 'utf8')) as {
       terms: { end: string }[];

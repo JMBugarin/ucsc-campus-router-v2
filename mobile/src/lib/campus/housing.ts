@@ -41,30 +41,32 @@ export function housingFromJson(json: string | object): Housing[] {
   });
 }
 
-/** Finds where someone lives from how they say it: "c9 apt 2", "galileo", "casa primera". */
-export class HousingIndex {
+export type Named = { readonly id: string; readonly name: string; readonly aliases: readonly string[] };
+
+/** Finds things by any of their names, word by word, with the last word possibly cut short. */
+export class NameIndex<T extends Named> {
   private readonly names: string[][][];
   /** Every word of every name a building goes by, so "merrill dubois" finds Merrill's DuBois building. */
   private readonly words: Set<string>[];
 
-  constructor(readonly all: readonly Housing[]) {
+  constructor(readonly all: readonly T[]) {
     this.names = all.map((h) =>
       [...new Set([h.name, ...h.aliases])].filter((n) => normalize(n) !== '').map((n) => normalize(n).split(' ')),
     );
     this.words = this.names.map((names) => new Set(names.flat()));
   }
 
-  byId(id: string | null | undefined): Housing | null {
+  byId(id: string | null | undefined): T | null {
     if (id == null) return null;
     return this.all.find((h) => h.id === id) ?? null;
   }
 
   /** Matches best first, each with a score on the same 0 to 1 scale as [Campus.search]. */
-  search(query: string, limit = 6): [Housing, number][] {
+  search(query: string, limit = 6): [T, number][] {
     const q = normalize(query);
     if (q === '') return [];
     const ws = q.split(' ');
-    const found: [Housing, number][] = [];
+    const found: [T, number][] = [];
     for (let i = 0; i < this.all.length; i++) {
       let best = 0;
       for (const name of this.names[i]!) {
@@ -82,6 +84,9 @@ export class HousingIndex {
     return dartTake(found, limit);
   }
 }
+
+/** Finds where someone lives from how they say it: "c9 apt 2", "galileo", "casa primera". */
+export class HousingIndex extends NameIndex<Housing> {}
 
 function score(q: readonly string[], name: readonly string[]): number {
   if (q.length === name.length && prefixOf(q, name, true)) return 1;

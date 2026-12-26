@@ -46,4 +46,4 @@ Set these before `expo run` or `expo start`. When a value is not set, the featur
 
 ## Data
 
-`assets/data/` is a copy of `../data/`. After a change to `../data/`, run `../scripts/sync_app_data.sh`. A test fails when the copies differ.
+`assets/data/` is a copy of `../data/`. The one exception is `stops.json`: it has the bus stops of the web map (`../web/public/data/places.json`). After a change to either source, run `../scripts/sync_app_data.sh`. A test fails when the copies differ.
