@@ -31,8 +31,9 @@ export function secs(t) {
   return +h * 3600 + +m * 60 + +s
 }
 
+const unnumbered = (sign = '') => sign.replace(/^\d+\w* - /, '').trim()
 /** What the sign on the bus says at one stop, without the route number. Campus buses change it at Science Hill, from UCSC to Downtown. */
-export const signOf = (row, trip) => (row.stop_headsign || trip.trip_headsign).replace(/^\d+\w* - /, '')
+export const signOf = (row, trip) => unnumbered(row.stop_headsign) || unnumbered(trip.trip_headsign)
 
 export function checkFeed(table) {
   const [feed] = table('feed_info.txt')
