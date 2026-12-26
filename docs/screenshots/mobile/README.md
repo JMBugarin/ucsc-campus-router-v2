@@ -30,8 +30,9 @@ On December 26, 2026, I went through the app on an iPhone 18 Pro simulator (iOS 
 - **Update from the Flutter app.** I gave the Flutter app classes, a home, a lead time and a skipped day, turned reminders on, and installed this app over it. Both phones kept everything. The iPhone's 15 pending reminders became 15 with the same identifiers. On Android the 15 old alarms were gone, and 15 new ones had the same times.
 - **Adding classes.** On both phones I pasted a schedule, opened a calendar file, a broken one and an empty one, and read a picture. Pasting had failed on both until this pass. Hermes, the phones' JavaScript engine, leaves the named groups out of what `matchAll` returns. The unit tests run on Node, which keeps them.
 - **Maps.** Walk there and Bus open Apple Maps on the iPhone and Google Maps on Android with the destination filled in. The maps app then asks for the location. Classmap does not read it.
-- **Large text.** At 2.14 times the normal size on the iPhone SE and twice the size on the Pixel, text wraps and nothing runs past the edge of the screen. Long words in the home card in Settings break in the middle, as in the Flutter app.
-- **Landscape.** Dialogs stay in landscape, and the controls stay clear of the camera. With the keyboard open, you can see what you type and the search results.
+- **Large text.** At 2.14 times the normal size on the iPhone SE and twice the size on the Pixel, text wraps and nothing runs past the edge of the screen. Long words in the home card in Settings break in the middle, as in the Flutter app. At the iPhone's largest size I checked only the paste box and the date picker. Both stay usable.
+- **Landscape.** I opened every dialog, menu and card on the iPhone SE on its side. Dialogs stay in landscape, and the controls stay clear of the camera. With the keyboard open, you can see what you type and the first search result. The iPhone picks dates with wheels there, because its calendar pushed the OK button off the screen.
+- **Screen reader.** With TalkBack on, the Undo message has a Dismiss action that keeps the change.
 
 ### Known gaps
 
