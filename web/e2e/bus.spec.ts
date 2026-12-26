@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { wednesdayAt } from '../tests/season'
+import { walkingWins, wednesdayAt } from '../tests/season'
 
 const at = async (page: Page, iso: string) =>
   page.addInitScript((when) => {
@@ -22,14 +22,14 @@ const ready = async (page: Page, hash: string) => {
 const kinds = (page: Page) => page.evaluate(() => [...new Set((window as any).__map.querySourceFeatures('route').map((f: any) => f.properties.kind))])
 
 test('the bus is offered even when walking is quicker, with both arrival times side by side', async ({ page }) => {
-  await at(page, wednesdayAt('10:00'))
+  await at(page, walkingWins())
   await ready(page, '#/r/quarry-plaza/baskin-engineering')
   const walk = page.getByRole('radio', { name: /^Walk/ })
   const bus = page.getByRole('radio', { name: /^Bus/ })
   await expect(walk).toHaveAttribute('aria-checked', 'true')
-  await expect(walk).toContainText(/Leave now · arrive 10:1\d AM/)
+  await expect(walk).toContainText(/Leave now · arrive \d{1,2}:\d{2} [AP]M/)
   await expect(bus).toContainText(/Route \d+/)
-  await expect(bus).toContainText(/Leave by \d{1,2}:\d{2} AM · arrive \d{1,2}:\d{2} AM/)
+  await expect(bus).toContainText(/Leave by \d{1,2}:\d{2} [AP]M · arrive \d{1,2}:\d{2} [AP]M/)
   await expect(bus).toContainText(/\d+ min later than walking/)
   await page.waitForFunction(() => (window as any).__map.querySourceFeatures('route').some((f: any) => f.properties.kind === 'walk'), null, { timeout: 15_000 })
   expect(await kinds(page)).not.toContain('bus')

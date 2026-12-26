@@ -6,7 +6,7 @@ import { prepareNetwork, type MetroFile } from '../src/transit/raptor'
 import { planTrips, tripGeoJSON } from '../src/transit/trip'
 import { parsePointId, pointId, searchAddresses } from '../src/data/geocode'
 import type { GraphFile, PlacesFile } from '../src/data/types'
-import { wednesdayAt } from './season'
+import { walkingWins, wednesdayAt } from './season'
 
 const g = buildGraph(JSON.parse(readFileSync('public/data/graph.json', 'utf8')) as GraphFile)
 const places = (JSON.parse(readFileSync('public/data/places.json', 'utf8')) as PlacesFile).places
@@ -117,14 +117,15 @@ describe('the bus for anyone who would rather ride', () => {
 
   it('offers a bus even when walking gets there sooner, but never one that adds walking', () => {
     const [a, b] = [P('quarry-plaza'), P('baskin-engineering')]
+    const start = Date.parse(walkingWins())
     const walk = planRoute(g, a, b) as Plan
-    expect(planTrips(net, g, a, b, { kind: 'leave', at: wed10 })).toEqual([])
-    const trips = planTrips(net, g, a, b, { kind: 'leave', at: wed10 }, false, null, { walkOnly: walk.seconds })
+    expect(planTrips(net, g, a, b, { kind: 'leave', at: start })).toEqual([])
+    const trips = planTrips(net, g, a, b, { kind: 'leave', at: start }, false, null, { walkOnly: walk.seconds })
     expect(trips.length).toBeGreaterThan(0)
-    expect(trips.some((t) => t.arrive > wed10 + walk.seconds * 1000)).toBe(true)
+    expect(trips.some((t) => t.arrive > start + walk.seconds * 1000)).toBe(true)
     for (const t of trips) {
       expect(walked(t)).toBeLessThan(walk.seconds)
-      expect(t.leave).toBeGreaterThanOrEqual(wed10)
+      expect(t.leave).toBeGreaterThanOrEqual(start)
       expect(t.parts.some((p) => p.kind === 'bus')).toBe(true)
     }
   })
