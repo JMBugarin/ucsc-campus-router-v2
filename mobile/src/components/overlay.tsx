@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LabelLimit, touchInset, useTooltip } from '@/components/buttons';
 import { Icon } from '@/components/icon';
 import { FieldRoom, isTight, useKeyboardHeight, useShownField } from '@/components/keyboard';
-import { Modal } from '@/components/modal';
+import { Modal, useCloseOnResize } from '@/components/modal';
 import { usePullDown } from '@/components/pull-down';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
@@ -254,6 +254,7 @@ export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: re
   const openMenu = () =>
     anchor.current?.measureInWindow((x, y, w) => setMenu({ top: y, right: Math.max(space.xs, width - (x + w)) }));
   const closeMenu = () => setMenu(null);
+  useCloseOnResize(closeMenu);
   return (
     <View ref={anchor} collapsable={false} style={styles.touch}>
       <Pressable

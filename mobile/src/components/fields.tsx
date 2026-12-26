@@ -17,7 +17,7 @@ import {
 
 import { Icon, type IconName } from '@/components/icon';
 import { FieldRoom } from '@/components/keyboard';
-import { Modal } from '@/components/modal';
+import { Modal, useCloseOnResize } from '@/components/modal';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
 import { inputText, roles, type } from '@/theme/typography';
@@ -209,6 +209,7 @@ function OptionMenu({
   items: readonly { label: string; selected: boolean; onPress: () => void }[];
   onClose: () => void;
 }) {
+  useCloseOnResize(onClose);
   const { colors: c } = useTheme();
   const { height, fontScale } = useWindowDimensions();
   const row = Math.max(menuRow, type.headline.lineHeight! * fontScale);

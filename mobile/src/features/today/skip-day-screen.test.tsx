@@ -35,7 +35,7 @@ describe('skipping a day on Today', () => {
     expect(screen.getByLabelText('More for XYZ 10 Lecture')).toBeOnTheScreen();
   });
 
-  it('the menu of a class at the bottom of the screen stays on it', async () => {
+  it('the menu of a class at the bottom of the screen stays on it, and closes when the phone turns', async () => {
     const phone = onItsSide();
     await openApp(rigFor());
     answerMeasurements(600, 290, 48, 48);
@@ -45,6 +45,7 @@ describe('skipping a day on Today', () => {
     await fireEvent(menu, 'layout', { nativeEvent: { layout: { width: 224, height: 160 } } });
     expect(menu).toHaveStyle({ top: 207 });
     await phone.upright();
+    expect(screen.queryByRole('menuitem')).toBeNull();
   });
 
   it('the escape gesture of VoiceOver closes the menu and skips nothing', async () => {

@@ -65,7 +65,7 @@ it('gives the found rooms the space of the title above a keyboard in landscape',
   await phone.upright();
 });
 
-it('opens a menu longer than the screen at its chosen item', async () => {
+it('opens a menu longer than the screen at its chosen item, and closes it when the phone turns', async () => {
   const phone = onItsSide();
   await openApp(withPicture(), 'schedule');
   await tapText('Read a photo');
@@ -79,6 +79,7 @@ it('opens a menu longer than the screen at its chosen item', async () => {
   // Six rows of 48 and 16 of padding, on a screen with room for 279.
   expect(await scrolled('Type, Studio')).toEqual({ x: 0, y: 25 });
   await phone.upright();
+  expect(screen.queryByRole('menuitem')).toBeNull();
 });
 
 it('closes one layer of the class editor for each escape gesture of VoiceOver', async () => {
