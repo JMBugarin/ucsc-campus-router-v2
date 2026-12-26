@@ -28,16 +28,24 @@ it('closes a sheet pulled down past half its height or with a fling, not with a 
   expect(onDismiss).toHaveBeenCalledTimes(2);
 });
 
-it.each([
+const overlays = [
   ['dialog', <Dialog key="dialog" title="Paste" actions={null} onDismiss={() => {}}><Text>Content</Text></Dialog>],
   ['sheet', <BottomSheet key="sheet" onDismiss={() => {}}><Text>Content</Text></BottomSheet>],
-])('gives a field its focus again once its %s is up, so that Android opens the keyboard', async (_, overlay) => {
+] as const;
+const host = () => screen.container.queryAll((n) => n.type === 'Modal')[0]!;
+
+it.each(overlays)('leaves an iPhone in landscape when a %s opens', async (_, overlay) => {
+  await show(overlay);
+  expect(host().props.supportedOrientations).toContain('landscape');
+});
+
+it.each(overlays)('gives a field its focus again once its %s is up, so that Android opens the keyboard', async (_, overlay) => {
   jest.useFakeTimers();
   const os = jest.replaceProperty(Platform, 'OS', 'android');
   const field = { blur: jest.fn(), focus: jest.fn() };
   const focused = jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(field as never);
   await show(overlay);
-  await fireEvent(screen.container.queryAll((n) => n.type === 'Modal')[0]!, 'show');
+  await fireEvent(host(), 'show');
   jest.advanceTimersByTime(200);
   expect(field.blur).toHaveBeenCalledTimes(1);
   expect(field.focus).toHaveBeenCalledTimes(1);

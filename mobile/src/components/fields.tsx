@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Animated,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -17,6 +16,7 @@ import {
 } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
+import { Modal } from '@/components/modal';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
 import { inputText, roles, type } from '@/theme/typography';

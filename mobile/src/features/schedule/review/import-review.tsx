@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useServices } from '@/app-services';
 import { FilledButton, IconButton, TextButton } from '@/components/buttons';
 import { Icon, type IconName } from '@/components/icon';
+import { Modal } from '@/components/modal';
 import { Dialog, OverlayHost, useOverlay } from '@/components/overlay';
 import { isoOf, localDateOf, usePickers } from '@/components/pickers';
 import { SnackbarHost, useSnackbar } from '@/components/snackbar';

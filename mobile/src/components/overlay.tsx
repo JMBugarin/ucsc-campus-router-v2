@@ -3,7 +3,6 @@ import {
   Animated,
   Keyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -18,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { touchInset, useTooltip } from '@/components/buttons';
 import { Icon } from '@/components/icon';
 import { useKeyboardHeight } from '@/components/keyboard';
+import { Modal } from '@/components/modal';
 import { usePullDown } from '@/components/pull-down';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
