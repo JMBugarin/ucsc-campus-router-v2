@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text as NativeText } from 'react-native';
+import { AccessibilityInfo, Animated, PanResponder, Platform, Pressable, StyleSheet, Text as NativeText } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { withAlpha } from '@/theme/colors';
@@ -9,14 +9,19 @@ import { useTheme } from '@/theme/use-theme';
 
 export type SnackbarRequest = {
   message: string;
+  /** A message with an action stays until it is used, swiped down or replaced. */
   action?: { label: string; onPress: () => void };
-  /** Four seconds unless the screen asks for longer. */
+  /** Without an action: four seconds unless the screen asks for longer. */
   durationMs?: number;
   /** How far the floating tab bar reaches up (`useFloatingBarInset`), so the message floats above it. */
   inset?: number;
 };
 
 type Shown = SnackbarRequest & { id: number };
+
+/** How far, in points, or how fast, in points per millisecond, a swipe down has to be to send the message away. */
+const swipeAway = 28;
+const swipeSpeed = 0.7;
 
 type Snackbars = { show: (request: SnackbarRequest) => void; hide: () => void };
 
@@ -50,34 +55,35 @@ function Snackbar({ shown, onDone }: { shown: Shown; onDone: () => void }) {
   const { colors: c } = useTheme();
   const safe = useSafeAreaInsets();
   const [opacity] = useState(() => new Animated.Value(0));
-  const [screenReader, setScreenReader] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isScreenReaderEnabled().then(
-      (on) => live && setScreenReader(on),
-      () => {},
-    );
-    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', (on) => live && setScreenReader(on));
-    return () => {
-      live = false;
-      subscription.remove();
-    };
-  }, []);
+  const [pulled] = useState(() => new Animated.Value(0));
+  const [swipe] = useState(() =>
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, { dx, dy }) => dy > 4 && dy > Math.abs(dx),
+      onPanResponderMove: (_, { dy }) => pulled.setValue(Math.max(0, dy)),
+      onPanResponderRelease: (_, { dy, vy }) => {
+        if (dy > swipeAway || vy > swipeSpeed) onDone();
+        else Animated.timing(pulled, { toValue: 0, duration: 150, useNativeDriver: true }).start();
+      },
+      onPanResponderTerminate: () => pulled.setValue(0),
+    }),
+  );
   useEffect(() => {
     Animated.timing(opacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(shown.message);
   }, [opacity, shown.message]);
-  const waits = screenReader && shown.action !== undefined;
+  const stays = shown.action !== undefined;
   useEffect(() => {
-    if (waits) return;
+    if (stays) return;
     const timer = setTimeout(onDone, shown.durationMs ?? 4000);
     return () => clearTimeout(timer);
-  }, [waits, onDone, shown.durationMs]);
+  }, [stays, onDone, shown.durationMs]);
   const bottom = Math.max(shown.inset ?? 0, safe.bottom) + space.sm;
   return (
     <Animated.View
+      {...swipe.panHandlers}
       accessibilityLiveRegion="polite"
-      style={[styles.snackbar, { bottom, opacity, backgroundColor: c.inverseSurface }]}>
+      onAccessibilityEscape={onDone}
+      style={[styles.snackbar, { bottom, opacity, transform: [{ translateY: pulled }], backgroundColor: c.inverseSurface }]}>
       <NativeText style={[type.subhead, styles.message, { color: c.onInverseSurface }]}>{shown.message}</NativeText>
       {shown.action !== undefined ? (
         <Pressable
