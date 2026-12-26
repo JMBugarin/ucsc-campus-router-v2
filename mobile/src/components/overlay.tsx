@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTooltip } from '@/components/buttons';
 import { Icon } from '@/components/icon';
+import { useKeyboardHeight } from '@/components/keyboard';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
 import { roles, type } from '@/theme/typography';
@@ -86,7 +87,8 @@ function openKeyboard() {
 
 /**
  * Material's `AlertDialog` in the app theme: a rounded card over a dimmed screen, a title, the content, and the
- * actions at the end. A tap outside or the back button calls [onDismiss].
+ * actions at the end. A tap outside or the back button calls [onDismiss]. The card stays clear of the status bar and
+ * the keyboard.
  */
 export function Dialog({
   title,
@@ -102,6 +104,8 @@ export function Dialog({
   scrollable?: boolean;
 }) {
   const { colors: c } = useTheme();
+  const safe = useSafeAreaInsets();
+  const safeBottom = useKeyboardHeight() > 0 ? 0 : safe.bottom;
   const body = scrollable ? (
     <ScrollView style={styles.dialogScroll} keyboardShouldPersistTaps="handled">
       {children}
@@ -120,7 +124,9 @@ export function Dialog({
       onRequestClose={onDismiss}>
       <KeyboardAvoidingView behavior="padding" style={styles.center}>
         <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={styles.scrim} onPress={onDismiss} />
-        <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: c.surfaceContent }]}>
+        <View
+          accessibilityViewIsModal
+          style={[styles.dialog, { backgroundColor: c.surfaceContent, marginTop: safe.top + space.xl, marginBottom: safeBottom + space.xl }]}>
           <NativeText accessibilityRole="header" style={[type.title3, styles.dialogTitle, { color: c.labelPrimary }]}>
             {title}
           </NativeText>
@@ -232,10 +238,9 @@ const styles = StyleSheet.create({
     minWidth: 280,
     maxWidth: 560,
     marginHorizontal: 40,
-    marginVertical: space.xl,
     borderRadius: radii.glass,
     padding: space.xl,
-    maxHeight: '90%',
+    flexShrink: 1,
   },
   dialogTitle: { marginBottom: space.md },
   dialogScroll: { flexGrow: 0 },
