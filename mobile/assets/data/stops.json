@@ -1,0 +1,118 @@
+[
+ {
+  "id": "stop-bookstore-cowell-and-stevenson",
+  "name": "Bookstore, Cowell & Stevenson",
+  "lat": 36.99708,
+  "lon": -122.055236,
+  "stops": [
+   "1361",
+   "1603"
+  ]
+ },
+ {
+  "id": "stop-college-9-and-john-r-lewis",
+  "name": "College 9 & John R. Lewis",
+  "lat": 36.99984,
+  "lon": -122.058315,
+  "stops": [
+   "1169",
+   "1602"
+  ]
+ },
+ {
+  "id": "stop-crown-and-merrill-college",
+  "name": "Crown & Merrill College",
+  "lat": 36.999008,
+  "lon": -122.055176,
+  "stops": [
+   "1170"
+  ]
+ },
+ {
+  "id": "stop-east-field-house",
+  "name": "East Field House",
+  "lat": 36.994263,
+  "lon": -122.055511,
+  "stops": [
+   "1360"
+  ]
+ },
+ {
+  "id": "stop-east-remote-parking",
+  "name": "East Remote Parking",
+  "lat": 36.991295,
+  "lon": -122.054775,
+  "stops": [
+   "1116",
+   "1604"
+  ]
+ },
+ {
+  "id": "stop-family-student-housing",
+  "name": "Family Student Housing",
+  "lat": 36.991791,
+  "lon": -122.066803,
+  "stops": [
+   "1535"
+  ]
+ },
+ {
+  "id": "stop-kerr-hall",
+  "name": "Kerr Hall",
+  "lat": 36.996708,
+  "lon": -122.063583,
+  "stops": [
+   "1599"
+  ]
+ },
+ {
+  "id": "stop-kresge-college",
+  "name": "Kresge College",
+  "lat": 36.999247,
+  "lon": -122.064445,
+  "stops": [
+   "1118",
+   "1600"
+  ]
+ },
+ {
+  "id": "stop-oakes-college",
+  "name": "Oakes College",
+  "lat": 36.990273,
+  "lon": -122.066646,
+  "stops": [
+   "1117",
+   "1597"
+  ]
+ },
+ {
+  "id": "stop-rachel-carson-college-and-porter",
+  "name": "Rachel Carson College & Porter",
+  "lat": 36.992899,
+  "lon": -122.065025,
+  "stops": [
+   "1501",
+   "1598"
+  ]
+ },
+ {
+  "id": "stop-science-hill",
+  "name": "Science Hill",
+  "lat": 36.999914,
+  "lon": -122.062252,
+  "stops": [
+   "1168",
+   "1601"
+  ]
+ },
+ {
+  "id": "stop-the-farm",
+  "name": "The Farm",
+  "lat": 36.985727,
+  "lon": -122.053547,
+  "stops": [
+   "1596",
+   "1605"
+  ]
+ }
+]

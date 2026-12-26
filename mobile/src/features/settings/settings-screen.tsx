@@ -31,6 +31,7 @@ export function SettingsScreen() {
   const activity = useStore(s.activity);
   const home = s.housing().byId(useStore(s.home));
   const counting = s.activity.available;
+  const buses = s.transit !== null;
   const code = participantCode(activity);
   const [reminderMessage, setReminderMessage] = useState<string | null>(null);
 
@@ -111,13 +112,19 @@ export function SettingsScreen() {
           Your data
         </Text>
         <Line>
-          {counting
+          {counting || buses
             ? 'Your schedule is saved only on this phone. There is no account.'
             : 'Your schedule is saved only on this phone. There is no account and no server.'}
         </Line>
         <Line>The app never asks for your location. Walk there hands the destination to your maps app, which finds where you are.</Line>
         <Line>When you read a schedule from a picture, the phone reads it and the picture goes nowhere.</Line>
         <Line>The map downloads its tiles from a map provider, which sees the area you look at and your network address.</Line>
+        {buses ? (
+          <Line>
+            Bus times come from the Classmap bus service. It sees which stop you open and your network address, never your schedule or
+            location. Feedback on a room sends the room and your note, without your name.
+          </Line>
+        ) : null}
         {counting ? (
           <>
             <SwitchListTile
@@ -143,6 +150,7 @@ export function SettingsScreen() {
           directory and campus map; building outlines and doors are © OpenStreetMap contributors (ODbL). A pin can be wrong:
           check the room number on your schedule.
         </Line>
+        {buses ? <Line>Bus stops and times are open data from Santa Cruz METRO (CC BY 4.0), which does not endorse this app.</Line> : null}
       </ScrollView>
     </SafeAreaView>
   );

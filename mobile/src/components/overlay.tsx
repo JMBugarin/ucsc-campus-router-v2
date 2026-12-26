@@ -1,5 +1,6 @@
 import { createContext, useContext, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -7,6 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   Text as NativeText,
+  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -74,6 +76,14 @@ export function useOverlay(): Overlays {
   return overlays;
 }
 
+/** Android opens no keyboard for a field that took focus before its dialog's window did, so the field takes it again. */
+function openKeyboard() {
+  if (Platform.OS !== 'android' || Keyboard.isVisible()) return;
+  const field = TextInput.State.currentlyFocusedInput();
+  field?.blur();
+  field?.focus();
+}
+
 /**
  * Material's `AlertDialog` in the app theme: a rounded card over a dimmed screen, a title, the content, and the
  * actions at the end. A tap outside or the back button calls [onDismiss].
@@ -100,8 +110,15 @@ export function Dialog({
     children
   );
   return (
-    <Modal transparent visible animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onDismiss}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.center}>
+    <Modal
+      transparent
+      visible
+      animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onShow={() => void setTimeout(openKeyboard, 100)}
+      onRequestClose={onDismiss}>
+      <KeyboardAvoidingView behavior="padding" style={styles.center}>
         <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={styles.scrim} onPress={onDismiss} />
         <View accessibilityViewIsModal style={[styles.dialog, { backgroundColor: c.surfaceContent }]}>
           <NativeText accessibilityRole="header" style={[type.title3, styles.dialogTitle, { color: c.labelPrimary }]}>
@@ -140,7 +157,7 @@ export function BottomSheet({
   const safe = useSafeAreaInsets();
   return (
     <Modal transparent visible animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onDismiss}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.sheetFrame}>
+      <KeyboardAvoidingView behavior="padding" style={styles.sheetFrame}>
         <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={styles.scrim} onPress={onDismiss} />
         <View
           accessibilityViewIsModal

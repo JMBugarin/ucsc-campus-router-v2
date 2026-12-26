@@ -2,6 +2,7 @@ import { asBoolOrNull, asMapOrNull, asNum, asString, asStringOrNull, type JsonMa
 import { Campus, SearchHit } from '@/lib/campus/campus';
 import { GeoPoint } from '@/lib/campus/geo';
 import { Housing, housingSubtitle } from '@/lib/campus/housing';
+import type { BusStop } from '@/lib/transit/bus-stops';
 
 /** One search answer: a building, or a room inside one. */
 export type Place = {
@@ -20,6 +21,8 @@ export type Place = {
   readonly isHousing: boolean;
   /** Shown under the name in search results and on the place card. */
   readonly subtitle: string | null;
+  /** METRO's ids for a bus stop, which shows its next buses. Like a dorm, it is walked to as a whole. */
+  readonly stops?: readonly string[];
 };
 
 export function place(p: Pick<Place, 'buildingId' | 'buildingName' | 'label' | 'query'> & Partial<Place>): Place {
@@ -45,6 +48,18 @@ export function placeFromHousing(h: Housing): Place {
     point: h.point,
     isHousing: true,
     subtitle: housingSubtitle(h),
+  });
+}
+
+export function placeFromStop(s: BusStop): Place {
+  return place({
+    buildingId: s.id,
+    buildingName: s.name,
+    label: `${s.name} bus stop`,
+    query: s.name,
+    point: s.point,
+    subtitle: 'Santa Cruz METRO',
+    stops: s.stops,
   });
 }
 
