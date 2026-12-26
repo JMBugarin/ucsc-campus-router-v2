@@ -97,7 +97,7 @@ export function OutlinedField({
 }) {
   const { colors: c } = useTheme();
   const [focused, setFocused] = useState(false);
-  const line = type.body.lineHeight!;
+  const line = type.body.lineHeight! * useWindowDimensions().fontScale;
   const field = (
     <View
       style={[
