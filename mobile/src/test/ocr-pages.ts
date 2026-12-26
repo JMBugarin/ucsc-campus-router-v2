@@ -220,14 +220,15 @@ export type OcrFixture = {
   };
 };
 
-/** The readings recorded from real phones, in fixtures/ocr, in file name order. */
 export function ocrFixtures(): OcrFixture[] {
-  const files = readdirSync(`${__dirname}/fixtures/ocr`)
-    .filter((f) => f.endsWith('.json'))
-    .sort();
-  return files.map((file) => {
-    const name = file.replaceAll('.json', '');
-    const json = fixture<{ about: string; reading: unknown; expected: OcrFixture['expected'] }>(`ocr/${name}`);
-    return { name, about: json.about, reading: RecognizedText.fromJson(json.reading), expected: json.expected };
-  });
+  return ['ocr', 'mlkit'].flatMap((directory) =>
+    readdirSync(`${__dirname}/fixtures/${directory}`)
+      .filter((f) => f.endsWith('.json'))
+      .sort()
+      .map((file) => {
+        const name = file.slice(0, -5);
+        const json = fixture<{ about: string; reading: unknown; expected: OcrFixture['expected'] }>(`${directory}/${name}`);
+        return { name, about: json.about, reading: RecognizedText.fromJson(json.reading), expected: json.expected };
+      }),
+  );
 }

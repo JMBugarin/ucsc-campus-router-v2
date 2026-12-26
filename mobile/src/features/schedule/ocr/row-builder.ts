@@ -11,6 +11,7 @@ import {
   findSection,
   findSectionAndComponent,
   findTimeRange,
+  type ReadDays,
   sectionOfCell,
 } from './fields';
 import { cellBreak } from './layout';
@@ -20,7 +21,7 @@ import { ColumnKind, RawRow, structureCertainty } from './raw-row';
 const unsureBelow = 0.45;
 
 /** A class from the cells of one row, with how sure the reading is, or null when the row has nothing of a class. */
-export function buildRow(raw: RawRow): ParsedRow | null {
+export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow | null {
   const cell = (kind: ColumnKind) => dartTrim((raw.cells.get(kind) ?? '').replaceAll(cellBreak, ' ').replace(/\s+/g, ' '));
   const issues = new Set<RowIssue>();
   let timeText = raw.cells.get('daysTimes') ?? '';
@@ -32,7 +33,8 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   else if (range.certainty === 'guessed') issues.add('guessedTime');
   else if (range.certainty === 'repaired') issues.add('correctedText');
   const daysCell = cell('days');
-  const daysMatch = daysCell !== '' ? findDays(daysCell) : findDays(timeText, range?.from ?? null);
+  const daysMatch = daysCell !== '' ? readDays(daysCell) : readDays(timeText, range?.from ?? null);
+  if (raw.guessedDays) issues.add('guessedDays');
   if (daysMatch === null) issues.add('noDays');
   else if (daysMatch.certainty === 'guessed') issues.add('guessedDays');
   else if (daysMatch.certainty === 'repaired') issues.add('correctedText');

@@ -1,6 +1,7 @@
 import { screen } from 'expo-router/testing-library';
 
 import { openApp, tap, tapText } from '@/test/app';
+import { FakeTransit } from '@/test/fakes';
 import { TestRig } from '@/test/rig';
 
 const reminders = () => screen.getByRole('switch', { name: /^Class reminders/ });
@@ -13,6 +14,16 @@ describe('Settings', () => {
     expect(screen.getAllByText(/There is no account and no server/)).toHaveLength(1);
     expect(screen.getAllByText(/never asks for your location/)).toHaveLength(1);
     expect(screen.getAllByText(/Not affiliated with or endorsed by UC Santa Cruz/)).toHaveLength(1);
+  });
+
+  it('says what the bus service sees, and credits METRO, only in a build with it', async () => {
+    await openApp(new TestRig({ transit: new FakeTransit() }), 'settings');
+    expect(screen.queryByText(/no server/)).toBeNull();
+    expect(screen.getByText(/It sees which stop you open and your network address, never your schedule or location/)).toBeOnTheScreen();
+    expect(screen.getByText(/Santa Cruz METRO \(CC BY 4\.0\)/)).toBeOnTheScreen();
+    await screen.unmount();
+    await openApp(new TestRig(), 'settings');
+    expect(screen.queryByText(/METRO|bus service/)).toBeNull();
   });
 
   it('reminders turn on only once notifications are allowed', async () => {

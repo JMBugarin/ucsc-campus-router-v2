@@ -2,6 +2,7 @@ import { compareNum, dartSort } from '@/lib/dart/sort';
 import { dartToLowerCase } from '@/lib/dart/string';
 
 import { readLines } from './block-reader';
+import { findDays, findDaysWithLostF, type ReadDays } from './fields';
 import { tokensOf, typicalHeight, visualLines } from './layout';
 import { ParsedRow, ParsedSchedule } from './parsed-row';
 import { RecognizedText } from './recognized-text';
@@ -15,11 +16,24 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   const h = typicalHeight(tokens);
   const lines = visualLines(tokens, h);
   const notes: string[] = [];
-  let raw = readTables(lines, h, notes);
-  if (raw.length === 0) raw = readLines(lines, h, notes);
-  const rows = raw.map(buildRow).filter((r): r is ParsedRow => r !== null);
-  const merged = mergeRepeats(rows, notes);
+  let raw = readTables(lines, h, notes, reading.readsFAsE);
+  if (raw.length === 0) raw = readLines(lines, h, notes, reading.readsFAsE);
+  const rowsWith = (readDays: ReadDays) => raw.map((r) => buildRow(r, readDays)).filter((r): r is ParsedRow => r !== null);
+  const rows = rowsWith(reading.readsFAsE ? withLostF(rowsWith) : findDays);
+  const merged = mergeRepeats(rows, notes, reading.readsFAsE);
   return { rows: merged, notes, problem: merged.length === 0 ? 'noClasses' : null };
+}
+
+// Reads the rows once to see how the page prints days, then again with that.
+function withLostF(readRows: (readDays: ReadDays) => unknown): ReadDays {
+  let codes = '';
+  readRows((text, near) => {
+    const match = findDaysWithLostF(text, near, null);
+    if (match) codes += ` ${text.substring(match.from, match.to)}`;
+    return match;
+  });
+  const style = /MON|WED|THU|FRI/.test(codes) ? 'names' : /MO|FR/.test(codes) ? 'codes' : null;
+  return (text, near) => findDaysWithLostF(text, near, style);
 }
 
 const loose = (text: string) => dartToLowerCase(text).replace(/[^a-z0-9]/g, '');
@@ -29,7 +43,7 @@ const dartString = (v: string | null) => (v === null ? 'null' : v);
 const sameClass = (r: ParsedRow) =>
   [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate].map(dartString).join('|');
 
-function mergeRepeats(rows: ParsedRow[], notes: string[]): ParsedRow[] {
+function mergeRepeats(rows: ParsedRow[], notes: string[], readsFAsE: boolean): ParsedRow[] {
   const merged: ParsedRow[] = [];
   let repeats = 0;
   for (const row of rows) {
@@ -40,6 +54,9 @@ function mergeRepeats(rows: ParsedRow[], notes: string[]): ParsedRow[] {
     }
     const other = merged[i]!;
     if (row.days.every((d) => other.days.includes(d))) {
+      if (readsFAsE && row.issues.has('guessedDays') && !other.issues.has('guessedDays')) {
+        merged[i] = { ...other, confidence: Math.min(other.confidence, row.confidence), issues: new Set([...other.issues, 'guessedDays']) };
+      }
       repeats++;
     } else if (row.days.every((d) => !other.days.includes(d))) {
       merged[i] = {

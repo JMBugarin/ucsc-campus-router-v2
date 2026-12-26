@@ -1,8 +1,14 @@
 #!/bin/sh
 # Copies the campus data the apps ship from data/ into app/assets/data/ and mobile/assets/data/. Run after changing data/.
+# The bus stops for mobile/ come from the web map's places. Run it after `npm run schedule` too.
 set -e
 cd "$(dirname "$0")/.."
 for f in buildings.json rooms.json floors.json housing.json search_aliases.json holidays.json; do
   cp "data/$f" "app/assets/data/$f"
   cp "data/$f" "mobile/assets/data/$f"
 done
+node -e '
+const { places } = JSON.parse(require("fs").readFileSync("web/public/data/places.json", "utf8"))
+const stops = places.filter((p) => p.stops).map((p) => ({ id: p.id, name: p.aliases[0], lat: p.lat, lon: p.lon, stops: p.stops }))
+require("fs").writeFileSync("mobile/assets/data/stops.json", JSON.stringify(stops, null, 1) + "\n")
+'
