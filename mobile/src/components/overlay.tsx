@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Animated,
   Keyboard,
@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
   useWindowDimensions,
+  type ScrollViewProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -165,6 +166,26 @@ export function Dialog({
 /** The text style of dialog content (`dialogTheme.contentTextStyle`). */
 export const dialogTextStyle = type.callout;
 
+const SheetScrolls = createContext<(scrolls: boolean) => void>(() => {});
+
+/** The part of a sheet that scrolls. While it has more than it shows, a finger scrolls it and pulls the sheet only by its handle. */
+export function SheetScrollView(props: ScrollViewProps) {
+  const report = useContext(SheetScrolls);
+  const [frame, setFrame] = useState(0);
+  const [content, setContent] = useState(0);
+  const scrolls = content > frame + 1;
+  useEffect(() => report(scrolls), [report, scrolls]);
+  return (
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      alwaysBounceVertical={false}
+      onLayout={(e) => setFrame(e.nativeEvent.layout.height)}
+      onContentSizeChange={(_width, height) => setContent(height)}
+      {...props}
+    />
+  );
+}
+
 /**
  * Material's modal bottom sheet in the app theme: rounded top corners and a drag handle. It is as tall as its content,
  * up to the status bar and above the keyboard. A pull past half its height, a tap outside or the back button calls
@@ -184,6 +205,7 @@ export function BottomSheet({
   const safe = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   const [height, setHeight] = useState(Infinity);
+  const [scrolls, setScrolls] = useState(false);
   const { panHandlers, transform } = usePullDown(height / 2, onDismiss);
   const tight = isTight(useWindowDimensions().height - safe.top, keyboard);
   return (
@@ -198,15 +220,15 @@ export function BottomSheet({
       <KeyboardAvoidingView behavior="padding" style={[styles.sheetFrame, { paddingTop: safe.top }]}>
         <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={styles.scrim} onPress={onDismiss} />
         <Animated.View
-          {...panHandlers}
+          {...(scrolls ? null : panHandlers)}
           accessibilityViewIsModal
           accessibilityLabel={label}
           onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
           style={[styles.sheet, { backgroundColor: c.surfaceContent, paddingBottom: keyboard > 0 ? 0 : safe.bottom, transform }]}>
-          <View style={[styles.handleArea, tight && styles.lowHandle]}>
+          <View {...(scrolls ? panHandlers : null)} style={[styles.handleArea, tight && styles.lowHandle]}>
             <View style={[styles.handle, { backgroundColor: c.labelSecondary }]} />
           </View>
-          {children}
+          <SheetScrolls.Provider value={setScrolls}>{children}</SheetScrolls.Provider>
           <View style={[styles.underKeyboard, { height: keyboard, backgroundColor: c.surfaceContent }]} />
         </Animated.View>
       </KeyboardAvoidingView>

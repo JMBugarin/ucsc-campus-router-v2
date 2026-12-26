@@ -3,13 +3,17 @@ import type { ReactElement } from 'react';
 import { Platform, ScrollView, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { BottomSheet, Dialog } from '@/components/overlay';
+import { BottomSheet, Dialog, SheetScrollView } from '@/components/overlay';
 import { Text } from '@/components/text';
 import { onItsSide } from '@/test/landscape';
 import { pullDown } from '@/test/pull-down';
 
 const metrics = { frame: { x: 0, y: 0, width: 375, height: 667 }, insets: { top: 20, left: 0, right: 0, bottom: 0 } };
 const show = (overlay: ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{overlay}</SafeAreaProvider>);
+const scroller = () => screen.container.queryAll((n) => n.type === 'RCTScrollView')[0]!;
+const layout = (height: number) => fireEvent(scroller(), 'layout', { nativeEvent: { layout: { height } } });
+
+afterEach(() => jest.restoreAllMocks());
 
 it('closes a sheet pulled down past half its height or with a fling, not with a short pull', async () => {
   const onDismiss = jest.fn();
@@ -26,6 +30,26 @@ it('closes a sheet pulled down past half its height or with a fling, not with a 
   await pullDown(screen.getByText('Edit class'), 160, 1000);
   expect(onDismiss).toHaveBeenCalledTimes(1);
   await pullDown(screen.getByText('Edit class'), 40, 40);
+  expect(onDismiss).toHaveBeenCalledTimes(2);
+});
+
+it('pulls a sheet only by its handle while its content has more to scroll', async () => {
+  const onDismiss = jest.fn();
+  await show(
+    <BottomSheet label="Sheet" onDismiss={onDismiss}>
+      <SheetScrollView>
+        <Text>Edit class</Text>
+      </SheetScrollView>
+    </BottomSheet>,
+  );
+  await layout(300);
+  await fireEvent(scroller(), 'contentSizeChange', 375, 500);
+  await pullDown(screen.getByText('Edit class'), 400, 100);
+  expect(onDismiss).not.toHaveBeenCalled();
+  await pullDown(screen.getByLabelText('Sheet').children[0] as never, 400, 100);
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+  await fireEvent(scroller(), 'contentSizeChange', 375, 300);
+  await pullDown(screen.getByText('Edit class'), 400, 100);
   expect(onDismiss).toHaveBeenCalledTimes(2);
 });
 

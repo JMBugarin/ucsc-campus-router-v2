@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
@@ -7,7 +7,7 @@ import { TwoUp } from '@/components/controls';
 import { Dropdown, FilterChip, ListTile, OutlinedField } from '@/components/fields';
 import { Icon } from '@/components/icon';
 import { isTight, useKeyboardHeight } from '@/components/keyboard';
-import { BottomSheet, useOverlay } from '@/components/overlay';
+import { BottomSheet, SheetScrollView, useOverlay } from '@/components/overlay';
 import { hhmm, isoOf, localDateOf, usePickers } from '@/components/pickers';
 import { LinearProgress } from '@/components/progress';
 import { Text } from '@/components/text';
@@ -33,7 +33,7 @@ export function RoomFinder({ initial, close }: { initial: string; close: Close<P
       <View style={[styles.finder, { maxHeight: 0.7 * height + space.md }, tight && styles.tight]}>
         {tight ? null : <Text accessibilityRole="header" variant="titleMedium">Find the room</Text>}
         <OutlinedField label="Building and room" placeholder="Kresge 3201" value={text} onChangeText={setText} autoFocus inputProps={{ autoCorrect: false }} />
-        <ScrollView keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
+        <SheetScrollView>
           {results.kind === 'empty' && <Text style={styles.message}>Type a building and a room number.</Text>}
           {results.kind === 'loading' && <View style={styles.message}><LinearProgress /></View>}
           {results.kind === 'error' && <View style={styles.message}>
@@ -47,7 +47,7 @@ export function RoomFinder({ initial, close }: { initial: string; close: Close<P
                 leading={<Icon name={isRoom(p) ? 'meeting_room_outlined' : 'apartment_outlined'} color={colors.labelSecondary} />}
                 subtitle={p.roomKnown === false ? "Not on the building's room list" : undefined} />
             )))}
-        </ScrollView>
+        </SheetScrollView>
       </View>
     </BottomSheet>
   );
@@ -80,7 +80,7 @@ export function ClassEditor({ initial, close }: { initial: ClassDraft; close: Cl
   };
   return (
     <BottomSheet onDismiss={() => close()}>
-      <ScrollView keyboardShouldPersistTaps="handled" alwaysBounceVertical={false} contentContainerStyle={styles.form}>
+      <SheetScrollView contentContainerStyle={styles.form}>
         <Text accessibilityRole="header" variant="titleMedium">Edit class</Text>
         <OutlinedField label="Course" placeholder="CSE 130" autoCapitalize="characters" value={draft.course} onChangeText={(course) => update({ course })} />
         <Dropdown label="Type" value={draft.component || 'Not shown'} options={types} onChange={(v) => update({ component: v === 'Not shown' ? '' : v })} />
@@ -100,7 +100,7 @@ export function ClassEditor({ initial, close }: { initial: ClassDraft; close: Cl
         {problem && <Text color="statusLateFill" accessibilityLiveRegion="polite" style={styles.apart}>{problem}</Text>}
         <TwoUp style={styles.apart} first={<TextButton icon="delete_outline" label="Remove class" onPress={() => close({ kind: 'remove' })} />}
           second={<FilledButton label="Done" onPress={done} />} />
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }
