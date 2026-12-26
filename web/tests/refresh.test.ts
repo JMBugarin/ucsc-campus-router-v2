@@ -12,7 +12,7 @@ const FIRST_SPRING_NIGHT = '2027-02-25T10:17:00Z'
 const times = 'trip_id,arrival_time,departure_time,stop_id,stop_sequence\nt,08:00:00,08:00:00,1,1\nt,08:20:00,08:20:00,2,2\n'
 
 /** Runs the refresh in its own folder, with a fixed clock and these files in place of the network. */
-function refresh(now: string, metro: { season: string[]; times?: string } | string | null, published: string[] | null) {
+function refresh(now: string, metro: { season: string[]; times?: string } | string | null, published: string[] | null, { committed = WINTER, live = ['transit', 'metro'] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'refresh-'))
   for (const d of ['scripts', 'public/data', 'site', 'gtfs']) mkdirSync(join(dir, d), { recursive: true })
   for (const s of ['schedule', 'gtfs', 'build-transit', 'build-metro']) cpSync(`scripts/${s}.mjs`, join(dir, 'scripts', `${s}.mjs`))
@@ -26,8 +26,8 @@ globalThis.fetch = async (url) => (existsSync('site/' + basename(url)) ? new Res
 globalThis.Date = class extends Date { constructor() { super('${now}') } }`,
   )
   const copy = (version: string, [start, end]: string[]) => JSON.stringify({ feed: { version, start, end } })
-  for (const name of ['transit', 'metro', 'places']) write(`public/data/${name}.json`, copy('committed', WINTER))
-  if (published) for (const name of ['transit', 'metro']) write(`site/${name}.json`, copy('published', published))
+  for (const name of ['transit', 'metro', 'places']) write(`public/data/${name}.json`, copy('committed', committed))
+  if (published) for (const name of live) write(`site/${name}.json`, copy('published', published))
   if (typeof metro === 'string') write('site/gtfs.zip', metro)
   else if (metro) {
     const [start, end] = metro.season
@@ -63,6 +63,21 @@ describe('npm run schedule', () => {
     const run = refresh(LAST_WINTER_EVENING, metro, WINTER)
     expect(run.status).toBe(0)
     expect(run.versions).toEqual(['published', 'published', 'published'])
+  })
+
+  it('uses the committed schedule when it covers today and the published one does not', () => {
+    const run = refresh(FIRST_SPRING_NIGHT, null, WINTER, { committed: SPRING })
+    expect(run.status).toBe(0)
+    expect(run.versions).toEqual(['committed', 'committed', 'committed'])
+  })
+
+  it.each([
+    ["METRO's file fails halfway", { season: WINTER, times: times.replace('08:00:00,08:00:00', ',') }, []],
+    ['half of the published schedule is missing', null, ['transit']],
+  ])('never mixes two schedules when %s', (_, metro, live) => {
+    const run = refresh(LAST_WINTER_EVENING, metro, WINTER, { live })
+    expect(run.status).toBe(1)
+    expect(run.versions).toEqual(['committed', 'committed', 'committed'])
   })
 
   it('fails when no schedule covers today', () => {
