@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { TwoUp } from '@/components/controls';
@@ -12,6 +12,7 @@ import { Text } from '@/components/text';
 import { isRoom, type Place } from '@/features/search/place';
 import { usePlaceSearch } from '@/features/search/use-place-search';
 import { clockFromHhmm, dayCodes } from '@/lib/format';
+import { space } from '@/theme/scale';
 import { useTheme } from '@/theme/use-theme';
 
 import type { ClassDraft } from './class-draft';
@@ -21,23 +22,24 @@ export type Edit = { kind: 'remove' } | { kind: 'save'; draft: ClassDraft };
 
 export function RoomFinder({ initial, close }: { initial: string; close: Close<Place> }) {
   const { colors } = useTheme();
+  const { height } = useWindowDimensions();
   const { text, setText, results, retry } = usePlaceSearch(initial);
   return (
-    <BottomSheet onDismiss={() => close()} maxHeightRatio={0.7}>
-      <View style={styles.content}>
+    <BottomSheet onDismiss={() => close()}>
+      <View style={[styles.finder, { maxHeight: 0.7 * height + space.md }]}>
         <Text accessibilityRole="header" variant="titleMedium">Find the room</Text>
-        <OutlinedField label="Building and room" placeholder="Kresge 3201" value={text} onChangeText={setText} autoFocus />
-        <ScrollView keyboardShouldPersistTaps="handled">
-          {results.kind === 'empty' && <Text>Type a building and a room number.</Text>}
-          {results.kind === 'loading' && <LinearProgress />}
-          {results.kind === 'error' && <>
+        <OutlinedField label="Building and room" placeholder="Kresge 3201" value={text} onChangeText={setText} autoFocus inputProps={{ autoCorrect: false }} />
+        <ScrollView keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
+          {results.kind === 'empty' && <Text style={styles.message}>Type a building and a room number.</Text>}
+          {results.kind === 'loading' && <View style={styles.message}><LinearProgress /></View>}
+          {results.kind === 'error' && <View style={styles.message}>
             <Text>The search failed. Try again.</Text>
-            <TextButton label="Try again" onPress={retry} />
-          </>}
+            <TextButton label="Try again" style={styles.start} onPress={retry} />
+          </View>}
           {results.kind === 'ready' && (results.places.length === 0
-            ? <Text>No match. Try the building name and room, like &quot;Kresge 3201&quot;.</Text>
+            ? <Text style={styles.message}>No match. Try the building name and room, like &quot;Kresge 3201&quot;.</Text>
             : results.places.map((p) => (
-              <ListTile key={p.query} title={p.label} onPress={() => close(p)}
+              <ListTile key={p.query} dense title={p.label} onPress={() => close(p)}
                 leading={<Icon name={isRoom(p) ? 'meeting_room_outlined' : 'apartment_outlined'} color={colors.labelSecondary} />}
                 subtitle={p.roomKnown === false ? "Not on the building's room list" : undefined} />
             )))}
@@ -73,15 +75,13 @@ export function ClassEditor({ initial, close }: { initial: ClassDraft; close: Cl
     else close({ kind: 'save', draft: edited });
   };
   return (
-    <BottomSheet onDismiss={() => close()} maxHeightRatio={0.94}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+    <BottomSheet onDismiss={() => close()}>
+      <ScrollView keyboardShouldPersistTaps="handled" alwaysBounceVertical={false} contentContainerStyle={styles.form}>
         <Text accessibilityRole="header" variant="titleMedium">Edit class</Text>
         <OutlinedField label="Course" placeholder="CSE 130" autoCapitalize="characters" value={draft.course} onChangeText={(course) => update({ course })} />
         <Dropdown label="Type" value={draft.component || 'Not shown'} options={types} onChange={(v) => update({ component: v === 'Not shown' ? '' : v })} />
-        <View style={styles.row}>
-          <View style={styles.grow}><OutlinedField label="Room" placeholder="Thim Lecture 003" value={draft.location} onChangeText={(location) => update({ location })} /></View>
-          <IconButton icon="search" tooltip="Find the room" onPress={() => void find()} />
-        </View>
+        <OutlinedField label="Room" placeholder="Thim Lecture 003" value={draft.location} onChangeText={(location) => update({ location })}
+          end={<IconButton icon="search" tooltip="Find the room" onPress={() => void find()} />} />
         <View style={styles.chips}>
           {dayCodes.map((label, day) => {
             const selected = draft.days.includes(day);
@@ -89,12 +89,12 @@ export function ClassEditor({ initial, close }: { initial: ClassDraft; close: Cl
               update({ days: selected ? draft.days.filter((d) => d !== day) : [...draft.days, day].sort((a, b) => a - b) })} />;
           })}
         </View>
-        <TwoUp first={<OutlinedButton label={draft.start ? clockFromHhmm(draft.start) : 'Starts'} onPress={() => void time('start')} />}
+        <TwoUp style={styles.near} first={<OutlinedButton label={draft.start ? clockFromHhmm(draft.start) : 'Starts'} onPress={() => void time('start')} />}
           second={<OutlinedButton label={draft.end ? clockFromHhmm(draft.end) : 'Ends'} onPress={() => void time('end')} />} />
-        <TwoUp first={<OutlinedButton label={draft.startDate ?? 'From'} onPress={() => void date('startDate')} />}
+        <TwoUp style={styles.near} first={<OutlinedButton label={draft.startDate ?? 'From'} onPress={() => void date('startDate')} />}
           second={<OutlinedButton label={draft.endDate ?? 'Until'} onPress={() => void date('endDate')} />} />
-        {problem && <Text color="statusLateFill" accessibilityLiveRegion="polite">{problem}</Text>}
-        <TwoUp first={<TextButton icon="delete_outline" label="Remove class" onPress={() => close({ kind: 'remove' })} />}
+        {problem && <Text color="statusLateFill" accessibilityLiveRegion="polite" style={styles.apart}>{problem}</Text>}
+        <TwoUp style={styles.apart} first={<TextButton icon="delete_outline" label="Remove class" onPress={() => close({ kind: 'remove' })} />}
           second={<FilledButton label="Done" onPress={done} />} />
       </ScrollView>
     </BottomSheet>
@@ -102,8 +102,11 @@ export function ClassEditor({ initial, close }: { initial: ClassDraft; close: Cl
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingBottom: 16, gap: 8, flexShrink: 1 },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  grow: { flex: 1 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6 },
+  finder: { paddingHorizontal: space.md, paddingBottom: space.md, gap: space.xs, flexShrink: 1 },
+  message: { padding: space.xs },
+  start: { alignSelf: 'flex-start' },
+  form: { paddingHorizontal: space.md, paddingBottom: space.md },
+  chips: { marginTop: space.sm, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  near: { marginTop: space.xs },
+  apart: { marginTop: space.sm },
 });
