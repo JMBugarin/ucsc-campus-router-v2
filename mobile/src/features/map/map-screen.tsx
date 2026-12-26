@@ -1,6 +1,6 @@
 import { Camera, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
 import { useIsFocused } from 'expo-router';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,7 +11,7 @@ import { ActionChip, chipInset } from '@/components/fields';
 import { useFloatingBarInset } from '@/components/floating-bar';
 import { GlassSurface } from '@/components/glass';
 import { Icon } from '@/components/icon';
-import { isShort, useKeyboardHeight } from '@/components/keyboard';
+import { useKeyboardHeight } from '@/components/keyboard';
 import { useSnackbar } from '@/components/snackbar';
 import { Divider, ListRow } from '@/components/surfaces';
 import { Text } from '@/components/text';
@@ -77,7 +77,7 @@ export function MapScreen() {
   const sides = { paddingLeft: safe.left + space.md, paddingRight: safe.right + space.md };
   const inset = useFloatingBarInset();
   const keyboardOpen = useKeyboardHeight() > 0;
-  const { height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const camera = useRef<CameraRef>(null);
   const mapLoaded = useRef(false);
   const selectedPoint = useRef<GeoPoint | null>(null);
@@ -163,7 +163,7 @@ export function MapScreen() {
         {/* While the student types, the card would cover the field and its results. */}
         {selected !== null && query === '' && !keyboardOpen ? (
           <View style={styles.card}>
-            <PlaceCard place={selected} maxHeight={Math.min(height * 0.6, cardRoom)} />
+            <PlaceCard key={`${selected.label}:${width}:${fontScale}`} place={selected} maxHeight={Math.min(height * 0.6, cardRoom)} />
           </View>
         ) : null}
       </View>
@@ -281,10 +281,14 @@ export function fromDoor(door: GeoPoint, room: GeoPoint): string {
   return `Walk there ends at the door nearest the room; the room is about ${about} m ${door.compassTo(room)} of it.`;
 }
 
+export function scrollCard(room: number, name: number, buttons: number, scale: number) {
+  return room < 2 * (space.lg + 1) + name + Math.ceil(type.subhead.lineHeight! * scale) + buttons;
+}
+
 function PlaceCard({ place, maxHeight }: { place: Place; maxHeight: number }) {
   const s = useServices();
   const { colors: c } = useTheme();
-  const { height, fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
   const focused = useIsFocused();
   const home = useStore(s.home);
   const campus = s.campus();
@@ -311,30 +315,41 @@ function PlaceCard({ place, maxHeight }: { place: Place; maxHeight: number }) {
   ];
   const isHome = place.isHousing && home === place.buildingId;
   const detail = [floor, guide?.wing ?? null].filter((part) => part !== null);
+  // Measure only at the fixed layout's width. More room on either side can unwrap a label.
+  const [name, setName] = useState<number>();
+  const [directions, setDirections] = useState<number>();
+  const [homeAction, setHomeAction] = useState<number>();
+  const go = target ? directions : 0;
+  const homeHeight = place.isHousing ? homeAction : 0;
+  const ready = name !== undefined && go !== undefined && homeHeight !== undefined;
+  const allScrolls = ready && scrollCard(maxHeight, name, go + homeHeight + (target ? space.sm : 0), fontScale);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (ready && Platform.OS === 'ios') scroll.current?.flashScrollIndicators();
+  }, [ready]);
   const buttons = (
     <>
       {target !== null ? (
-        <View style={styles.buttons}>
-          <GoButtons target={target} home={isHome} walkOnly={place.stops !== undefined} />
+        <View style={styles.buttons} onLayout={place.stops && !allScrolls ? (e) => setDirections(e.nativeEvent.layout.height) : undefined}>
+          <GoButtons target={target} home={isHome} walkOnly={place.stops !== undefined} onHeight={allScrolls ? undefined : setDirections} />
         </View>
       ) : null}
       {place.isHousing ? (
-        <TextButton
-          label={isHome ? 'Remove home' : 'Set as home'}
-          icon={isHome ? 'close' : 'home_outlined'}
-          onPress={() => void s.home.set(isHome ? null : place.buildingId)}
-        />
+        <View testID="home-action" onLayout={allScrolls ? undefined : (e) => setHomeAction(e.nativeEvent.layout.height)}>
+          <TextButton
+            label={isHome ? 'Remove home' : 'Set as home'}
+            icon={isHome ? 'close' : 'home_outlined'}
+            onPress={() => void s.home.set(isHome ? null : place.buildingId)}
+          />
+        </View>
       ) : null}
     </>
   );
-  // Large text must not push the card off the screen: the words scroll while the buttons stay in reach. On a phone on
-  // its side, large buttons would leave the words no room, so they scroll too, right under the name.
-  const allScrolls = isShort(height) && fontScale >= 1.5;
   return (
-    <GlassSurface level="strong" strong style={{ maxHeight }} contentStyle={{ maxHeight, padding: allScrolls ? space.sm : space.lg }}>
-      <ScrollView style={styles.shrink}>
-        <Text style={type.title3}>{place.label}</Text>
-        {allScrolls ? <View style={styles.underName}>{buttons}</View> : null}
+    <GlassSurface level="strong" strong style={{ maxHeight, opacity: ready ? 1 : 0 }} contentStyle={{ maxHeight, padding: allScrolls ? space.sm : space.lg }}>
+      <ScrollView ref={scroll} style={styles.shrink} persistentScrollbar>
+        <Text style={type.title3} onLayout={allScrolls ? undefined : (e) => setName(e.nativeEvent.layout.height)}>{place.label}</Text>
+        {allScrolls && !place.stops ? <View style={styles.underName}>{buttons}</View> : null}
         {place.subtitle !== null ? (
           <Text style={type.subhead} color="labelSecondary">
             {place.subtitle}
@@ -346,6 +361,7 @@ function PlaceCard({ place, maxHeight }: { place: Place; maxHeight: number }) {
             <NextBuses key={place.label} stops={place.stops} />
           </View>
         ) : null}
+        {allScrolls && place.stops ? buttons : null}
         {detail.length > 0 ? (
           <Text style={type.subhead} color="labelSecondary">
             {detail.join(' · ')}

@@ -36,17 +36,20 @@ export function GoButtons({
   home = false,
   walkIcon = 'directions_walk',
   walkOnly = false,
+  onHeight,
 }: {
   target: WalkTarget;
   home?: boolean;
   walkIcon?: IconName;
   walkOnly?: boolean;
+  onHeight?: (height: number) => void;
 }) {
   const { walk, bus } = useOpenDirections();
   const walking = <FilledButton label={home ? 'Walk home' : 'Walk there'} icon={walkIcon} onPress={() => void walk(target)} />;
   if (walkOnly) return walking;
   return (
     <SideBySide
+      onHeight={onHeight}
       primary={walking}
       secondary={
         <OutlinedButton label="Bus" accessibilityLabel={home ? 'Bus home' : 'Bus there'} icon="directions_bus_outlined" onPress={() => void bus(target)} />
