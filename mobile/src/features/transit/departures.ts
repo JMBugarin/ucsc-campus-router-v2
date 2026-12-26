@@ -11,9 +11,16 @@ export type Bus = {
   readonly state: 'live' | 'old' | 'scheduled';
 };
 
-export type Board = { readonly buses: readonly Bus[]; readonly freshness: Freshness };
+export type Board = {
+  readonly buses: readonly Bus[];
+  readonly freshness: Freshness;
+  /** The service listed buses and all of them have left since. It has not said that no more come. */
+  readonly allLeft: boolean;
+};
 
 const busesShown = 8;
+/** The service calls a prediction stale at the same age, in seconds. */
+const liveFor = 90;
 const order: Record<Freshness, number> = { fresh: 0, stale: 1, unavailable: 2 };
 
 /**
@@ -24,7 +31,8 @@ const predictedFor = 90 * 60;
 
 /** What the service says about each platform of a stop, as one list at [now] (seconds since 1970). */
 export function boardOf(platforms: readonly Departures[], now: number): Board {
-  const ahead = platforms.flatMap((p) => p.departures).filter((d) => d.time >= now);
+  const listed = platforms.flatMap((p) => p.departures.map((d) => ({ ...d, updated: d.event_time ?? p.status.source_time })));
+  const ahead = listed.filter((d) => d.time >= now);
   const predicted = ahead.some((d) => d.kind !== 'scheduled');
   return {
     buses: ahead
@@ -36,9 +44,10 @@ export function boardOf(platforms: readonly Departures[], now: number): Board {
         route: d.route,
         sign: d.headsign,
         time: d.time,
-        state: d.kind === 'scheduled' ? 'scheduled' : d.kind === 'fresh' ? 'live' : 'old',
+        state: d.kind === 'scheduled' ? 'scheduled' : d.kind === 'fresh' && d.updated !== null && now - d.updated <= liveFor ? 'live' : 'old',
       })),
     freshness: platforms.map((p) => p.status.freshness).reduce((a, b) => (order[b] > order[a] ? b : a), 'fresh'),
+    allLeft: listed.length > 0 && ahead.length === 0,
   };
 }
 

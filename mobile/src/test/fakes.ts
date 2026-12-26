@@ -69,9 +69,12 @@ export class FakeTransit implements TransitClient {
   readonly asked: string[] = [];
   readonly sent: RoomFeedback[] = [];
   next: FeedbackResult = 'ok';
+  /** When set, answers wait for it, like a slow connection. */
+  hold: Promise<void> | null = null;
 
   async departures(stop: string): Promise<Departures> {
     this.asked.push(stop);
+    await this.hold;
     const answer = this.answers.get(stop);
     if (answer === undefined) throw new Error('no connection');
     return answer;
@@ -79,6 +82,7 @@ export class FakeTransit implements TransitClient {
 
   async sendFeedback(feedback: RoomFeedback): Promise<FeedbackResult> {
     if (this.next === 'ok') this.sent.push(feedback);
+    await this.hold;
     return this.next;
   }
 }

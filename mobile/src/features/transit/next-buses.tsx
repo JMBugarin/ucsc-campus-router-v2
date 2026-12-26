@@ -11,20 +11,21 @@ import { type } from '@/theme/typography';
 import { awayText, boardOf, type Bus } from './departures';
 import { useDepartures } from './use-departures';
 
+/** A moment in milliseconds since 1970 as campus time. */
+const clockAt = (ms: number) => {
+  const at = pacificTime(ms);
+  return clock12(at.hour, at.minute);
+};
+
 const stateText: Record<Bus['state'], string> = { live: 'Live', old: 'Not updated lately', scheduled: 'Scheduled' };
 
-/** The next buses at a stop. It says which times are live, and says so when none are. */
+/** The next buses at a stop. It says which times are live, and says so when none are or when it can't ask for new ones. */
 export function NextBuses({ stops }: { stops: readonly string[] }) {
-  const { state, retry } = useDepartures(stops);
-  if (state.kind === 'loading') {
-    return (
-      <View accessible accessibilityLabel="Loading the next buses">
-        <LinearProgress />
-      </View>
-    );
-  }
-  if (state.kind === 'failed') {
-    return (
+  const { answer, failed, now: nowMs, retry } = useDepartures(stops);
+  const now = Math.floor(nowMs / 1000);
+  const board = answer === null ? null : boardOf(answer.platforms, now);
+  if (answer === null || board === null || board.allLeft) {
+    return failed ? (
       <StatusBanner
         kind="offline"
         title="Can't load bus times"
@@ -32,16 +33,26 @@ export function NextBuses({ stops }: { stops: readonly string[] }) {
         actionLabel="Try again"
         onAction={retry}
       />
+    ) : (
+      <View accessible accessibilityLabel="Loading the next buses">
+        <LinearProgress />
+      </View>
     );
   }
-  const now = Math.floor(state.now / 1000);
-  const { buses, freshness } = boardOf(state.platforms, now);
+  const { buses, freshness } = board;
+  const notLive = freshness === 'stale' ? "Live times aren't updating" : 'No live times right now';
   return (
     <View style={styles.list}>
-      {freshness !== 'fresh' ? (
+      {failed ? (
         <StatusBanner
           kind="stale"
-          title={freshness === 'stale' ? "Live times aren't updating" : 'No live times right now'}
+          title="Bus times aren't updating"
+          body={`The bus service didn't answer. These times are from ${clockAt(answer.at)}.`}
+        />
+      ) : freshness !== 'fresh' ? (
+        <StatusBanner
+          kind="stale"
+          title={buses.some((b) => b.state === 'live') ? 'Some live times are missing' : notLive}
           body="A bus may come earlier or later than its scheduled time."
         />
       ) : null}
@@ -64,8 +75,7 @@ export function NextBuses({ stops }: { stops: readonly string[] }) {
 /** The minutes sit at the end of the row, or beside the route once the text is too large for three columns. */
 function BusRow({ bus, now }: { bus: Bus; now: number }) {
   const { fontScale } = useWindowDimensions();
-  const at = pacificTime(bus.time * 1000);
-  const clock = clock12(at.hour, at.minute);
+  const clock = clockAt(bus.time * 1000);
   const away = awayText(bus.time, now);
   const sign = bus.sign ?? 'Destination unknown';
   const route = (

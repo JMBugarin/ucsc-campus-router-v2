@@ -8,18 +8,25 @@ import { TestRig } from '@/test/rig';
 
 import { keepMs, pollMs } from './use-departures';
 
-type Bus = { minutes: number; kind?: Departure['kind']; route?: string | null; sign?: string | null };
+type Bus = {
+  minutes: number;
+  kind?: Departure['kind'];
+  route?: string | null;
+  sign?: string | null;
+  /** Seconds since METRO's update. */
+  age?: number;
+};
 
 /** Half a minute more than [minutes], so the time a test takes changes no text. */
 const platform = (buses: Bus[], freshness: Freshness = 'fresh'): Departures => ({
-  status: { generation: 1, source_time: null, fetched_at: null, processed_at: null, freshness },
-  departures: buses.map(({ minutes, kind = 'fresh', route = '18', sign = 'Downtown via Bay' }) => ({
+  status: { generation: 1, source_time: Math.floor(Date.now() / 1000), fetched_at: null, processed_at: null, freshness },
+  departures: buses.map(({ minutes, kind = 'fresh', route = '18', sign = 'Downtown via Bay', age }) => ({
     trip: `${minutes}`,
     route,
     headsign: sign,
     stop: '1118',
     time: Math.floor(Date.now() / 1000) + minutes * 60 + 30,
-    event_time: null,
+    event_time: age === undefined ? null : Math.floor(Date.now() / 1000) - age,
     kind,
   })),
 });
@@ -120,6 +127,13 @@ describe('what the service says about its times', () => {
     expect(said()).toEqual(['Route 18, Downtown via Bay, 6 min, Scheduled']);
   });
 
+  it('does not deny the live times it shows when only one platform has them', async () => {
+    await openKresge(platform([{ minutes: 5 }]), platform([], 'unavailable'));
+    expect(said()).toEqual(['Route 18, Downtown via Bay, 5 min, Live']);
+    expect(screen.getByText('Some live times are missing')).toBeOnTheScreen();
+    expect(screen.queryByText('No live times right now')).toBeNull();
+  });
+
   it('marks a prediction METRO has not renewed', async () => {
     await openKresge(platform([{ minutes: 6, kind: 'stale' }]), platform([]));
     expect(said()).toEqual(['Route 18, Downtown via Bay, 6 min, Not updated lately']);
@@ -178,9 +192,13 @@ describe('asking again', () => {
     const { transit } = await openKresge(platform([{ minutes: 9 }]), platform([]));
     const kept = new Map(transit.answers);
     transit.answers.clear();
-    await settle(pollMs * 4);
-    expect(said()[0]).toContain('Live');
     await settle(pollMs);
+    expect(said()[0]).toContain('Live');
+    expect(screen.getByText("Bus times aren't updating")).toBeOnTheScreen();
+    expect(screen.getByText(/^The bus service didn't answer\. These times are from \d+:\d\d [AP]M\.$/)).toBeOnTheScreen();
+    await settle(keepMs - pollMs - 2000);
+    expect(rows()).toHaveLength(1);
+    await settle(2000);
     expect(rows()).toHaveLength(0);
     expect(screen.getByText("Can't load bus times")).toBeOnTheScreen();
 
@@ -188,6 +206,35 @@ describe('asking again', () => {
     await tapText('Try again');
     expect(screen.queryByText("Can't load bus times")).toBeNull();
     expect(rows()).toHaveLength(1);
+  });
+
+  it('ages a prediction between two answers', async () => {
+    const { transit } = await openKresge(platform([{ minutes: 9, age: 70 }]), platform([]));
+    transit.answers.clear();
+    await settle(19_000);
+    expect(said()[0]).toContain('Live');
+    await settle(2000);
+    expect(said()[0]).toContain('Not updated lately');
+  });
+
+  it('does not take a list that ran out for the end of the service', async () => {
+    const { transit } = await openKresge(platform([{ minutes: 0 }]), platform([]));
+    const end = 'No more buses are scheduled from this stop today.';
+    transit.hold = new Promise(() => {});
+    await settle(31_000);
+    expect(rows()).toHaveLength(0);
+    expect(screen.queryByText(end)).toBeNull();
+    expect(screen.getByLabelText('Loading the next buses')).toBeOnTheScreen();
+
+    transit.hold = null;
+    transit.answers.clear();
+    await settle(pollMs);
+    expect(screen.queryByText(end)).toBeNull();
+    expect(screen.getByText("Can't load bus times")).toBeOnTheScreen();
+
+    transit.answers.set('1118', platform([])).set('1600', platform([]));
+    await settle(pollMs);
+    expect(screen.getByText(end)).toBeOnTheScreen();
   });
 
   it('comes back by itself after a failure at the start', async () => {

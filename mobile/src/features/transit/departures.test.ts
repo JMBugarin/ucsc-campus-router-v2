@@ -33,6 +33,25 @@ describe('the list of a stop', () => {
     expect(buses.map((b) => b.state)).toEqual(['live', 'old', 'old', 'scheduled']);
   });
 
+  it("calls a prediction old once METRO's update is more than 90 s old", () => {
+    const states = (at: number, updates: (number | null)[], source: number | null = now) => {
+      const p = platform(updates.map((event_time, i) => ({ ...bus(9 + i, 'fresh'), event_time })));
+      return boardOf([{ ...p, status: { ...p.status, source_time: source } }], at).buses.map((b) => b.state);
+    };
+    expect(states(now, [now - 90, now - 91])).toEqual(['live', 'old']);
+    expect(states(now + 21, [now - 70, now])).toEqual(['old', 'live']);
+    expect(states(now, [null], now - 90)).toEqual(['live']);
+    expect(states(now, [null], now - 91)).toEqual(['old']);
+    expect(states(now, [null], null)).toEqual(['old']);
+  });
+
+  it('knows when every bus of an answer has left', () => {
+    const left = (...platforms: Departures[]) => boardOf(platforms, now).allLeft;
+    expect(left(platform([bus(-1, 'fresh')]), platform([]))).toBe(true);
+    expect(left(platform([bus(-1, 'fresh')]), platform([bus(5, 'scheduled')]))).toBe(false);
+    expect(left(platform([]), platform([]))).toBe(false);
+  });
+
   it("cuts a platform's schedule where the other platform's predictions end", () => {
     const live = platform([bus(10, 'fresh'), bus(80, 'fresh')]);
     const planned = platform([bus(20, 'scheduled'), bus(89, 'scheduled'), bus(90, 'scheduled'), bus(200, 'scheduled')]);
