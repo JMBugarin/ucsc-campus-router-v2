@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTooltip } from '@/components/buttons';
+import { touchInset, useTooltip } from '@/components/buttons';
 import { Icon } from '@/components/icon';
 import { useKeyboardHeight } from '@/components/keyboard';
 import { usePullDown } from '@/components/pull-down';
@@ -216,13 +216,13 @@ export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: re
   const openMenu = () =>
     anchor.current?.measureInWindow((x, y, w) => setMenu({ top: y, right: Math.max(space.xs, width - (x + w)) }));
   return (
-    <View>
+    <View ref={anchor} collapsable={false} style={styles.touch}>
       <Pressable
-        ref={anchor}
         accessibilityRole="button"
         accessibilityLabel={tooltip}
         onPress={openMenu}
         onLongPress={show}
+        hitSlop={touchInset}
         android_ripple={{ color: withAlpha(c.labelPrimary, 0.2), borderless: true, radius: 22 }}
         style={({ pressed }) => [styles.iconButton, pressed && Platform.OS !== 'android' && { backgroundColor: withAlpha(c.labelPrimary, 0.1) }]}>
         <Icon name={Platform.OS === 'ios' ? 'more_horiz' : 'more_vert'} color={c.labelPrimary} />
@@ -274,6 +274,7 @@ const styles = StyleSheet.create({
   underKeyboard: { position: 'absolute', top: '100%', left: 0, right: 0 },
   handleArea: { height: 48, alignItems: 'center', justifyContent: 'center' },
   handle: { width: 32, height: 4, borderRadius: 2 },
+  touch: { padding: touchInset },
   iconButton: { width: space.tapMin, height: space.tapMin, borderRadius: space.tapMin / 2, alignItems: 'center', justifyContent: 'center' },
   menu: {
     position: 'absolute',

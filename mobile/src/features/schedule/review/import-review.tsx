@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   found: { paddingStart: space.md, paddingEnd: space.xxs, paddingVertical: space.xs },
   look: { borderRadius: 12, borderWidth: 1.5 },
   label: { minHeight: 48, justifyContent: 'center', paddingEnd: 48 },
-  remove: { position: 'absolute', top: space.xs + 2, right: space.xxs + 2 },
+  remove: { position: 'absolute', top: space.xs, right: space.xxs },
   note: { marginTop: space.xxs, marginEnd: space.sm },
   noteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' },

@@ -12,6 +12,9 @@ const pressedLayer = 0.1;
 const disabledContent = 0.38;
 const disabledFill = 0.12;
 
+/** Material's 48 points of touch reach this far past a button of 44. */
+export const touchInset = (48 - space.tapMin) / 2;
+
 type ButtonVariant = 'filled' | 'outlined' | 'text';
 
 type ButtonProps = {
@@ -51,6 +54,7 @@ function MaterialButton({ variant, label, onPress, icon, accessibilityLabel, sty
       accessibilityState={{ disabled: !enabled }}
       disabled={!enabled}
       onPress={enabled ? onPress : undefined}
+      hitSlop={variant === 'text' ? { top: touchInset, bottom: touchInset } : undefined}
       android_ripple={enabled ? { color: withAlpha(foreground, pressedLayer * 2) } : undefined}
       style={({ pressed }) => [
         variant === 'text' ? styles.textButton : styles.pillButton,
@@ -105,7 +109,7 @@ export function useTooltip(message: string): { show: () => void; bubble: ReactNo
   return { show, bubble };
 }
 
-/** Material's `IconButton`: a 44 pt round target. [tooltip] is what a screen reader says and what a long press shows. */
+/** Material's `IconButton`: a 44 pt circle. [tooltip] is what a screen reader says and what a long press shows. */
 export function IconButton({
   icon,
   tooltip,
@@ -124,7 +128,7 @@ export function IconButton({
   const enabled = typeof onPress === 'function';
   const foreground = enabled ? (color ?? c.labelPrimary) : withAlpha(c.labelPrimary, disabledContent);
   return (
-    <View>
+    <View style={styles.touch}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={tooltip}
@@ -132,6 +136,7 @@ export function IconButton({
         disabled={!enabled}
         onPress={enabled ? onPress : undefined}
         onLongPress={show}
+        hitSlop={touchInset}
         android_ripple={{ color: withAlpha(foreground, pressedLayer * 2), borderless: true, radius: 22 }}
         style={({ pressed }) => [
           styles.iconButton,
@@ -161,6 +166,7 @@ const styles = StyleSheet.create({
     minHeight: space.tapMin,
     minWidth: space.tapMin,
     maxWidth: '100%',
+    marginVertical: touchInset,
     borderRadius: space.tapMin / 2,
     flexDirection: 'row',
     alignItems: 'center',
@@ -169,6 +175,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   label: { textAlign: 'center', flexShrink: 1 },
+  touch: { padding: touchInset },
   iconButton: {
     width: space.tapMin,
     height: space.tapMin,
