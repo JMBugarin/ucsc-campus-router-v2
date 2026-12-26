@@ -129,7 +129,8 @@ export function MapScreen() {
   return (
     <View style={styles.screen}>
       <View style={StyleSheet.absoluteFill} accessible={false} accessibilityLabel="Campus map">
-        <Map style={StyleSheet.absoluteFill} mapStyle={mapStyleUrl} logo={false} compass={false} attribution={false}
+        {/* With Android's default surface view, the strip behind the gesture bar turns black on the other tabs. */}
+        <Map style={StyleSheet.absoluteFill} mapStyle={mapStyleUrl} logo={false} compass={false} attribution={false} androidView="texture"
           onDidFinishLoadingMap={() => {
             if (mapLoaded.current) return;
             mapLoaded.current = true;
