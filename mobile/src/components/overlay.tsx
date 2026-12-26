@@ -185,6 +185,7 @@ export function BottomSheet({
   const keyboard = useKeyboardHeight();
   const [height, setHeight] = useState(Infinity);
   const { panHandlers, transform } = usePullDown(height / 2, onDismiss);
+  const tight = isTight(useWindowDimensions().height - safe.top, keyboard);
   return (
     <Modal
       transparent
@@ -202,7 +203,7 @@ export function BottomSheet({
           accessibilityLabel={label}
           onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
           style={[styles.sheet, { backgroundColor: c.surfaceContent, paddingBottom: keyboard > 0 ? 0 : safe.bottom, transform }]}>
-          <View style={styles.handleArea}>
+          <View style={[styles.handleArea, tight && styles.lowHandle]}>
             <View style={[styles.handle, { backgroundColor: c.labelSecondary }]} />
           </View>
           {children}
@@ -291,6 +292,7 @@ const styles = StyleSheet.create({
   sheet: { flexShrink: 1, width: '100%', maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: radii.glass, borderTopRightRadius: radii.glass },
   underKeyboard: { position: 'absolute', top: '100%', left: 0, right: 0 },
   handleArea: { height: 48, alignItems: 'center', justifyContent: 'center' },
+  lowHandle: { height: 20 },
   handle: { width: 32, height: 4, borderRadius: 2 },
   touch: { padding: touchInset },
   iconButton: { width: space.tapMin, height: space.tapMin, borderRadius: space.tapMin / 2, alignItems: 'center', justifyContent: 'center' },

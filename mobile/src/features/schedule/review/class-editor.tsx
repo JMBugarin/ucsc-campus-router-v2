@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { TwoUp } from '@/components/controls';
 import { Dropdown, FilterChip, ListTile, OutlinedField } from '@/components/fields';
 import { Icon } from '@/components/icon';
+import { isTight, useKeyboardHeight } from '@/components/keyboard';
 import { BottomSheet, useOverlay } from '@/components/overlay';
 import { hhmm, isoOf, localDateOf, usePickers } from '@/components/pickers';
 import { LinearProgress } from '@/components/progress';
@@ -23,11 +25,13 @@ export type Edit = { kind: 'remove' } | { kind: 'save'; draft: ClassDraft };
 export function RoomFinder({ initial, close }: { initial: string; close: Close<Place> }) {
   const { colors } = useTheme();
   const { height } = useWindowDimensions();
+  // A keyboard in landscape leaves room for the results only without the title.
+  const tight = isTight(height - useSafeAreaInsets().top, useKeyboardHeight());
   const { text, setText, results, retry } = usePlaceSearch(initial);
   return (
     <BottomSheet onDismiss={() => close()}>
-      <View style={[styles.finder, { maxHeight: 0.7 * height + space.md }]}>
-        <Text accessibilityRole="header" variant="titleMedium">Find the room</Text>
+      <View style={[styles.finder, { maxHeight: 0.7 * height + space.md }, tight && styles.tight]}>
+        {tight ? null : <Text accessibilityRole="header" variant="titleMedium">Find the room</Text>}
         <OutlinedField label="Building and room" placeholder="Kresge 3201" value={text} onChangeText={setText} autoFocus inputProps={{ autoCorrect: false }} />
         <ScrollView keyboardShouldPersistTaps="handled" alwaysBounceVertical={false}>
           {results.kind === 'empty' && <Text style={styles.message}>Type a building and a room number.</Text>}
@@ -103,6 +107,7 @@ export function ClassEditor({ initial, close }: { initial: ClassDraft; close: Cl
 
 const styles = StyleSheet.create({
   finder: { paddingHorizontal: space.md, paddingBottom: space.md, gap: space.xs, flexShrink: 1 },
+  tight: { paddingBottom: 0 },
   message: { padding: space.xs },
   start: { alignSelf: 'flex-start' },
   form: { paddingHorizontal: space.md, paddingBottom: space.md },

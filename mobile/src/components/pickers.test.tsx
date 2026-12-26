@@ -49,6 +49,19 @@ it.each([
   expect(card).toHaveStyle({ marginTop: 24 });
 });
 
+it('gives the found rooms the space of the title above a keyboard in landscape', async () => {
+  const phone = onItsSide();
+  await openApp(withPicture(), 'schedule');
+  await tapText('Read a photo');
+  await tapText('XYZ 10 Lecture');
+  await fireEvent.press(screen.getByLabelText('Find the room'));
+  expect(screen.getByRole('header', { name: 'Find the room' })).toBeOnTheScreen();
+  await phone.type();
+  expect(screen.queryByRole('header', { name: 'Find the room' })).toBeNull();
+  expect(screen.getByText(/Kresge College Academic Building 3201/)).toBeOnTheScreen();
+  await phone.upright();
+});
+
 it('opens a menu longer than the screen at its chosen item', async () => {
   const phone = onItsSide();
   await openApp(withPicture(), 'schedule');

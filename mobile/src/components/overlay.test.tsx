@@ -42,11 +42,21 @@ it.each(overlays)('leaves an iPhone in landscape when a %s opens', async (_, ove
 
 it('gives up margins while a keyboard in landscape leaves room for little more than one field', async () => {
   const phone = onItsSide();
-  await show(overlays[0][1]);
+  await show(
+    <>
+      {overlays[0][1]}
+      <BottomSheet label="Sheet" onDismiss={() => {}}>
+        <Text>Results</Text>
+      </BottomSheet>
+    </>,
+  );
   const card = screen.getByText('Paste').parent;
+  const handle = screen.getByLabelText('Sheet').children[0];
   expect(card).toHaveStyle({ padding: 24, marginTop: 44 });
+  expect(handle).toHaveStyle({ height: 48 });
   await phone.type();
   expect(card).toHaveStyle({ padding: 12, marginTop: 28 });
+  expect(handle).toHaveStyle({ height: 20 });
   await phone.upright();
 });
 
