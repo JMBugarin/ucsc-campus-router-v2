@@ -44,14 +44,10 @@ function complete(pair) {
   let empty = 0
   for (let day = first; day.date <= end; day = shiftDay(day, 1)) {
     const runs = data.services.map((_, i) => serviceRuns(data, i, day))
-    const seen = new Set()
-    for (const t of data.trips) {
-      if (!runs[t.s]) continue
-      const key = trips.get(t.i)
-      if (seen.has(key)) return false
-      seen.add(key)
-    }
-    if (!seen.size && ++empty > 5) return false
+    const buses = data.trips.filter((t) => runs[t.s]).map((t) => trips.get(t.i))
+    // METRO may run a few extra buses at the time of another. Two calendars on one day repeat about half of the trips.
+    if (buses.length - new Set(buses).size > buses.length / 10) return false
+    if (!buses.length && ++empty > 5) return false
   }
   return true
 }

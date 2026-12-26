@@ -148,6 +148,25 @@ describe('npm run schedule', () => {
     expect(run.versions).toEqual(all('METRO'))
   })
 
+  it.each([[1, 0], [2, 3]])('checks a day on which %i of 10 buses repeat another', (repeats, status) => {
+    const hours = Array.from({ length: 10 }, (_, i) => 8 + (i % (10 - repeats))).slice(1)
+    const trips = hours.map((_, i) => `18,1,u${i},UCSC,\n`).join('')
+    const rows = hours.map((h, i) => `u${i},${h}:00:00,${h}:00:00,1,1\nu${i},${h}:20:00,${h}:20:00,2,2\n`).join('')
+    const run = refresh(LAST_WINTER_EVENING, { season: WINTER, trips, times: times + rows }, live(WINTER))
+    expect(run.status, run.stderr).toBe(status)
+    expect(run.versions).toEqual(all(status ? 'published' : 'METRO'))
+  })
+
+  it.each([
+    ['sign', '18,1,u,Town,\n', '20'],
+    ['time at the next stop', '18,1,u,UCSC,\n', '30'],
+  ])('allows two buses at the same time with another %s', (_, trips, minute) => {
+    const both = `${times}u,8:00:00,8:00:00,1,1\nu,8:${minute}:00,8:${minute}:00,2,2\n`
+    const run = refresh(LAST_WINTER_EVENING, { season: WINTER, trips, times: both }, live(WINTER))
+    expect(run.status, run.stderr).toBe(0)
+    expect(run.versions).toEqual(all('METRO'))
+  })
+
   it.each([[5, 0], [6, 3]])('checks a season with %i days without campus buses', (count, status) => {
     const exceptions = Array.from({ length: count }, (_, i) => `1,${20261217 + i},2`).join('\n')
     const run = refresh(LAST_WINTER_EVENING, { season: WINTER, exceptions }, live(WINTER))
