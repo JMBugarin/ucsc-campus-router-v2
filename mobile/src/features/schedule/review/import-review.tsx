@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useServices } from '@/app-services';
+import { useAnnouncement } from '@/components/announcement';
 import { FilledButton, IconButton, TextButton } from '@/components/buttons';
 import { Icon, type IconName } from '@/components/icon';
 import { Modal } from '@/components/modal';
@@ -94,6 +95,8 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
   const count = drafts.length;
   const looks = drafts.filter((d) => d.problem || d.flagged || roomNeedsLook(checked(d)?.state ?? 'none')).length;
   const amount = count + (count === 1 ? ' class' : ' classes');
+  const found = !count ? 'No classes left.' : 'Found ' + amount + (!looks ? '.' : ', ' + looks + (looks === 1 ? ' needs' : ' need') + ' a look.');
+  useAnnouncement(found);
 
   const chooseDates = async () => {
     const last = new Date(2100, 0, 1);
@@ -159,9 +162,7 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
         {Platform.OS === 'ios' && <View style={styles.barEnd} />}
       </View>
       <ScrollView contentContainerStyle={styles.list}>
-        <Text accessibilityLiveRegion="polite" variant="titleMedium">
-          {!count ? 'No classes left.' : 'Found ' + amount + (!looks ? '.' : ', ' + looks + (looks === 1 ? ' needs' : ' need') + ' a look.')}
-        </Text>
+        <Text accessibilityLiveRegion="polite" variant="titleMedium">{found}</Text>
         <Text variant="bodySmall" style={styles.below}>Read on this phone: the picture was never sent anywhere. Nothing is saved until you tap Save.</Text>
         {invalid && <Text color="statusLateFill" style={styles.invalid}>Fix or remove the classes marked in red to save.</Text>}
         {parsed.notes.map((note, i) => <Text key={i} style={styles.below}>{note}</Text>)}

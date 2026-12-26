@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useAnnouncement } from '@/components/announcement';
 import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { TwoUp } from '@/components/controls';
 import { Dropdown, FilterChip, OutlinedField, SwitchListTile } from '@/components/fields';
@@ -49,6 +50,7 @@ export function AddClassDialog({ term, close }: { term: { start: string; end: st
   const [from, setFrom] = useState(term?.start ?? '');
   const [to, setTo] = useState(term?.end ?? '');
   const [problem, setProblem] = useState<string | null>(null);
+  useAnnouncement(problem);
 
   const chooseTime = async (isStart: boolean) => {
     const picked = await pickTime((isStart ? start : end) ?? { hour: 9, minute: 0 });

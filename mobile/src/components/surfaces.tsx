@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { useAnnouncement } from '@/components/announcement';
 import { TextButton } from '@/components/buttons';
 import { GlassSurface } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
@@ -139,6 +140,7 @@ export function StatusBanner({
   onAction?: () => void;
 }) {
   const { colors: c } = useTheme();
+  useAnnouncement(`${title}. ${body}`);
   const icon: IconName = kind === 'offline' ? 'cloud_off_outlined' : kind === 'stale' ? 'schedule' : 'sync';
   return (
     <View accessibilityLiveRegion="polite" style={[styles.banner, { backgroundColor: c.bannerFill }]}>

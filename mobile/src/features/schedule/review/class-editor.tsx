@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAnnouncement } from '@/components/announcement';
 import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { TwoUp } from '@/components/controls';
 import { Dropdown, FilterChip, ListTile, OutlinedField } from '@/components/fields';
@@ -58,6 +59,7 @@ export function ClassEditor({ initial, close }: { initial: ClassDraft; close: Cl
   const { pickDate, pickTime } = usePickers();
   const [draft, setDraft] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
+  useAnnouncement(problem);
   const update = (changes: Parameters<ClassDraft['copyWith']>[0]) => setDraft((d) => d.copyWith(changes));
   const types = [...new Set(['Not shown', 'Lecture', 'Discussion', 'Laboratory', 'Seminar', 'Studio', draft.component])].filter(Boolean);
   const find = async () => {

@@ -3,6 +3,7 @@ import { Keyboard, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useServices, useStore } from '@/app-services';
+import { useAnnouncement } from '@/components/announcement';
 import { FilledButton, TextButton } from '@/components/buttons';
 import { ActionChip, OutlinedField } from '@/components/fields';
 import { tabBarPlacement, useFloatingBarInset } from '@/components/floating-bar';
@@ -67,6 +68,7 @@ function NoteDialog({ place, kind, initial, close }: { place: string; kind: Note
   const [text, setText] = useState(initial);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  useAnnouncement(problem);
   const note = notes[kind];
   const message = text.trim();
 

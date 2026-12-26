@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FilledButton } from '@/components/buttons';
 import { SnackbarHost, useSnackbar, type SnackbarRequest } from '@/components/snackbar';
 import { pullDown } from '@/test/pull-down';
+import { announced } from '@/test/voice-over';
 
 const message = 'Skipped XYZ 10 Lecture on Mon, Oct 12.';
 const action = { label: 'Undo', onPress: jest.fn() };
@@ -24,6 +25,7 @@ async function showing(request: Partial<SnackbarRequest>, side = 0) {
   );
   await fireEvent.press(screen.getByText('Show'));
   expect(screen.getByText(message)).toBeOnTheScreen();
+  expect(announced()).toBe(message);
 }
 
 const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));

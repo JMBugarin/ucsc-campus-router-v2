@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text as NativeText } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, Text as NativeText } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAnnouncement } from '@/components/announcement';
 import { usePullDown } from '@/components/pull-down';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
@@ -58,8 +59,8 @@ function Snackbar({ shown, onDone }: { shown: Shown; onDone: () => void }) {
   const { panHandlers, transform } = usePullDown(swipeAway, onDone);
   useEffect(() => {
     Animated.timing(opacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
-    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(shown.message);
-  }, [opacity, shown.message]);
+  }, [opacity]);
+  useAnnouncement(shown.message);
   const stays = shown.action !== undefined;
   useEffect(() => {
     if (stays) return;

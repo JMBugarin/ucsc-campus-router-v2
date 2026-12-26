@@ -7,6 +7,7 @@ import { openApp, settle, tapLabel, tapText } from '@/test/app';
 import { FakeTransit } from '@/test/fakes';
 import { repoRoot, testCampus } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
+import { announced } from '@/test/voice-over';
 
 import { EasyRooms, roomPlaceId } from './easy-rooms';
 
@@ -106,6 +107,7 @@ describe('feedback on a room', () => {
     transit.next = 'busy';
     await tapLabel('Send');
     expect(screen.getByText('Lots of feedback right now. Try again in a minute.')).toBeOnTheScreen();
+    expect(announced()).toBe('Lots of feedback right now. Try again in a minute.');
     expect(screen.getByDisplayValue(/Up the stairs/)).toBeOnTheScreen();
 
     transit.next = 'ok';
