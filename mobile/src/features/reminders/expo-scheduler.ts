@@ -36,6 +36,8 @@ export class ExpoReminderScheduler implements ReminderScheduler {
   async requestPermission(): Promise<boolean> {
     await this.init();
     const result = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true } });
+    // Android opens a settings page for this if it has to. Without it a reminder can arrive some minutes late.
+    if (result.granted) await Notifications.requestExactAlarmPermissionsAsync();
     return result.granted;
   }
 
