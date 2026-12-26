@@ -128,7 +128,7 @@ export function AddClassDialog({ term, close }: { term: { start: string; end: st
 }
 
 const styles = StyleSheet.create({
-  days: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6 },
+  days: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   gap: { marginTop: space.xs },
   // The usual side padding breaks a date like 2027-01-04 onto a second line.
   pick: { paddingHorizontal: space.xs },

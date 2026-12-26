@@ -247,7 +247,7 @@ function MeetingTile({
             </View>
           ) : null}
         </View>
-        <IconButton icon="close" tooltip={`Remove ${meeting.label}`} onPress={onDelete} />
+        <IconButton icon="close" tooltip={`Remove ${meeting.label}`} color={c.labelSecondary} onPress={onDelete} />
       </View>
     </Card>
   );
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   empty: { paddingVertical: space.xxl, alignItems: 'center' },
   centerText: { textAlign: 'center' },
-  tile: { flexDirection: 'row', alignItems: 'flex-start', minHeight: 88, paddingVertical: space.xs, paddingStart: space.md, paddingEnd: space.xl - space.sm, gap: space.md },
+  tile: { flexDirection: 'row', alignItems: 'flex-start', minHeight: 88, paddingVertical: space.xs, paddingStart: space.md, paddingEnd: space.xl, gap: space.md },
   grow: { flex: 1 },
   skipRow: { flexDirection: 'row', alignItems: 'center' },
   unknownCard: { borderRadius: 12, borderWidth: 1.5 },

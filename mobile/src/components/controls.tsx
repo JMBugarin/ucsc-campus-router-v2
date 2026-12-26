@@ -122,10 +122,11 @@ export function GlassSearchField({
         placeholderTextColor={c.labelSecondary}
         returnKeyType="search"
         autoFocus={autoFocus}
+        autoCapitalize="none"
         autoCorrect={false}
         selectionColor={c.accentText}
         cursorColor={c.accentText}
-        style={[type.body, styles.searchInput, { color: c.labelPrimary }]}
+        style={[type.body, styles.searchInput, { color: c.labelPrimary, lineHeight: undefined }]}
       />
       {value.length > 0 ? (
         <IconButton icon="cancel" tooltip="Clear search" color={c.labelSecondary} onPress={onClear} />
@@ -291,6 +292,6 @@ const styles = StyleSheet.create({
   natural: { flexShrink: 0 },
   line: { flexDirection: 'row', alignItems: 'center' },
   grow: { flex: 1 },
-  row: { flexDirection: 'row', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   column: { gap: 8 },
 });

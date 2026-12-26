@@ -182,6 +182,10 @@ export function BottomSheet({
 
 export type MenuItem = { label: string; onPress: () => void };
 
+/** Material's menus are as wide as a whole number of these, from two to five. */
+const menuStep = 56;
+const narrowestMenu = 2 * menuStep;
+
 /**
  * Material's `PopupMenuButton`: the platform's "more" icon, and a menu next to it. [tooltip] is what a screen reader
  * says and what a long press shows.
@@ -191,6 +195,7 @@ export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: re
   const { width } = useWindowDimensions();
   const anchor = useRef<ComponentRef<typeof View>>(null);
   const [menu, setMenu] = useState<{ top: number; right: number } | null>(null);
+  const [menuWidth, setMenuWidth] = useState(narrowestMenu);
   const { show, bubble } = useTooltip(tooltip);
   const openMenu = () =>
     anchor.current?.measureInWindow((x, y, w) => setMenu({ top: y, right: Math.max(space.xs, width - (x + w)) }));
@@ -210,7 +215,10 @@ export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: re
       {menu !== null ? (
         <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={() => setMenu(null)}>
           <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={() => setMenu(null)} />
-          <View accessibilityViewIsModal style={[styles.menu, { top: menu.top, right: menu.right, backgroundColor: c.surfaceContent }]}>
+          <View
+            accessibilityViewIsModal
+            onLayout={(e) => setMenuWidth(Math.ceil(e.nativeEvent.layout.width / menuStep) * menuStep)}
+            style={[styles.menu, { top: menu.top, right: menu.right, minWidth: menuWidth, backgroundColor: c.surfaceContent }]}>
             {items.map((item) => (
               <Pressable
                 key={item.label}
@@ -221,7 +229,7 @@ export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: re
                 }}
                 android_ripple={{ color: withAlpha(c.labelPrimary, 0.1) }}
                 style={({ pressed }) => [styles.menuItem, pressed && Platform.OS !== 'android' && { backgroundColor: withAlpha(c.labelPrimary, 0.1) }]}>
-                <NativeText style={[roles.bodyLarge, { color: c.labelPrimary }]}>{item.label}</NativeText>
+                <NativeText style={[roles.labelLarge, { color: c.labelPrimary }]}>{item.label}</NativeText>
               </Pressable>
             ))}
           </View>
@@ -252,8 +260,7 @@ const styles = StyleSheet.create({
   iconButton: { width: space.tapMin, height: space.tapMin, borderRadius: space.tapMin / 2, alignItems: 'center', justifyContent: 'center' },
   menu: {
     position: 'absolute',
-    minWidth: 112,
-    maxWidth: 280,
+    maxWidth: 5 * menuStep,
     borderRadius: 4,
     paddingVertical: space.xs,
     boxShadow: '0px 2px 6px rgba(0, 0, 0, 0.25)',

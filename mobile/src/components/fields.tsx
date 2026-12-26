@@ -4,6 +4,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text as NativeText,
   TextInput,
@@ -24,9 +25,46 @@ import { useTheme } from '@/theme/use-theme';
 const pressedLayer = (pressed: boolean, color: string) =>
   pressed && Platform.OS !== 'android' ? { backgroundColor: withAlpha(color, 0.1) } : null;
 
+/** The arrow of Flutter's dropdowns, which the app theme leaves at Material's grey. */
+const dropdownArrow = (dark: boolean) => (dark ? 'rgba(255, 255, 255, 0.7)' : '#616161');
+
+/**
+ * A field under its label. The raised label sits on the field's outline, which stops for it as Material's does, and the
+ * field moves down for the half of it that stands above.
+ */
+function Labelled({
+  label,
+  raised = true,
+  style,
+  children,
+}: {
+  label: string;
+  raised?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const { colors: c } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const above = 8 * fontScale - 3;
+  return (
+    <View style={[{ paddingTop: above }, style]}>
+      {children}
+      <View pointerEvents="none" style={[styles.label, raised ? [styles.onOutline, { top: above + 0.5 }] : { top: above + 2 + textInset }]}>
+        <View style={styles.labelBox}>
+          {raised ? <View style={[styles.labelGap, { backgroundColor: c.surfaceContent }]} /> : null}
+          <NativeText numberOfLines={1} importantForAccessibility="no" accessibilityElementsHidden style={[raised ? type.caption : type.body, { color: c.labelSecondary }]}>
+            {label}
+          </NativeText>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 /**
  * A text field in the app theme (`inputDecorationTheme`): an outline that turns accent when focused, and a label that
  * moves up onto the outline once the field is focused or filled. [placeholder] shows while it is focused and empty.
+ * [end] sits inside the outline, after the text.
  */
 export function OutlinedField({
   label,
@@ -36,10 +74,10 @@ export function OutlinedField({
   multiline = false,
   minLines,
   maxLines,
-  autoCapitalize,
+  autoCapitalize = 'none',
   keyboardType,
   autoFocus,
-  background,
+  end,
   style,
   inputProps,
 }: {
@@ -53,63 +91,56 @@ export function OutlinedField({
   autoCapitalize?: TextInputProps['autoCapitalize'];
   keyboardType?: KeyboardTypeOptions;
   autoFocus?: boolean;
-  /** The colour behind the field, which the raised label sits on. */
-  background?: string;
+  end?: ReactNode;
   style?: StyleProp<ViewStyle>;
   inputProps?: Omit<TextInputProps, 'value' | 'onChangeText'>;
 }) {
   const { colors: c } = useTheme();
   const [focused, setFocused] = useState(false);
-  const raised = focused || value.length > 0;
   const line = type.body.lineHeight!;
-  return (
-    <View style={[styles.field, style]}>
-      <View
+  const field = (
+    <View
+      style={[
+        styles.outline,
+        styles.textRow,
+        { borderColor: focused ? c.accentFill : c.separator, borderWidth: focused ? 2 : 1, padding: focused ? 0 : 1 },
+      ]}>
+      <TextInput
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={label === undefined || focused ? placeholder : undefined}
+        placeholderTextColor={c.labelSecondary}
+        multiline={multiline}
+        numberOfLines={multiline ? maxLines : undefined}
+        autoCapitalize={autoCapitalize}
+        keyboardType={keyboardType}
+        returnKeyType={multiline ? 'default' : 'done'}
+        autoFocus={autoFocus}
+        rejectResponderTermination={false}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        selectionColor={c.accentText}
+        cursorColor={c.accentText}
+        textAlignVertical={multiline ? 'top' : 'center'}
         style={[
-          styles.outline,
-          { borderColor: focused ? c.accentFill : c.separator, borderWidth: focused ? 2 : 1, padding: focused ? 0 : 1 },
-        ]}>
-        <TextInput
-          accessibilityLabel={label}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={label === undefined || focused ? placeholder : undefined}
-          placeholderTextColor={c.labelSecondary}
-          multiline={multiline}
-          numberOfLines={multiline ? maxLines : undefined}
-          autoCapitalize={autoCapitalize}
-          keyboardType={keyboardType}
-          autoFocus={autoFocus}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          selectionColor={c.accentText}
-          cursorColor={c.accentText}
-          textAlignVertical={multiline ? 'top' : 'center'}
-          style={[
-            type.body,
-            styles.input,
-            { color: c.labelPrimary },
-            multiline && minLines !== undefined && { minHeight: minLines * line + 2 * space.md },
-            multiline && maxLines !== undefined && { maxHeight: maxLines * line + 2 * space.md },
-          ]}
-          {...inputProps}
-        />
-      </View>
-      {label !== undefined ? (
-        <View pointerEvents="none" style={[styles.label, raised ? styles.labelRaised : styles.labelInside]}>
-          <NativeText
-            importantForAccessibility="no"
-            accessibilityElementsHidden
-            style={[
-              raised ? type.caption : type.body,
-              { color: focused ? c.accentFill : c.labelSecondary, backgroundColor: raised ? (background ?? c.surfaceContent) : 'transparent' },
-              raised && styles.labelPatch,
-            ]}>
-            {label}
-          </NativeText>
-        </View>
-      ) : null}
+          type.body,
+          styles.input,
+          { color: c.labelPrimary },
+          !multiline && { lineHeight: undefined },
+          multiline && minLines !== undefined && { minHeight: minLines * line + 2 * textInset },
+          multiline && maxLines !== undefined && { maxHeight: maxLines * line + 2 * textInset },
+        ]}
+        {...inputProps}
+      />
+      {end}
     </View>
+  );
+  if (label === undefined) return <View style={style}>{field}</View>;
+  return (
+    <Labelled label={label} raised={focused || value.length > 0} style={style}>
+      {field}
+    </Labelled>
   );
 }
 
@@ -119,38 +150,28 @@ export function Dropdown<T extends string>({
   value,
   options,
   onChange,
-  background,
 }: {
   label: string;
   value: T;
   options: readonly T[];
   onChange: (value: T) => void;
-  background?: string;
 }) {
-  const { colors: c } = useTheme();
+  const { colors: c, dark } = useTheme();
   const anchor = useRef<ComponentRef<typeof View>>(null);
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
   return (
-    <View style={styles.field}>
+    <Labelled label={label}>
       <Pressable
         ref={anchor}
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${value}`}
-        onPress={() => anchor.current?.measureInWindow((x, y, width) => setMenu({ x, y, width }))}
+        onPress={() => anchor.current?.measureInWindow((x, y, width, height) => setMenu({ x, y, width, height }))}
         style={[styles.outline, styles.dropdown, { borderColor: c.separator }]}>
-        <NativeText numberOfLines={1} style={[type.body, styles.grow, { color: c.labelPrimary }]}>
+        <NativeText numberOfLines={1} style={[type.headline, styles.grow, { color: c.labelPrimary }]}>
           {value}
         </NativeText>
-        <Icon name="arrow_drop_down" color={c.labelSecondary} />
+        <Icon name="arrow_drop_down" color={dropdownArrow(dark)} />
       </Pressable>
-      <View pointerEvents="none" style={[styles.label, styles.labelRaised]}>
-        <NativeText
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-          style={[type.caption, styles.labelPatch, { color: c.labelSecondary, backgroundColor: background ?? c.surfaceContent }]}>
-          {label}
-        </NativeText>
-      </View>
       {menu !== null ? (
         <OptionMenu
           at={menu}
@@ -158,13 +179,18 @@ export function Dropdown<T extends string>({
           onClose={() => setMenu(null)}
         />
       ) : null}
-    </View>
+    </Labelled>
   );
 }
 
-type MenuAnchor = { x: number; y: number; width: number };
+type MenuAnchor = { x: number; y: number; width: number; height: number };
 
-/** The menu of a dropdown, over the field it opened from and kept on the screen. */
+const menuRow = 48;
+
+/**
+ * The menu of a dropdown, with the chosen item over the field it opened from. It stays a row clear of the screen's top
+ * and bottom, and scrolls when it is longer than that.
+ */
 function OptionMenu({
   at,
   items,
@@ -175,15 +201,26 @@ function OptionMenu({
   onClose: () => void;
 }) {
   const { colors: c } = useTheme();
-  const { height } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
+  const row = Math.max(menuRow, type.headline.lineHeight! * fontScale);
+  const chosen = Math.max(0, items.findIndex((item) => item.selected));
+  const top = at.y + at.height / 2 - row * (chosen + 0.5) - space.xs;
+  const lowest = height - menuRow - row * items.length - 2 * space.xs;
   return (
     <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <Pressable accessibilityLabel="Dismiss" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
-      <View
+      <ScrollView
         accessibilityViewIsModal
+        contentContainerStyle={styles.menuItems}
         style={[
           styles.menu,
-          { left: at.x, width: at.width, top: Math.min(at.y, height - 48 * items.length - 2 * space.xs - space.xl), backgroundColor: c.surfaceContent },
+          {
+            left: at.x - space.md,
+            width: at.width + space.md + space.xl,
+            top: Math.max(menuRow, Math.min(top, lowest)),
+            maxHeight: height - 2 * menuRow,
+            backgroundColor: c.bgCanvas,
+          },
         ]}>
         {items.map((item) => (
           <Pressable
@@ -194,13 +231,13 @@ function OptionMenu({
               onClose();
               item.onPress();
             }}
-            style={({ pressed }) => [styles.menuItem, item.selected && { backgroundColor: withAlpha(c.labelPrimary, 0.08) }, pressedLayer(pressed, c.labelPrimary)]}>
-            <NativeText numberOfLines={1} style={[type.body, { color: c.labelPrimary }]}>
+            style={({ pressed }) => [styles.menuItem, item.selected && { backgroundColor: withAlpha(c.labelPrimary, 0.12) }, pressedLayer(pressed, c.labelPrimary)]}>
+            <NativeText numberOfLines={1} style={[type.headline, { color: c.labelPrimary }]}>
               {item.label}
             </NativeText>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
@@ -230,12 +267,12 @@ export function UnderlineDropdown<T>({
         ref={anchor}
         accessibilityRole="button"
         accessibilityLabel={`${accessibilityLabel}, ${chosen}`}
-        onPress={() => anchor.current?.measureInWindow((x, y, width) => setMenu({ x, y, width }))}
+        onPress={() => anchor.current?.measureInWindow((x, y, width, height) => setMenu({ x, y, width, height }))}
         style={styles.underlineDropdown}>
         <NativeText numberOfLines={1} style={[type.headline, styles.grow, { color: c.labelPrimary }]}>
           {chosen}
         </NativeText>
-        <Icon name="arrow_drop_down" color={dark ? 'rgba(255, 255, 255, 0.7)' : '#616161'} />
+        <Icon name="arrow_drop_down" color={dropdownArrow(dark)} />
       </Pressable>
       <View style={styles.underline} />
       {menu !== null ? (
@@ -249,6 +286,12 @@ export function UnderlineDropdown<T>({
   );
 }
 
+const ChipIcon = ({ name, color }: { name: IconName; color: string }) => (
+  <View style={styles.chipIcon}>
+    <Icon name={name} size={18} color={color} />
+  </View>
+);
+
 /** Material's `FilterChip`: a rounded label that toggles, with a check mark when it is on. */
 export function FilterChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const { colors: c } = useTheme();
@@ -258,15 +301,17 @@ export function FilterChip({ label, selected, onPress }: { label: string; select
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      hitSlop={{ top: 6, bottom: 6 }}
+      hitSlop={{ top: 5, bottom: 5 }}
       android_ripple={{ color: withAlpha(c.labelPrimary, 0.12) }}
       style={({ pressed }) => [
         styles.chip,
-        selected ? { backgroundColor: c.bannerFill, borderColor: c.bannerFill } : { borderColor: c.separator },
+        selected
+          ? [styles.chipWithIcon, { backgroundColor: c.bannerFill, borderColor: c.bannerFill }]
+          : { backgroundColor: c.bgCanvas, borderColor: c.separator },
         pressedLayer(pressed, c.labelPrimary),
       ]}>
-      {selected ? <Icon name="check" size={18} color={c.labelPrimary} /> : null}
-      <NativeText style={[roles.labelLarge, { color: c.labelPrimary }]}>{label}</NativeText>
+      {selected ? <ChipIcon name="check" color={c.labelPrimary} /> : null}
+      <NativeText style={[roles.labelLarge, { color: selected ? c.labelPrimary : c.labelSecondary }]}>{label}</NativeText>
     </Pressable>
   );
 }
@@ -279,15 +324,16 @@ export function ActionChip({ label, icon, onPress }: { label: string; icon: Icon
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      hitSlop={{ top: 6, bottom: 6 }}
+      hitSlop={{ top: 5, bottom: 5 }}
       android_ripple={{ color: withAlpha(c.labelPrimary, 0.12) }}
       style={({ pressed }) => [
         styles.chip,
-        { borderColor: c.separator, backgroundColor: c.surfaceContent, alignSelf: 'flex-start' },
+        styles.chipWithIcon,
+        { borderColor: c.separator, backgroundColor: c.bgCanvas, alignSelf: 'flex-start' },
         pressedLayer(pressed, c.labelPrimary),
       ]}>
-      <Icon name={icon} size={18} color={c.accentText} />
-      <NativeText style={[roles.labelLarge, { color: c.labelPrimary }]}>{label}</NativeText>
+      <ChipIcon name={icon} color={c.accentText} />
+      <NativeText numberOfLines={1} style={[roles.labelLarge, styles.chipLabel, { color: c.labelPrimary }]}>{label}</NativeText>
     </Pressable>
   );
 }
@@ -335,6 +381,7 @@ export function ListTile({
   onPress,
   contentPadding,
   accessibilityLabel,
+  dense = false,
   selected = false,
   textColor,
 }: {
@@ -345,6 +392,8 @@ export function ListTile({
   onPress?: () => void;
   contentPadding?: number;
   accessibilityLabel?: string;
+  /** Smaller text in a lower row. */
+  dense?: boolean;
   /** Title and subtitle in the accent colour, as Material marks the selected row. */
   selected?: boolean;
   /** Title and subtitle colour when not selected. The app theme gives both the primary label colour. */
@@ -356,13 +405,14 @@ export function ListTile({
     <>
       {leading !== undefined ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.grow}>
-        {typeof title === 'string' ? <NativeText style={[roles.bodyLarge, { color }]}>{title}</NativeText> : title}
-        {typeof subtitle === 'string' ? <NativeText style={[roles.bodyMedium, { color }]}>{subtitle}</NativeText> : subtitle}
+        {typeof title === 'string' ? <NativeText style={[roles.bodyLarge, dense && styles.denseTitle, { color }]}>{title}</NativeText> : title}
+        {typeof subtitle === 'string' ? <NativeText style={[roles.bodyMedium, dense && styles.denseSubtitle, { color }]}>{subtitle}</NativeText> : subtitle}
       </View>
       {trailing}
     </>
   );
-  const padding = [tilePadding(contentPadding), subtitle !== undefined && styles.twoLine];
+  const minHeight = (subtitle === undefined ? 56 : 72) - (dense ? 8 : 0);
+  const padding = [tilePadding(contentPadding), { minHeight }];
   if (onPress === undefined) return <View style={[styles.tile, padding]}>{content}</View>;
   return (
     <Pressable
@@ -414,23 +464,32 @@ export function SwitchListTile({
   );
 }
 
+/** From the inside of a field's 2 pt outline to its text. */
+const textInset = 14;
+
 const styles = StyleSheet.create({
-  field: { marginTop: space.xs, paddingTop: 6 },
   outline: { borderRadius: radii.md },
-  input: { paddingHorizontal: space.sm, paddingVertical: space.md, minHeight: 56 },
-  label: { position: 'absolute', left: space.sm - 4 },
-  labelInside: { top: 6 + 17, left: space.sm },
-  labelRaised: { top: 0 },
-  labelPatch: { paddingHorizontal: 4 },
-  dropdown: { minHeight: 56, borderWidth: 1, paddingStart: space.sm, paddingEnd: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  textRow: { flexDirection: 'row', alignItems: 'center' },
+  input: { flex: 1, padding: textInset, minHeight: 50 },
+  label: { position: 'absolute', left: space.sm, right: space.sm, flexDirection: 'row' },
+  onOutline: { transform: [{ translateY: '-50%' }] },
+  labelBox: { flexShrink: 1, paddingHorizontal: space.xxs },
+  labelGap: { position: 'absolute', left: 0, right: 0, top: '50%', marginTop: -1.5, height: 3 },
+  dropdown: { minHeight: 56, borderWidth: 1, paddingVertical: textInset, paddingStart: 15, paddingEnd: 11, flexDirection: 'row', alignItems: 'center', gap: space.xs },
   grow: { flex: 1 },
-  menu: { position: 'absolute', borderRadius: 4, paddingVertical: space.xs, boxShadow: '0px 2px 6px rgba(0, 0, 0, 0.25)' },
-  menuItem: { minHeight: 48, paddingHorizontal: space.md, justifyContent: 'center' },
-  chip: { height: 32, borderRadius: radii.sm, borderWidth: 1, paddingHorizontal: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  track: { width: 52, height: 32, borderRadius: 16 },
+  menu: { position: 'absolute', flexGrow: 0, borderRadius: 2, boxShadow: '0px 2px 6px rgba(0, 0, 0, 0.25)' },
+  menuItems: { paddingVertical: space.xs },
+  menuItem: { minHeight: menuRow, paddingHorizontal: space.md, justifyContent: 'center' },
+  chip: { minHeight: 38, maxWidth: '100%', borderRadius: radii.sm, borderWidth: 1, paddingVertical: space.xs, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  chipWithIcon: { paddingStart: 7 },
+  chipIcon: { width: 20, alignItems: 'center' },
+  chipLabel: { flexShrink: 1 },
+  track: { width: 52, height: 32, borderRadius: 16, marginEnd: 4 },
   thumb: { position: 'absolute', borderRadius: 12 },
   tile: { minHeight: 56, paddingVertical: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.md },
   twoLine: { minHeight: 72 },
+  denseTitle: { fontSize: 13, lineHeight: 17 },
+  denseSubtitle: { fontSize: 12, lineHeight: 16 },
   underlineDropdown: { minHeight: 48, flexDirection: 'row', alignItems: 'center' },
   underline: { height: StyleSheet.hairlineWidth, backgroundColor: '#BDBDBD' },
   leading: { minWidth: 24, alignItems: 'center' },
