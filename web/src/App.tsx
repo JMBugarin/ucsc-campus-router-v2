@@ -213,7 +213,7 @@ export function App() {
     return planTrips(metro, graph, dFrom.ep, dTo.ep, arriveBy ? { kind: 'arrive', by: arriveBy.at, now: minute * 60000 } : { kind: 'leave', at: minute * 60000 }, avoidStairs, town, plan ? { walkOnly: plan.seconds } : null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantTrips, metro, graph, town, dFrom.ep?.id, dFrom.ep?.lat, dFrom.ep?.lon, dTo.ep?.id, dTo.ep?.lat, dTo.ep?.lon, arriveBy?.at, minute, avoidStairs, plan?.seconds])
-  const outdated = metro && trips?.length === 0 && !feedCovers(metro.file, pacificClock(new Date(arriveBy?.at ?? now))) ? metro.file.feed : null
+  const uncovered = metro && trips?.length === 0 && !feedCovers(metro.file, pacificClock(new Date(arriveBy?.at ?? now))) ? metro.file.feed : null
   useEffect(() => setTripIndex(0), [dFrom.ep?.id, dTo.ep?.id, arriveBy?.at])
   // walk or ride: what this trip was set to, else what was chosen last time, else the bus for a long walk
   const [modeChoice, setModeChoice] = useState<Mode | null>(null)
@@ -585,7 +585,7 @@ export function App() {
         live={live}
         trips={wantTrips ? trips : null}
         tripsLoading={wantTrips && !trips}
-        outdated={outdated}
+        uncovered={uncovered}
         tripIndex={tripIndex}
         onTrip={setTripIndex}
         picking={pickPoint}

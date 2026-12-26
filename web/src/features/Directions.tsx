@@ -10,7 +10,7 @@ import type { Vehicle } from '../transit/liveClient'
 import type { LiveState } from '../transit/useTransit'
 import type { TransitData } from '../transit/schedule'
 import type { TripOption } from '../transit/trip'
-import { OutdatedSchedule } from './Departures'
+import { NoSchedule } from './Departures'
 import { TripList } from './TripList'
 import { searchAddresses, type Address } from '../data/geocode'
 import { ACCESS_LABEL, checkedText, doorSentence, relation } from '../data/rooms'
@@ -23,7 +23,7 @@ export type Pick = { id: string; name: string } | null
 export type Mode = 'walk' | 'bus'
 
 /** Walking and the best bus side by side: when each gets you there, and how far apart they are. */
-function ModeCompare({ plan, trip, loading, outdated, mode, onMode, now, arriveAt }: { plan: Plan; trip: TripOption | null; loading: boolean; outdated: boolean; mode: Mode; onMode: (m: Mode) => void; now: number; arriveAt: number | null }) {
+function ModeCompare({ plan, trip, loading, uncovered, mode, onMode, now, arriveAt }: { plan: Plan; trip: TripOption | null; loading: boolean; uncovered: boolean; mode: Mode; onMode: (m: Mode) => void; now: number; arriveAt: number | null }) {
   const walkMs = plan.seconds * 1000
   const walkLeave = arriveAt !== null ? Math.max(now, arriveAt - walkMs) : now
   const walkArrive = walkLeave + walkMs
@@ -56,7 +56,7 @@ function ModeCompare({ plan, trip, loading, outdated, mode, onMode, now, arriveA
         </span>
         <span className="mode__main">
           <strong>Bus{routes ? ` · Route ${routes}` : ''}{trip ? ` · ${formatDuration((trip.arrive - trip.leave) / 1000)}` : ''}</strong>
-          <small className="tabular">{loading ? 'Finding buses…' : trip ? `Leave by ${clockAt(trip.leave)} · arrive ${clockAt(trip.arrive)}` : outdated ? 'Schedule out of date. Check scmetro.org' : 'No bus saves you walking on this trip right now'}</small>
+          <small className="tabular">{loading ? 'Finding buses…' : trip ? `Leave by ${clockAt(trip.leave)} · arrive ${clockAt(trip.arrive)}` : uncovered ? 'No bus schedule for this date. Check scmetro.org' : 'No bus saves you walking on this trip right now'}</small>
           {delta && <StatusPill tone={delta.tone}>{delta.text}</StatusPill>}
         </span>
       </button>
@@ -228,7 +228,7 @@ export function Directions({
   following = null,
   trips = null,
   tripsLoading = false,
-  outdated = null,
+  uncovered = null,
   tripIndex = 0,
   onTrip = () => {},
   picking = null,
@@ -248,7 +248,7 @@ export function Directions({
   trips?: TripOption[] | null
   tripsLoading?: boolean
   /** the bundled schedule's dates, set when they leave out the day of this trip */
-  outdated?: TransitData['feed'] | null
+  uncovered?: TransitData['feed'] | null
   tripIndex?: number
   onTrip?: (i: number) => void
   picking?: 'from' | 'to' | null
@@ -382,10 +382,10 @@ export function Directions({
           )}
           {picking && <GlassBanner title="Tap the map">Tap where the trip {picking === 'from' ? 'starts' : 'ends'}.</GlassBanner>}
           {tripsLoading && !plan && <p className="note" role="status">Finding buses…</p>}
-          {plan && <ModeCompare plan={plan} trip={trips?.[mode === 'bus' ? tripIndex : 0] ?? null} loading={tripsLoading} outdated={!!outdated} mode={mode} onMode={onMode} now={now} arriveAt={arriveBy?.at ?? null} />}
+          {plan && <ModeCompare plan={plan} trip={trips?.[mode === 'bus' ? tripIndex : 0] ?? null} loading={tripsLoading} uncovered={!!uncovered} mode={mode} onMode={onMode} now={now} arriveAt={arriveBy?.at ?? null} />}
           {showTrips && trips && <TripList trips={trips} index={tripIndex} onIndex={onTrip} deadline={arriveBy?.at ?? null} now={now} vehicles={vehicles} live={live} />}
           {showTrips && plan && toRoom?.room && lastWalk?.kind === 'walk' && lastWalk.plan && <Arrival room={toRoom} end={lastWalk.plan.destPoint} />}
-          {!plan && outdated && <OutdatedSchedule feed={outdated} />}
+          {!plan && uncovered && <NoSchedule feed={uncovered} />}
           {error && !showTrips && !tripsLoading && (
             <GlassBanner tone={error === 'same-place' ? 'accent' : 'warning'} title={error === 'same-place' ? undefined : 'No walking route'}>
               {ERROR_TEXT[error]}
