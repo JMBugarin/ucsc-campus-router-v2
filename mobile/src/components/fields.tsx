@@ -68,7 +68,7 @@ function Labelled({
 /**
  * A text field in the app theme (`inputDecorationTheme`): an outline that turns accent when focused, and a label that
  * moves up onto the outline once the field is focused or filled. [placeholder] shows while it is focused and empty.
- * [end] sits inside the outline, after the text.
+ * [end] sits inside the outline, after the text. One line holds a course or a room, which autocorrect would change.
  */
 export function OutlinedField({
   label,
@@ -119,6 +119,7 @@ export function OutlinedField({
         multiline={multiline}
         numberOfLines={multiline ? maxLines : undefined}
         autoCapitalize={autoCapitalize}
+        autoCorrect={multiline ? undefined : false}
         keyboardType={keyboardType}
         returnKeyType={multiline ? 'default' : 'done'}
         autoFocus={autoFocus}

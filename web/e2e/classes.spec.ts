@@ -76,6 +76,7 @@ test('add a class by hand, skip a day, and remove it', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Add a class' })
   await expect(dialog.getByLabel('First day')).toHaveValue('2026-09-24')
   await expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+  for (const field of ['Course', 'Room']) await expect(dialog.getByLabel(field, { exact: true })).toHaveAttribute('autocorrect', 'off')
   await dialog.getByLabel('Course').fill('cse 101')
   await dialog.getByRole('button', { name: 'Wednesday' }).click()
   await dialog.getByLabel('Starts').fill('14:40')

@@ -141,6 +141,16 @@ describe('Schedule', () => {
     expect(rig.schedule.calls).toEqual([]);
   });
 
+  it('the course and the room are kept as typed, and text to paste is not touched', async () => {
+    await openApp(new TestRig());
+    await goToTab('Schedule');
+    await tapText('Add a class');
+    for (const label of ['Course', 'Room']) expect(screen.getByLabelText(label).props.autoCorrect).toBe(false);
+    await tapText('Cancel');
+    await tapText('Paste from MyUCSC');
+    expect(screen.getByLabelText('Paste here').props.autoCorrect).toBeUndefined();
+  });
+
   it('what is wrong with the form stays in view beside Add', async () => {
     await openApp(new TestRig());
     await goToTab('Schedule');

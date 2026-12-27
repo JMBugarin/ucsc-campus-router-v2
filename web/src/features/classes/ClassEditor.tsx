@@ -51,7 +51,7 @@ export function ClassEditor({
         <div className="editor__row">
           <label className="afield">
             <span>Course</span>
-            <input value={d.course} placeholder="CSE 130" maxLength={40} onChange={(e) => set({ course: e.target.value.toUpperCase() })} />
+            <input value={d.course} placeholder="CSE 130" maxLength={40} autoCorrect="off" spellCheck={false} onChange={(e) => set({ course: e.target.value.toUpperCase() })} />
           </label>
           <label className="afield">
             <span>Type</span>
@@ -89,7 +89,7 @@ export function ClassEditor({
         </div>
         <label className="afield">
           <span>Room</span>
-          <input value={d.location} maxLength={80} placeholder="J Baskin Engr 152" onChange={(e) => set({ location: e.target.value })} />
+          <input value={d.location} maxLength={80} placeholder="J Baskin Engr 152" autoCorrect="off" spellCheck={false} onChange={(e) => set({ location: e.target.value })} />
         </label>
         <div className="editor__room">
           <RoomStatus location={d.location} campus={campus} byId={byId} />
