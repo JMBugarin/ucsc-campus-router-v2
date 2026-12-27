@@ -1,6 +1,5 @@
 import { getRandomBytes } from 'expo-crypto';
 
-import { dartDateTimeParse } from '@/lib/dart/date';
 import { dartEncodeQueryComponent } from '@/lib/dart/num';
 import { dartSubstring } from '@/lib/dart/string';
 import type { Prefs } from '@/lib/storage/prefs';
@@ -14,11 +13,11 @@ export const weeksBack = 5;
 
 const dayMs = 86_400_000;
 
-/** The Monday that starts the America/Los_Angeles week holding [moment] (milliseconds since 1970). */
-export function pacificWeek(moment: number): string {
+/** The Monday that starts the America/Los_Angeles week holding [moment] (milliseconds since 1970), or one [back] weeks before. */
+export function pacificWeek(moment: number, back = 0): string {
   const p = pacificTime(moment);
   const day = utcDay(p.year, p.month, p.day);
-  return isoDate(day.subtract((day.weekday - 1) * dayMs));
+  return isoDate(day.subtract((day.weekday - 1 + 7 * back) * dayMs));
 }
 
 /** A random version 4 UUID. [randomBytes] is the phone's secure random source unless a test gives another. */
@@ -172,11 +171,9 @@ export class ActivityController extends Store<ActivityState> {
     }
     const install = this.state.install;
     if (install === null) return;
-    // Local-time dates, as in the Flutter app: if the clocks went back since, the week five back is dropped, not sent.
-    const oldest = dartDateTimeParse(pacificWeek(this.clock())).ms - 7 * weeksBack * dayMs;
+    const oldest = pacificWeek(this.clock(), weeksBack);
     for (const week of this.prefs.getStringList(kPending) ?? []) {
-      const keep = !(dartDateTimeParse(week).ms < oldest);
-      const result: Sent = keep ? await sender.record(install, week) : 'rejected';
+      const result: Sent = week < oldest ? 'rejected' : await sender.record(install, week);
       if (result === 'failed') continue;
       if (this.state.install !== install) return;
       await this.prefs.setStringList(kPending, without(this.prefs.getStringList(kPending) ?? [], week));
