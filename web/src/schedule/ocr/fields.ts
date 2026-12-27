@@ -10,6 +10,7 @@ export const orWorse = (a: Certainty, b: Certainty): Certainty => (RANK[a] >= RA
 export const normalizeText = (text: string) =>
   text
     .replace(/[‐-―−]/g, '-')
+    .replaceAll('₩', 'W')
     .replaceAll(' ', ' ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -256,7 +257,7 @@ export interface CourseMatch {
 
 const COURSE_CODE = /(?<![A-Za-z0-9])([A-Z][A-Z&]{1,4})\s?([0-9]{1,3}[A-Z]{0,2})(?![A-Za-z0-9])/
 const NUMBER_ENDING_IN_O = /^([0-9]{1,2})(O{1,2})$/
-const COURSE_CODE_MISREAD = /^\s*([A-Z]{2,5}?)\s?([OIl]{1,3})(?![A-Za-z0-9])/
+const COURSE_CODE_MISREAD = /^\s*(?!FRI\b)([A-Z]{2,5}?)\s?([OIl]{1,3})(?![A-Za-z0-9])/
 
 /** The first course code in `text` (`CSE 101`, `MATH 19A`, `BME 160L`). */
 export function findCourse(text: string): CourseMatch | null {
@@ -398,7 +399,7 @@ export function findDates(text: string): string[] {
 
 // ---- rooms ---------------------------------------------------------------------------------------------------
 
-const GLYPH = /^(?:[•·●○◦▪▫■□*@>▶►|]+|[OQ0@])\s+(?=[A-Za-z0-9])/
+const GLYPH = /^(?:[•·●○◦▪▫■□*@>▶►|.+«»-]+|e¢?|[OQ0@])\s+(?=[A-Za-z0-9])/
 const LABEL = /^(?:room|rm|location|loc|where|building)\s*:\s*/i
 const LOST_L = /(?<=[A-Za-z])I(?=[a-z])/g
 const LOST_L_IN_WORD = /\b(?:Cirm|Bidg)\b/g

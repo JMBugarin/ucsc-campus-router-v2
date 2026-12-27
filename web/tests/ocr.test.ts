@@ -60,6 +60,21 @@ describe('rows', () => {
   })
 })
 
+describe('a card', () => {
+  const card = (when: string, room = 'Kresge Acad 3201') => parseSchedule(reading({ 60: 'CSE 30' }, { 60: when }, { 60: room })).rows.map((r) => [r.course, r.days, r.start, r.end, r.location, needsReview(r)])
+
+  it.each([
+    ['FRI 9:20 AM - 10:25 AM', [4], '09:20', '10:25'],
+    ['M₩F 9:20 AM - 10:25 AM', [0, 2, 4], '09:20', '10:25'],
+  ])('reads %s', (when, days, start, end) => {
+    expect(card(when)).toEqual([['CSE 30', days, start, end, 'Kresge Acad 3201', false]])
+  })
+
+  it.each(['•', '-', '.', '+', '«', 'e', 'e¢'])('has a room without the %s before it', (glyph) => {
+    expect(card('MWF 9:20 AM - 10:25 AM', `${glyph} Oakes Acad 105`)).toEqual([['CSE 30', [0, 2, 4], '09:20', '10:25', 'Oakes Acad 105', false]])
+  })
+})
+
 describe('field readers', () => {
   it('read times, days, courses, rooms and sections as the app does', () => {
     expect(findTimeRange('MWF 1:20-2:25 PM')).toMatchObject({ start: '13:20', end: '14:25' })

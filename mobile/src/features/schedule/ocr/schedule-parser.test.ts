@@ -308,10 +308,15 @@ describe('cards and rows of text', () => {
     ]);
   });
 
-  it.each(['•', 'O', '|', '○'])('a pin or bullet drawn before the room is not part of it: %s', (glyph) => {
+  it.each(['•', 'O', '|', '○', '.', '-', '+', '«', 'e'])('a pin or bullet drawn before the room is not part of it: %s', (glyph) => {
     const result = parse(card(new OcrPage(), 100, { room: `${glyph} Kresge Acad 3201` }));
     expect(result.rows).toHaveLength(1);
     expect(result.rows[0]!.location).toBe('Kresge Acad 3201');
+  });
+
+  it('a W read as the sign ₩ is a W', () => {
+    const page = new OcrPage().line(60, 100, 'CSE 30').line(60, 160, 'M₩F 9:20 AM - 10:25 AM').line(60, 220, 'Kresge Acad 3201');
+    expect(briefs(parse(page))).toEqual(['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Kresge Acad 3201']);
   });
 
   it('a time that wraps onto a second line is one time', () => {

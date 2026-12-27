@@ -319,6 +319,10 @@ describe('courses, sections and components', () => {
     expect(findCourse('BME 160L')?.code).toBe('BME 160L');
   });
 
+  it('the name of a day is no subject', () => {
+    expect(findCourse('FRI ')).toBeNull();
+  });
+
   it('a trailing capital I read for a 1 is guessed', () => {
     const m = findCourse('BIOLI')!;
     expect(m.code).toBe('BIOL 1');

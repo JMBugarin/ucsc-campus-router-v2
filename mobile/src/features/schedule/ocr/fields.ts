@@ -14,6 +14,7 @@ export function normalizeText(text: string): string {
   return dartTrim(
     text
       .replace(/[‐-―−]/g, '-')
+      .replaceAll('₩', 'W')
       .replaceAll(' ', ' ')
       .replace(/\s+/g, ' '),
   );
@@ -367,7 +368,7 @@ export type CourseMatch = {
 
 const courseCode = /(?<![A-Za-z0-9])([A-Z][A-Z&]{1,4})\s?([0-9]{1,3}[A-Z]{0,2})(?![A-Za-z0-9])/;
 const numberEndingInO = /^([0-9]{1,2})(O{1,2})$/;
-const courseCodeMisread = /^\s*([A-Z]{2,5}?)\s?([OIl]{1,3})(?![A-Za-z0-9])/;
+const courseCodeMisread = /^\s*(?!FRI\b)([A-Z]{2,5}?)\s?([OIl]{1,3})(?![A-Za-z0-9])/;
 
 export function findCourse(text: string): CourseMatch | null {
   const m = courseCode.exec(text);
@@ -502,7 +503,7 @@ export function findDates(text: string): string[] {
 
 // ---- rooms ---------------------------------------------------------------------------------------------------
 
-const glyph = /^(?:[•·●○◦▪▫■□*@>▶►|]+|[OQ0@])\s+(?=[A-Za-z0-9])/;
+const glyph = /^(?:[•·●○◦▪▫■□*@>▶►|.+«»-]+|e¢?|[OQ0@])\s+(?=[A-Za-z0-9])/;
 const label = /^(?:room|rm|location|loc|where|building)\s*:\s*/i;
 const lostL = /(?<=[A-Za-z])I(?=[a-z])/g;
 const lostLInWord = /\b(?:Cirm|Bidg)\b/g;
