@@ -8,6 +8,7 @@ import { TestRig } from '@/test/rig';
 
 import { ScheduleError } from './import/clean';
 import { isUnknownLocation, type Meeting } from './meeting';
+import type { ImportSummary, ScheduleController } from './schedule-controller';
 
 /** `container.read(scheduleProvider).value!`. */
 function saved(s: Services) {
@@ -72,7 +73,7 @@ describe('schedule', () => {
     const s = rig.services();
     await s.schedule.meetings();
 
-    expect(await s.schedule.remove(meeting())).toBe(0);
+    expect(await s.schedule.remove(meeting())).not.toBeNull();
     expect(saved(s).map((m) => m.course)).toEqual(['ABC 20']);
     await s.schedule.clear();
     expect(saved(s)).toEqual([]);
@@ -101,7 +102,7 @@ describe('schedule', () => {
     const rig = new TestRig({ stored: [meeting(), meeting({ course: 'ABC 20' })] });
     const s = rig.services();
     await s.schedule.meetings();
-    expect(await Promise.all([s.schedule.remove(meeting()), s.schedule.remove(meeting())])).toEqual([0, -1]);
+    expect(await Promise.all([s.schedule.remove(meeting()), s.schedule.remove(meeting())])).toEqual([expect.any(Function), null]);
     expect(rig.schedule.stored.map((m) => m.course)).toEqual(['ABC 20']);
   });
 
@@ -110,22 +111,51 @@ describe('schedule', () => {
     const rig = new TestRig({ stored: [meeting(), skipped, meeting({ course: 'DEF 30' })] });
     const s = rig.services();
     const before = await s.schedule.meetings();
-    const removed = before[1]!;
-    const index = await s.schedule.remove(removed);
+    const undo = await s.schedule.remove(before[1]!);
     expect(saved(s).map((m) => m.course)).toEqual(['XYZ 10', 'DEF 30']);
-    await Promise.all([s.schedule.putBack(removed, index), s.schedule.putBack(removed, index)]);
+    await Promise.all([undo!(), undo!()]);
     expect(saved(s)).toEqual(before);
     expect(rig.schedule.stored).toEqual(before);
   });
 
-  it('of one class saved twice, the one chosen is removed and comes back', async () => {
-    const rig = new TestRig({ stored: [meeting().copyWith({ endDate: '2026-10-30' }), meeting()] });
+  it.each([
+    ['another end', { endDate: '2026-10-30' }],
+    ['another skipped day', { skipDates: ['2026-10-21'] }],
+    ['no difference', {}],
+  ])('of one class saved twice with %s, the one chosen is removed and comes back', async (_, other) => {
+    const rig = new TestRig({ stored: [meeting().copyWith(other), meeting()] });
     const s = rig.services();
     const before = await s.schedule.meetings();
-    const index = await s.schedule.remove(before[1]!);
+    for (const [i, rest] of [[0, 1], [1, 0]] as const) {
+      const undo = await s.schedule.remove(before[i]!);
+      expect(saved(s)).toEqual([before[rest]]);
+      await undo!();
+      expect(saved(s)).toEqual(before);
+    }
+  });
+
+  it('a removed class that was added again does not come back a second time', async () => {
+    const rig = new TestRig({ stored: [meeting()] });
+    const s = rig.services();
+    const undo = await s.schedule.remove(meeting());
+    await s.schedule.addChecked([meeting().copyWith({ endDate: '2026-10-30' })]);
+    await undo!();
     expect(saved(s).map((m) => m.endDate)).toEqual(['2026-10-30']);
-    await s.schedule.putBack(before[1]!, index);
-    expect(saved(s)).toEqual(before);
+  });
+
+  it.each<[string, (schedule: ScheduleController) => Promise<ImportSummary>]>([
+    ['added', (schedule) => schedule.add(meeting({ course: 'DEF 30' }))],
+    ['pasted', (schedule) => schedule.importText('pasted')],
+    ['read from a calendar', (schedule) => schedule.importCalendar('ics')],
+  ])('a class %s just before everything is removed is removed too', async (_, change) => {
+    const rig = new TestRig({ stored: [meeting()] });
+    rig.schedule.nextImport = { meetings: [meeting({ course: 'DEF 30' })], notes: [], locations: [] };
+    const s = rig.services();
+    await s.schedule.meetings();
+    const [summary] = await Promise.all([change(s.schedule), s.schedule.clear()]);
+    expect(summary.added).toBe(1);
+    expect(saved(s)).toEqual([]);
+    expect(rig.schedule.stored).toEqual([]);
   });
 
   it('a failed save keeps the schedule as it was, and the error reaches the caller', async () => {

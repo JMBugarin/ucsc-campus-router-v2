@@ -102,22 +102,22 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     return done;
   }
 
-  async importText(text: string): Promise<ImportSummary> {
-    return this.merge(await this.repo.importText(text));
+  importText(text: string): Promise<ImportSummary> {
+    return this.merge(() => this.repo.importText(text));
   }
 
-  async importCalendar(text: string): Promise<ImportSummary> {
-    return this.merge(await this.repo.importCalendar(text));
+  importCalendar(text: string): Promise<ImportSummary> {
+    return this.merge(() => this.repo.importCalendar(text));
   }
 
   /** Adds classes the student has checked one by one, after reading them from a picture. */
   addChecked(meetings: readonly Meeting[], notes: readonly string[] = []): Promise<ImportSummary> {
-    return this.merge({ meetings, notes, locations: [] });
+    return this.merge(async () => ({ meetings, notes, locations: [] }));
   }
 
   /** Adds one hand-typed class after checking it. */
-  async add(meeting: Meeting): Promise<ImportSummary> {
-    return this.merge(await this.repo.clean([meeting]));
+  add(meeting: Meeting): Promise<ImportSummary> {
+    return this.merge(() => this.repo.clean([meeting]));
   }
 
   /**
@@ -148,20 +148,21 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     });
   }
 
-  /** Takes [meeting] out. The answer is where it stood, for [putBack], or -1 if it was gone already. */
-  remove(meeting: Meeting): Promise<number> {
+  /**
+   * Takes [meeting] out. The answer puts it back where it was, unless the class was added again since. Null if it was
+   * gone already.
+   */
+  remove(meeting: Meeting): Promise<(() => Promise<void>) | null> {
     return this.change(async (classes) => {
       const i = placeIn(classes, meeting);
-      if (i >= 0) await this.replace(classes.filter((_, k) => k !== i));
-      return i;
-    });
-  }
-
-  /** Undoes [remove], unless the class was added again since. */
-  putBack(meeting: Meeting, index: number): Promise<void> {
-    return this.change(async (classes) => {
-      if (classes.some((m) => meeting.sameClassAs(m) && meeting.endDate === m.endDate)) return;
-      await this.replace([...classes.slice(0, index), meeting, ...classes.slice(index)]);
+      if (i < 0) return null;
+      const removed = classes[i]!;
+      const copies = (all: readonly Meeting[]) => all.filter((m) => removed.sameClassAs(m)).length;
+      await this.replace(classes.filter((_, k) => k !== i));
+      return () =>
+        this.change(async (now) => {
+          if (copies(now) < copies(classes)) await this.replace([...now.slice(0, i), removed, ...now.slice(i)]);
+        });
     });
   }
 
@@ -169,8 +170,9 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     return this.change(() => this.replace([]));
   }
 
-  private merge(result: ImportResult): Promise<ImportSummary> {
+  private merge(read: () => Promise<ImportResult>): Promise<ImportSummary> {
     return this.change(async (existing) => {
+      const result = await read();
       const fresh = result.meetings.filter((m) => !existing.some((e) => m.sameClassAs(e)));
       await this.replace([...existing, ...fresh]);
       return new ImportSummary(fresh.length, result.meetings.length - fresh.length, result.notes);

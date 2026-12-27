@@ -137,12 +137,12 @@ export function ScheduleScreen() {
   };
 
   const remove = async (meeting: Meeting) => {
-    const index = await s.schedule.remove(meeting);
-    if (index < 0) return;
+    const undo = await s.schedule.remove(meeting);
+    if (undo === null) return;
     snackbar.show({
       message: `Removed ${meeting.label || 'the class'}.`,
       inset,
-      action: { label: 'Undo', onPress: () => void s.schedule.putBack(meeting, index) },
+      action: { label: 'Undo', onPress: () => void undo() },
     });
   };
 
