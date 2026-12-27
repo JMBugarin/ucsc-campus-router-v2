@@ -94,7 +94,8 @@ export function buildRow(raw: RawRow): ParsedRow | null {
 }
 
 const loose = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
-const sameClass = (r: ParsedRow) => [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate].join('|')
+// A row whose days were not read is not known to repeat one that has days, so both stay.
+const sameClass = (r: ParsedRow) => [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate, r.days.length > 0].join('|')
 
 /** A class read twice is kept once, and a class listed with one row for each day is one class on several days. */
 function mergeRepeats(rows: ParsedRow[], notes: string[]): ParsedRow[] {

@@ -32,6 +32,34 @@ describe('readings the phone really returned, read the way the app reads them', 
   }
 })
 
+/** A reading of rows of cells: the text that starts at each x. */
+const reading = (...rows: Record<number, string>[]) =>
+  readingFromJson({
+    width: 1200,
+    height: 1600,
+    lines: rows.map((cells, row) => {
+      const words = Object.entries(cells).flatMap(([x, text]) => {
+        let at = Number(x)
+        return text.split(' ').filter(Boolean).map((w) => {
+          const word = { text: w, x: at / 1200, y: (100 + 60 * row) / 1600, w: (w.length * 12) / 1200, h: 24 / 1600 }
+          at += (w.length + 1) * 12
+          return word
+        })
+      })
+      const last = words[words.length - 1]
+      return { text: words.map((w) => w.text).join(' '), x: words[0].x, y: words[0].y, w: last.x + last.w - words[0].x, h: 24 / 1600, words }
+    }),
+  })
+
+describe('rows', () => {
+  it('without days are kept beside the same class with days', () => {
+    const rowsOf = (...cells: string[]) => parseSchedule(reading(...cells.map((d) => ({ 40: 'ART 20', 250: d, 520: '1:20 PM - 2:25 PM', 900: 'BE 152' })))).rows
+    expect(rowsOf('MWF', '').map((r) => r.days)).toEqual([[0, 2, 4], []])
+    expect(rowsOf('', 'Mo', 'We').map((r) => r.days)).toEqual([[], [0, 2]])
+    expect(rowsOf('MWF', 'MWF').map((r) => r.days)).toEqual([[0, 2, 4]])
+  })
+})
+
 describe('field readers', () => {
   it('read times, days, courses, rooms and sections as the app does', () => {
     expect(findTimeRange('MWF 1:20-2:25 PM')).toMatchObject({ start: '13:20', end: '14:25' })

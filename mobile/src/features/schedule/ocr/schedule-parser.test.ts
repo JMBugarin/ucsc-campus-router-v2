@@ -692,6 +692,20 @@ describe('repeats and noise', () => {
     expect(result.notes).toEqual(['Skipped a class that appeared more than once.']);
   });
 
+  it.each([
+    [['MWF', ''], [[0, 2, 4], []]],
+    [['', 'MWF'], [[], [0, 2, 4]]],
+    [['Mo', '', 'We'], [[0, 2], []]],
+    [['', 'Mo', 'We'], [[], [0, 2]]],
+    [['', ''], [[]]],
+  ] as [string[], number[][]][])('a row whose days were not read is kept beside the same class with days: %j', (cells, days) => {
+    const p = new OcrPage();
+    cells.forEach((d, i) => p.cells(100 + 60 * i, { 40: 'ART 20', 250: d, 520: '1:20 PM - 2:25 PM', 900: 'BE 152' }));
+    const { rows } = parse(p);
+    expect(rows.map((r) => r.days)).toEqual(days);
+    expect(rows.map((r) => r.issues.has('noDays'))).toEqual(days.map((d) => d.length === 0));
+  });
+
   it('the same line read twice at the same place is one line', () => {
     const p = oneRow('MWF', '1:20 PM - 2:25 PM');
     const twice = new RecognizedText(1200, 1600, [...p.lines, ...p.lines]);

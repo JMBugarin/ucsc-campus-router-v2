@@ -40,8 +40,9 @@ const loose = (text: string) => dartToLowerCase(text).replace(/[^a-z0-9]/g, '');
 
 const dartString = (v: string | null) => (v === null ? 'null' : v);
 
+// A row whose days were not read is not known to repeat one that has days, so both stay.
 const sameClass = (r: ParsedRow) =>
-  [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate].map(dartString).join('|');
+  [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate, `${r.days.length > 0}`].map(dartString).join('|');
 
 function mergeRepeats(rows: ParsedRow[], notes: string[], readsFAsE: boolean): ParsedRow[] {
   const merged: ParsedRow[] = [];
