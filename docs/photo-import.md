@@ -37,9 +37,11 @@ The same four classes recur across layouts.
 
 Text recognition often joins words that stand close together, and it reads a printed bar as an l, an I or a 1. The app first separates the days, the time, the room and the marks between them, so `MWI9:20 AM` becomes `MW | 9:20 AM`. A 1 stuck to the hour can be a bar or part of the time. The app takes the reading that gives a normal class time. If both do, as in `MWF12:40 PM - 3:45 PM`, it goes by the other bars in the picture and asks you to check. After the time, a 1 can also begin the room, as in `1 Main St`. The app takes it for a bar only if the picture shows other bars, and then asks you to check.
 
+The last letter of a short word before the time, as in `Wei` or `F1`, counts as a bar only if the picture shows bars in that place on other lines. The app also reads the page once without separating anything. If that gives a day the class doesn't have, it asks you to check.
+
 Day words beside each other are one list if they are in week order and written the same way, such as `M, W, F`, `Tu/Th` or `Mon • Wed`. The app also reads a list written in mixed ways, such as `Tues Th`, but asks you to check the days. For a range such as `M - F` it fills in the days between and asks too.
 
-A name or a room that looks like days is left out of them, such as `SU, T.`, `E&MS B206`, `WE 120` or `R Carson Acad 240`.
+A name or a room that looks like days is left out of them, such as `SU, T.`, `E&MS B206`, `WE 120` or `R Carson Acad 240`. If leaving it out changes the days, as in `SU, T. M`, the app asks you to check.
 
 An F at the end of a day code often comes back as an E. `MWE` can only be `MWF`, so the app fills in Monday, Wednesday and Friday and asks you to check. ML Kit makes this mistake the most, so on Android the app also tries an F for the E in other day codes.
 
@@ -65,10 +67,10 @@ Each cell counts wrong classes, how many of those were marked for review, and mi
 | Seed 97 | 360 | 4, 2, 1 | 9, 0, 0 | 45, 40, 2 |
 | Wednesdays and Fridays | 672 | 3, 0, 0 | 15, 5, 0 | 17, 17, 1 |
 | Day codes in capitals | 144 | 0, 0, 0 | 7, 1, 0 | 11, 11, 0 |
-| Bars, bullets, slashes and names | 432 | 5, 4, 0 | 13, 3, 2 | 17, 15, 4 |
-| Total | 2,328 | 16, 9, 1 | 72, 12, 4 | 178, 158, 7 |
+| Bars, bullets, slashes and names | 432 | 5, 4, 0 | 14, 4, 2 | 18, 16, 4 |
+| Total | 2,328 | 16, 9, 1 | 73, 13, 4 | 179, 159, 7 |
 
-I wrote the rules for bars, lists and names against another set from the same script and used the last row only to score them. Before those rules, 350 of its 432 classes were right on iOS, 292 on Android and 319 on the web. Now 427, 417 and 411 are.
+I wrote the rules for bars, lists and names against another set from the same script and used the last row only to score them. Before those rules, 350 of its 432 classes were right on iOS, 292 on Android and 319 on the web. Now 427, 416 and 410 are.
 
 What still goes wrong without one of those marks:
 
@@ -78,7 +80,7 @@ What still goes wrong without one of those marks:
 - A teacher whose whole name is a day code, such as `SU`, can be taken for the days when it stands right beside them. That happened once on iOS and once on the web.
 - On the web, six classes that end at 9:05 came out as 9:06.
 
-In a table, Tesseract often misses a short day code altogether. The class then has no days and can't be saved until you pick them. That is 143 of the 178 wrong classes on the web.
+In a table, Tesseract often misses a short day code altogether. The class then has no days and can't be saved until you pick them. That is 143 of the 179 wrong classes on the web.
 
 I also tried a rotated JPEG made from a card, both system pickers, cancel, save, a blank image and an oversized image. To check the unreadable file message, I replaced the picker's cached copy with invalid bytes. Both picker cache folders were empty afterward. I didn't try a physical phone, a camera photo, a cloud-only image or a real schedule.
 
