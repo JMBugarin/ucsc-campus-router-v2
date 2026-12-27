@@ -319,41 +319,108 @@ const nameLikeDays = new RegExp(
     '(?<![,/&]\\s?)\\b[A-Za-z]{2,},\\s?[A-Z]\\.(?:\\s?[A-Z]\\.)*(?![A-Za-z0-9])',
     '(?<![,/&]\\s?)\\b[A-Z][A-Za-z],\\s?[A-Z](?!\\s?[A-Za-z0-9.,/&])',
     '(?<![A-Za-z0-9])[A-Z]\\.\\s?(?:S[Uu]|M[Oo])(?![A-Za-z0-9])',
-    '(?<![A-Za-z0-9])(?:MO|TU|WE|TH|FR|SA|SU) [1-9][0-9]{2}[A-Z]?(?![A-Za-z0-9:.;])(?!\\s?[AaPp]\\.?[Mm])',
+    '(?<![A-Za-z0-9])(?:[MTWRFSU]|MO|TU|WE|TH|FR|SA|SU) [0-9]{1,4}[A-Z]?(?![A-Za-z0-9:.;])(?!\\s?[AaPp]\\.?[Mm])',
     '(?<![A-Za-z0-9])R Carson',
+    '(?<=[•·●○◦▪▫■□|;:@]\\s*)(?:[A-Z]\\.\\s+)*[A-Z]\\.?\\s+([A-Z][a-z]+)\\b',
+    '\\b[A-Z][a-z]+,\\s?[A-Z](?=\\s*[•·●○◦▪▫■□|;:@-])',
   ].join('|'),
   'g',
 );
 
-/** The text with each name that looks like days changed by `change`. */
-export const changeNames = (text: string, change: (name: string) => string) =>
-  text.replace(nameLikeDays, (name) => (name.split('&').every((part) => dayWord(part)) ? name : change(name)));
+function* namesIn(text: string) {
+  const pattern = new RegExp(nameLikeDays);
+  for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
+    const name = m[0];
+    if (name.includes('&') && name.split('&').every((part) => dayWord(part))) continue;
+    const comma = name.indexOf(',');
+    if (comma > 0 && (readDayWord(name.slice(0, comma), false)?.days.length ?? 0) > 1) {
+      pattern.lastIndex = m.index + comma + 1;
+      continue;
+    }
+    if (m[1] && (m[1] === 'Staff' || dayWord(m[1]))) continue;
+    yield { from: m.index, to: pattern.lastIndex, compound: name.includes('&'), comma: comma > 0, numbered: /\d/.test(name) };
+  }
+}
 
-function dayLists(text: string): DaysMatch[] {
+export function changeNames(text: string, change: (name: string) => string): string {
+  let result = '';
+  let at = 0;
+  for (const { from, to } of namesIn(text)) {
+    result += text.slice(at, from) + change(text.slice(from, to));
+    at = to;
+  }
+  return result + text.slice(at);
+}
+
+function besideWords(text: string, list: DaysMatch) {
+  const before = /\b([A-Za-z]+)\.?\s+$/.exec(text.slice(0, list.from))?.[1];
+  const after = /^\s+([A-Za-z]+)\b/.exec(text.slice(list.to))?.[1];
+  return [before, after].some((word) => word && !/^(?:[ap]m|staff|lec|lecture)$/i.test(word) && !readDayWord(word, false));
+}
+
+function dayLists(text: string, omitNames = false): DaysMatch[] {
   const lists: { days: number[]; certainty: Certainty; from: number; to: number }[] = [];
+  const names = omitNames ? [...namesIn(text)] : [];
   let last: DayWord | null = null;
+  let lastStart = 0;
+  let lastEnd = 0;
+  let lastInName = false;
+  let hiddenList = false;
+  let crossesName = false;
   for (const m of text.matchAll(wordSpan)) {
-    if (last !== null && /^(?:and|-|to|thru|through)$/i.test(m[0])) continue;
-    const read = readDayWord(m[0], last?.named ?? false);
+    if (last && /^(?:and|-|to|thru|through)$/i.test(m[0])) continue;
+    const name = names.find((n) => n.from <= m.index && m.index < n.to);
+    const inName = !!name;
+    const gap = text.slice(lastEnd, m.index);
+    const initial = crossesName && gap.includes(',') && /^[A-Z]\.?$/.test(m[0]);
+    const read = readDayWord(name?.compound || initial ? '' : m[0], last?.named ?? false);
     const to = m.index + m[0].length;
     const list = lists.at(-1);
-    const how = read && last && list ? asList(last, text.substring(list.to, m.index), read) : null;
-    if (read && list && how && how !== 'apart') {
+    const how = read && last ? asList(last, gap, read) : null;
+    if (read && name) {
+      const insideList = lastInName && (how === 'list' || how === 'unsure');
+      const trailingInitial = text[to] === ',' && m[0].endsWith('.');
+      if (!crossesName && name.comma && (insideList || trailingInitial)) hiddenList = true;
+      const mixed = last && (pairDays.test(last.text + read.text) || last.named || read.named || (name.numbered && last.days.length > 1));
+      if (!lastInName && list && !barJoiner.test(gap) && (how === 'list' || (how === 'unsure' && mixed))) {
+        if (how === 'list' && (name.comma || name.numbered || text[name.to] === ',' || m[0].endsWith('.'))) {
+          list.days.push(...read.days);
+          list.to = to;
+        }
+        crossesName = true;
+        list.certainty = 'guessed';
+      }
+    } else if (read && list && !lastInName && how && how !== 'apart') {
       if (how === 'range') for (let d = list.days.at(-1)! + 1; d < read.days[0]!; d++) list.days.push(d);
       list.days.push(...read.days);
       list.certainty = orWorse(list.certainty, how === 'list' ? read.certainty : 'guessed');
       list.to = to;
     } else if (read) {
-      if (list && how === 'apart') list.certainty = 'guessed';
-      lists.push({ days: [...read.days], certainty: how === 'apart' ? 'guessed' : read.certainty, from: m.index, to });
+      const surname = /[A-Z]\.\s*$/.test(text.slice(0, m.index)) && /^(?:S[Uu]|M[Oo])$/.test(read.text);
+      const unsure = lastInName ? (crossesName || surname || how === 'list') && !barJoiner.test(gap) : how === 'apart';
+      if (list && !lastInName && unsure) list.certainty = 'guessed';
+      const includeLast = lastInName && how === 'list' && !barJoiner.test(gap) && /[A-Z]\.\s+$/.test(text.slice(0, lastStart));
+      const days = includeLast && last ? [...last.days, ...read.days] : [...read.days];
+      lists.push({ days, certainty: unsure ? 'guessed' : read.certainty, from: includeLast ? lastStart : m.index, to });
     }
+    if (!inName || !read) crossesName = false;
     last = read;
+    lastStart = m.index;
+    lastEnd = to;
+    lastInName = inName;
+  }
+  // If only initials compete with a list like Tu, W, retry with names visible and ask.
+  const initials = /^(?:[A-Z][a-z]?,\s*)?[A-Z]\.?(?:\s+[A-Z]\.?)*$/;
+  if (hiddenList && lists.every((l) => initials.test(text.slice(l.from, l.to)))) return [];
+  for (const list of lists) {
+    const printed = text.slice(list.from, list.to);
+    const finalInitial = /\s[A-Z]\.?$/.test(printed) && /^\s+[A-Z][a-z]+\b/.test(text.slice(list.to));
+    if ((finalInitial || /[•·●○◦▪▫■□|]/.test(printed)) && besideWords(text, list)) list.certainty = 'guessed';
   }
   return lists.filter((l) => new Set(l.days).size === l.days.length).map((l) => ({ ...l, days: dartSort(l.days, compareNum) }));
 }
 
-/** The lists of days in `text`, without the names in it that look like days. */
-export const findDayLists = (text: string) => dayLists(changeNames(text, (name) => '_'.repeat(name.length)));
+export const findDayLists = (text: string) => dayLists(text, true);
 
 export type ReadDays = (text: string, near?: number | null) => DaysMatch | null;
 
@@ -363,7 +430,12 @@ export function findDays(text: string, near?: number | null): DaysMatch | null {
   if (lists.length === 0) return null;
   if (near == null) return lists[0]!;
   const gap = (l: DaysMatch) => (near < l.from ? l.from - near : near > l.to ? near - l.to : 0);
-  return lists.reduce((best, l) => (gap(l) < gap(best) ? l : best));
+  const closest = lists.reduce((best, l) => (gap(l) < gap(best) ? l : best));
+  if (closest.days.length === 1 && besideWords(text, closest)) {
+    const other = lists.find((list) => list.days.length > 1 && (list.from < near) !== (closest.from < near));
+    if (other) return { ...other, certainty: 'guessed' };
+  }
+  return closest;
 }
 
 /** How a page prints its days, if any of them tells: `MO` and `FR` are codes, `MON` and `FRI` are names. */

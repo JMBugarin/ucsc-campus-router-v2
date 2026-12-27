@@ -149,3 +149,42 @@ describe('field readers', () => {
     expect(sectionOfCell('O1A')).toBe('01A')
   })
 })
+
+describe('days beside an instructor or room', () => {
+  const time = '9:20 AM - 10:25 AM'
+  it.each([
+    [`${time} T R Carson, James`, [1, 3], true],
+    [`T Th, J. Carson, ${time}`, [1, 3], true],
+    [`${time} TU TH 101 Thimann`, [1, 3], true],
+    [`Smith, J. T. Th. ${time}`, [1, 3], true],
+    [`${time} T. R. Su, T.`, [1, 3], true],
+    [`${time} MWF, M. Su`, [0, 2, 4], false],
+    [`Tu, W | ${time} | R. Carson`, [1, 2], true],
+    [`${time} W | S. Moon`, [2], false],
+    [`${time} Tu • F Garcia`, [1], false],
+    [`${time} T R Carson Acad 240`, [1], true],
+    [`${time} T, Th | S 12`, [1, 3], false],
+    [`Tu, W | ${time} | FR 12`, [1, 2], true],
+    [`${time} TH FR, F. R. Mohan`, [3, 4], true],
+    [`Hu, T. W. T. Th. ${time}`, [1, 3], true],
+    [`${time} W · R. Patel`, [2], false],
+    [`Tu, W ; ${time} ; FR 12`, [1, 2], true],
+    [`Tu, W : ${time} : FR 12`, [1, 2], true],
+    [`Tu, W @ ${time} @ FR 12`, [1, 2], true],
+    [`Section M | W | ${time}`, [0, 2], true],
+    [`${time} TUE | Sat Prep`, [1, 5], true],
+    [`${time} Tue | Wed. Lab`, [1, 2], true],
+    [`${time} M | R for Data`, [0, 3], true],
+    [`The Sun ${time} MWF`, [0, 2, 4], true],
+    [`Mo, F | ${time} | Dr. R. Lee`, [0, 4], true],
+    [`${time} We, W. Mo`, [0], true],
+    [`R. Smith, M., ${time}`, [0], true],
+    [`${time} Sa Su, J. Carson`, [5], true],
+    [`${time} W S. Moon`, [2, 5], true],
+    [`${time} T R Smith`, [1, 3], true],
+    [`T. R. Su, T. ${time}`, [1, 3], true],
+  ] as const)('%s', (text, days, review) => {
+    const { rows } = parseSchedule(reading({ 60: 'CSE 30' }, { 60: text }, { 60: 'Classroom Unit 2' }))
+    expect(rows.map((row) => [row.days, needsReview(row)])).toEqual([[days, review]])
+  })
+})
