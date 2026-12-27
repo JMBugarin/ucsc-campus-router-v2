@@ -35,7 +35,7 @@ The same four classes recur across layouts.
 
 ## Days, bars and names
 
-Text recognition often joins words that stand close together, and it reads a printed bar as an l, an I or a 1. The app first separates the days, the time, the room and the marks between them, so `MWI9:20 AM` becomes `MW | 9:20 AM`. A 1 stuck to the hour can be a bar or part of the time. The app takes the reading that gives a normal class time. If both do, as in `MWF12:40 PM - 3:45 PM`, it goes by the other bars in the picture and asks you to check.
+Text recognition often joins words that stand close together, and it reads a printed bar as an l, an I or a 1. The app first separates the days, the time, the room and the marks between them, so `MWI9:20 AM` becomes `MW | 9:20 AM`. A 1 stuck to the hour can be a bar or part of the time. The app takes the reading that gives a normal class time. If both do, as in `MWF12:40 PM - 3:45 PM`, it goes by the other bars in the picture and asks you to check. After the time, a 1 can also begin the room, as in `1 Main St`. The app takes it for a bar only if the picture shows other bars, and then asks you to check.
 
 Day words beside each other are one list if they are in week order and written the same way, such as `M, W, F`, `Tu/Th` or `Mon • Wed`. The app also reads a list written in mixed ways, such as `Tues Th`, but asks you to check the days. For a range such as `M - F` it fills in the days between and asks too.
 
