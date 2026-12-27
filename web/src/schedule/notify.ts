@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { planReminders } from './reminders'
+import { planReminders, type Reminder } from './reminders'
 import { schedule } from './store'
 import type { Meeting } from './meeting'
 
@@ -15,10 +15,10 @@ export async function askToNotify(): Promise<NotificationPermission | 'unsupport
   }
 }
 
-async function show(title: string, body: string) {
+async function show({ key, title, body }: Reminder) {
   try {
     const reg = await navigator.serviceWorker?.getRegistration()
-    if (reg) return void (await reg.showNotification(title, { body, tag: title, icon: `${import.meta.env.BASE_URL}icon-192.png` }))
+    if (reg) return void (await reg.showNotification(title, { body, tag: key, icon: `${import.meta.env.BASE_URL}icon-192.png` }))
   } catch {
     /* fall through to a page notification */
   }
@@ -41,7 +41,7 @@ export function useClassReminders(meetings: Meeting[], holidays: Set<string> | n
       timer = window.setTimeout(() => {
         for (const r of due) {
           schedule.markSent(r.key)
-          if (notificationsSupported() && Notification.permission === 'granted') void show(r.title, r.body)
+          if (notificationsSupported() && Notification.permission === 'granted') void show(r)
         }
         onShown(due.map((r) => `${r.title}. ${r.body}`).join(' '))
         arm()

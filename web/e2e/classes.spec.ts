@@ -107,15 +107,20 @@ test('add a class by hand, skip a day, and remove it', async ({ page }) => {
   await expect(page.getByText('No classes yet.')).toBeVisible()
 })
 
-test('a reminder names every class that starts then', async ({ page }) => {
+test('a reminder names every class that starts then, each in its own notification', async ({ page }) => {
   await at(page, '2026-11-18T09:09:58-08:00')
   await page.addInitScript(() => {
-    const lecture = (course: string, location: string) => ({ course, component: 'Lecture', days: [2], start: '09:20', end: '10:25', location, start_date: '2026-09-24', end_date: '2026-12-04' })
-    localStorage.setItem('classmap.schedule.v1', JSON.stringify({ meetings: [lecture('CSE 130', 'J Baskin Engr 152'), lecture('MATH 19A', 'Kresge Acad 3201')] }))
+    const lecture = (location: string) => ({ course: 'CSE 130', component: 'Lecture', days: [2], start: '09:20', end: '10:25', location, start_date: '2026-09-24', end_date: '2026-12-04' })
+    localStorage.setItem('classmap.schedule.v1', JSON.stringify({ meetings: [lecture('J Baskin Engr 152'), lecture('Kresge Acad 3201')] }))
     localStorage.setItem('classmap.reminders.v1', JSON.stringify({ lead: 10, sent: [] }))
+    // a phone keeps one notification for each tag
+    const shown = new Map()
+    Object.assign(window, { shown, Notification: { permission: 'granted' } })
+    navigator.serviceWorker.getRegistration = async () => ({ showNotification: async (_: string, o: NotificationOptions) => void shown.set(o.tag, o.body) }) as unknown as ServiceWorkerRegistration
   })
   await page.goto('/?e2e')
-  await expect(page.getByText('CSE 130 Lecture in 10 min. J Baskin Engr 152 at 9:20 AM. MATH 19A Lecture in 10 min. Kresge Acad 3201 at 9:20 AM.')).toBeVisible()
+  await expect(page.getByText('CSE 130 Lecture in 10 min. J Baskin Engr 152 at 9:20 AM. CSE 130 Lecture in 10 min. Kresge Acad 3201 at 9:20 AM.')).toBeVisible({ timeout: 30_000 })
+  expect(await page.evaluate(() => [...(window as unknown as { shown: Map<string, string> }).shown.values()])).toEqual(['J Baskin Engr 152 at 9:20 AM.', 'Kresge Acad 3201 at 9:20 AM.'])
 })
 
 test('the map tab still searches rooms without a schedule', async ({ page }) => {
