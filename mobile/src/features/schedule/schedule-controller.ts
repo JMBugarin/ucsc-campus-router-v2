@@ -1,5 +1,4 @@
 import { asyncData, asyncError, asyncLoading, valueOf, type AsyncValue } from '@/lib/async-value';
-import { dartRemoveAt } from '@/lib/dart/list';
 import { Store } from '@/lib/store';
 
 import type { ImportResult, LocationInfo, Meeting } from './meeting';
@@ -26,6 +25,12 @@ function answer<T>(waiters: Waiter<T>[], result: AsyncValue<T>): void {
     if (result.kind === 'data') w.resolve(result.value);
     else if (result.kind === 'error') w.reject(result.error);
   }
+}
+
+/** Where [meeting] stands in [classes], or -1. Schedules saved by older versions can hold one class twice. */
+function placeIn(classes: readonly Meeting[], meeting: Meeting): number {
+  const i = classes.indexOf(meeting);
+  return i >= 0 ? i : classes.findIndex((m) => meeting.sameClassAs(m));
 }
 
 /** The saved classes. Each change is saved to the phone before it shows. */
@@ -135,7 +140,7 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
 
   private update(meeting: Meeting, edit: (saved: Meeting) => Meeting | null): Promise<boolean> {
     return this.change(async (classes) => {
-      const i = classes.findIndex((m) => meeting.sameClassAs(m));
+      const i = placeIn(classes, meeting);
       const updated = i < 0 ? null : edit(classes[i]!);
       if (updated === null) return false;
       await this.replace(classes.map((m, k) => (k === i ? updated : m)));
@@ -143,8 +148,21 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     });
   }
 
-  removeAt(index: number): Promise<void> {
-    return this.change((classes) => this.replace(dartRemoveAt(classes, index)));
+  /** Takes [meeting] out. The answer is where it stood, for [putBack], or -1 if it was gone already. */
+  remove(meeting: Meeting): Promise<number> {
+    return this.change(async (classes) => {
+      const i = placeIn(classes, meeting);
+      if (i >= 0) await this.replace(classes.filter((_, k) => k !== i));
+      return i;
+    });
+  }
+
+  /** Undoes [remove], unless the class was added again since. */
+  putBack(meeting: Meeting, index: number): Promise<void> {
+    return this.change(async (classes) => {
+      if (classes.some((m) => meeting.sameClassAs(m) && meeting.endDate === m.endDate)) return;
+      await this.replace([...classes.slice(0, index), meeting, ...classes.slice(index)]);
+    });
   }
 
   clear(): Promise<void> {

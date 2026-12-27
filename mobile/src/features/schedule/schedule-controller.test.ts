@@ -72,7 +72,7 @@ describe('schedule', () => {
     const s = rig.services();
     await s.schedule.meetings();
 
-    await s.schedule.removeAt(0);
+    expect(await s.schedule.remove(meeting())).toBe(0);
     expect(saved(s).map((m) => m.course)).toEqual(['ABC 20']);
     await s.schedule.clear();
     expect(saved(s)).toEqual([]);
@@ -97,12 +97,35 @@ describe('schedule', () => {
     expect(infos.map(isUnknownLocation)).toEqual([false, true, false]);
   });
 
-  it('removing a class that is not there is a RangeError, and nothing is saved', async () => {
-    const rig = new TestRig({ stored: [meeting()] });
+  it('removing a class that is gone already takes no other', async () => {
+    const rig = new TestRig({ stored: [meeting(), meeting({ course: 'ABC 20' })] });
     const s = rig.services();
     await s.schedule.meetings();
-    await expect(s.schedule.removeAt(1)).rejects.toThrow(RangeError);
-    expect(rig.schedule.stored).toHaveLength(1);
+    expect(await Promise.all([s.schedule.remove(meeting()), s.schedule.remove(meeting())])).toEqual([0, -1]);
+    expect(rig.schedule.stored.map((m) => m.course)).toEqual(['ABC 20']);
+  });
+
+  it('a removed class goes back where it was, with its skipped days, and only once', async () => {
+    const skipped = meeting({ course: 'ABC 20' }).copyWith({ skipDates: ['2026-10-21'] });
+    const rig = new TestRig({ stored: [meeting(), skipped, meeting({ course: 'DEF 30' })] });
+    const s = rig.services();
+    const before = await s.schedule.meetings();
+    const removed = before[1]!;
+    const index = await s.schedule.remove(removed);
+    expect(saved(s).map((m) => m.course)).toEqual(['XYZ 10', 'DEF 30']);
+    await Promise.all([s.schedule.putBack(removed, index), s.schedule.putBack(removed, index)]);
+    expect(saved(s)).toEqual(before);
+    expect(rig.schedule.stored).toEqual(before);
+  });
+
+  it('of one class saved twice, the one chosen is removed and comes back', async () => {
+    const rig = new TestRig({ stored: [meeting().copyWith({ endDate: '2026-10-30' }), meeting()] });
+    const s = rig.services();
+    const before = await s.schedule.meetings();
+    const index = await s.schedule.remove(before[1]!);
+    expect(saved(s).map((m) => m.endDate)).toEqual(['2026-10-30']);
+    await s.schedule.putBack(before[1]!, index);
+    expect(saved(s)).toEqual(before);
   });
 
   it('a failed save keeps the schedule as it was, and the error reaches the caller', async () => {

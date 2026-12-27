@@ -119,6 +119,19 @@ describe('Schedule', () => {
     expect(rig.schedule.stored).toEqual([]);
   });
 
+  it('a class removed by mistake can be put back', async () => {
+    const rig = new TestRig({ stored: [meeting(), meeting({ course: 'ABC 20' })] });
+    await openApp(rig);
+    await goToTab('Schedule');
+
+    await tapLabel('Remove XYZ 10 Lecture');
+    expect(screen.getByText('Removed XYZ 10 Lecture.')).toBeOnTheScreen();
+    await tapText('Undo');
+    expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
+    expect(screen.queryByText('Undo')).toBeNull();
+    expect(rig.schedule.stored.map((m) => m.course)).toEqual(['XYZ 10', 'ABC 20']);
+  });
+
   it('the add-a-class form checks its fields before saving anything', async () => {
     const rig = new TestRig();
     await openApp(rig);

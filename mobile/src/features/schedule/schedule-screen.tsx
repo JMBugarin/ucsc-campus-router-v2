@@ -136,6 +136,16 @@ export function ScheduleScreen() {
     if (ok === true) await s.schedule.clear();
   };
 
+  const remove = async (meeting: Meeting) => {
+    const index = await s.schedule.remove(meeting);
+    if (index < 0) return;
+    snackbar.show({
+      message: `Removed ${meeting.label || 'the class'}.`,
+      inset,
+      action: { label: 'Undo', onPress: () => void s.schedule.putBack(meeting, index) },
+    });
+  };
+
   const view = shown(schedule);
   const meetings = valueOf(schedule) ?? [];
   const idle = busy === null;
@@ -176,7 +186,7 @@ export function ScheduleScreen() {
               key={`${i}|${meeting.label}|${meeting.start}`}
               meeting={meeting}
               location={i < locations.length ? locations[i]! : null}
-              onDelete={() => void s.schedule.removeAt(i)}
+              onDelete={() => void remove(meeting)}
               onRestore={() => void s.schedule.restoreAllDays(meeting)}
             />
           ))
