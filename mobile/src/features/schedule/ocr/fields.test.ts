@@ -224,22 +224,22 @@ describe('days beside a name or a room', () => {
   const time = '9:20 AM - 10:25 AM';
 
   it.each([
-    [`SU, T. M ${time}`, [0]],
-    [`M SU, T. ${time}`, [0]],
-    [`Lee, J. M. TuTh ${time}`, [1, 3]],
-    [`Y. MO TuTh ${time}`, [1, 3]],
-    [`T. Su MWF ${time}`, [0, 2, 4]],
     [`FR. Smith MW ${time}`, [0, 2]],
-    [`E&MS MW ${time}`, [0, 2]],
-    [`MW R Carson Acad 240 ${time}`, [0, 2]],
     [`MWF ${time} WE 120`, [0, 2, 4]],
-    [`M WE 120 ${time}`, [0]],
     [`RM 120 TuTh ${time}`, [1, 3]],
   ])('%s', (text, expected) => {
     expect(read(text)).toEqual([expected, 'exact']);
   });
 
   it.each([
+    [`SU, T. M ${time}`, [0]],
+    [`M SU, T. ${time}`, [0]],
+    [`Lee, J. M. TuTh ${time}`, [1, 3]],
+    [`Y. MO TuTh ${time}`, [1, 3]],
+    [`T. Su MWF ${time}`, [0, 2, 4]],
+    [`E&MS MW ${time}`, [0, 2]],
+    [`MW R Carson Acad 240 ${time}`, [0, 2]],
+    [`M WE 120 ${time}`, [0]],
     [`MO TuTh ${time}`, [1, 3]],
     [`MO WF ${time}`, [2, 4]],
     [`MO MWF ${time}`, [0, 2, 4]],

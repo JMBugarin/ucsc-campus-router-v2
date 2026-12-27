@@ -5,13 +5,13 @@ import { Box } from './recognized'
 
 const CLOCK = `${HOUR}\\s*[:.;]\\s*${MINUTE}`
 // What a reader makes of a printed bar, and of a bullet. A 1 can also be a bar, but it may belong to the time.
-const BAR = '(?:(?:[lJi]|(?<!FR)I)?[|[\\]Ịị]+(?:[lJiI](?=[A-Z]))?|[lJi]|(?<!FR)I)'
+const BAR = '(?:(?:[lJ]|(?<!Fr)i|(?<!FR)I)?[|[\\]Ịị]+(?:[lJiI](?=[A-Z]))?|[lJ]|(?<!Fr)i|(?<!FR)I)'
 const BULLET = `(?:[•·+*«»]|(?<=[MTRF])e|\\.(?=[A-Z]|\\s*${CLOCK}))`
 const DAY = '(?:M(?:on?|ON?)?|T(?:ues?|UES?|hu(?:rs?)?|HU(?:RS?)?|[uUhH])?|W(?:ed?|ED?)?|R|F(?:ri?|RI?)?|S(?:at?|AT?|un?|UN?)|E)'
 const MARK = `(?:[/&]?(?:${BAR}|${BULLET})[/&]?|[,/&]|1(?=\\s*[A-Z]))`
 
 const SPLIT_TEN = /(?<![0-9])1 0(?=[:.;][0-9O]{2})/g
-const DAYS_BEFORE_TIME = new RegExp(`(?<![A-Za-z0-9])(${DAY}(?:\\s*(?:${MARK}\\s*)?${DAY}){0,12})\\s*(${MARK}|-)?\\s*(1\\s*)?(?!(?<=FR)I)(?=${CLOCK})`, 'g')
+const DAYS_BEFORE_TIME = new RegExp(`(?<![A-Za-z0-9])(${DAY}(?:\\s*(?:${MARK}\\s*)?${DAY}){0,12})\\s*(${MARK}|-)?\\s*(1\\s*)?(?!(?<=FR)I|(?<=Fr)i)(?=${CLOCK})`, 'g')
 const BAR_AFTER_TIME = new RegExp(`(${CLOCK}(?:\\s*[AaPp]\\.?\\s*[Mm]\\.?)?)(\\s*)([|Il\\]1]\\s+|\\|)(?=[A-Z])`, 'g')
 const ROOM_JOINED_TO_TIME = new RegExp(`(${CLOCK}\\s*[AP]M)(?=[A-Z][a-z])`, 'g')
 const BAR_BETWEEN_DAYS = new RegExp(`(?<=[A-Za-z])\\s*([/&]?(?:${BAR}|${BULLET})[/&]?|1)\\s*(?=${DAY})`, 'g')

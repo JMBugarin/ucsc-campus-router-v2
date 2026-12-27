@@ -4,7 +4,7 @@ import { Box } from './recognized-text';
 
 const clock = `${hourPattern}\\s*[:.;]\\s*${minutePattern}`;
 // What a reader makes of a printed bar, and of a bullet. A 1 can also be a bar, but it may belong to the time.
-const bar = '(?:(?:[lJi]|(?<!FR)I)?[|[\\]Ịị]+(?:[lJiI](?=[A-Z]))?|[lJi]|(?<!FR)I)';
+const bar = '(?:(?:[lJ]|(?<!Fr)i|(?<!FR)I)?[|[\\]Ịị]+(?:[lJiI](?=[A-Z]))?|[lJ]|(?<!Fr)i|(?<!FR)I)';
 const bullet = `(?:[•·+*«»]|(?<=[MTRF])e|\\.(?=[A-Z]|\\s*${clock}))`;
 const day =
   '(?:M(?:on?|ON?)?|T(?:ues?|UES?|hu(?:rs?)?|HU(?:RS?)?|[uUhH])?|W(?:ed?|ED?)?|R|F(?:ri?|RI?)?|S(?:at?|AT?|un?|UN?)|E)';
@@ -12,7 +12,7 @@ const mark = `(?:[/&]?(?:${bar}|${bullet})[/&]?|[,/&]|1(?=\\s*[A-Z]))`;
 
 const splitTen = /(?<![0-9])1 0(?=[:.;][0-9O]{2})/g;
 const daysBeforeTime = new RegExp(
-  `(?<![A-Za-z0-9])(${day}(?:\\s*(?:${mark}\\s*)?${day}){0,12})\\s*(${mark}|-)?\\s*(1\\s*)?(?!(?<=FR)I)(?=${clock})`,
+  `(?<![A-Za-z0-9])(${day}(?:\\s*(?:${mark}\\s*)?${day}){0,12})\\s*(${mark}|-)?\\s*(1\\s*)?(?!(?<=FR)I|(?<=Fr)i)(?=${clock})`,
   'g',
 );
 const barAfterTime = new RegExp(`(${clock}(?:\\s*[AaPp]\\.?\\s*[Mm]\\.?)?)(\\s*)([|Il\\]1]\\s+|\\|)(?=[A-Z])`, 'g');

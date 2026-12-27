@@ -259,6 +259,8 @@ function asList(a: DayWord, gap: string, b: DayWord): 'list' | 'range' | 'unsure
   return !letters && !pairs && !b.named && a.days.length === 1 && /^[A-Z]{2}$/.test(a.text) ? 'apart' : 'unsure'
 }
 
+const DAY_SURNAMES = Object.keys({ ...DAY_NAMES, ...DAY_CODES }).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('|')
+
 // People, like `SU, T.` and `Tu, F`, the building `E&MS` and the rooms `WE 120` and `R Carson Acad`. `M&W` is no name.
 const NAME_LIKE_DAYS = new RegExp(
   [
@@ -266,122 +268,91 @@ const NAME_LIKE_DAYS = new RegExp(
     '(?<![,/&]\\s?)\\b[A-Za-z]{2,},\\s?[A-Z]\\.(?:\\s?[A-Z]\\.)*(?![A-Za-z0-9])',
     '(?<![,/&]\\s?)\\b[A-Z][A-Za-z],\\s?[A-Z](?!\\s?[A-Za-z0-9.,/&])',
     '(?<![A-Za-z0-9])[A-Z]\\.\\s?(?:S[Uu]|M[Oo])(?![A-Za-z0-9])',
-    '(?<![A-Za-z0-9])(?:[MTWRFSU]|MO|TU|WE|TH|FR|SA|SU) [0-9]{1,4}[A-Z]?(?![A-Za-z0-9:.;])(?!\\s?[AaPp]\\.?[Mm])',
+    '(?<![A-Za-z0-9])(?:[MTWRFSU]|MO|TU|WE|TH|FR|SA|SU) [0-9]{1,4}[A-Z]?(?![A-Za-z0-9:.;/])(?!\\s?[AaPp]\\.?[Mm])',
     '(?<![A-Za-z0-9])R Carson',
-    '(?<=[•·●○◦▪▫■□|;:@]\\s*)(?:[A-Z]\\.\\s+)*[A-Z]\\.?\\s+([A-Z][a-z]+)\\b',
+    `(?<=[•·●○◦▪▫■□|;:@]\\s*)(?:[A-Z]\\.\\s+)*[A-Z]\\.?\\s+(?!(?:Staff|${DAY_SURNAMES})\\b)[A-Z][a-z]+\\b`,
     '\\b[A-Z][a-z]+,\\s?[A-Z](?=\\s*[•·●○◦▪▫■□|;:@-])',
   ].join('|'),
   'g',
 )
 
-function* namesIn(text: string) {
-  const pattern = new RegExp(NAME_LIKE_DAYS)
-  for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
-    const name = m[0]
-    if (name.includes('&') && name.split('&').every((part) => dayWord(part))) continue
-    const comma = name.indexOf(',')
-    if (comma > 0 && (readDayWord(name.slice(0, comma), false)?.days.length ?? 0) > 1) {
-      pattern.lastIndex = m.index + comma + 1
-      continue
-    }
-    if (m[1] && (m[1] === 'Staff' || dayWord(m[1]))) continue
-    yield { from: m.index, to: pattern.lastIndex, compound: name.includes('&'), comma: comma > 0, numbered: /\d/.test(name) }
-  }
-}
+/** The text with each name that looks like days changed by `change`. */
+export const changeNames = (text: string, change: (name: string) => string) => text.replace(NAME_LIKE_DAYS, (name) => (name.split('&').every((part) => dayWord(part)) ? name : change(name)))
 
-export function changeNames(text: string, change: (name: string) => string): string {
-  let result = ''
-  let at = 0
-  for (const { from, to } of namesIn(text)) {
-    result += text.slice(at, from) + change(text.slice(from, to))
-    at = to
-  }
-  return result + text.slice(at)
-}
-
-function besideWords(text: string, list: DaysMatch) {
-  const before = /\b([A-Za-z]+)\.?\s+$/.exec(text.slice(0, list.from))?.[1]
-  const after = /^\s+([A-Za-z]+)\b/.exec(text.slice(list.to))?.[1]
-  return [before, after].some((word) => word && !/^(?:[ap]m|staff|lec|lecture)$/i.test(word) && !readDayWord(word, false))
-}
-
-function dayLists(text: string, omitNames = false): DaysMatch[] {
+function dayLists(text: string): DaysMatch[] {
   const lists: DaysMatch[] = []
-  const names = omitNames ? [...namesIn(text)] : []
   let last: DayWord | null = null
-  let lastStart = 0
-  let lastEnd = 0
-  let lastInName = false
-  let hiddenList = false
-  let crossesName = false
   for (const m of text.matchAll(WORD_SPAN)) {
     if (last && /^(?:and|-|to|thru|through)$/i.test(m[0])) continue
-    const name = names.find((n) => n.from <= m.index && m.index < n.to)
-    const inName = !!name
-    const gap = text.slice(lastEnd, m.index)
-    const initial = crossesName && gap.includes(',') && /^[A-Z]\.?$/.test(m[0])
-    const read = readDayWord(name?.compound || initial ? '' : m[0], last?.named ?? false)
-    const to = m.index + m[0].length
+    const read = readDayWord(m[0], last?.named ?? false)
+    const to = m.index! + m[0].length
     const list = lists[lists.length - 1]
-    const how = read && last ? asList(last, gap, read) : null
-    if (read && name) {
-      const insideList = lastInName && (how === 'list' || how === 'unsure')
-      const trailingInitial = text[to] === ',' && m[0].endsWith('.')
-      if (!crossesName && name.comma && (insideList || trailingInitial)) hiddenList = true
-      const mixed = last && (PAIR_DAYS.test(last.text + read.text) || last.named || read.named || (name.numbered && last.days.length > 1))
-      if (!lastInName && list && !BAR_JOINER.test(gap) && (how === 'list' || (how === 'unsure' && mixed))) {
-        if (how === 'list' && (name.comma || name.numbered || text[name.to] === ',' || m[0].endsWith('.'))) {
-          list.days.push(...read.days)
-          list.to = to
-        }
-        crossesName = true
-        list.certainty = 'guessed'
-      }
-    } else if (read && list && !lastInName && how && how !== 'apart') {
+    const how = read && last ? asList(last, text.slice(list.to, m.index!), read) : null
+    if (read && how && how !== 'apart') {
       if (how === 'range') for (let d = list.days[list.days.length - 1] + 1; d < read.days[0]; d++) list.days.push(d)
       list.days.push(...read.days)
       list.certainty = orWorse(list.certainty, how === 'list' ? read.certainty : 'guessed')
       list.to = to
     } else if (read) {
-      const surname = /[A-Z]\.\s*$/.test(text.slice(0, m.index)) && /^(?:S[Uu]|M[Oo])$/.test(read.text)
-      const unsure = lastInName ? (crossesName || surname || how === 'list') && !BAR_JOINER.test(gap) : how === 'apart'
-      if (list && !lastInName && unsure) list.certainty = 'guessed'
-      const includeLast = lastInName && how === 'list' && !BAR_JOINER.test(gap) && /[A-Z]\.\s+$/.test(text.slice(0, lastStart))
-      const days = includeLast && last ? [...last.days, ...read.days] : [...read.days]
-      lists.push({ days, certainty: unsure ? 'guessed' : read.certainty, from: includeLast ? lastStart : m.index, to })
+      if (how === 'apart') list.certainty = 'guessed'
+      lists.push({ days: [...read.days], certainty: how === 'apart' ? 'guessed' : read.certainty, from: m.index!, to })
     }
-    if (!inName || !read) crossesName = false
     last = read
-    lastStart = m.index
-    lastEnd = to
-    lastInName = inName
-  }
-  // If only initials compete with a list like Tu, W, retry with names visible and ask.
-  const initials = /^(?:[A-Z][a-z]?,\s*)?[A-Z]\.?(?:\s+[A-Z]\.?)*$/
-  if (hiddenList && lists.every((l) => initials.test(text.slice(l.from, l.to)))) return []
-  for (const list of lists) {
-    const printed = text.slice(list.from, list.to)
-    const finalInitial = /\s[A-Z]\.?$/.test(printed) && /^\s+[A-Z][a-z]+\b/.test(text.slice(list.to))
-    if ((finalInitial || /[•·●○◦▪▫■□|]/.test(printed)) && besideWords(text, list)) list.certainty = 'guessed'
   }
   return lists.filter((l) => new Set(l.days).size === l.days.length).map((l) => ({ ...l, days: l.days.sort((a, b) => a - b) }))
 }
 
-export const findDayLists = (text: string) => dayLists(text, true)
+/** The lists of days in `text`, without the names in it that look like days. */
+export const findDayLists = (text: string) => dayLists(changeNames(text, (name) => '_'.repeat(name.length)))
+
+function plainDayLists(text: string): DaysMatch[] {
+  const lists: DaysMatch[] = []
+  let list: DaysMatch | null = null
+  let named = false
+  for (const m of text.matchAll(WORD_SPAN)) {
+    if (list && /^and$/i.test(m[0])) continue
+    if (list && !DAY_JOINER.test(text.slice(list.to, m.index))) list = null
+    if (!list) named = false
+    const bare = m[0].replace(/[.,;:]+$/, '').toLowerCase()
+    const read = (named ? misreadShortName(bare) : null) ?? dayWord(m[0])
+    if (!read) {
+      list = null
+      continue
+    }
+    if (!list) {
+      list = { days: [], certainty: 'guessed', from: m.index, to: m.index }
+      lists.push(list)
+    }
+    named ||= has(DAY_NAMES, bare)
+    list.days.push(...read[0])
+    list.to = m.index + m[0].length
+  }
+  return lists.filter((l) => new Set(l.days).size === l.days.length).map((l) => ({ ...l, days: [...l.days].sort((a, b) => a - b) }))
+}
+
+function nearest(lists: DaysMatch[], near?: number | null): DaysMatch | null {
+  if (near == null || lists.length === 0) return lists[0] ?? null
+  const gap = (l: DaysMatch) => (near < l.from ? l.from - near : near > l.to ? near - l.to : 0)
+  return lists.reduce((best, l) => (gap(l) < gap(best) ? l : best))
+}
+
+function printedList(text: string, list: DaysMatch): boolean {
+  if (!/[•·●○◦▪▫■□|]/.test(text.slice(list.from, list.to))) return false
+  const before = text.slice(0, list.from)
+  const after = text.slice(list.to)
+  if (/(?<!\d[:.;])\b(?!(?:[ap]m|lec|lecture)\b)[a-z0-9]+[.,:;]?\s+$/i.test(before)) return false
+  return !/^\s+(?!staff\b|\d{1,2}(?:[:.;]\d{2}|\s*[ap]m\b))[a-z0-9]/i.test(after)
+}
 
 /** The list of weekdays in `text` nearest to character `near` (the first if null): `MWF`, `TuTh`, `MoWeFr`, `M W F`, `M | W | F`, `Mon, Wed`. */
 export function findDays(text: string, near?: number | null): DaysMatch | null {
-  let lists = findDayLists(text)
-  if (!lists.length) lists = dayLists(text).map((l) => ({ ...l, certainty: 'guessed' }))
-  if (!lists.length) return null
-  if (near === null || near === undefined) return lists[0]
-  const gap = (l: DaysMatch) => (near < l.from ? l.from - near : near > l.to ? near - l.to : 0)
-  const closest = lists.reduce((best, l) => (gap(l) < gap(best) ? l : best))
-  if (closest.days.length === 1 && besideWords(text, closest)) {
-    const other = lists.find((list) => list.days.length > 1 && (list.from < near) !== (closest.from < near))
-    if (other) return { ...other, certainty: 'guessed' }
+  const first = nearest(findDayLists(text), near)
+  const plain = nearest(plainDayLists(text), near)
+  if (!first) return plain
+  if (plain && plain.days.every((day) => first.days.includes(day))) {
+    if (first.days.length === plain.days.length || printedList(text, first)) return first
   }
-  return closest
+  return { ...first, certainty: 'guessed' }
 }
 
 // ---- courses, sections, components ----------------------------------------------------------------------
