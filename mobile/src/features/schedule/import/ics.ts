@@ -304,6 +304,12 @@ function eventToMeeting(props: readonly Prop[], term: Term | null, reader: Reade
   }
 }
 
+/** One class from two events that differ only in when they end or the days they skip. It meets when either does. */
+function joined(a: Meeting, b: Meeting): Meeting {
+  const [short, long] = a.endDate <= b.endDate ? [a, b] : [b, a];
+  return long.copyWith({ skipDates: long.skipDates.filter((d) => d > short.endDate || short.skips(d)) });
+}
+
 /**
  * Reads the text of an `.ics` calendar file. Anything that cannot be represented faithfully (daily or every-other-week
  * repeats, a changed single day, all-day or overnight events, cancelled events) is left out and named in the notes,
@@ -315,8 +321,7 @@ export function parseIcs(text: string, term: Term | null = null): { meetings: Me
   if (!dartToUpperCase(text).includes('BEGIN:VCALENDAR')) throw new ScheduleError("that doesn't look like a calendar (.ics) file");
   const reader = new Reader();
   const events = readEvents(text);
-  const meetings: Meeting[] = [];
-  const seen = new Set<string>();
+  const found = new Map<string, Meeting>();
   for (const props of events.slice(0, maxEvents)) {
     const meeting = eventToMeeting(props, term, reader);
     if (meeting === null) continue;
@@ -329,11 +334,10 @@ export function parseIcs(text: string, term: Term | null = null): { meetings: Me
       meeting.location,
       meeting.startDate,
     ].join('|');
-    if (!seen.has(key)) {
-      seen.add(key);
-      meetings.push(meeting);
-    }
+    const same = found.get(key);
+    found.set(key, same === undefined ? meeting : joined(same, meeting));
   }
+  const meetings = [...found.values()];
   const notes = [...new Set(reader.notes)];
   if (events.length > maxEvents) notes.push(`The calendar has ${events.length} events; I only read the first ${maxEvents}.`);
   let kept = meetings;
