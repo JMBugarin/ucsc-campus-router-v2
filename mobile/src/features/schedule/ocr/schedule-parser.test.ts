@@ -317,7 +317,9 @@ describe('cards and rows of text', () => {
   it.each([
     ['- TBA', 'Kresge Acad 3201', 'Kresge Acad 3201'],
     ['e TBA', 'Kresge Acad 3201', 'Kresge Acad 3201'],
-    ['- TBA', 'LIT 10', 'TBA'],
+    ['- TBA', 'BE 152', 'BE 152'],
+    ['+ TBA', 'WE 120', 'WE 120'],
+    ['. TBA', 'Room list', 'TBA'],
     ['- Online', 'Winter', 'Online'],
   ])('with `%s` after the time and `%s` below it, the room is %s', (end, below, room) => {
     const page = new OcrPage().line(60, 100, 'CSE 30').line(60, 160, `MWF - 9:20 AM - 10:25 AM ${end}`).line(60, 220, below);
@@ -425,7 +427,6 @@ describe('bars, joined words and names beside the days', () => {
 
   it.each([
     ['MWF |8:00 AM - 9:05 AM', '[0, 2, 4] | 08:00-09:05'],
-    ['MW |2:40 PM - 3:45 PM', '[0, 2] | 14:40-15:45'],
     ['MW 1 9:20 AM - 10:25 AM', '[0, 2] | 09:20-10:25'],
     ['F7:10 PM - 8:45 PM', '[4] | 19:10-20:45'],
     ['M | W | F | 1:20 PM - 2:25 PM', '[0, 2, 4] | 13:20-14:25'],
@@ -441,6 +442,7 @@ describe('bars, joined words and names beside the days', () => {
     ['MWE 9:20 AM - 10:25 AM', '[0, 2, 4] | 09:20-10:25', 'The days may be wrong.'],
     ['MO TuTh 9:20 AM - 10:25 AM', '[1, 3] | 09:20-10:25', 'The days may be wrong.'],
     ['MWF12:40 PM - 3:45 PM', '[0, 2, 4] | 12:40-15:45', 'Some of this was hard to read.'],
+    ['MW |2:40 PM - 3:45 PM', '[0, 2] | 14:40-15:45', 'Some of this was hard to read.'],
   ])('%s is marked', (when, expected, reason) => {
     expect(card(when)).toEqual([[`CSE 30 |  | ${expected} | Kresge Acad 3201`, reason]]);
   });
@@ -1041,5 +1043,120 @@ describe('days beside an instructor or room', () => {
     const page = new OcrPage().line(60, 100, 'MATH 19A').line(60, 160, 'MWF | 9:20 AM - 10:25 AM').line(60, 220, 'Thimann Lecture 003');
     const { rows } = parse(page.line(60, 340, 'CSE 30').line(60, 400, text).line(60, 460, 'Classroom Unit 2'));
     expect(rows.map((row) => [row.days, needsReview(row)])).toEqual([[[0, 2, 4], false], [days, review]]);
+  });
+});
+
+describe('a letter or a 1 that can be a bar', () => {
+  const ask = 'Some of this was hard to read.';
+  const fields = (row: ParsedRow) => [row.course, row.days, row.start, row.location, ...(needsReview(row) ? reasonsOf(row) : [])];
+  // the first class on a page where the second one shows printed bars
+  const beside = (other: string, ...first: string[]) => {
+    const page = new OcrPage();
+    [...first, '', 'MATH 19A', other, 'Science 2'].forEach((text, i) => page.line(60, 100 + 50 * i, text));
+    const [row, last] = parse(page).rows;
+    expect(fields(last!)).toEqual(['MATH 19A', [1, 3], '13:00', 'Science 2']);
+    return fields(row!);
+  };
+  const beforeTime = 'TuTh | 1:00 PM - 2:30 PM';
+  const betweenDays = 'Tu | Th 1:00 PM - 2:30 PM';
+
+  it.each([
+    ['Mo Wei 9:20 AM - 10:25 AM', beforeTime, [0, 2], '09:20'],
+    ['Wei 9:20 AM - 10:25 AM', beforeTime, [2], '09:20'],
+    ['M W F1 9:20 AM - 10:25 AM', beforeTime, [0, 2, 4], '09:20'],
+    ['MWI9:20 AM - 10:25 AM', beforeTime, [0, 2], '09:20'],
+    ['MWF I2:40 PM - 3:45 PM', beforeTime, [0, 2, 4], '14:40'],
+    ['MIT 9:20 AM - 10:25 AM', betweenDays, [0, 1], '09:20'],
+    ['MI W 9:20 AM - 10:25 AM', betweenDays, [0, 2], '09:20'],
+    ['W.9:20 AM - 10:25 AM', beforeTime, [2], '09:20'],
+    ['MWF-2:40 PM - 3:45 PM', beforeTime, [0, 2, 4], '14:40'],
+    ['WeI2:40 PM - 3:45 PM', beforeTime, [2], '14:40'],
+    ['MO WE FRI2:40 PM - 1:45 PM', beforeTime, [0, 2, 4], '12:40'],
+    ['MWF]1:00 AM - 12:15 PM', beforeTime, [0, 2, 4], '01:00'],
+    ['TuTh Lab T10:40 AM - 11:45 AM', beforeTime, [1], '10:40'],
+    ['TuTh Lab T- 10:40 AM - 11:45 AM', beforeTime, [1], '10:40'],
+    ['MWF, Mel T.10:40 AM - 11:45 AM', beforeTime, [1], '10:40'],
+  ])('is marked in %s beside %s', (when, other, days, start) => {
+    expect(beside(other, 'CSE 101', when, 'BE 152')).toEqual(['CSE 101', days, start, 'BE 152', ask]);
+  });
+
+  it('is marked in a time that goes on in the next line', () => {
+    expect(beside(beforeTime, 'CSE 101', 'Mo Wei 9:20 AM -', '10:25 AM', 'BE 152')).toEqual(['CSE 101', [0, 2], '09:20', 'BE 152', ask]);
+    expect(beside(beforeTime, 'CSE 101', 'MWF I2:40 PM -', '3:45 PM', 'BE 152')).toEqual(['CSE 101', [0, 2, 4], '14:40', 'BE 152', ask]);
+    const corrected = 'Some characters were corrected.';
+    expect(beside(beforeTime, 'CSE 101', 'WF WWI2:40 PM -', '3:45 PM', 'BE 152')).toEqual(['CSE 101', [2, 4], '12:40', 'BE 152', ask, corrected]);
+    expect(beside(beforeTime, 'CSE 101', 'MWF |2:00 PM -', '1:05 PM', 'BE 152')).toEqual(['CSE 101', [0, 2, 4], '12:00', 'BE 152']);
+  });
+
+  it.each([
+    [' I House 12', 'House 12'],
+    [' 1 Main St 5', 'Main St 5'],
+    [' I 1 Main St 5', '1 Main St 5'],
+    [' ] TBA', 'TBA'],
+    ['I TBA', 'TBA'],
+  ])('is marked before the room:%s', (end, room) => {
+    expect(beside(beforeTime, 'CSE 101', `MWF 9:20 AM - 10:25 AM${end}`, 'BE 152')).toEqual(['CSE 101', [0, 2, 4], '09:20', room, ask]);
+  });
+
+  it('is marked in a table', () => {
+    const page = new OcrPage()
+      .cells(60, { 40: 'Course', 300: 'Days', 500: 'Time', 800: 'Room' })
+      .cells(130, { 40: 'CSE 101', 300: 'Mo Wei', 500: '9:20 AM - 10:25 AM', 800: 'Classroom Unit 2' })
+      .cells(200, { 40: 'MATH 19A', 300: 'TuTh |', 500: '1:00 PM - 2:30 PM', 800: 'Science 2' });
+    expect(parse(page).rows.map(fields)).toEqual([
+      ['CSE 101', [0, 2], '09:20', 'Classroom Unit 2', ask],
+      ['MATH 19A', [1, 3], '13:00', 'Science 2'],
+    ]);
+  });
+
+  it('keeps the street number joined to the time on a page without bars', () => {
+    const { rows } = parse(new OcrPage().line(60, 100, 'CSE 101').line(60, 150, 'MWF 13:20 - 14:251 Main St 5'));
+    expect(rows.map((row) => [row.end, row.location, needsReview(row)])).toEqual([['14:25', '1 Main St 5', true]]);
+  });
+
+  it('is marked right after a time without AM or PM', () => {
+    expect(beside(beforeTime, 'CSE 101', 'MWF 13:20 - 14:251 Main St 5')).toEqual(['CSE 101', [0, 2, 4], '13:20', 'Main St 5', ask]);
+  });
+
+  it.each([
+    ['WeI2:40 PM - 3:45 PM', [2], '14:40'],
+    ['MOWEFRI2:40 PM - 1:45 PM', [0, 2, 4], '12:40'],
+  ])('is marked on a page without bars: %s', (when, days, start) => {
+    const page = new OcrPage().line(60, 100, 'CSE 101').line(60, 150, when).line(60, 200, 'BE 152');
+    expect(parse(page).rows.map(fields)).toEqual([['CSE 101', days, start, 'BE 152', ask]]);
+  });
+
+  it('is no bar at the end of a column or in the next course', () => {
+    const page = new OcrPage()
+      .cells(60, { 40: 'Room', 300: 'Time', 640: 'Course', 900: 'Days' })
+      .cells(130, { 40: 'Bldg F 1', 300: '9:20 AM - 10:25 AM', 640: 'CSE 101', 900: 'MWF' })
+      .cells(200, { 40: 'Lab W I', 300: '12:40 PM - 3:45 PM', 640: 'CSE 102', 900: 'Tu |' })
+      .cells(270, { 40: 'Science 2', 300: '13:20 - 14:25', 640: 'AM 1', 900: 'TuTh |' });
+    expect(parse(page).rows.map(fields)).toEqual([
+      ['CSE 101', [0, 2, 4], '09:20', 'Bldg F 1'],
+      ['CSE 102', [1], '12:40', 'Lab W I'],
+      ['AM 1', [1, 3], '13:20', 'Science 2'],
+    ]);
+  });
+
+  it('is a bar if it is a bracket', () => {
+    expect(beside(betweenDays, 'CSE 101', 'FRI] 1:20PM-2:25PM ] Bldg T 1')).toEqual(['CSE 101', [4], '13:20', 'Bldg T 1']);
+    expect(beside(betweenDays, 'CSE 101', 'MWF 9:20 AM - 10:25 AM ] 1 Main St 5')).toEqual(['CSE 101', [0, 2, 4], '09:20', '1 Main St 5']);
+  });
+
+  it.each([
+    ['MWF9:20 AM - 10:25 AM', [0, 2, 4], '09:20'],
+    ['M]9:20 AM - 10:25 AM', [0], '09:20'],
+    ['MWF I 9:20 AM - 10:25 AM', [0, 2, 4], '09:20'],
+    ['MW 1 8:00 AM - 9:05 AM', [0, 2], '08:00'],
+    ['MO FR 1I:00 AM - 12:15 PM', [0, 4], '11:00'],
+    ['TuTh W12:11:O0 AM - 12:15 PM', [1, 3], '11:00'],
+    ['Mo Fr M2:12:40 PM - 3:45 PM', [0, 4], '12:40'],
+  ])('is not marked if it changes neither the days nor the time: %s', (when, days, start) => {
+    expect(beside(beforeTime, 'CSE 101', when, 'BE 152')).toEqual(['CSE 101', days, start, 'BE 152']);
+  });
+
+  it.each(['WRIT 1', 'MERR 1', 'TIM 1'])('is not the number of the course %s', (course) => {
+    expect(beside(beforeTime, `${course} 9:20 AM - 10:25 AM MWF`, 'BE 152')).toEqual([course, [0, 2, 4], '09:20', 'BE 152']);
   });
 });

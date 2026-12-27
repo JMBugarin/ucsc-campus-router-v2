@@ -1,8 +1,8 @@
-import { closestComponent, cleanRoom, findComponent, findCourse, findDates, findDays, findLoneTime, findNearestDays, findSection, findSectionAndComponent, findTimeRange, sectionOfCell } from './fields'
-import { CELL_BREAK, tokensOf, typicalHeight, visualLines, type VisualLine } from './layout'
+import { closestComponent, cleanRoom, findComponent, findCourse, findDates, findDays, findLoneTime, findSection, findSectionAndComponent, findTimeRange, sectionOfCell } from './fields'
+import { CELL_BREAK, tokensOf, typicalHeight, visualLines } from './layout'
 import type { RecognizedText } from './recognized'
 import { readLines } from './blockReader'
-import { inWholeNames, withSeparators } from './separators'
+import { withSeparators } from './separators'
 import { readTables } from './tableReader'
 import { STRUCTURE_CERTAINTY, issueFactor, type ColumnKind, type ParsedRow, type ParsedSchedule, type RawRow, type RowIssue } from './rows'
 
@@ -10,7 +10,7 @@ import { STRUCTURE_CERTAINTY, issueFactor, type ColumnKind, type ParsedRow, type
 const UNSURE_BELOW = 0.45
 
 /** Reads the fields of one class from the text of its cells, or null if nothing in it looks like a class. */
-export function buildRow(raw: RawRow, readDays: typeof findDays = findDays): ParsedRow | null {
+export function buildRow(raw: RawRow): ParsedRow | null {
   const cell = (kind: ColumnKind) =>
     (raw.cells.get(kind) ?? '')
       .replaceAll(CELL_BREAK, ' ')
@@ -28,7 +28,7 @@ export function buildRow(raw: RawRow, readDays: typeof findDays = findDays): Par
   else if (range.certainty === 'repaired') issues.add('correctedText')
 
   const daysCell = cell('days')
-  const daysMatch = daysCell ? readDays(daysCell) : readDays(timeText, range?.from ?? null)
+  const daysMatch = daysCell ? findDays(daysCell) : findDays(timeText, range?.from ?? null)
   if (!daysMatch) issues.add('noDays')
   else if (daysMatch.certainty === 'guessed') issues.add('guessedDays')
   else if (daysMatch.certainty === 'repaired') issues.add('correctedText')
@@ -74,7 +74,7 @@ export function buildRow(raw: RawRow, readDays: typeof findDays = findDays): Par
   if (dates.length < 2) issues.add('noDates')
 
   const lowest = raw.tokens.reduce((m, t) => Math.min(m, t.confidence), 1)
-  if (lowest < UNSURE_BELOW) issues.add('unsureText')
+  if (lowest < UNSURE_BELOW || raw.guessedRoom) issues.add('unsureText')
 
   let confidence = STRUCTURE_CERTAINTY[raw.structure]
   for (const issue of issues) confidence *= issueFactor(issue)
@@ -123,22 +123,11 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   const tokens = tokensOf(reading)
   if (!tokens.length) return { rows: [], notes: [], problem: 'noText' }
   const h = typicalHeight(tokens)
-  const lines = visualLines(tokens, h)
+  const lines = withSeparators(visualLines(tokens, h))
   const notes: string[] = []
-  const asPrinted = readRows(inWholeNames(lines), h, [], findNearestDays)
-  const rows = readRows(withSeparators(lines), h, notes, findDays).map((row) => withDaysToCheck(row, asPrinted))
-  return { rows, notes, problem: rows.length ? null : 'noClasses' }
-}
-
-function readRows(lines: VisualLine[], h: number, notes: string[], readDays: typeof findDays): ParsedRow[] {
   let raw = readTables(lines, h, notes)
   if (!raw.length) raw = readLines(lines, h, notes)
-  return mergeRepeats(raw.map((r) => buildRow(r, readDays)).filter((r): r is ParsedRow => r !== null), notes)
-}
-
-// The `i` of `Wei 9:20 AM` can be taken for a bar. If the lines as printed have a day that `row` lacks, the student checks the days.
-function withDaysToCheck(row: ParsedRow, asPrinted: ParsedRow[]): ParsedRow {
-  const same = asPrinted.filter((r) => r.course === row.course && (r.end === null || (r.start === row.start && r.end === row.end)))
-  if (row.issues.has('guessedDays') || !same.length || same.some((r) => r.days.every((d) => row.days.includes(d)))) return row
-  return { ...row, confidence: row.confidence * issueFactor('guessedDays'), issues: new Set([...row.issues, 'guessedDays']) }
+  const rows = raw.map(buildRow).filter((r): r is ParsedRow => r !== null)
+  const merged = mergeRepeats(rows, notes)
+  return { rows: merged, notes, problem: merged.length ? null : 'noClasses' }
 }

@@ -35,9 +35,11 @@ The same four classes recur across layouts.
 
 ## Days, bars and names
 
-Text recognition often joins words that stand close together, and it reads a printed bar as an l, an I or a 1. The app first separates the days, the time, the room and the marks between them, so `MWI9:20 AM` becomes `MW | 9:20 AM`. A 1 stuck to the hour can be a bar or part of the time. The app takes the reading that gives a normal class time. If both do, as in `MWF12:40 PM - 3:45 PM`, it goes by the other bars in the picture and asks you to check. After the time, a 1 can also begin the room, as in `1 Main St`. The app takes it for a bar only if the picture shows other bars, and then asks you to check.
+Text recognition often joins words that stand close together, and it reads a printed bar as an l, an I or a 1. The app first separates the days, the time, the room and the marks between them, so `MWI9:20 AM` becomes `MW | 9:20 AM`. A 1 stuck to the hour can be a bar or part of the time. The app takes the reading that gives a normal class time. If both do, as in `MWF12:40 PM - 3:45 PM`, it goes by the other bars in the picture and asks you to check. A 1 can also begin an address. If the picture says `14:251 Main St 5` and there are no other bars, the app keeps `14:25` and `1 Main St 5` and asks you to check. With other bars on the page, it may treat the 1 as a bar and ask you to check the room.
 
-The last letter of a short word before the time, as in `Wei` or `F1`, counts as a bar only if the picture shows bars in that place on other lines. The app also reads the page once without separating anything. If that gives a day the class doesn't have, it asks you to check.
+The last letter of a short word before the time, as in `Wei` or `F1`, counts as a bar only if the picture shows bars in that place on other lines. The app compares the days and time on each line before and after separating the words. It asks you to check changes such as an extra Wednesday from the instructor’s name in `Mo Wei`.
+
+If `- TBA` follows a time, it can refer to the instructor. The app looks on the next line for a room such as `BE 152`. If the next class might need that line as its course code, check both classes.
 
 Day words beside each other are one list if they are in week order and written the same way, such as `M, W, F`, `Tu/Th` or `Mon • Wed`. The app also reads a list written in mixed ways, such as `Tues Th`, but asks you to check the days. For a range such as `M - F` it fills in the days between and asks too.
 
@@ -67,15 +69,17 @@ Each cell counts wrong classes, how many of those were marked for review, and mi
 | Seed 97 | 360 | 4, 2, 1 | 9, 0, 0 | 45, 40, 2 |
 | Wednesdays and Fridays | 672 | 3, 0, 0 | 15, 5, 0 | 17, 17, 1 |
 | Day codes in capitals | 144 | 0, 0, 0 | 7, 1, 0 | 11, 11, 0 |
-| Bars, bullets, slashes and names | 432 | 5, 4, 0 | 14, 4, 2 | 18, 16, 4 |
-| Total | 2,328 | 16, 9, 1 | 73, 13, 4 | 179, 159, 7 |
+| Bars, bullets, slashes and names | 432 | 5, 4, 0 | 14, 6, 2 | 18, 16, 4 |
+| Total | 2,328 | 16, 9, 1 | 73, 15, 4 | 179, 159, 7 |
 
 I wrote the rules for bars, lists and names against another set from the same script and used the last row only to score them. Before those rules, 350 of its 432 classes were right on iOS, 292 on Android and 319 on the web. Now 427, 416 and 410 are.
 
+The reader also asked for a check on 43 correct classes on iOS, 205 on Android and 151 on the web.
+
 What still goes wrong without one of those marks:
 
-- A misread room name is the most common mistake on Android, mostly one character or a space, as in `Soc Sci2 075`. It happened to 48 classes there, 1 on iOS and 8 on the web. The campus data doesn't know 55 of these 57 rooms, so the review screen warns about them. The other two still lead to the right room.
-- A course number can lose, gain or change a character, as in `FILM 1` for `FILM 115A`. That happened to 5 classes on iOS, 12 on Android and 5 on the web.
+- A misread room name is the most common mistake on Android, mostly one character or a space, as in `Soc Sci2 075`. It happened to 47 classes there, 1 on iOS and 8 on the web. The campus data doesn't know 54 of these 56 rooms, so the review screen warns about them. The other two still lead to the right room.
+- A course number can lose, gain or change a character, as in `FILM 1` for `FILM 115A`. That happened to 5 classes on iOS, 11 on Android and 5 on the web.
 - A class can be missing: 1 on iOS, 4 on Android and 7 on the web.
 - A teacher whose whole name is a day code, such as `SU`, can be taken for the days when it stands right beside them. That happened once on iOS and once on the web.
 - On the web, six classes that end at 9:05 came out as 9:06.

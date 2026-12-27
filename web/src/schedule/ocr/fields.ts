@@ -37,7 +37,7 @@ export interface TimeRange {
 export const HOUR = '(?:[0-9][0-9OolI|]?|[OolI|][0-9]|[lI|])'
 export const MINUTE = '[0-9OolI|SB]{2}'
 const CLOCK_WITH_COLON = new RegExp(`(?<![A-Za-z0-9])(${HOUR})\\s*([:.;])\\s*(${MINUTE})(?![0-9])(?:\\s*([AaPp])\\.?\\s*[Mm]\\b\\.?)?`, 'g')
-const CLOCK_WITHOUT_COLON = /(?<![A-Za-z0-9:.;])([0-9]{1,2})\s*([AaPp])\.?\s*[Mm]\b\.?/g
+const CLOCK_WITHOUT_COLON = /(?<![A-Za-z0-9:.;])([0-9]{1,2})\s*([AaPp])(?:\.\s*)?[Mm]\b\.?/g
 const RANGE_SEPARATOR = /^[\s~_.|,;‖]*(?:[-‐-―−]+|to|until|thru|through)?[\s~_.|,;‖]*$/i
 
 interface Clock {
@@ -316,11 +316,13 @@ function dayLists(text: string): DaysMatch[] {
 /** The lists of days in `text`, without the names in it that look like days. */
 export const findDayLists = (text: string) => dayLists(changeNames(text, (name) => '_'.repeat(name.length)))
 
+const PLAIN_WORD = /[^\s,/&•·●○◦▪▫■□|]+/g
+
 function plainDayLists(text: string): DaysMatch[] {
   const lists: DaysMatch[] = []
   let list: DaysMatch | null = null
   let named = false
-  for (const m of text.matchAll(WORD_SPAN)) {
+  for (const m of text.matchAll(PLAIN_WORD)) {
     if (list && /^and$/i.test(m[0])) continue
     if (list && !DAY_JOINER.test(text.slice(list.to, m.index))) list = null
     if (!list) named = false
@@ -354,9 +356,6 @@ function printedList(text: string, list: DaysMatch): boolean {
   if (/(?<!\d[:.;])\b(?!(?:\d*[ap]m|lec|lecture)\b)[a-z0-9]+[.,:;]?\s+$/i.test(before)) return false
   return !/^\s+(?!staff\b|\d{1,2}(?:[:.;]\d{2}|\s*[ap]m\b))[a-z0-9]/i.test(after)
 }
-
-/** The list of weekdays nearest to character `near`, without a second reading. */
-export const findNearestDays = (text: string, near?: number | null) => nearest(findDayLists(text), near)
 
 // The weekday in `MoI Fr`, `TUE | THUl` or `Mo 1 We` has a bar beside it that was read as a letter, so the list lacks it.
 function lacksDay(text: string, list: DaysMatch): boolean {
@@ -555,6 +554,7 @@ const TBA = /^(?:tba|tbd|to be announced|no room)$/i
 
 /** True for `Online` and `TBA`, which are places to be but not rooms. */
 export const isNoRoom = (text: string) => ONLINE.test(text.trim()) || TBA.test(text.trim())
+export const beginsNoRoom = (text: string) => /^(?:online|remote|zoom|async|web|tba|tbd|to be announced|no room)/i.test(text)
 
 const PLACE_WORD = /\b(?:hall|auditorium|theat(?:er|re)|library|center|centre|commons|gym|gymnasium|annex|building|bldg)\b/i
 

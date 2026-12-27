@@ -31,6 +31,7 @@ class Page {
   readonly taken = new Set<number>()
   lastCourse: string | null = null
   lastTimeLine = -100
+  roomLine: VisualLine | null = null
   constructor(
     readonly lines: VisualLine[],
     readonly h: number,
@@ -76,10 +77,11 @@ class Page {
 
   /** The room for a time that ends on line `last`: in the cells after the time, under a `Room` label, or the line below. */
   roomFor(last: number, after: string, used: VisualLine[]): string {
+    this.roomLine = null
     const cell = after.split(CELL_BREAK).find(looksLikeRoom) ?? ''
     const room = cleanRoom(cell)
     // the end of `MWF - 9:20 AM - 10:25 AM - TBA` can be the teacher, with the room on the next line
-    if (room !== '' && !(isNoRoom(room) && /^\s*[-e]\s/.test(cell))) return room
+    if (room !== '' && !(isNoRoom(room) && /^\s*[-.+«»e]/.test(cell))) return room
     for (let j = last + 1; j < this.lines.length && j <= last + 6; j++) {
       const next = this.lines[j]
       if (next.top - this.lines[j - 1].bottom > 3 * this.h || findTimeRange(next.text)) break
@@ -93,9 +95,9 @@ class Page {
         break
       }
       if (j === last + 1 && !this.taken.has(j) && next.top - this.lines[last].bottom <= 2.4 * this.h && looksLikeRoom(next.text)) {
-        if (room !== '' && findCourse(next.text)) break
         this.taken.add(j)
         used.push(next)
+        this.roomLine = next
         return cleanRoom(next.text)
       }
     }
@@ -138,6 +140,9 @@ export function readLines(lines: VisualLine[], h: number, notes: string[]): RawR
     page.taken.add(i)
     page.taken.add(last)
     if (course.skipped || (!range && !findCourse(unbreak(course.text)))) continue
+    // the room line of the class above, as in `BE 152`, can be the course of this one if it has no other
+    const hasCourse = !course.inherited && findCourse(unbreak(course.text)) !== null
+    if (!hasCourse && page.roomLine && findCourse(page.roomLine.text)) rows.at(-1)!.guessedRoom = true
     const room = page.roomFor(last, text.slice(timeTo), used)
 
     const head = withoutTitle(unbreak(course.text))

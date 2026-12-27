@@ -60,7 +60,7 @@ const clockWithColon = new RegExp(
   `(?<![A-Za-z0-9])(${hourPattern})\\s*([:.;])\\s*(${minutePattern})(?![0-9])(?:\\s*([AaPp])\\.?\\s*[Mm]\\b\\.?)?`,
   'g',
 );
-const clockWithoutColon = /(?<![A-Za-z0-9:.;])([0-9]{1,2})\s*([AaPp])\.?\s*[Mm]\b\.?/g;
+const clockWithoutColon = /(?<![A-Za-z0-9:.;])([0-9]{1,2})\s*([AaPp])(?:\.\s*)?[Mm]\b\.?/g;
 const rangeSeparator = /^[\s~_.|,;‖]*(?:[-‐-―−]+|to|until|thru|through)?[\s~_.|,;‖]*$/i;
 
 class Clock {
@@ -372,11 +372,13 @@ export const findDayLists = (text: string) => dayLists(changeNames(text, (name) 
 
 export type ReadDays = (text: string, near?: number | null) => DaysMatch | null;
 
+const plainWord = /[^\s,/&•·●○◦▪▫■□|]+/g;
+
 function plainDayLists(text: string): DaysMatch[] {
   const lists: DaysMatch[] = [];
   let list: { days: number[]; certainty: Certainty; from: number; to: number } | null = null;
   let named = false;
-  for (const m of text.matchAll(wordSpan)) {
+  for (const m of text.matchAll(plainWord)) {
     if (list && /^and$/i.test(m[0])) continue;
     if (list && !dayJoiner.test(text.slice(list.to, m.index))) list = null;
     if (!list) named = false;
@@ -422,9 +424,6 @@ function lacksDay(text: string, list: DaysMatch): boolean {
   const next = days(after?.[2], after?.[1])[0] ?? 0;
   return (days(before?.[1], before?.[2]).at(-1) ?? 7) < list.days[0]! || (next < 5 && next > list.days.at(-1)!);
 }
-
-/** The list of days nearest to `near`, without a second reading. */
-export const findNearestDays: ReadDays = (text, near) => nearest(findDayLists(text), near);
 
 export function findDays(text: string, near?: number | null): DaysMatch | null {
   const first = nearest(findDayLists(text), near);
@@ -655,6 +654,7 @@ const online = /^(?:(?:online|remote|zoom|asynchronous|async)\b|web$)/i;
 const tba = /^(?:tba|tbd|to be announced|no room)$/i;
 
 export const isNoRoom = (text: string) => online.test(dartTrim(text)) || tba.test(dartTrim(text));
+export const beginsNoRoom = (text: string) => /^(?:online|remote|zoom|async|web|tba|tbd|to be announced|no room)/i.test(text);
 
 const placeWord = /\b(?:hall|auditorium|theat(?:er|re)|library|center|centre|commons|gym|gymnasium|annex|building|bldg)\b/i;
 
