@@ -195,6 +195,33 @@ describe('ReminderSync', () => {
     expect(forgetful.hasAny).toBe(false);
   });
 
+  it('reminders switched off while the store is full are set again when switched on', async () => {
+    const storage = new FakeStorage();
+    const forgetful = new ReminderSync(scheduler, await StoredPrefs.load(storage));
+    const plan = planFor(day);
+    await forgetful.apply(plan, eight);
+    storage.failing = true;
+    await expect(forgetful.clear(eight)).rejects.toThrow('disk full');
+    storage.failing = false;
+    expect(scheduler.scheduled.size).toBe(0);
+    await forgetful.apply(plan, eight);
+    expect([...scheduler.scheduled.keys()]).toEqual(plan.map((r) => r.key));
+  });
+
+  it('reminders cancelled before the phone refused to cancel one are set again too', async () => {
+    const plan = planFor(day);
+    await sync.apply(plan, eight);
+    const cancel = scheduler.cancel.bind(scheduler);
+    const spy = jest.spyOn(scheduler, 'cancel').mockImplementation(async (key) => {
+      if (key === plan[1]!.key) throw new Error('no answer');
+      await cancel(key);
+    });
+    await expect(sync.clear(eight)).rejects.toThrow('no answer');
+    spy.mockRestore();
+    await sync.apply(plan, eight);
+    expect([...scheduler.scheduled.keys()].sort()).toEqual(plan.map((r) => r.key).sort());
+  });
+
   it('a broken store is treated as empty', async () => {
     for (const stored of ['not json', '[1, 2]', '{"a": "soon"}', 'null']) {
       const broken = new ReminderSync(scheduler, new MapPrefs({ reminders_v1: stored }));

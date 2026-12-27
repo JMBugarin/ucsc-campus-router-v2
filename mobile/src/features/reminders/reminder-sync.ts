@@ -107,11 +107,14 @@ export class ReminderSync {
 
   /** Cancels everything still pending (reminders were switched off). */
   async clear(nowMs: number): Promise<void> {
-    for (const [key, at] of this.load()) {
+    const due = this.load();
+    this.unsaved = due;
+    for (const [key, at] of [...due]) {
       if (at > nowMs) await this.scheduler.cancel(key);
+      due.delete(key);
     }
-    this.unsaved = null;
     await this.prefs.remove(prefsKey);
+    this.unsaved = null;
   }
 }
 
