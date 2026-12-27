@@ -398,6 +398,7 @@ describe('days whose F may be read as an E', () => {
     ['VITAMIN E ME 9:20 AM - 10:25 AM', [0, 4]],
     ['MWE E Baskin', [0, 2, 4]],
     ['M W E E Baskin', [0, 2, 4]],
+    ['MWF E Baskin', [0, 2, 4]],
   ])('%s gets its Friday back, as a guess', (text, days) => {
     expect(read(text)).toMatchObject({ days, certainty: 'guessed' });
   });
@@ -411,7 +412,7 @@ describe('days whose F may be read as an E', () => {
   it.each([
     'MWF', 'MW', 'W', 'F', 'M W F', 'TuTh', 'TUTH', 'We', 'MoWe', 'MoWeFr', 'MOWEFR', 'Tue', 'Tue Thu', 'WED', 'MON WED FRI',
     'Tue, Thu', 'TUES. THU', 'TUES', 'TUESDAY', 'WEDNESDAY', 'THE BODY TuTh 9:20 AM - 10:25 AM', 'MWF 9:20 AM - 10:25 AM Theater Arts E 100', 'Room 12',
-    'ET | MW', 'MW • ET', 'MO WE FR', 'WE TH FR', 'VITAMIN E MWF 9:20 AM - 10:25 AM', 'MWF E Baskin',
+    'ET | MW', 'MW • ET', 'MO WE FR', 'WE TH FR', 'VITAMIN E MWF 9:20 AM - 10:25 AM',
   ])('%s is read as before', (text) => {
     expect(read(text)).toEqual(findDays(text, near(text)));
   });

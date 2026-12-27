@@ -261,14 +261,25 @@ function asList(a: DayWord, gap: string, b: DayWord): 'list' | 'range' | 'unsure
 
 const DAY_SURNAMES = Object.keys({ ...DAY_NAMES, ...DAY_CODES }).map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('|')
 
+const CAPITALS = '(?:MO|TU|WE|TH|FR|SA|SU)'
+const TWO_DAYS = '(?:(?:M[oO]?|T[uUhH]?|W[eE]?|R|F[rR]?|S[aAuU]?)[\\s,/&]*){2}'
+// before a comma, `AM`, `MWF`, `TuTh` and `Fri` are no surnames
+const NO_SURNAME =
+  '(?:[AaPp][Mm]|(?=[MTWRF]{2})M?T?W?R?F?|M?T?W?T[Hh]F?|(?:Mo|Tu|We|Th|Fr){2,}|(?:MO|TU|WE|TH|FR){2,}|F[Rr]|Fri|FRI|Wed|WED|Tues?|TUES?|Thu(?:rs?)?|THU(?:RS?)?)'
+
+// a bar can be stuck to a name: `Tu, F.I`
+const NAME_END = '(?![A-HJ-Za-km-z02-9]|[Il1][A-Za-z0-9])'
+
 // People, like `SU, T.` and `Tu, F`, the building `E&MS` and the rooms `WE 120` and `R Carson Acad`. `M&W` is no name.
 const NAME_LIKE_DAYS = new RegExp(
   [
     `(?:${WORD_SPAN.source})(?:&(?:${WORD_SPAN.source}))+`,
-    '(?<![,/&]\\s?)\\b[A-Za-z]{2,},\\s?[A-Z]\\.(?:\\s?[A-Z]\\.)*(?![A-Za-z0-9])',
-    '(?<![,/&]\\s?)\\b[A-Z][A-Za-z],\\s?[A-Z](?!\\s?[A-Za-z0-9.,/&])',
+    `(?<![,/&]\\s?)\\b(?!${NO_SURNAME},)[A-Za-z]{2,},\\s?[A-Z]\\.(?:\\s?[A-Z]\\.)*${NAME_END}`,
+    `(?<![,/&]\\s?)\\b(?!${NO_SURNAME},)[A-Z][A-Za-z],\\s?[A-Z](?!\\s?[A-Za-z0-9.,/&])`,
+    `(?<=[,/&]\\s?)(?!(?:${NO_SURNAME}|${DAY_SURNAMES}),)[A-Z][a-z]+,\\s?[A-Z]\\.(?:\\s?[A-Z]\\.)*${NAME_END}`,
     '(?<![A-Za-z0-9])[A-Z]\\.\\s?(?:S[Uu]|M[Oo])(?![A-Za-z0-9])',
-    '(?<![A-Za-z0-9])(?:[MTWRFSU]|MO|TU|WE|TH|FR|SA|SU) [0-9]{1,4}[A-Z]?(?![A-Za-z0-9:.;/])(?!\\s?[AaPp]\\.?[Mm])',
+    `(?<![A-Za-z0-9])(?:(?<!${CAPITALS}[\\s,/&]+)${CAPITALS}|S[AU]) [1-9][0-9]{2}[A-Z]?(?![A-Za-z0-9:.;])(?!\\s?[AaPp]\\.?[Mm])`,
+    `(?<=(?:${TWO_DAYS}|[0-9](?:\\s?[AaPp]\\.?[Mm]\\.?)?)\\s*[•·●○◦▪▫■□|;:@]\\s*)(?:[MTWRFSU]|${CAPITALS}) [0-9]{1,4}[A-Z]?(?![A-Za-z0-9:.;/])(?!\\s?[AaPp]\\.?[Mm])`,
     '(?<![A-Za-z0-9])R Carson',
     `(?<=[•·●○◦▪▫■□|;:@]\\s*)(?:[A-Z]\\.\\s+)*[A-Z]\\.?\\s+(?!(?:Staff|${DAY_SURNAMES})\\b)[A-Z][a-z]+\\b`,
     '\\b[A-Z][a-z]+,\\s?[A-Z](?=\\s*[•·●○◦▪▫■□|;:@-])',
@@ -340,8 +351,23 @@ function printedList(text: string, list: DaysMatch): boolean {
   if (!/[•·●○◦▪▫■□|]/.test(text.slice(list.from, list.to))) return false
   const before = text.slice(0, list.from)
   const after = text.slice(list.to)
-  if (/(?<!\d[:.;])\b(?!(?:[ap]m|lec|lecture)\b)[a-z0-9]+[.,:;]?\s+$/i.test(before)) return false
+  if (/(?<!\d[:.;])\b(?!(?:\d*[ap]m|lec|lecture)\b)[a-z0-9]+[.,:;]?\s+$/i.test(before)) return false
   return !/^\s+(?!staff\b|\d{1,2}(?:[:.;]\d{2}|\s*[ap]m\b))[a-z0-9]/i.test(after)
+}
+
+/** The list of weekdays nearest to character `near`, without a second reading. */
+export const findNearestDays = (text: string, near?: number | null) => nearest(findDayLists(text), near)
+
+// The weekday in `MoI Fr`, `TUE | THUl` or `Mo 1 We` has a bar beside it that was read as a letter, so the list lacks it.
+function lacksDay(text: string, list: DaysMatch): boolean {
+  const before = /([^\s,/&|]+)([\s,/&|]+[Il1\]])?[\s,/&|]+$/.exec(text.slice(Math.max(0, list.from - 20), list.from))
+  const after = /^[\s,/&|]+(?:([Il1\]])[\s,/&|]+)?([^\s,/&|]+)/.exec(text.slice(list.to, list.to + 20))
+  const days = (word = '', bar?: string) => {
+    const bare = word.replace(/[Il1\]](?![Il1\]])/g, '')
+    return ((bar || bare !== word) && /^[A-Za-z]+$/.test(bare) ? dayWord(bare)?.[0] : null) ?? []
+  }
+  const next = days(after?.[2], after?.[1])[0] ?? 0
+  return (days(before?.[1], before?.[2]).at(-1) ?? 7) < list.days[0] || (next < 5 && next > list.days.at(-1)!)
 }
 
 /** The list of weekdays in `text` nearest to character `near` (the first if null): `MWF`, `TuTh`, `MoWeFr`, `M W F`, `M | W | F`, `Mon, Wed`. */
@@ -349,7 +375,7 @@ export function findDays(text: string, near?: number | null): DaysMatch | null {
   const first = nearest(findDayLists(text), near)
   const plain = nearest(plainDayLists(text), near)
   if (!first) return plain
-  if (plain && plain.days.every((day) => first.days.includes(day))) {
+  if (plain && plain.days.every((day) => first.days.includes(day)) && !lacksDay(text, first)) {
     if (first.days.length === plain.days.length || printedList(text, first)) return first
   }
   return { ...first, certainty: 'guessed' }

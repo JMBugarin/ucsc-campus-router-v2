@@ -2,12 +2,12 @@ import { compareNum, dartSort } from '@/lib/dart/sort';
 import { dartToLowerCase } from '@/lib/dart/string';
 
 import { readLines } from './block-reader';
-import { findDays, findDaysWithLostF, type ReadDays } from './fields';
-import { tokensOf, typicalHeight, visualLines } from './layout';
-import { ParsedRow, ParsedSchedule } from './parsed-row';
+import { findDays, findDaysWithLostF, findNearestDays, type ReadDays } from './fields';
+import { tokensOf, typicalHeight, type VisualLine, visualLines } from './layout';
+import { ParsedRow, ParsedSchedule, severityFactor } from './parsed-row';
 import { RecognizedText } from './recognized-text';
 import { buildRow } from './row-builder';
-import { withSeparators } from './separators';
+import { inWholeNames, withSeparators } from './separators';
 import { readTables } from './table-reader';
 
 /** The classes in a picture of a schedule, from what the phone's text recognition read in it. */
@@ -15,14 +15,25 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   const tokens = tokensOf(reading);
   if (tokens.length === 0) return { rows: [], notes: [], problem: 'noText' };
   const h = typicalHeight(tokens);
-  const lines = withSeparators(visualLines(tokens, h));
+  const lines = visualLines(tokens, h);
   const notes: string[] = [];
-  let raw = readTables(lines, h, notes, reading.readsFAsE);
-  if (raw.length === 0) raw = readLines(lines, h, notes, reading.readsFAsE);
-  const rowsWith = (readDays: ReadDays) => raw.map((r) => buildRow(r, readDays)).filter((r): r is ParsedRow => r !== null);
-  const rows = rowsWith(reading.readsFAsE ? withLostF(rowsWith) : findDays);
-  const merged = mergeRepeats(rows, notes, reading.readsFAsE);
-  return { rows: merged, notes, problem: merged.length === 0 ? 'noClasses' : null };
+  const asPrinted = readRows(inWholeNames(lines), h, [], reading.readsFAsE, findNearestDays);
+  const rows = readRows(withSeparators(lines), h, notes, reading.readsFAsE).map((row) => withDaysToCheck(row, asPrinted));
+  return { rows, notes, problem: rows.length === 0 ? 'noClasses' : null };
+}
+
+function readRows(lines: VisualLine[], h: number, notes: string[], readsFAsE: boolean, readDays?: ReadDays): ParsedRow[] {
+  let raw = readTables(lines, h, notes, readsFAsE);
+  if (raw.length === 0) raw = readLines(lines, h, notes, readsFAsE);
+  const rowsWith = (read: ReadDays) => raw.map((r) => buildRow(r, read)).filter((r): r is ParsedRow => r !== null);
+  return mergeRepeats(rowsWith(readDays ?? (readsFAsE ? withLostF(rowsWith) : findDays)), notes, readsFAsE);
+}
+
+// The `i` of `Wei 9:20 AM` can be taken for a bar. If the lines as printed have a day that `row` lacks, the student checks the days.
+function withDaysToCheck(row: ParsedRow, asPrinted: readonly ParsedRow[]): ParsedRow {
+  const same = asPrinted.filter((r) => r.course === row.course && (r.end === null || (r.start === row.start && r.end === row.end)));
+  if (row.issues.has('guessedDays') || same.length === 0 || same.some((r) => r.days.every((d) => row.days.includes(d)))) return row;
+  return { ...row, confidence: row.confidence * severityFactor.check, issues: new Set([...row.issues, 'guessedDays']) };
 }
 
 // Reads the rows once to see how the page prints days, then again with that.

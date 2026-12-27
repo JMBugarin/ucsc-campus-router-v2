@@ -32,7 +32,6 @@ describe('a bar beside the days or the time', () => {
     ['MWF|9:20 AM - 10:25 AM', 'MWF | 9:20 AM - 10:25 AM'],
     ['MW |2:40 PM - 3:45 PM', 'MW | 2:40 PM - 3:45 PM'],
     ['MWI9:20 AM - 10:25 AM', 'MW | 9:20 AM - 10:25 AM'],
-    ['Tul 9:50 AM - 11:25 AM', 'Tu | 9:50 AM - 11:25 AM'],
     ['MWF 1 9:20 AM - 10:25 AM', 'MWF | 9:20 AM - 10:25 AM'],
     ['MWF]12:00 PM - 1:05 PM', 'MWF | 12:00 PM - 1:05 PM'],
     ['FR|9:20 AM - 10:25 AM', 'FR | 9:20 AM - 10:25 AM'],
@@ -66,6 +65,7 @@ describe('a bar beside the days or the time', () => {
     'Media Theater M110',
     'SWIM 9:20 AM - 10:25 AM',
     'at9:20',
+    'Lab T-1 9:20 AM - 10:25 AM',
     'MWF 9:20 AM - 10:25 AM 1 Main St Room 201',
     'MWF 9:20 AM - 10:25 AM I Street Hall 5',
   ])('is not seen in %s', (text) => {
@@ -79,6 +79,28 @@ describe('a bar beside the days or the time', () => {
   ])('is not made from the 1 of a time: %s', (read, words) => {
     expect(linesOf(read, 'MWF | 9:20 AM - 10:25 AM')[0]).toMatchObject({ text: words });
     expect(linesOf(read)[0]!.tokens.every((t) => t.confidence === 1)).toBe(true);
+  });
+
+  it.each([
+    ['Tul 9:50 AM - 11:25 AM', 'Tu | 9:50 AM - 11:25 AM'],
+    ['MRI 9:20 AM - 10:25 AM', 'MR | 9:20 AM - 10:25 AM'],
+    ['F1 10:40 AM - 11:45 AM', 'F | 10:40 AM - 11:45 AM'],
+  ])('is only seen in the short word of %s on a page with bars before the time', (read, words) => {
+    expect(textOf(read, 'MWF 1:20 PM - 2:25 PM')[0]).toBe(read);
+    expect(textOf(read, 'MWFI 1:20 PM - 2:25 PM')[0]).toBe(words);
+  });
+
+  it.each([
+    ['MIT 9:20 AM - 10:25 AM', 'M | T 9:20 AM - 10:25 AM'],
+    ['MI W 9:20 AM - 10:25 AM', 'M | W 9:20 AM - 10:25 AM'],
+    ['M | WIF 9:20 AM - 10:25 AM', 'M | W | F 9:20 AM - 10:25 AM'],
+  ])('is only seen in the short word of %s on a page with bars between the days', (read, words) => {
+    expect(textOf(read, 'MWF 1:20 PM - 2:25 PM')[0]).toBe(read);
+    expect(textOf(read, 'MIWIF 1:20 PM - 2:25 PM')[0]).toBe(words);
+  });
+
+  it('is seen in two short words, as no page has two such names', () => {
+    expect(textOf('MIW 9:20 AM - 10:25 AM', 'TIR 1:20 PM - 2:25 PM')).toEqual(['M | W 9:20 AM - 10:25 AM', 'T | R 1:20 PM - 2:25 PM']);
   });
 
   it.each(['TuTh | 9:50 AM - 11:25 AM', 'TuTh 9:50 AM - 11:25 AM | Thimann Lecture 003'])('is a 1 before the room beside %s, and is marked', (other) => {

@@ -954,18 +954,18 @@ describe('days beside an instructor or room', () => {
   const time = '9:20 AM - 10:25 AM';
   it.each([
     [`${time} T R Carson, James`, [1], true],
-    [`T Th, J. Carson, ${time}`, [1], true],
-    [`${time} TU TH 101 Thimann`, [1], true],
+    [`T Th, J. Carson, ${time}`, [1, 3], false],
+    [`${time} TU TH 101 Thimann`, [1, 3], false],
     [`Smith, J. T. Th. ${time}`, [3], true],
     [`${time} T. R. Su, T.`, [1], true],
-    [`${time} MWF, M. Su`, [6], true],
+    [`${time} MWF, M. Su`, [0, 2, 4], true],
     [`Tu, W | ${time} | R. Carson`, [1, 2], true],
     [`${time} W | S. Moon`, [2], false],
     [`${time} Tu • F Garcia`, [1], false],
     [`${time} T R Carson Acad 240`, [1], true],
     [`${time} T, Th | S 12`, [1, 3], false],
     [`Tu, W | ${time} | FR 12`, [1, 2], true],
-    [`${time} TH FR, F. R. Mohan`, [3], true],
+    [`${time} TH FR, F. R. Mohan`, [3, 4], true],
     [`Hu, T. W. T. Th. ${time}`, [3], true],
     [`${time} W · R. Patel`, [2], false],
     [`Tu, W ; ${time} ; FR 12`, [1, 2], true],
@@ -996,8 +996,40 @@ describe('days beside an instructor or room', () => {
     [`Fri Sat ${time}`, [4, 5], false],
     [`Fri/Sun ${time}`, [4, 6], false],
     [`Mon Thu Fri Sat ${time}`, [0, 3, 4, 5], false],
+    [`MWF, J. Smith, ${time}`, [0, 2, 4], false],
+    [`Mon Wed Fri, J. Smith, ${time}`, [0, 2, 4], false],
+    [`TuTh J. Wei ${time}`, [1, 3], false],
+    [`Section F1 ${time} TuTh`, [1, 3], false],
+    [`MWF Room WI ${time}`, [0, 2, 4], false],
+    [`MIT - ${time} - MWF`, [0, 2, 4], false],
+    [`TI MWF ${time}`, [0, 2, 4], false],
+    [`M RI ${time}`, [0], true],
+    [`MI W ${time}`, [2], true],
+    [`${time} TU TH SA 101A`, [1, 3], true],
+    [`M W F 3 Thimann ${time}`, [0, 2, 4], false],
+    [`${time}, M`, [0], false],
+    [`${time} • Lecture T80: 01/04/2027 | Fri`, [4], false],
+    ['TuTh Lab M1 10:20 AM - 11:25 AM', [1, 3], false],
+    ['TuTh Media Theater M110: 12:00 PM - 1:05 PM', [1, 3], false],
+    ['TuTh Media Theater M110;11 AM - 12:05 PM', [1, 3], true],
+    ['9AM - 10AM M | W | F', [0, 2, 4], false],
+    [`FRI, Kim, R., ${time}`, [4], true],
+    [`${time} M | Tu, F.I Kresge 321`, [0], false],
+    [`${time} MoI Fr`, [4], true],
+    [`lWE/FR | ${time}`, [4], true],
+    [`${time} Mo 1 We | Fr`, [0], true],
   ] as const)('%s', (text, days, review) => {
     const { rows } = parse(new OcrPage().line(60, 100, 'CSE 30').line(60, 160, text).line(60, 220, 'Classroom Unit 2'));
     expect(rows.map((row) => [row.days, needsReview(row)])).toEqual([[days, review]]);
+  });
+
+  it.each([
+    ['TuTh | J. Wei| 11:40 AM - 1:15 PM', [1, 3], false],
+    ['TuTh | J. Wei 11:40 AM - 1:15 PM', [2], true],
+    ['Mori Wl 11:40 AM - 1:15 PM | TuTh', [2], true],
+  ] as const)('%s on a page with bars', (text, days, review) => {
+    const page = new OcrPage().line(60, 100, 'MATH 19A').line(60, 160, 'MWF | 9:20 AM - 10:25 AM').line(60, 220, 'Thimann Lecture 003');
+    const { rows } = parse(page.line(60, 340, 'CSE 30').line(60, 400, text).line(60, 460, 'Classroom Unit 2'));
+    expect(rows.map((row) => [row.days, needsReview(row)])).toEqual([[[0, 2, 4], false], [days, review]]);
   });
 });

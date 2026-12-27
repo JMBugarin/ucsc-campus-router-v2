@@ -10,10 +10,21 @@ const day =
   '(?:M(?:on?|ON?)?|T(?:ues?|UES?|hu(?:rs?)?|HU(?:RS?)?|[uUhH])?|W(?:ed?|ED?)?|R|F(?:ri?|RI?)?|S(?:at?|AT?|un?|UN?)|E)';
 const mark = `(?:[/&]?(?:${bar}|${bullet})[/&]?|[,/&]|1(?=\\s*[A-Z]))`;
 
+// The time right after the days. In `M110: 9:20`, `M110;11 AM` and `W2: 12345` the letter and the number are a room.
+const timeNext = `(?!(?<=\\S)${hourPattern}(?:\\s+[:.;]|[:.;]\\s)|(?<=1)${hourPattern};)(?=${clock}(?![0-9/]|\\s?[:.;]\\s?[0-9]{2}(?!\\s?[:.;])))`;
+
 const splitTen = /(?<![0-9])1 0(?=[:.;][0-9O]{2})/g;
 const daysBeforeTime = new RegExp(
-  `(?<![A-Za-z0-9])(${day}(?:\\s*(?:${mark}\\s*)?${day}){0,12})\\s*(${mark}|-)?\\s*(1\\s*)?(?!(?<=FR)I|(?<=Fr)i)(?=${clock})`,
+  `(?<![A-Za-z0-9])(${day}(?:\\s*(?:${mark}\\s*)?${day}){0,12})\\s*(${mark}|-(?!1\\s))?\\s*(1\\s*)?(?!(?<=FR)I|(?<=Fr)i)${timeNext}`,
   'g',
+);
+// A short word can be a name or a code instead of days and a bar: `Wei`, `MRI`, `F1` or `MIT`.
+const shortWord = `(?<!\\S)(?!${day}\\s)(?:${day}|[MTWRFSE]{2})(?:[/&]?[lJiIe\\]]|1)\\s`;
+const nameAndBar = new RegExp(`(?<!\\S)(?!${day}\\s)(?:${day}|[MTWRFSE]{2})[lie]\\s?(?:1\\s+|[|\\]I]\\s*)1?$`);
+const plainDays = `(?:${day}|[\\s,/&|])*`;
+const wordBeforeTime = new RegExp(`${shortWord}\\s*1?$`);
+const wordInDays = new RegExp(
+  `^(?:${plainDays}\\s)?(?:${shortWord}|[MTWRFSE][lJiIe1][MTWRFSE](?![^\\s,-]))${plainDays}-?\\s*1?$`,
 );
 const barAfterTime = new RegExp(`(${clock}(?:\\s*[AaPp]\\.?\\s*[Mm]\\.?)?)(\\s*)([|Il\\]1]\\s+|\\|)(?=[A-Z])`, 'g');
 const roomJoinedToTime = new RegExp(`(${clock}\\s*[AP]M)(?=[A-Z][a-z])`, 'g');
@@ -22,11 +33,10 @@ const barBetweenDays = new RegExp(`(?<=[A-Za-z])\\s*([/&]?(?:${bar}|${bullet})[/
 // as many characters as the mark had, so that each word can be found again
 const asBar = (mark: string) => ` ${'|'.repeat(mark.length)} `;
 
-/** The days of a list with their bars as bars, if they are in week order, as a list always is. */
-function withBars(list: string): string {
+/** Whether the days of a list are in week order, as they always are. */
+function inWeekOrder(list: string): boolean {
   const days = list.match(new RegExp(day, 'g'))!.map((d) => (d === 'E' ? 4 : findDays(d)!.days[0]!));
-  if (!days.every((d, i) => i === 0 || d > days[i - 1]!)) return list;
-  return list.replace(barBetweenDays, (match, read: string) => (/^\s\|\s$/.test(match) ? match : asBar(read)));
+  return days.every((d, i) => i === 0 || d > days[i - 1]!);
 }
 
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
@@ -43,17 +53,29 @@ function timeScore(text: string): number {
 const secondReading = '\ue001 ';
 
 /** Where the text shows printed bars. */
-type Bars = { readonly beforeTime: boolean; readonly afterTime: boolean };
-type Separated = Bars & { readonly text: string; readonly unsure: boolean };
+type Bars = { readonly betweenDays: boolean; readonly beforeTime: boolean; readonly afterTime: boolean };
+const noBars: Bars = { betweenDays: false, beforeTime: false, afterTime: false };
+// `maybeDays` are the days of the text if a short word in it is no name
+type Separated = Bars & { readonly maybeDays: string; readonly text: string; readonly unsure: boolean };
 
-function separate(text: string, page: Bars = { beforeTime: false, afterTime: false }): Separated {
+function separate(text: string, page = noBars): Separated {
+  let maybeDays = '';
+  let betweenDays = false;
   let beforeTime = false;
   let afterTime = false;
   let unsure = false;
   const separated = text
     .replace(splitTen, '10')
     .replace(daysBeforeTime, (match, list: string, last = '', one = '', at: number, whole: string) => {
-      const days = withBars(list);
+      if (nameAndBar.test(match)) return match;
+      const ordered = inWeekOrder(list);
+      const atEnd = wordBeforeTime.test(match);
+      const asName = atEnd ? !page.beforeTime : !page.betweenDays && wordInDays.test(match);
+      if (asName && atEnd) return match;
+      if (asName && ordered) maybeDays = list;
+      const hasBars = ordered && !asName;
+      betweenDays ||= hasBars && list.search(barBetweenDays) > 0;
+      const days = hasBars ? list.replace(barBetweenDays, (gap, read: string) => (/^\s\|\s$/.test(gap) ? gap : asBar(read))) : list;
       const time = whole.slice(at + match.length);
       if (last ? !new RegExp(bar).test(last) : !one) return `${days}${/[.,]/.test(last) ? '' : ' '}${last.replace('e', '•')} ${one}`;
       // a 1 stuck to the hour is only a bar if the time makes sense without it: `W17:10 PM` is `W | 7:10 PM`
@@ -77,7 +99,7 @@ function separate(text: string, page: Bars = { beforeTime: false, afterTime: fal
     })
     .replace(roomJoinedToTime, '$1 ')
     .replaceAll(secondReading, '');
-  return { text: separated, beforeTime, afterTime, unsure };
+  return { text: separated, maybeDays, betweenDays, beforeTime, afterTime, unsure };
 }
 
 const inName = '\u00a0';
@@ -125,6 +147,11 @@ function wordsOver(text: string, tokens: readonly Token[], unsure: boolean): Tok
     });
 }
 
+const withText = (line: VisualLine, text: string, unsure = false) => (text === line.text ? line : new VisualLine(wordsOver(text, line.tokens, unsure)));
+
+/** The lines with each name and list of days as one word. */
+export const inWholeNames = (lines: readonly VisualLine[]) => lines.map((line) => withText(line, inWords(line).replaceAll(secondReading, '')));
+
 /**
  * The lines with the days, the time, the room and the marks between them as words of their own. A phone often joins
  * them, and it reads a printed bar as a letter or a 1: `MWI9:20 AM` is `MW | 9:20 AM`.
@@ -132,9 +159,15 @@ function wordsOver(text: string, tokens: readonly Token[], unsure: boolean): Tok
 export function withSeparators(lines: readonly VisualLine[]): VisualLine[] {
   const texts = lines.map(inWords);
   const alone = texts.map((text) => separate(text));
-  const page = { beforeTime: alone.some((l) => l.beforeTime), afterTime: alone.some((l) => l.afterTime) };
+  const maybeDays = new Set(alone.map((l) => l.maybeDays).filter(Boolean));
+  const page = {
+    // one `MIT` can be a name, but `MIW` and `TIR` on one page are days
+    betweenDays: maybeDays.size > 1 || alone.some((l) => l.betweenDays),
+    beforeTime: alone.some((l) => l.beforeTime),
+    afterTime: alone.some((l) => l.afterTime),
+  };
   return lines.map((line, i) => {
     const { text, unsure } = separate(texts[i]!, page);
-    return text === line.text ? line : new VisualLine(wordsOver(text, line.tokens, unsure));
+    return withText(line, text, unsure);
   });
 }
