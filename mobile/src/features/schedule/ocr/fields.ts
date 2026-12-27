@@ -54,8 +54,8 @@ export type TimeRange = {
   readonly to: number;
 };
 
-const hourPattern = '(?:[0-9][0-9OolI|]?|[OolI|][0-9]|[lI|])';
-const minutePattern = '[0-9OolI|SB]{2}';
+export const hourPattern = '(?:[0-9][0-9OolI|]?|[OolI|][0-9]|[lI|])';
+export const minutePattern = '[0-9OolI|SB]{2}';
 const clockWithColon = new RegExp(
   `(?<![A-Za-z0-9])(${hourPattern})\\s*([:.;])\\s*(${minutePattern})(?![0-9])(?:\\s*([AaPp])\\.?\\s*[Mm]\\b\\.?)?`,
   'g',
@@ -213,15 +213,20 @@ const lostFirstLetter: Record<string, number> = { o: 0, e: 2, h: 3, r: 4, a: 5 }
 
 const lookup = (table: Record<string, number>, key: string) => (Object.hasOwn(table, key) ? table[key]! : null);
 
+/** The days of a word are all letters or all pairs, so `MWE` was `MWF` and `MOWER` was `MOWEFR`. */
+export const withFriday = (word: string) =>
+  word.replace(/^(MT?U?W|TW)E$/, '$1F').replace(/^((?:TU)?(?:MO|WE)(?:TU|WE|TH)*)R$/, '$1FR');
+
 function dayWord(raw: string): [number[], Certainty] | null {
-  const word = raw.replace(/[.,;:]+$/, '');
-  if (word === '' || word.length > 14) return null;
-  const named = lookup(dayNames, dartToLowerCase(word));
+  const read = raw.replace(/[.,;:]+$/, '');
+  if (read === '' || read.length > 14) return null;
+  const named = lookup(dayNames, dartToLowerCase(read));
   if (named !== null) return [[named], 'exact'];
-  if (!/^[A-Za-z0]+$/.test(word)) return null;
+  if (!/^[A-Za-z0]+$/.test(read)) return null;
+  const word = withFriday(read);
   const upper = word === dartToUpperCase(word);
   const days: number[] = [];
-  let certainty: Certainty = 'exact';
+  let certainty: Certainty = word === read ? 'exact' : 'guessed';
   let i = 0;
   while (i < word.length) {
     const pair = i + 1 < word.length ? dartToLowerCase(word.substring(i, i + 2)) : '';
@@ -261,49 +266,104 @@ function misreadShortName(word: string): [number[], Certainty] | null {
   return near.length === 1 ? [near, 'guessed'] : null;
 }
 
-const wordSpan = /[^\s,/&•·●○◦▪▫■□|]+/g;
+type DayWord = { readonly text: string; readonly days: readonly number[]; readonly certainty: Certainty; readonly named: boolean };
+
+function readDayWord(raw: string, afterName: boolean): DayWord | null {
+  const text = raw.replace(/[.,;:]+$/, '');
+  const lower = dartToLowerCase(text);
+  // in a list of day names a word one letter off a short name is that name (`Mon, Wea, Fri`), not two codes
+  const misread = afterName ? misreadShortName(lower) : null;
+  const read = misread ?? dayWord(text);
+  // the days of a word are in week order, or start with Sunday: the room `RM 120` is no Thursday
+  if (read === null || !read[0].every((d, i, all) => i === 0 || d > all[i - 1]! || (i === 1 && all[0] === 6))) return null;
+  return { text, days: read[0], certainty: read[1], named: misread !== null || Object.hasOwn(dayNames, lower) };
+}
+
+// a dash is a word of its own at the edge of a word
+const wordSpan = /-|[^\s,/&•·●○◦▪▫■□|-](?:[^\s,/&•·●○◦▪▫■□|]*[^\s,/&•·●○◦▪▫■□|-])?/g;
 const dayJoiner = /^(?:\s|,|\/|&|and)*$/i;
+const barJoiner = /^\s*(?:[•·●○◦▪▫■□]|\|+)\s*$/;
+const rangeJoiner = /^\s*(?:-|to|thru|through)\s*$/i;
+const letterDays = /^(?:T[UuHhNn]|S[AaUu]|[MTWRFSU])+$/;
+const pairDays = /^(?:(?:M[o0]|T[uhn]|We|Fr|S[au])+|(?:M[O0]|T[UHN]|WE|FR|S[AU])+)$/;
+
+/**
+ * Whether two day words side by side are one list. A list is in week order and written one way. `apart` is a name or a
+ * room beside the days, like the teacher in `MO WF`, and null is no list, like the days of two columns.
+ */
+function asList(a: DayWord, gap: string, b: DayWord): 'list' | 'range' | 'unsure' | 'apart' | null {
+  const inOrder = b.days[0]! > a.days.at(-1)!;
+  if (rangeJoiner.test(gap)) return inOrder ? 'range' : 'apart';
+  const barred = barJoiner.test(gap);
+  if (!barred && !dayJoiner.test(gap)) return null;
+  const oneEach = a.days.length + b.days.length === 2;
+  const named = a.named && b.named;
+  const letters = letterDays.test(a.text) && letterDays.test(b.text);
+  const pairs = pairDays.test(a.text + b.text);
+  const weekend = /^S[AaUu]$/.test(a.text) || /^S[AaUu]$/.test(b.text);
+  if (barred) {
+    if (!inOrder) return null;
+    if (named || letters) return oneEach && !weekend ? 'list' : 'unsure';
+    return oneEach && (pairs || a.named || a.text.length === 1) ? 'unsure' : null;
+  }
+  if (named) return 'list';
+  if (!inOrder) return 'apart';
+  if (/[/&]|and/i.test(gap) || ((letters || pairs) && oneEach && !weekend)) return 'list';
+  return !letters && !pairs && !b.named && a.days.length === 1 && /^[A-Z]{2}$/.test(a.text) ? 'apart' : 'unsure';
+}
+
+// People, like `SU, T.` and `Tu, F`, the building `E&MS` and the rooms `WE 120` and `R Carson Acad`. `M&W` is no name.
+const nameLikeDays = new RegExp(
+  [
+    `(?:${wordSpan.source})(?:&(?:${wordSpan.source}))+`,
+    '(?<![,/&]\\s?)\\b[A-Za-z]{2,},\\s?[A-Z]\\.(?:\\s?[A-Z]\\.)*(?![A-Za-z0-9])',
+    '(?<![,/&]\\s?)\\b[A-Z][A-Za-z],\\s?[A-Z](?!\\s?[A-Za-z0-9.,/&])',
+    '(?<![A-Za-z0-9])[A-Z]\\.\\s?(?:S[Uu]|M[Oo])(?![A-Za-z0-9])',
+    '(?<![A-Za-z0-9])(?:MO|TU|WE|TH|FR|SA|SU) [1-9][0-9]{2}[A-Z]?(?![A-Za-z0-9:.;])(?!\\s?[AaPp]\\.?[Mm])',
+    '(?<![A-Za-z0-9])R Carson',
+  ].join('|'),
+  'g',
+);
+
+/** The text with each name that looks like days changed by `change`. */
+export const changeNames = (text: string, change: (name: string) => string) =>
+  text.replace(nameLikeDays, (name) => (name.split('&').every((part) => dayWord(part)) ? name : change(name)));
+
+function dayLists(text: string): DaysMatch[] {
+  const lists: { days: number[]; certainty: Certainty; from: number; to: number }[] = [];
+  let last: DayWord | null = null;
+  for (const m of text.matchAll(wordSpan)) {
+    if (last !== null && /^(?:and|-|to|thru|through)$/i.test(m[0])) continue;
+    const read = readDayWord(m[0], last?.named ?? false);
+    const to = m.index + m[0].length;
+    const list = lists.at(-1);
+    const how = read && last && list ? asList(last, text.substring(list.to, m.index), read) : null;
+    if (read && list && how && how !== 'apart') {
+      if (how === 'range') for (let d = list.days.at(-1)! + 1; d < read.days[0]!; d++) list.days.push(d);
+      list.days.push(...read.days);
+      list.certainty = orWorse(list.certainty, how === 'list' ? read.certainty : 'guessed');
+      list.to = to;
+    } else if (read) {
+      if (list && how === 'apart') list.certainty = 'guessed';
+      lists.push({ days: [...read.days], certainty: how === 'apart' ? 'guessed' : read.certainty, from: m.index, to });
+    }
+    last = read;
+  }
+  return lists.filter((l) => new Set(l.days).size === l.days.length).map((l) => ({ ...l, days: dartSort(l.days, compareNum) }));
+}
+
+/** The lists of days in `text`, without the names in it that look like days. */
+export const findDayLists = (text: string) => dayLists(changeNames(text, (name) => '_'.repeat(name.length)));
 
 export type ReadDays = (text: string, near?: number | null) => DaysMatch | null;
 
 export function findDays(text: string, near?: number | null): DaysMatch | null {
-  const groups: DaysMatch[] = [];
-  let from: number | null = null;
-  let to: number | null = null;
-  let days: number[] = [];
-  let certainty: Certainty = 'exact';
-  let namedStyle = false;
-  const close = () => {
-    if (from !== null && days.length > 0 && new Set(days).size === days.length) {
-      groups.push({ days: dartSort([...days], compareNum), certainty, from, to: to! });
-    }
-    from = null;
-    days = [];
-    certainty = 'exact';
-    namedStyle = false;
-  };
-  for (const m of text.matchAll(wordSpan)) {
-    const word = m[0];
-    if (from !== null && dartToLowerCase(word) === 'and') continue;
-    const bare = dartToLowerCase(word.replace(/[.,;:]+$/, ''));
-    // in a list of day names a word one letter off a short name is that name (`Mon, Wea, Fri`), not two codes
-    const parsed = (from !== null && namedStyle ? misreadShortName(bare) : null) ?? dayWord(word);
-    if (Object.hasOwn(dayNames, bare)) namedStyle = true;
-    if (parsed === null) {
-      close();
-      continue;
-    }
-    if (from !== null && !dayJoiner.test(text.substring(to!, m.index))) close();
-    from ??= m.index;
-    to = m.index + word.length;
-    days.push(...parsed[0]);
-    certainty = orWorse(certainty, parsed[1]);
-  }
-  close();
-  if (groups.length === 0) return null;
-  if (near == null) return groups[0]!;
-  const gap = (g: DaysMatch) => (near < g.from ? g.from - near : near > g.to ? near - g.to : 0);
-  return groups.reduce((best, g) => (gap(g) < gap(best) ? g : best));
+  let lists = findDayLists(text);
+  if (lists.length === 0) lists = dayLists(text).map((l) => ({ ...l, certainty: 'guessed' }));
+  if (lists.length === 0) return null;
+  if (near == null) return lists[0]!;
+  const gap = (l: DaysMatch) => (near < l.from ? l.from - near : near > l.to ? near - l.to : 0);
+  return lists.reduce((best, l) => (gap(l) < gap(best) ? l : best));
 }
 
 /** How a page prints its days, if any of them tells: `MO` and `FR` are codes, `MON` and `FRI` are names. */
@@ -311,6 +371,7 @@ export type DayStyle = 'codes' | 'names' | null;
 
 // Friday is `FR` beside `MO`, and `TUE` is mostly a name
 const keepsE = /MO|^TUE/;
+const afterMo = /(?<![A-Za-z])MO(?:\s|,|\/|&|and\b)*$/;
 const nextWord = /^(?:\s|,|\/|&|and\b)+([^\s,/&]+)/i;
 
 // the text with the E of its day codes as an F, where a Friday can stand: once in a list, and not before an earlier day
@@ -319,7 +380,7 @@ function withF(text: string, keepWe = false): string {
   return text.replace(wordSpan, (word, at: number) => {
     const f = word.replace('E', 'F');
     const days = dayWord(f)?.[0];
-    if (f === word || !days || keepsE.test(word) || (keepWe && /^(?:TU)?WE/.test(word))) return word;
+    if (f === word || !days || keepsE.test(word) || afterMo.test(text.slice(0, at)) || (keepWe && /^(?:TU)?WE/.test(word))) return word;
     const next = nextWord.exec(text.substring(at + word.length))?.[1] ?? '';
     const after = dayWord(next)?.[0][0] ?? dayWord(next.replace('E', 'F'))?.[0].find((d) => d < 4) ?? 5;
     const inOrder = [...days, after].every((d, i, all) => i === 0 || d > all[i - 1]!);

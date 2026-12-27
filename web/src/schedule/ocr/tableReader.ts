@@ -1,4 +1,4 @@
-import { courseStatus, editDistance, findCourse, findDays } from './fields'
+import { courseStatus, editDistance, findCourse, findDays, withFriday } from './fields'
 import { visualLines, type Token, type VisualLine } from './layout'
 import { RawRow, type ColumnKind } from './rows'
 
@@ -188,10 +188,11 @@ function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | n
   if (text === '-') return { kinds: new Set(['daysTimes', 'times', 'start', 'end', 'dates']), reach: 15 }
   if (DATE_WORD.test(text)) return { kinds: new Set(['dates']), reach: 15 }
   if (CLOCK_WORD.test(text)) return { kinds: new Set(['daysTimes', 'times', 'start', 'end']), reach: 15 }
-  const days = findDays(text)
-  if (days && days.from === 0 && days.to === text.length && days.certainty !== 'guessed') {
-    // a lone `R` is Thursday, and also the first word of `R Carson Acad`: only believed beside the times
-    return { kinds: new Set(['daysTimes', 'days']), reach: text.length > 1 ? 15 : 3 }
+  const word = withFriday(text)
+  const days = findDays(word)
+  if (days && days.from === 0 && days.to === word.length && days.certainty !== 'guessed') {
+    // a lone `R` is Thursday, and also an initial: only believed beside the times, like `M W`
+    return { kinds: new Set(['daysTimes', 'days']), reach: /[A-Za-z]{2}|[/&]/.test(text) ? 15 : 3 }
   }
   return null
 }
@@ -223,12 +224,12 @@ class Table {
   kindOf(t: Token): ColumnKind | null {
     const typed = typedKinds(t.text)
     if (typed) {
+      // a list of days is as far from a heading as the nearest of its days
+      const end = t.text.includes(' ') ? t.right : t.left
+      const away = (c: Column) => Math.max(c.left - end, t.left - c.left, 0)
       let nearest: Column | null = null
-      for (const c of this.columns) {
-        const nearer = nearest === null || Math.abs(c.left - t.left) < Math.abs(nearest.left - t.left)
-        if (typed.kinds.has(c.kind) && nearer) nearest = c
-      }
-      if (nearest && Math.abs(nearest.left - t.left) <= typed.reach * this.h) return nearest.kind
+      for (const c of this.columns) if (typed.kinds.has(c.kind) && (nearest === null || away(c) < away(nearest))) nearest = c
+      if (nearest && away(nearest) <= typed.reach * this.h) return nearest.kind
     }
     let found: ColumnKind | null = null
     for (const c of this.columns) if (t.left >= c.left - this.tolerance) found = c.kind
