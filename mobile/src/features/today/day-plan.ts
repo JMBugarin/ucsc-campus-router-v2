@@ -218,12 +218,17 @@ const minutesBetween = (later: TZDateTime, earlier: TZDateTime) => Math.trunc(la
 export const classCountText = (count: number, firstStart: string, lastEnd: string) =>
   `${count} ${count === 1 ? 'class' : 'classes'}, ${firstStart} to ${lastEnd}.`;
 
-/** `XYZ 10 Lecture at 2:40 PM in 40 min`, or for a later day `Tue 9:50 AM, XYZ 10 Lecture`. */
+/**
+ * `XYZ 10 Lecture at 2:40 PM in 40 min`, for a later day `Tue 9:50 AM, XYZ 10 Lecture`, and from a week ahead on, where
+ * the weekday alone would name a nearer day, `Tue, Jan 5 at 9:50 AM, XYZ 10 Lecture`.
+ */
 export function nextClassText(next: Occurrence, now: TZDateTime): string {
   if (isoDate(next.start) === isoDate(now)) {
     return `${next.label} at ${clock(next.start)} in ${durationText(minutesBetween(next.start, now))}`;
   }
-  return `${weekdays[next.start.weekday - 1]} ${clock(next.start)}, ${next.label}`;
+  const thisWeek = isoDate(next.start) < isoDate(utcDay(now.year, now.month, now.day + 7));
+  const day = thisWeek ? weekdays[next.start.weekday - 1] : `${dayLabel(next.start)} at`;
+  return `${day} ${clock(next.start)}, ${next.label}`;
 }
 
 /** The headline for the day. */

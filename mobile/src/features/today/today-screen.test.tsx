@@ -167,7 +167,7 @@ describe('Today', () => {
 
   it('after the last class it says so and names the next one', async () => {
     await openApp(new TestRig({ stored: [meeting({ days: [0] })], now: utcMs(2026, 10, 13, 2) }));
-    expect(screen.getByText('Done for today. Next class: Mon 2:40 PM, XYZ 10 Lecture.')).toBeOnTheScreen();
+    expect(screen.getByText('Done for today. Next class: Mon, Oct 19 at 2:40 PM, XYZ 10 Lecture.')).toBeOnTheScreen();
   });
 
   it('on a day with no class it says so and names the next one', async () => {

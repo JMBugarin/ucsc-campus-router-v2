@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { Campus, type CampusFile } from '../src/schedule/campus'
 import { cleanMeeting, ScheduleError, skipping, meetingOn, type Meeting } from '../src/schedule/meeting'
 import { parsePasted } from '../src/schedule/paste'
-import { departure, planDay, transitions, type Walk } from '../src/schedule/dayPlan'
+import { daySummary, departure, planDay, transitions, type Walk } from '../src/schedule/dayPlan'
 import { planReminders } from '../src/schedule/reminders'
 import { holidaysOf, termFor, termsFromJson } from '../src/schedule/terms'
 import { isoWithOffset, pacificDate, pacificInstant } from '../src/schedule/time'
@@ -85,6 +85,16 @@ describe('parity with the phone app', () => {
     expect(termFor(terms, '2026-10-01')?.name).toBe('Fall 2026')
     expect(termFor(terms, '2026-12-20')?.name).toBe('Winter 2027')
     expect(holidaysOf(terms).has('2026-11-26')).toBe(true)
+  })
+})
+
+describe('the summary line', () => {
+  it('names a class a week or more away by its date', () => {
+    const m = cleanMeeting({ course: 'XYZ 10', component: 'Lecture', days: [0], start: '14:40', end: '15:45', start_date: '2027-01-04', end_date: '2027-03-12' })
+    const summary = (iso: string) => daySummary(planDay([m], ms(iso), new Set()), ms(iso))
+    expect(summary('2026-12-28T12:00:00-08:00')).toBe("The term hasn't started yet. Next class: Mon, Jan 4 at 2:40 PM, XYZ 10 Lecture.")
+    expect(summary('2026-12-29T12:00:00-08:00')).toBe("The term hasn't started yet. Next class: Mon 2:40 PM, XYZ 10 Lecture.")
+    expect(summary('2027-01-04T15:00:00-08:00')).toBe('In XYZ 10 Lecture until 3:45 PM (45 min left). Next: Mon, Jan 11 at 2:40 PM, XYZ 10 Lecture.')
   })
 })
 

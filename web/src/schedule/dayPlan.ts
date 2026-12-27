@@ -1,5 +1,5 @@
 import { meetingLabel, type Meeting } from './meeting'
-import { WEEKDAYS, addDays, clockAt, durationText, isoWithOffset, pacificDate, pacificInstant, weekdayOf } from './time'
+import { WEEKDAYS, addDays, clockAt, dayLabel, durationText, isoWithOffset, pacificDate, pacificInstant, weekdayOf } from './time'
 
 export const SEARCH_DAYS = 21
 export const TIGHT_MIN = 5
@@ -159,10 +159,14 @@ const NO_CLASSES_OTHER: Record<Reason, string> = {
 export const noClassesOtherDay = (r: Reason | null) => NO_CLASSES_OTHER[r ?? 'no_classes']
 export const label = (o: Occurrence) => meetingLabel(o.meeting)
 
-/** `XYZ 10 Lecture at 2:40 PM in 40 min`, or for a later day `Tue 9:50 AM, XYZ 10 Lecture`. */
+/**
+ * `XYZ 10 Lecture at 2:40 PM in 40 min`, for a later day `Tue 9:50 AM, XYZ 10 Lecture`, and from a week ahead on, where
+ * the weekday alone would name a nearer day, `Tue, Jan 5 at 9:50 AM, XYZ 10 Lecture`.
+ */
 export function nextClassText(next: Occurrence, now: number): string {
-  if (pacificDate(next.start) === pacificDate(now)) return `${label(next)} at ${clockAt(next.start)} in ${durationText((next.start - now) / 60000)}`
-  return `${WEEKDAYS[weekdayOf(pacificDate(next.start))]} ${clockAt(next.start)}, ${label(next)}`
+  const [day, today] = [pacificDate(next.start), pacificDate(now)]
+  if (day === today) return `${label(next)} at ${clockAt(next.start)} in ${durationText((next.start - now) / 60000)}`
+  return `${day < addDays(today, 7) ? WEEKDAYS[weekdayOf(day)] : `${dayLabel(day)} at`} ${clockAt(next.start)}, ${label(next)}`
 }
 
 export function daySummary(plan: DayPlan, now: number): string {
