@@ -5,9 +5,24 @@ export const minTime = -maxTime;
 
 export type TimeZone = { readonly offset: number; readonly isDst: boolean; readonly abbreviation: string };
 
-type TzInstant = { readonly timeZone: TimeZone; readonly start: number; readonly end: number };
-
 const utcZone: TimeZone = { offset: 0, isDst: false, abbreviation: 'UTC' };
+
+const lastYear = 2037;
+const afterLastYear = Date.UTC(lastYear + 1, 0, 1);
+
+/**
+ * The database lists each clock change until 2037 and has no rule for later ones. They fall on a weekday of a month
+ * ("the second Sunday of March"), so a later instant is looked up in the last listed year with that date on that weekday.
+ */
+function inListedYear(ms: number): number {
+  const later = new Date(ms);
+  const listed = new Date(ms);
+  for (let year = lastYear; ; year--) {
+    listed.setTime(ms);
+    listed.setUTCFullYear(year);
+    if (listed.getUTCDay() === later.getUTCDay()) return listed.getTime();
+  }
+}
 
 /** A time zone with its transitions, as in package:timezone. Offsets and times are in milliseconds. */
 export class Location {
@@ -18,29 +33,20 @@ export class Location {
     private readonly zones: readonly TimeZone[],
   ) {}
 
-  lookupTimeZone(ms: number): TzInstant {
-    if (this.zones.length === 0) return { timeZone: utcZone, start: minTime, end: maxTime };
+  timeZone(ms: number): TimeZone {
+    if (this.zones.length === 0) return utcZone;
     const at = this.transitionAt;
-    if (at.length === 0 || ms < at[0]!) {
-      return { timeZone: this.firstZone(), start: minTime, end: at.length === 0 ? maxTime : at[0]! };
-    }
+    if (at.length === 0 || ms < at[0]!) return this.firstZone();
+    const unlisted = ms >= afterLastYear && ms >= at[at.length - 1]! && ms <= maxTime;
+    const when = unlisted ? inListedYear(ms) : ms;
     let lo = 0;
     let hi = at.length;
-    let end = maxTime;
     while (hi - lo > 1) {
       const m = lo + Math.trunc((hi - lo) / 2);
-      if (ms < at[m]!) {
-        end = at[m]!;
-        hi = m;
-      } else {
-        lo = m;
-      }
+      if (when < at[m]!) hi = m;
+      else lo = m;
     }
-    return { timeZone: this.zones[this.transitionZone[lo]!]!, start: at[lo]!, end };
-  }
-
-  timeZone(ms: number): TimeZone {
-    return this.lookupTimeZone(ms).timeZone;
+    return this.zones[this.transitionZone[lo]!]!;
   }
 
   private firstZone(): TimeZone {

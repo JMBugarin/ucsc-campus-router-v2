@@ -1,5 +1,6 @@
 import { isoDate, isoWithOffset, pacific, pacificTime } from './pacific';
 import { TZDateTime, utcMs } from './tz-date-time';
+import { getLocation } from './zone';
 
 describe('Pacific time', () => {
   it('shows an instant on the campus clock with its offset', () => {
@@ -20,6 +21,25 @@ describe('Pacific time', () => {
     const gap = TZDateTime.of(pacific(), 2027, 3, 14, 2, 30);
     expect(isoWithOffset(gap)).toBe('2027-03-14T03:30:00-07:00');
     expect(TZDateTime.of(pacific(), 2027, 3, 14, 9).difference(TZDateTime.of(pacific(), 2027, 3, 13, 9))).toBe(23 * 3600000);
+  });
+
+  it('keeps changing the clocks after 2037, where the zone data ends', () => {
+    const nthSunday = (year: number, month: number, n: number) => 1 + ((7 - new Date(utcMs(year, month, 1)).getUTCDay()) % 7) + 7 * (n - 1);
+    for (let year = 2030; year <= 2110; year++) {
+      const forward = utcMs(year, 3, nthSunday(year, 3, 2), 10);
+      const back = utcMs(year, 11, nthSunday(year, 11, 1), 9);
+      const hours = [utcMs(year, 1, 1), forward - 1, forward, back - 1, back, utcMs(year, 12, 31)].map((ms) => pacificTime(ms).timeZoneOffset / 3600000);
+      expect([year, hours]).toEqual([year, [-8, -8, -7, -7, -8, -8]]);
+    }
+    expect(isoWithOffset(TZDateTime.of(pacific(), 2040, 2, 29, 9))).toBe('2040-02-29T09:00:00-08:00');
+    expect(isoWithOffset(TZDateTime.of(pacific(), 2040, 7, 2, 9))).toBe('2040-07-02T09:00:00-07:00');
+  });
+
+  it('knows which other zones change after 2037', () => {
+    const offsets = (zone: string) => [utcMs(2040, 7, 1), utcMs(2050, 1, 1)].map((ms) => getLocation(zone).timeZone(ms).offset / 60000);
+    expect(['America/New_York', 'Europe/London', 'Australia/Sydney', 'Asia/Kolkata', 'Pacific/Kiritimati', 'Etc/UTC'].map(offsets)).toEqual([
+      [-240, -300], [60, 0], [600, 660], [330, 330], [840, 840], [0, 0],
+    ]);
   });
 
   it('carries times past 24:00 into the next day, as DateTime.utc does', () => {

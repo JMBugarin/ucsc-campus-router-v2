@@ -7,14 +7,14 @@ export const utcMs = dartUtcMs;
 
 /** The instant that a wall time in [location] names, as package:timezone finds it (Joda's method). */
 function utcFromLocal(localMs: number, location: Location): number {
-  const localOffset = location.lookupTimeZone(localMs).timeZone.offset;
+  const localOffset = location.timeZone(localMs).offset;
   const adjustedInstant = localMs - localOffset;
-  const adjustedOffset = location.lookupTimeZone(adjustedInstant).timeZone.offset;
+  const adjustedOffset = location.timeZone(adjustedInstant).offset;
   let ms = localMs - adjustedOffset;
   if (localOffset !== adjustedOffset) {
     if (
       localOffset - adjustedOffset < 0 &&
-      adjustedOffset !== location.lookupTimeZone(localMs - adjustedOffset).timeZone.offset
+      adjustedOffset !== location.timeZone(localMs - adjustedOffset).offset
     ) {
       ms = adjustedInstant;
     }
