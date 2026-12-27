@@ -50,7 +50,7 @@ export function ScheduleScreen() {
       message = (await action()).message;
     } catch (error) {
       if (!(error instanceof ScheduleError)) throw error;
-      message = error.message;
+      message = `${error.message.charAt(0).toUpperCase()}${error.message.slice(1)}.`;
     } finally {
       setBusy(null);
     }

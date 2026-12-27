@@ -95,12 +95,12 @@ describe('Schedule', () => {
 
   it('an import that is refused shows the reason', async () => {
     const rig = new TestRig();
-    rig.schedule.failWith = new ScheduleError("That doesn't look like a calendar (.ics) file.");
+    rig.schedule.failWith = new ScheduleError("that doesn't look like a calendar (.ics) file");
     await openApp(rig);
     await goToTab('Schedule');
 
     await paste('hello');
-    expect(screen.getAllByText(/doesn't look like a calendar/)).toHaveLength(1);
+    expect(screen.getByText("That doesn't look like a calendar (.ics) file.")).toBeOnTheScreen();
   });
 
   it('a class can be removed, and all of them after confirming', async () => {
