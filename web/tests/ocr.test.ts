@@ -65,9 +65,20 @@ describe('a card', () => {
 
   it.each([
     ['MWF|9:20 AM - 10:25 AM', [0, 2, 4], '09:20', '10:25'],
+    ['MW 1 2:40 PM - 3:45 PM', [0, 2], '14:40', '15:45'],
+    ['MWI9:20 AM - 10:25 AM', [0, 2], '09:20', '10:25'],
+    ['W17:10 PM - 8:45 PM', [2], '19:10', '20:45'],
+    ['W12:00 PM - 1:05 PM', [2], '12:00', '13:05'],
+    ['F7:10 PM - 8:45 PM', [4], '19:10', '20:45'],
     ['FRI 9:20 AM - 10:25 AM', [4], '09:20', '10:25'],
     ['M₩F 9:20 AM - 10:25 AM', [0, 2, 4], '09:20', '10:25'],
+    ['TuTh[9:20 AM - 10:25 AM', [1, 3], '09:20', '10:25'],
+    ['Thi4:00 PM - 5:05 PM', [3], '16:00', '17:05'],
+    ['M|W]|11:40 AM - 1:15 PM', [0, 2], '11:40', '13:15'],
+    ['T|IR[1:20 PM - 2:25 PM', [1, 3], '13:20', '14:25'],
     ['M | W | F | 1:20 PM - 2:25 PM', [0, 2, 4], '13:20', '14:25'],
+    ['M+W+1:20 PM - 2:25 PM', [0, 2], '13:20', '14:25'],
+    ['M/WI/F 7:10 PM - 8:45 PM', [0, 2, 4], '19:10', '20:45'],
     ['MO | WF | 9:20 AM - 10:25 AM', [2, 4], '09:20', '10:25'],
     ['SU, T. M 9:20 AM - 10:25 AM', [0], '09:20', '10:25'],
   ])('reads %s', (when, days, start, end) => {
@@ -87,15 +98,31 @@ describe('a card', () => {
   it.each(['•', '-', '.', '+', '«', 'e', 'e¢'])('has a room without the %s before it', (glyph) => {
     expect(card('MWF 9:20 AM - 10:25 AM', `${glyph} Oakes Acad 105`)).toEqual([['CSE 30', [0, 2, 4], '09:20', '10:25', 'Oakes Acad 105', false]])
   })
+
+  it('may be one line with bars', () => {
+    const { rows } = parseSchedule(reading({ 60: 'CSE 30 | MWF | 9:20 AM - 10:25 AMI R Carson Acad 240' }))
+    expect(rows.map((r) => [r.course, r.days, r.start, r.location])).toEqual([['CSE 30', [0, 2, 4], '09:20', 'R Carson Acad 240']])
+  })
+
+  it('says that a 1 between the days and the time may be a bar', () => {
+    const time = (...rows: string[]) => parseSchedule(reading(...rows.flatMap((when) => [{ 60: 'CSE 30' }, { 60: when }, { 60: 'Oakes Acad 105' }]))).rows.map((r) => [r.start, needsReview(r)])
+    expect(time('MWF12:40 PM - 3:45 PM')).toEqual([['12:40', true]])
+    expect(time('MWF12:40 PM - 3:45 PM', 'TuTh | 9:50 AM - 11:25 AM')).toEqual([['14:40', true], ['09:50', false]])
+  })
 })
 
 describe('a table', () => {
   const table = (days: string, who: string) =>
     parseSchedule(reading({ 40: 'Course', 220: 'Days', 420: 'Instructor', 600: 'Time', 900: 'Room' }, { 40: 'CSE 30', 220: days, 420: who, 600: '9:20 AM - 10:25 AM', 900: 'Kresge Acad 3201' })).rows.map((r) => [r.days, r.location, needsReview(r)])
 
-  it.each(['SU, T.', 'Lee, M.', 'M. Lee', 'Tu, F'])('keeps the instructor %s out of the days', (who) => {
+  it.each(['SU, T.', 'Lee, M.', 'M. Lee', 'T. Su', 'FR. Smith', 'Tu, F'])('keeps the instructor %s out of the days', (who) => {
     expect(table('MWF', who)).toEqual([[[0, 2, 4], 'Kresge Acad 3201', false]])
     expect(table('Tu Th', who)).toEqual([[[1, 3], 'Kresge Acad 3201', false]])
+  })
+
+  it('does not take a second reading of the same letter for a day', () => {
+    const { rows } = parseSchedule(reading({ 40: 'Course', 360: 'Days', 600: 'Time' }, { 40: 'CSE 30', 356: 'TI', 360: 'F', 600: '9:20 AM - 10:25 AM' }))
+    expect(rows.map((r) => r.days)).toEqual([[4]])
   })
 
   it.each(['M, W, F', 'Mon, Wed, and Fri', 'M | W | F', 'M W F'])('keeps %s whole left of its heading', (days) => {

@@ -2,6 +2,7 @@ import { closestComponent, cleanRoom, findComponent, findCourse, findDates, find
 import { CELL_BREAK, tokensOf, typicalHeight, visualLines } from './layout'
 import type { RecognizedText } from './recognized'
 import { readLines } from './blockReader'
+import { withSeparators } from './separators'
 import { readTables } from './tableReader'
 import { STRUCTURE_CERTAINTY, issueFactor, type ColumnKind, type ParsedRow, type ParsedSchedule, type RawRow, type RowIssue } from './rows'
 
@@ -122,7 +123,7 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   const tokens = tokensOf(reading)
   if (!tokens.length) return { rows: [], notes: [], problem: 'noText' }
   const h = typicalHeight(tokens)
-  const lines = visualLines(tokens, h)
+  const lines = withSeparators(visualLines(tokens, h))
   const notes: string[] = []
   let raw = readTables(lines, h, notes)
   if (!raw.length) raw = readLines(lines, h, notes)

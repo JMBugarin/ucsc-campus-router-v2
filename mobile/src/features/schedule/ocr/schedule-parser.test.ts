@@ -407,13 +407,17 @@ describe('cards and rows of text', () => {
   });
 });
 
-describe('names and bars beside the days', () => {
+describe('bars, joined words and names beside the days', () => {
   const card = (when: string) => {
     const page = new OcrPage().line(60, 100, 'CSE 30').line(60, 160, when).line(60, 220, 'Kresge Acad 3201');
     return parse(page).rows.map((r) => [brief(r), ...(needsReview(r) ? reasonsOf(r) : [])]);
   };
 
   it.each([
+    ['MWF |8:00 AM - 9:05 AM', '[0, 2, 4] | 08:00-09:05'],
+    ['MW |2:40 PM - 3:45 PM', '[0, 2] | 14:40-15:45'],
+    ['MW 1 9:20 AM - 10:25 AM', '[0, 2] | 09:20-10:25'],
+    ['F7:10 PM - 8:45 PM', '[4] | 19:10-20:45'],
     ['M | W | F | 1:20 PM - 2:25 PM', '[0, 2, 4] | 13:20-14:25'],
     ['M • W • F • 1:20 PM - 2:25 PM', '[0, 2, 4] | 13:20-14:25'],
     ['MO | WF | 9:20 AM - 10:25 AM', '[2, 4] | 09:20-10:25'],
@@ -426,6 +430,7 @@ describe('names and bars beside the days', () => {
   it.each([
     ['MWE 9:20 AM - 10:25 AM', '[0, 2, 4] | 09:20-10:25', 'The days may be wrong.'],
     ['MO TuTh 9:20 AM - 10:25 AM', '[1, 3] | 09:20-10:25', 'The days may be wrong.'],
+    ['MWF12:40 PM - 3:45 PM', '[0, 2, 4] | 12:40-15:45', 'Some of this was hard to read.'],
   ])('%s is marked', (when, expected, reason) => {
     expect(card(when)).toEqual([[`CSE 30 |  | ${expected} | Kresge Acad 3201`, reason]]);
   });
@@ -433,6 +438,21 @@ describe('names and bars beside the days', () => {
   it('a course, its days, its time and its room on one line with bars', () => {
     const page = new OcrPage().line(60, 100, 'CSE 30 | MWF | 9:20 AM - 10:25 AM | R Carson Acad 240');
     expect(briefs(parse(page))).toEqual(['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | R Carson Acad 240']);
+  });
+
+  it.each([
+    ['M, W, F', [0, 2, 4]],
+    ['Mon, Wed, and Fri', [0, 2, 4]],
+    ['Tu, Th', [1, 3]],
+    ['T, Th', [1, 3]],
+    ['M | W | F', [0, 2, 4]],
+    ['M/ W/ F', [0, 2, 4]],
+    ['Thursday, Tuesday', [1, 3]],
+  ])('the list %s stays whole in a table with centred headings', (days, expected) => {
+    const page = new OcrPage()
+      .cells(60, { 40: 'Course', 360: 'Days', 600: 'Time', 900: 'Room' })
+      .cells(130, { 40: 'CSE 30', 300: days, 600: '9:20 AM - 10:25 AM', 900: 'Kresge Acad 3201' });
+    expect(parse(page).rows.map((r) => [r.title, r.days, needsReview(r)])).toEqual([['', expected, false]]);
   });
 
   it.each([
@@ -450,7 +470,7 @@ describe('names and bars beside the days', () => {
     expect(rows.map((r) => [r.days, needsReview(r)])).toEqual([[expected, true], [expected, true]]);
   });
 
-  const instructors = ['SU, T.', 'Lee, M.', 'M. Lee', 'Tu, F.', 'Tu, F'];
+  const instructors = ['SU, T.', 'Lee, M.', 'Lee, J. M.', 'M. Lee', 'T. Su', 'Y. MO', 'FR. Smith', 'Fr. Ito', 'Tu, F.', 'Tu, F'];
   it.each(instructors.flatMap((name) => ['M', 'MWF', 'TuTh', 'Tu Th', 'MOWEFR'].map((days) => [name, days] as const)))(
     'the instructor %s stays out of the days %s, on either side of them',
     (name, days) => {
@@ -573,18 +593,18 @@ describe('a reader that often takes the F of a day code for an E', () => {
   });
 
   it.each([
-    ['W, E • 11;40 AM - 1;15 PM', [2, 4]],
-    ['W, E at 11;40 AM - 1;15 PM', [2, 4]],
-    ['W E; Lec 7;10 PM - 8;45 PM', [2, 4]],
-    ['M / TU/W&E. Staff 9:20 AM - 10:25 AM', [1, 2, 4]],
-  ] as const)('places %s like the printed Friday under a centred heading', (when, expected) => {
+    ['W, E • 11;40 AM - 1;15 PM', [2, 4], 'Who Are'],
+    ['W, E at 11;40 AM - 1;15 PM', [2, 4], 'Who Are'],
+    ['W E; Lec 7;10 PM - 8;45 PM', [2, 4], 'Who Are W'],
+    ['M / TU/W&E. Staff 9:20 AM - 10:25 AM', [0, 1, 2, 4], 'History'],
+  ] as const)('places %s like the printed Friday under a centred heading', (when, expected, title) => {
     const page = (text: string) => new OcrPage()
       .cells(60, { 20: 'Course', 140: 'Title', 420: 'Days & Times', 820: 'Room' })
       .cells(130, { 20: 'HIS 10', 140: when.startsWith('W') ? 'Who Are We' : 'History' })
       .line(330, 130, text)
       .line(820, 130, room);
-    const printed = parse(page(when.replace('E', 'F'))).rows[0]!;
-    expect(details(page(when))).toEqual([[expected, [ask], printed.title, room]]);
+    expect(details(page(when))).toEqual([[expected, [ask], title, room]]);
+    expect(parse(page(when.replace('E', 'F'))).rows.map((r) => r.days)).toEqual([expected]);
   });
 
   it.each(['Title', 'Room'])('leaves the E after an instructor initial in %s', (column) => {
