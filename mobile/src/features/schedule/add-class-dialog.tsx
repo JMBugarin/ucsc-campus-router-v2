@@ -1,16 +1,13 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 
-import { useAnnouncement } from '@/components/announcement';
 import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { TwoUp } from '@/components/controls';
 import { Dropdown, FilterChip, OutlinedField, SwitchListTile } from '@/components/fields';
 import { Dialog } from '@/components/overlay';
 import { hhmm, isoOf, localDateOf, usePickers, type TimeOfDay } from '@/components/pickers';
-import { Text } from '@/components/text';
 import { clock12, dayCodes } from '@/lib/format';
 import { space } from '@/theme/scale';
-import { useTheme } from '@/theme/use-theme';
 
 import { Meeting } from './meeting';
 
@@ -38,7 +35,6 @@ export function addClassProblem(f: {
 
 /** A form for a class typed in by hand. Closes with the [Meeting], or nothing if cancelled. It is checked again when saved. */
 export function AddClassDialog({ term, close }: { term: { start: string; end: string } | null; close: (meeting?: Meeting) => void }) {
-  const { colors: c } = useTheme();
   const { pickDate, pickTime } = usePickers();
   const [course, setCourse] = useState('');
   const [location, setLocation] = useState('');
@@ -50,7 +46,6 @@ export function AddClassDialog({ term, close }: { term: { start: string; end: st
   const [from, setFrom] = useState(term?.start ?? '');
   const [to, setTo] = useState(term?.end ?? '');
   const [problem, setProblem] = useState<string | null>(null);
-  useAnnouncement(problem);
 
   const chooseTime = async (isStart: boolean) => {
     const picked = await pickTime((isStart ? start : end) ?? { hour: 9, minute: 0 });
@@ -72,6 +67,7 @@ export function AddClassDialog({ term, close }: { term: { start: string; end: st
     const found = addClassProblem({ course, oneTime, days, start, end, from, to });
     if (found !== null || start === null || end === null) {
       setProblem(found);
+      Keyboard.dismiss();
       return;
     }
     close(
@@ -91,6 +87,7 @@ export function AddClassDialog({ term, close }: { term: { start: string; end: st
   return (
     <Dialog
       title="Add a class"
+      problem={problem}
       onDismiss={() => close()}
       actions={
         <>
@@ -119,11 +116,6 @@ export function AddClassDialog({ term, close }: { term: { start: string; end: st
         first={<OutlinedButton style={styles.pick} label={from === '' ? (oneTime ? 'Date' : 'From') : from} onPress={() => void chooseDate(true)} />}
         second={oneTime ? undefined : <OutlinedButton style={styles.pick} label={to === '' ? 'Until' : to} onPress={() => void chooseDate(false)} />}
       />
-      {problem !== null ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.problem, { color: c.statusLateFill }]}>
-          {problem}
-        </Text>
-      ) : null}
     </Dialog>
   );
 }
@@ -133,5 +125,4 @@ const styles = StyleSheet.create({
   gap: { marginTop: space.xs },
   // The usual side padding breaks a date like 2027-01-04 onto a second line.
   pick: { paddingHorizontal: space.xs },
-  problem: { marginTop: space.sm },
 });

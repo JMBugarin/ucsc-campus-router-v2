@@ -1,5 +1,5 @@
-import { fireEvent, getDefaultNormalizer, screen } from 'expo-router/testing-library';
-import { StyleSheet, type ViewStyle } from 'react-native';
+import { fireEvent, getDefaultNormalizer, screen, within } from 'expo-router/testing-library';
+import { Keyboard, StyleSheet, type ViewStyle } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
 import { tabBarHeight } from '@/components/floating-bar';
@@ -139,5 +139,20 @@ describe('Schedule', () => {
     await tapText('Add');
     expect(screen.getByText('Pick a start and end time.')).toBeOnTheScreen();
     expect(rig.schedule.calls).toEqual([]);
+  });
+
+  it('what is wrong with the form stays in view beside Add', async () => {
+    await openApp(new TestRig());
+    await goToTab('Schedule');
+    await tapText('Add a class');
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    await tapText('Add');
+
+    const form = screen.container.queryAll((n) => n.props.accessibilityViewIsModal === true).at(-1)!;
+    const [scrolls] = form.queryAll((n) => n.type === 'RCTScrollView');
+    expect(within(scrolls!).getByLabelText('Course')).toBeOnTheScreen();
+    expect(within(scrolls!).queryByText(/Enter the course/)).toBeNull();
+    expect(within(form).getByText(/Enter the course/)).toBeOnTheScreen();
+    expect(dismiss).toHaveBeenCalled();
   });
 });

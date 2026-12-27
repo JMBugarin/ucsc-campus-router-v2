@@ -15,11 +15,13 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAnnouncement } from '@/components/announcement';
 import { LabelLimit, touchInset, useTooltip } from '@/components/buttons';
 import { Icon } from '@/components/icon';
 import { FieldRoom, isTight, useKeyboardHeight, useShownField } from '@/components/keyboard';
 import { Modal, useCloseOnResize } from '@/components/modal';
 import { usePullDown } from '@/components/pull-down';
+import { Text } from '@/components/text';
 import { withAlpha } from '@/theme/colors';
 import { radii, space } from '@/theme/scale';
 import { roles, type } from '@/theme/typography';
@@ -101,6 +103,7 @@ export function dialogLayout(width: number, height: number, keyboard: number, si
 export function Dialog({
   title,
   children,
+  problem = null,
   actions,
   onDismiss,
   wide = false,
@@ -108,6 +111,8 @@ export function Dialog({
 }: {
   title: string;
   children: ReactNode;
+  /** What is wrong with the input. It stays above the actions while the content scrolls. */
+  problem?: string | null;
   actions: ReactNode;
   onDismiss: () => void;
   /** Closer to the sides of the screen, as Material's pickers are. */
@@ -126,6 +131,12 @@ export function Dialog({
   const padding = small ? space.sm : space.xl * (1 - (2 / 3) * Math.min(Math.max(fontScale - 1, 0), 1));
   const { room, view } = useShownField(keyboard);
   const fieldRoom = Platform.OS === 'android' && !row ? Infinity : room;
+  useAnnouncement(problem);
+  const message = problem === null ? null : (
+    <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={2} style={[styles.problem, { color: c.statusLateFill }]}>
+      {problem}
+    </Text>
+  );
   return (
     <Modal
       transparent
@@ -151,7 +162,9 @@ export function Dialog({
               {title}
             </NativeText>
             <FieldRoom.Provider value={fieldRoom}>{children}</FieldRoom.Provider>
+            {row ? message : null}
           </ScrollView>
+          {row ? null : message}
           <LabelLimit.Provider value={2}>
             {row ? (
               <ScrollView
@@ -333,6 +346,7 @@ const styles = StyleSheet.create({
   wide: { marginHorizontal: space.md },
   dialogTitle: { marginBottom: space.md },
   dialogScroll: { flexGrow: 0 },
+  problem: { marginTop: space.sm },
   dialogRow: { flexDirection: 'row', gap: space.xs, marginHorizontal: 0 },
   rowContent: { flex: 1 },
   actionScroll: { flexGrow: 0, flexShrink: 0 },
