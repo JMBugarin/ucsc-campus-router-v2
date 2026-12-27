@@ -1,7 +1,8 @@
 import dartFixture from '@/lib/dart/dart-semantics.fixture.json';
 import { MapPrefs } from '@/lib/storage/prefs';
+import { StoredPrefs } from '@/lib/storage/stored-prefs';
 import { utcMs } from '@/lib/time/tz-date-time';
-import { FakeReminderScheduler } from '@/test/fakes';
+import { FakeReminderScheduler, FakeStorage } from '@/test/fakes';
 import { meeting, mondayNoon } from '@/test/helpers';
 
 import type { Meeting } from '../schedule/meeting';
@@ -165,6 +166,33 @@ describe('ReminderSync', () => {
     await sync.apply([soon('k1', 700), ...plan.slice(1)], now);
     expect(scheduler.scheduleCalls).toBe(6);
     expect(scheduler.scheduled.get('k1')).toBe(now + 700_000);
+  });
+
+  it('reminders set before the phone refused one can still be cancelled', async () => {
+    const plan = planFor(day);
+    const schedule = scheduler.schedule.bind(scheduler);
+    jest.spyOn(scheduler, 'schedule').mockImplementation(async (r, at) => {
+      if (r.key === plan[2]!.key) throw new Error('too many alarms');
+      await schedule(r, at);
+    });
+    await expect(sync.apply(plan, eight)).rejects.toThrow('too many alarms');
+    expect([...scheduler.scheduled.keys()]).toEqual([plan[0]!.key, plan[1]!.key]);
+    await sync.clear(eight);
+    expect(scheduler.cancelled).toEqual([plan[0]!.key, plan[1]!.key]);
+    expect(scheduler.scheduled.size).toBe(0);
+  });
+
+  it('reminders that were set but could not be saved can still be cancelled', async () => {
+    const storage = new FakeStorage();
+    const forgetful = new ReminderSync(scheduler, await StoredPrefs.load(storage));
+    const plan = planFor(day);
+    storage.failing = true;
+    await expect(forgetful.apply(plan, eight)).rejects.toThrow('disk full');
+    storage.failing = false;
+    expect(forgetful.hasAny).toBe(true);
+    await forgetful.clear(eight);
+    expect(scheduler.cancelled).toEqual(plan.map((r) => r.key));
+    expect(forgetful.hasAny).toBe(false);
   });
 
   it('a broken store is treated as empty', async () => {

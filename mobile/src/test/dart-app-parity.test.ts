@@ -266,7 +266,9 @@ describe('the Flutter app and the port give the same answer', () => {
         applied = { throws: errorName(e) };
       }
       const calls = [...scheduler.scheduled].map(([key, at]) => ['schedule', key, at]);
-      expect([c.input, { applied, calls, stored: prefs.getString('reminders_v1') }]).toEqual([c.input, c.out]);
+      // Flutter saved nothing when a plan failed; here what was set until then is saved.
+      const wanted = { ...(c.out as Record<string, unknown>), stored: (c.out as { stored: string | null }).stored ?? '{}' };
+      expect([c.input, { applied, calls, stored: prefs.getString('reminders_v1') }]).toEqual([c.input, wanted]);
     }
   });
 });

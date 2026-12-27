@@ -28,6 +28,9 @@ const sameMomentMs = 2_000;
  * this only remembers what it has scheduled, so each reminder fires once and a changed plan replaces the old one.
  */
 export class ReminderSync {
+  /** What the phone was told last, while that could not be saved. */
+  private unsaved: ReadonlyMap<string, number> | null = null;
+
   constructor(
     private readonly scheduler: ReminderScheduler,
     private readonly prefs: Prefs,
@@ -35,6 +38,7 @@ export class ReminderSync {
 
   /** reminder key -> when it is (or was) due, in milliseconds since 1970. */
   private load(): Map<string, number> {
+    if (this.unsaved !== null) return new Map(this.unsaved);
     try {
       const raw = this.prefs.getString(prefsKey);
       return raw === null ? new Map() : readReminderLedger(raw);
@@ -43,8 +47,10 @@ export class ReminderSync {
     }
   }
 
-  private save(due: ReadonlyMap<string, number>): Promise<void> {
-    return this.prefs.setString(prefsKey, JSON.stringify(Object.fromEntries(due)));
+  private async save(due: ReadonlyMap<string, number>): Promise<void> {
+    this.unsaved = due;
+    await this.prefs.setString(prefsKey, JSON.stringify(Object.fromEntries(due)));
+    this.unsaved = null;
   }
 
   get hasAny(): boolean {
@@ -58,10 +64,20 @@ export class ReminderSync {
 
   /**
    * Makes the phone's notifications match [plan] (the reminders still to come). Only the soonest
-   * [maxPendingReminders] stay scheduled; a reminder already set for the same moment is left alone.
+   * [maxPendingReminders] stay scheduled; a reminder already set for the same moment is left alone. If the phone
+   * refuses one, those set before it are still remembered, so the next plan can cancel them.
    */
   async apply(plan: readonly Reminder[], nowMs: number): Promise<void> {
     const due = this.load();
+    try {
+      await this.change(due, plan, nowMs);
+    } finally {
+      await this.save(due);
+    }
+  }
+
+  /** Cancels and schedules what [plan] asks for, noting each step in [due]. */
+  private async change(due: Map<string, number>, plan: readonly Reminder[], nowMs: number): Promise<void> {
     for (const [key, at] of [...due]) if (at < nowMs - keepForMs) due.delete(key);
     const kept = soonest(plan);
     const planned = new Set(kept.map((r) => r.key));
@@ -87,7 +103,6 @@ export class ReminderSync {
         due.set(r.key, at);
       }
     }
-    await this.save(due);
   }
 
   /** Cancels everything still pending (reminders were switched off). */
@@ -95,6 +110,7 @@ export class ReminderSync {
     for (const [key, at] of this.load()) {
       if (at > nowMs) await this.scheduler.cancel(key);
     }
+    this.unsaved = null;
     await this.prefs.remove(prefsKey);
   }
 }
