@@ -139,6 +139,12 @@ describe('reminders', () => {
     expect(planReminders([m], now, new Set(), 10, new Set([plan[0].key]))).toHaveLength(1)
     expect(planReminders([m], ms('2026-10-12T08:55:00-07:00'), new Set(), 10)[0].key).toBe(plan[1].key)
   })
+  it('are kept apart for classes at the same time', () => {
+    const [a, b] = ['CSE 130', 'ABC 20'].map((course) => cleanMeeting({ course, days: [0], start: '09:00', end: '10:00', start_date: '2026-10-12', end_date: '2026-10-12' }))
+    const plan = (sent: string[] = []) => planReminders([a, b], ms('2026-10-12T08:00:00-07:00'), new Set(), 10, new Set(sent))
+    expect(plan().map((r) => r.title)).toEqual(['CSE 130 in 10 min', 'ABC 20 in 10 min'])
+    expect(plan([plan()[0].key]).map((r) => r.title)).toEqual(['ABC 20 in 10 min'])
+  })
 })
 
 describe('the saved schedule', () => {

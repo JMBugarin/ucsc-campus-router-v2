@@ -54,6 +54,34 @@ describe('ReminderSync', () => {
     expect(scheduler.shown).toEqual([]);
   });
 
+  it('two classes at the same time are both set, and dropping one leaves the other', async () => {
+    const both = [day[0]!, meeting({ course: 'ABC 20', start: '09:00', end: '09:50', days: [0] })];
+    const plan = planFor(both);
+    await sync.apply(plan, eight);
+    expect([...scheduler.scheduled.values()]).toEqual([utcMs(2026, 10, 12, 15, 50), utcMs(2026, 10, 12, 15, 50)]);
+    await sync.apply(planFor([both[1]!]), eight);
+    expect(scheduler.cancelled).toEqual([plan[0]!.key]);
+    expect([...scheduler.scheduled.keys()]).toEqual([plan[1]!.key]);
+  });
+
+  it('a class that moves to another room gets a new reminder', async () => {
+    const [before] = planFor([day[0]!]);
+    await sync.apply([before!], eight);
+    const [after] = planFor([day[0]!.copyWith({ location: 'Thim Lecture 003' })]);
+    await sync.apply([after!], eight);
+    expect(scheduler.cancelled).toEqual([before!.key]);
+    expect([...scheduler.scheduled.keys()]).toEqual([after!.key]);
+  });
+
+  it('reminders set by an older version give way to the new ones', async () => {
+    const old = '2026-10-12T09:00:00-07:00|class';
+    const upgraded = new ReminderSync(scheduler, new MapPrefs({ reminders_v1: JSON.stringify({ [old]: utcMs(2026, 10, 12, 15, 50) }) }));
+    const plan = planFor([day[0]!]);
+    await upgraded.apply(plan, eight);
+    expect(scheduler.cancelled).toEqual([old]);
+    expect([...scheduler.scheduled.keys()]).toEqual([plan[0]!.key]);
+  });
+
   it('dropping one class cancels only its own reminder', async () => {
     const plan = planFor(day);
     await sync.apply(plan, eight);

@@ -13,7 +13,8 @@ const dayMs = 86_400_000;
 
 /**
  * A reminder [leadMinutes] before each class over the next [days] days. A lead of 0 reminds at the start. Keys in
- * [sent] are skipped, and a class whose reminder time has already passed gets none.
+ * [sent] are skipped, and a class whose reminder time has already passed gets none. The key holds what the reminder
+ * says, so classes at the same time each have one, and a class that moves to another room gets a new one.
  */
 export function planReminders({
   meetings,
@@ -36,7 +37,7 @@ export function planReminders({
   for (let offset = 0; offset < days; offset++) {
     for (const c of occurrences(meetings, today.add(offset * dayMs), holidays)) {
       if (!c.start.isAfter(here)) continue;
-      const key = `${isoWithOffset(c.start)}|class`;
+      const key = `${isoWithOffset(c.start)}|class|${c.label}|${c.meeting.location}`;
       const remindAt = c.start.subtract(leadMinutes * 60_000);
       const seconds = remindAt.difference(here) / 1000;
       if (seconds < 0 || sent.has(key)) continue;

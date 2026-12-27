@@ -78,7 +78,10 @@ export interface MigrationStorage {
   transaction(task: (tx: MigrationTransaction) => Promise<void>): Promise<void>;
 }
 
-/** A crash can leave an Android alarm without either index. Include yesterday for delayed alarms. */
+/**
+ * A crash can leave an Android alarm without either index. Include yesterday for delayed alarms. The keys built here
+ * are the Flutter app's; this app's name the class too.
+ */
 function addAndroidCandidates(ids: Set<number>, raw: PrefValue | undefined, schedule: PrefValue | undefined, nowMs: number): void {
   if (typeof raw === 'string') {
     try {

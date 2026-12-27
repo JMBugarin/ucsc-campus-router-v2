@@ -107,6 +107,17 @@ test('add a class by hand, skip a day, and remove it', async ({ page }) => {
   await expect(page.getByText('No classes yet.')).toBeVisible()
 })
 
+test('a reminder names every class that starts then', async ({ page }) => {
+  await at(page, '2026-11-18T09:09:58-08:00')
+  await page.addInitScript(() => {
+    const lecture = (course: string, location: string) => ({ course, component: 'Lecture', days: [2], start: '09:20', end: '10:25', location, start_date: '2026-09-24', end_date: '2026-12-04' })
+    localStorage.setItem('classmap.schedule.v1', JSON.stringify({ meetings: [lecture('CSE 130', 'J Baskin Engr 152'), lecture('MATH 19A', 'Kresge Acad 3201')] }))
+    localStorage.setItem('classmap.reminders.v1', JSON.stringify({ lead: 10, sent: [] }))
+  })
+  await page.goto('/?e2e')
+  await expect(page.getByText('CSE 130 Lecture in 10 min. J Baskin Engr 152 at 9:20 AM. MATH 19A Lecture in 10 min. Kresge Acad 3201 at 9:20 AM.')).toBeVisible()
+})
+
 test('the map tab still searches rooms without a schedule', async ({ page }) => {
   await ready(page, '#/')
   await expect(page.getByRole('radio', { name: 'Map' })).toHaveAttribute('aria-checked', 'true')
