@@ -15,7 +15,7 @@ const daysBeforeTime = new RegExp(
   `(?<![A-Za-z0-9])(${day}(?:\\s*(?:${mark}\\s*)?${day}){0,12})\\s*(${mark}|-)?\\s*(1\\s*)?(?!(?<=FR)I)(?=${clock})`,
   'g',
 );
-const barAfterTime = new RegExp(`(${clock}(?:\\s*[AaPp]\\.?\\s*[Mm]\\.?)?)\\s*(?:[|Il\\]1]\\s+|\\|)(?=[A-Z])`, 'g');
+const barAfterTime = new RegExp(`(${clock}(?:\\s*[AaPp]\\.?\\s*[Mm]\\.?)?)(\\s*)([|Il\\]1]\\s+|\\|)(?=[A-Z])`, 'g');
 const roomJoinedToTime = new RegExp(`(${clock}\\s*[AP]M)(?=[A-Z][a-z])`, 'g');
 const barBetweenDays = new RegExp(`(?<=[A-Za-z])\\s*([/&]?(?:${bar}|${bullet})[/&]?|1)\\s*(?=${day})`, 'g');
 
@@ -42,10 +42,13 @@ function timeScore(text: string): number {
 // stands before letters that lie on the last word: they were read twice, and no list goes on there
 const secondReading = '\ue001 ';
 
-type Separated = { readonly text: string; readonly bars: boolean; readonly unsure: boolean };
+/** Where the text shows printed bars. */
+type Bars = { readonly beforeTime: boolean; readonly afterTime: boolean };
+type Separated = Bars & { readonly text: string; readonly unsure: boolean };
 
-function separate(text: string, pageHasBars: boolean): Separated {
-  let bars = false;
+function separate(text: string, page: Bars = { beforeTime: false, afterTime: false }): Separated {
+  let beforeTime = false;
+  let afterTime = false;
   let unsure = false;
   const separated = text
     .replace(splitTen, '10')
@@ -58,16 +61,23 @@ function separate(text: string, pageHasBars: boolean): Separated {
       const without = timeScore(last ? one + time : time);
       const joined = timeScore(`${last}${one.trim()}${time}`);
       const either = stuck && without === 2 && joined === 2;
-      unsure ||= either && (pageHasBars || !/\s1$/.test(match));
-      const isBar = either ? pageHasBars : stuck ? without > joined : without >= joined;
-      bars ||= isBar;
+      unsure ||= either && (page.beforeTime || !/\s1$/.test(match));
+      const isBar = either ? page.beforeTime : stuck ? without > joined : without >= joined;
+      beforeTime ||= isBar;
       if (!isBar) return `${days} ${last}${one.trim()}`;
       return last ? `${days}${asBar(last)}${one}` : `${days} | `;
     })
-    .replace(barAfterTime, '$1 | ')
+    .replace(barAfterTime, (match, time: string, gap: string, read: string) => {
+      // apart from the time, a 1 or an I can also begin the room, as in `1 Main St`
+      const isBar = gap === '' || /[|\]]/.test(read);
+      afterTime ||= isBar;
+      if (!isBar && !beforeTime && !page.beforeTime && !page.afterTime) return match;
+      unsure ||= !isBar && read.startsWith('1');
+      return `${time} | `;
+    })
     .replace(roomJoinedToTime, '$1 ')
     .replaceAll(secondReading, '');
-  return { text: separated, bars, unsure };
+  return { text: separated, beforeTime, afterTime, unsure };
 }
 
 const inName = '\u00a0';
@@ -121,9 +131,10 @@ function wordsOver(text: string, tokens: readonly Token[], unsure: boolean): Tok
  */
 export function withSeparators(lines: readonly VisualLine[]): VisualLine[] {
   const texts = lines.map(inWords);
-  const pageHasBars = texts.some((text) => separate(text, false).bars);
+  const alone = texts.map((text) => separate(text));
+  const page = { beforeTime: alone.some((l) => l.beforeTime), afterTime: alone.some((l) => l.afterTime) };
   return lines.map((line, i) => {
-    const { text, unsure } = separate(texts[i]!, pageHasBars);
+    const { text, unsure } = separate(texts[i]!, page);
     return text === line.text ? line : new VisualLine(wordsOver(text, line.tokens, unsure));
   });
 }

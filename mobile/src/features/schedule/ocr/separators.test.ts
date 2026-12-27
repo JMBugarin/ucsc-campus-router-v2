@@ -42,7 +42,8 @@ describe('a bar beside the days or the time', () => {
     ['MWJF 9:20 AM - 10:25 AM', 'MW | F 9:20 AM - 10:25 AM'],
     ['M•Fe 2:40 PM - 3:45 PM', 'M | F • 2:40 PM - 3:45 PM'],
     ['MW 9:20 AM - 10:25 AMI Baskin Engr 152', 'MW 9:20 AM - 10:25 AM | Baskin Engr 152'],
-    ['MW 9:20 AM - 10:25 AM 1 Kresge Acad 3201', 'MW 9:20 AM - 10:25 AM | Kresge Acad 3201'],
+    ['MW 9:20 AM - 10:25 AM1 Kresge Acad 3201', 'MW 9:20 AM - 10:25 AM | Kresge Acad 3201'],
+    ['MW | 9:20 AM - 10:25 AM I Kresge Acad 3201', 'MW | 9:20 AM - 10:25 AM | Kresge Acad 3201'],
     ['WF[12:00 PM - 1:05 PM', 'WF | 12:00 PM - 1:05 PM'],
     ['Thi4:00 PM - 5:05 PM', 'Th | 4:00 PM - 5:05 PM'],
     ['M|W]|11:40 AM - 1:15 PM', 'M | W || 11:40 AM - 1:15 PM'],
@@ -65,6 +66,8 @@ describe('a bar beside the days or the time', () => {
     'Media Theater M110',
     'SWIM 9:20 AM - 10:25 AM',
     'at9:20',
+    'MWF 9:20 AM - 10:25 AM 1 Main St Room 201',
+    'MWF 9:20 AM - 10:25 AM I Street Hall 5',
   ])('is not seen in %s', (text) => {
     expect(textOf(text)).toEqual([text]);
   });
@@ -76,6 +79,12 @@ describe('a bar beside the days or the time', () => {
   ])('is not made from the 1 of a time: %s', (read, words) => {
     expect(linesOf(read, 'MWF | 9:20 AM - 10:25 AM')[0]).toMatchObject({ text: words });
     expect(linesOf(read)[0]!.tokens.every((t) => t.confidence === 1)).toBe(true);
+  });
+
+  it.each(['TuTh | 9:50 AM - 11:25 AM', 'TuTh 9:50 AM - 11:25 AM | Thimann Lecture 003'])('is a 1 before the room beside %s, and is marked', (other) => {
+    const [line] = linesOf('MW 9:20 AM - 10:25 AM 1 Kresge Acad 3201', other);
+    expect(line!.text).toBe('MW 9:20 AM - 10:25 AM | Kresge Acad 3201');
+    expect(line!.tokens.every((t) => t.confidence === 0)).toBe(true);
   });
 
   it('a 1 that fits both ways is the time on a page without bars if the days are apart from it', () => {

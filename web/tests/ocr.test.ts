@@ -104,6 +104,12 @@ describe('a card', () => {
     expect(rows.map((r) => [r.course, r.days, r.start, r.location])).toEqual([['CSE 30', [0, 2, 4], '09:20', 'R Carson Acad 240']])
   })
 
+  it('keeps a 1 or an I that begins the room, unless the page has bars', () => {
+    const rooms = (...rows: string[]) => parseSchedule(reading(...rows.flatMap((line) => [{ 60: 'CSE 30' }, { 60: line }]))).rows.map((r) => [r.location, needsReview(r)])
+    for (const room of ['1 Main St Room 201', 'I Street Hall 5']) expect(rooms(`MWF 9:20 AM - 10:25 AM ${room}`)).toEqual([[room, false]])
+    expect(rooms('MWF 9:20 AM - 10:25 AM 1 Oakes Acad 105', 'TuTh | 9:50 AM - 11:25 AM | Kresge Acad 3201')).toEqual([['Oakes Acad 105', true], ['Kresge Acad 3201', false]])
+  })
+
   it('says that a 1 between the days and the time may be a bar', () => {
     const time = (...rows: string[]) => parseSchedule(reading(...rows.flatMap((when) => [{ 60: 'CSE 30' }, { 60: when }, { 60: 'Oakes Acad 105' }]))).rows.map((r) => [r.start, needsReview(r)])
     expect(time('MWF12:40 PM - 3:45 PM')).toEqual([['12:40', true]])
