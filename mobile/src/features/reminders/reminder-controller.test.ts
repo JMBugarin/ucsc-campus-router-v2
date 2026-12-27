@@ -82,7 +82,9 @@ describe('reminders kept in step with the schedule', () => {
       void schedule.reload();
       rig.schedule.pendingLoads[1]!.resolve(classes);
     } else {
-      await schedule.addChecked(classes);
+      const adding = schedule.addChecked(classes);
+      rig.schedule.pendingLoads[0]!.resolve([]);
+      await adding;
     }
 
     await reminders.settled();

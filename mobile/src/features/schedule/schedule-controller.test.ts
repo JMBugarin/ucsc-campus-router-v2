@@ -241,14 +241,55 @@ describe('schedule reads and what depends on them', () => {
     expect(rig.schedule.stored.map((m) => m.course)).toEqual(['XYZ 10', 'ABC 20']);
   });
 
-  it('a change saved during the first read answers whoever waits for the schedule', async () => {
+  it('a class added during the first read joins the saved ones', async () => {
     const { rig, s } = held();
-    const waiting = s.schedule.meetings();
+    const adding = s.schedule.addChecked([meeting({ course: 'ABC 20' })]);
+    rig.schedule.pendingLoads[0]!.resolve([meeting()]);
+    expect((await adding).added).toBe(1);
+    expect(saved(s).map((m) => m.course)).toEqual(['XYZ 10', 'ABC 20']);
+    expect(rig.schedule.stored.map((m) => m.course)).toEqual(['XYZ 10', 'ABC 20']);
+  });
+
+  it('two changes at the same time both stay', async () => {
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    const s = rig.services();
+    await s.schedule.meetings();
+    await Promise.all([
+      s.schedule.addChecked([meeting({ course: 'ABC 20' })]),
+      s.schedule.addChecked([meeting({ course: 'ABC 20' }), meeting({ course: 'DEF 30' })]),
+      s.schedule.skipDay(meeting(), '2026-10-21', '2026-10-19'),
+    ]);
+    expect(saved(s).map((m) => [m.course, m.skipDates])).toEqual([['XYZ 10', ['2026-10-21']], ['ABC 20', []], ['DEF 30', []]]);
+    expect(rig.schedule.stored).toEqual(saved(s));
+  });
+
+  it('a change that cannot be saved does not stop the next one', async () => {
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    const s = rig.services();
+    await s.schedule.meetings();
+    rig.schedule.saveFails = new Error('disk full');
+    const failed = s.schedule.clear();
+    await expect(failed).rejects.toThrow('disk full');
+    rig.schedule.saveFails = null;
     await s.schedule.addChecked([meeting({ course: 'ABC 20' })]);
-    expect((await waiting).map((m) => m.course)).toEqual(['ABC 20']);
-    rig.schedule.pendingLoads[0]!.resolve([]);
+    expect(saved(s).map((m) => m.course)).toEqual(['XYZ 10', 'ABC 20']);
+  });
+
+  it('a read that began before a change was saved does not undo it', async () => {
+    const { rig, s } = held();
+    rig.schedule.pendingLoads[0]!.resolve([meeting()]);
+    await s.schedule.meetings();
+    let save = () => {};
+    rig.schedule.saveHold = new Promise((go) => (save = go));
+    const adding = s.schedule.addChecked([meeting({ course: 'ABC 20' })]);
     await new Promise((go) => setTimeout(go, 0));
-    expect(saved(s)).toEqual([]);
+    const reread = s.schedule.reload();
+    save();
+    await adding;
+    await reread;
+    rig.schedule.pendingLoads[1]!.resolve([meeting()]);
+    await new Promise((go) => setTimeout(go, 0));
+    expect(saved(s).map((m) => m.course)).toEqual(['XYZ 10', 'ABC 20']);
   });
 
   it.each([true, false])(
