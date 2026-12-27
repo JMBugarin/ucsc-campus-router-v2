@@ -314,6 +314,16 @@ describe('cards and rows of text', () => {
     expect(result.rows[0]!.location).toBe('Kresge Acad 3201');
   });
 
+  it.each([
+    ['- TBA', 'Kresge Acad 3201', 'Kresge Acad 3201'],
+    ['e TBA', 'Kresge Acad 3201', 'Kresge Acad 3201'],
+    ['- TBA', 'LIT 10', 'TBA'],
+    ['- Online', 'Winter', 'Online'],
+  ])('with `%s` after the time and `%s` below it, the room is %s', (end, below, room) => {
+    const page = new OcrPage().line(60, 100, 'CSE 30').line(60, 160, `MWF - 9:20 AM - 10:25 AM ${end}`).line(60, 220, below);
+    expect(briefs(parse(page))).toEqual([`CSE 30 |  | [0, 2, 4] | 09:20-10:25 | ${room}`]);
+  });
+
   it('a W read as the sign ₩ is a W', () => {
     const page = new OcrPage().line(60, 100, 'CSE 30').line(60, 160, 'M₩F 9:20 AM - 10:25 AM').line(60, 220, 'Kresge Acad 3201');
     expect(briefs(parse(page))).toEqual(['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Kresge Acad 3201']);

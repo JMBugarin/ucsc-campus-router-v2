@@ -99,6 +99,15 @@ describe('a card', () => {
     expect(card('MWF 9:20 AM - 10:25 AM', `${glyph} Oakes Acad 105`)).toEqual([['CSE 30', [0, 2, 4], '09:20', '10:25', 'Oakes Acad 105', false]])
   })
 
+  it.each([
+    ['- TBA', 'Oakes Acad 105', 'Oakes Acad 105'],
+    ['e TBA', 'Oakes Acad 105', 'Oakes Acad 105'],
+    ['- TBA', 'LIT 10', 'TBA'],
+    ['- Online', 'Winter', 'Online'],
+  ])('with `%s` after the time and `%s` below it is in %s', (end, below, room) => {
+    expect(card(`MWF - 9:20 AM - 10:25 AM ${end}`, below)).toEqual([['CSE 30', [0, 2, 4], '09:20', '10:25', room, false]])
+  })
+
   it('may be one line with bars', () => {
     const { rows } = parseSchedule(reading({ 60: 'CSE 30 | MWF | 9:20 AM - 10:25 AMI R Carson Acad 240' }))
     expect(rows.map((r) => [r.course, r.days, r.start, r.location])).toEqual([['CSE 30', [0, 2, 4], '09:20', 'R Carson Acad 240']])

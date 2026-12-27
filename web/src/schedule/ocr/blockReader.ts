@@ -1,4 +1,4 @@
-import { cleanRoom, courseStatus, findComponent, findCourse, findDays, findLoneTime, findTimeRange, hasClock, looksLikeRoom } from './fields'
+import { cleanRoom, courseStatus, findComponent, findCourse, findDays, findLoneTime, findTimeRange, hasClock, isNoRoom, looksLikeRoom } from './fields'
 import { CELL_BREAK, type VisualLine } from './layout'
 import { RawRow } from './rows'
 
@@ -76,7 +76,10 @@ class Page {
 
   /** The room for a time that ends on line `last`: in the cells after the time, under a `Room` label, or the line below. */
   roomFor(last: number, after: string, used: VisualLine[]): string {
-    for (const cell of after.split(CELL_BREAK)) if (looksLikeRoom(cell)) return cleanRoom(cell)
+    const cell = after.split(CELL_BREAK).find(looksLikeRoom) ?? ''
+    const room = cleanRoom(cell)
+    // the end of `MWF - 9:20 AM - 10:25 AM - TBA` can be the teacher, with the room on the next line
+    if (room !== '' && !(isNoRoom(room) && /^\s*[-e]\s/.test(cell))) return room
     for (let j = last + 1; j < this.lines.length && j <= last + 6; j++) {
       const next = this.lines[j]
       if (next.top - this.lines[j - 1].bottom > 3 * this.h || findTimeRange(next.text)) break
@@ -90,12 +93,13 @@ class Page {
         break
       }
       if (j === last + 1 && !this.taken.has(j) && next.top - this.lines[last].bottom <= 2.4 * this.h && looksLikeRoom(next.text)) {
+        if (room !== '' && findCourse(next.text)) break
         this.taken.add(j)
         used.push(next)
         return cleanRoom(next.text)
       }
     }
-    return ''
+    return room
   }
 }
 
