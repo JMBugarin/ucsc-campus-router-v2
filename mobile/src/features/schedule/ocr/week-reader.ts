@@ -1,0 +1,130 @@
+import { readLines } from './block-reader';
+import { findCourse, findDays, findTimeRange, hasClock, isNoRoom } from './fields';
+import { Token, VisualLine, visualLines } from './layout';
+import { RawRow } from './raw-row';
+import { Box } from './recognized-text';
+import { withSeparators } from './separators';
+
+const dayCodes = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+const hourOnly = /^\d{1,2}(?::00)? ?[ap]m$/i;
+const roomNumber = /^[A-Z]?\d{1,4}[A-Z]?$/;
+
+type Week = {
+  readonly bottom: number;
+  /** the left edge of Monday's column */
+  readonly left: number;
+  readonly width: number;
+  readonly named: ReadonlySet<number>;
+};
+
+/** The words without the hours at the left of the page. */
+function withoutHours(tokens: readonly Token[], h: number): Token[] {
+  const text = new Map<number, Token[]>();
+  for (const t of tokens) text.set(t.line, [...(text.get(t.line) ?? []), t]);
+  const edge = Math.min(...tokens.map((t) => t.left));
+  const hours = [...text.values()].filter((line) => line[0]!.left < edge + 3 * h && hourOnly.test(line.map((t) => t.text).join(' ')));
+  const right = hours.length < 3 ? edge : Math.max(...hours.flat().map((t) => t.right));
+  return tokens.filter((t) => t.box.centerX > right);
+}
+
+/** The names of at least three days side by side, each in its own column. */
+function findWeek(lines: readonly VisualLine[], tokens: readonly Token[], h: number): Week | null {
+  for (const line of lines) {
+    const names = line.tokens.flatMap((t) => {
+      const days = findDays(t.text)?.days ?? [];
+      return days.length === 1 ? [{ day: days[0]!, center: t.box.centerX, left: t.left }] : [];
+    });
+    if (names[0]?.day === 6) names[0].day = -1;
+    if (names.length < 3) continue;
+    const first = names[0]!;
+    const last = names[names.length - 1]!;
+    const width = (last.center - first.center) / (last.day - first.day);
+    if (names.some((n) => Math.abs(n.center - first.center - (n.day - first.day) * width) > width / 4)) continue;
+
+    // a name is in the middle of its column or at the left edge, and few words are on two columns
+    const below = tokens.filter((t) => t.top > line.bottom);
+    const cut = (left: number) => below.filter((t) => Math.floor((t.left - left) / width) !== Math.floor((t.right - left) / width)).length;
+    const steps = [0, -1, 1, -2, 2];
+    const edges = [first.center - width / 2, first.left - h / 2].flatMap((edge) => steps.map((step) => edge - first.day * width + (step * h) / 4));
+    const left = edges.reduce((best, edge) => (cut(edge) < cut(best) ? edge : best));
+    if (cut(left) <= below.length / 20) return { bottom: line.bottom, left, width, named: new Set(names.map((n) => n.day)) };
+  }
+  return null;
+}
+
+/** A calendar writes `6 - 8pm` for `6:00 - 8:00pm`. */
+function withMinutes(line: VisualLine): VisualLine {
+  if (!/^\d{1,2} ?- ?\d{1,2}(?::\d{2})? ?[ap]m\b/i.test(line.text)) return line;
+  const hour = line.tokens[0]!;
+  return new VisualLine([
+    new Token(hour.text.replace(/^\d+/, '$&:00'), hour.box, hour.confidence, hour.source, hour.line),
+    ...line.tokens.slice(1),
+  ]);
+}
+
+/** The words of `next` after the ones of `line`, as if there was space for them. */
+function joined(line: VisualLine, next: VisualLine, h: number): VisualLine {
+  const dx = line.right + 0.4 * h - next.left;
+  const dy = line.centerY - next.centerY;
+  const moved = (t: Token) => new Token(t.text, new Box(t.left + dx, t.top + dy, t.right + dx, t.bottom + dy), t.confidence, t.source, t.line);
+  return new VisualLine([...line.tokens, ...next.tokens.map(moved)]);
+}
+
+/** Puts a time and a room that go on in the next line of a narrow column in one line. */
+function unwrap(lines: readonly VisualLine[], h: number): VisualLine[] {
+  const out: VisualLine[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i]!;
+    const next = () => {
+      const l = lines[i + 1];
+      return l !== undefined && l.top - lines[i]!.bottom < h ? l : null;
+    };
+    const after = next()?.text ?? '';
+    // the edge of the block is read as a character after the dash
+    if (/[-–] ?[1Il|]$/.test(line.text) && hasClock(after)) line = new VisualLine(line.tokens.slice(0, -1));
+    const goesOn = /^[ap]m$/i.test(after) || (findTimeRange(line.text) === null && findTimeRange(`${line.text} ${after}`) !== null);
+    if (hasClock(line.text) && goesOn) line = joined(line, lines[++i]!, h);
+    const above = out[out.length - 1];
+    const isRoom = above !== undefined && findTimeRange(above.text) !== null && !hasClock(line.text) && !isNoRoom(line.text);
+    for (let more = 0; isRoom && more < 2; more++) {
+      const l = next();
+      if (l === null || hasClock(l.text) || (/\d/.test(line.text) ? !roomNumber.test(l.text) : findCourse(l.text) !== null)) break;
+      line = joined(line, l, h);
+      i++;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+/** Reads a week view: a column for each day, with a block for each class that has its course, time and room. */
+export function readWeek(all: readonly Token[], h: number, notes: string[], readsFAsE = false): RawRow[] {
+  const tokens = withoutHours(all, h);
+  const week = findWeek(visualLines(tokens, h), tokens, h);
+  if (week === null) return [];
+  const rows: RawRow[] = [];
+  const days = new Set<number>();
+  for (let day = -1; day < 7; day++) {
+    // a weekday whose name was not read has a column too
+    if (!week.named.has(day) && (day < 0 || day > 4)) continue;
+    const left = week.left + day * week.width;
+    const words = tokens.filter((t) => t.top > week.bottom && t.box.centerX >= left && t.box.centerX < left + week.width);
+    const lines = unwrap(withSeparators(visualLines(words, h)).map(withMinutes), h);
+    const read = readLines(lines, h, notes, readsFAsE);
+    const seen = new Set(read.flatMap((row) => row.tokens));
+    for (const line of lines) {
+      if (line.tokens.some((t) => seen.has(t)) || findCourse(line.text) === null) continue;
+      const row = new RawRow('lines');
+      row.cells.set('course', line.text);
+      row.tokens.push(...line.tokens);
+      read.push(row);
+    }
+    for (const row of read) {
+      row.cells.set('days', dayCodes[(day + 7) % 7]!);
+      if (!week.named.has(day)) row.guessedRoom = true;
+      days.add(day);
+    }
+    rows.push(...read);
+  }
+  return days.size > 1 ? rows : [];
+}
