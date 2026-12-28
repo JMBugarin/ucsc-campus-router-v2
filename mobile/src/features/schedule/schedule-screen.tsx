@@ -1,16 +1,15 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
 import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { GlassIconButton } from '@/components/controls';
 import { OutlinedField } from '@/components/fields';
-import { useFloatingBarInset } from '@/components/floating-bar';
 import { Dialog, dialogTextStyle, useOverlay } from '@/components/overlay';
+import { PanelPage, useBarInset } from '@/components/panel';
 import { LinearProgress, Spinner } from '@/components/progress';
 import { useSnackbar } from '@/components/snackbar';
-import { Card, LargeTitleHeader } from '@/components/surfaces';
+import { Card } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { shortDayLabel } from '@/features/today/day-plan';
 import { shown, valueOf } from '@/lib/async-value';
@@ -37,7 +36,7 @@ export function ScheduleScreen() {
   const s = useServices();
   const { open } = useOverlay();
   const snackbar = useSnackbar();
-  const inset = useFloatingBarInset();
+  const inset = useBarInset();
   const schedule = useStore(s.schedule);
   const locations = valueOf(useStore(s.locations)) ?? [];
   const [busy, setBusy] = useState<Busy>(null);
@@ -150,49 +149,43 @@ export function ScheduleScreen() {
   const meetings = valueOf(schedule) ?? [];
   const idle = busy === null;
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.list, { paddingBottom: space.md + inset }]}>
-        <LargeTitleHeader
-          title="My schedule"
-          actions={
-            meetings.length > 0 ? (
-              <GlassIconButton icon="clearAll" tooltip="Remove all classes" onPress={() => void confirmClear()} />
-            ) : undefined
-          }
-        />
-        <View style={styles.actions}>
-          <FilledButton label="Paste from MyUCSC" icon="paste" onPress={idle ? () => void paste() : null} />
-          <OutlinedButton label="Calendar file" icon="calendar" onPress={idle ? () => void calendar() : null} />
-          {s.pictures && <OutlinedButton label="Read a photo" icon="camera" onPress={idle ? () => void photo() : null} />}
-          <OutlinedButton label="Add a class" icon="plus" onPress={idle ? () => void add() : null} />
+    <PanelPage
+      title="My schedule"
+      actions={
+        meetings.length > 0 ? <GlassIconButton icon="clearAll" tooltip="Remove all classes" onPress={() => void confirmClear()} /> : undefined
+      }>
+      <View style={styles.actions}>
+        <FilledButton label="Paste from MyUCSC" icon="paste" onPress={idle ? () => void paste() : null} />
+        <OutlinedButton label="Calendar file" icon="calendar" onPress={idle ? () => void calendar() : null} />
+        {s.pictures && <OutlinedButton label="Read a photo" icon="camera" onPress={idle ? () => void photo() : null} />}
+        <OutlinedButton label="Add a class" icon="plus" onPress={idle ? () => void add() : null} />
+      </View>
+      {busy !== null ? <Working label={busy.label} note={busy.note} /> : null}
+      <Text variant="bodySmall" style={styles.footnote}>
+        Your classes are saved on this phone. Instructor names are never kept.
+      </Text>
+      {view.kind === 'loading' ? (
+        <View style={styles.center}>
+          <Spinner />
         </View>
-        {busy !== null ? <Working label={busy.label} note={busy.note} /> : null}
-        <Text variant="bodySmall" style={styles.footnote}>
-          Your classes are saved on this phone. Instructor names are never kept.
-        </Text>
-        {view.kind === 'loading' ? (
-          <View style={styles.center}>
-            <Spinner />
-          </View>
-        ) : view.kind === 'error' ? (
-          <Text>Could not read your saved classes: {dartErrorText(view.error)}</Text>
-        ) : view.value.length === 0 ? (
-          <View style={styles.empty}>
-            <Text style={styles.centerText}>No classes yet. Paste your schedule, import a calendar, or add one.</Text>
-          </View>
-        ) : (
-          view.value.map((meeting, i) => (
-            <MeetingTile
-              key={`${i}|${meeting.label}|${meeting.start}`}
-              meeting={meeting}
-              location={i < locations.length ? locations[i]! : null}
-              onDelete={() => void remove(meeting)}
-              onRestore={() => void s.schedule.restoreAllDays(meeting)}
-            />
-          ))
-        )}
-      </ScrollView>
-    </SafeAreaView>
+      ) : view.kind === 'error' ? (
+        <Text>Could not read your saved classes: {dartErrorText(view.error)}</Text>
+      ) : view.value.length === 0 ? (
+        <View style={styles.empty}>
+          <Text style={styles.centerText}>No classes yet. Paste your schedule, import a calendar, or add one.</Text>
+        </View>
+      ) : (
+        view.value.map((meeting, i) => (
+          <MeetingTile
+            key={`${i}|${meeting.label}|${meeting.start}`}
+            meeting={meeting}
+            location={i < locations.length ? locations[i]! : null}
+            onDelete={() => void remove(meeting)}
+            onRestore={() => void s.schedule.restoreAllDays(meeting)}
+          />
+        ))
+      )}
+    </PanelPage>
   );
 }
 
@@ -296,9 +289,7 @@ function PasteDialog({ close }: { close: (text?: string) => void }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  list: { paddingHorizontal: space.md, paddingTop: space.xs },
-  actions: { marginTop: space.sm, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   working: { paddingTop: space.sm },
   workingLabel: { marginTop: space.xs },
   footnote: { marginTop: space.xs, marginBottom: space.sm },

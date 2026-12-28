@@ -106,18 +106,6 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, { backgroundColor: c.fill }, edge(c.separator), style]}>{children}</View>;
 }
 
-/** The title of a page, with its buttons beside it. */
-export function LargeTitleHeader({ title, actions }: { title: string; actions?: ReactNode }) {
-  return (
-    <View style={styles.header}>
-      <Text accessibilityRole="header" variant="displayMedium" style={styles.grow}>
-        {title}
-      </Text>
-      {actions}
-    </View>
-  );
-}
-
 /** The small heading over a part of a page. */
 export function SectionLabel({ children, style }: { children: string; style?: StyleProp<ViewStyle> }) {
   return (
@@ -144,7 +132,6 @@ const styles = StyleSheet.create({
   title: { marginTop: space.xxs, marginBottom: 2 },
   gapAbove: { marginTop: space.xs },
   action: { marginTop: space.sm },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: space.tapMin },
   card: { borderRadius: radii.card, overflow: 'hidden' },
   section: { paddingTop: space.md, paddingBottom: space.xxs },
   sectionText: { fontWeight: '600', letterSpacing: 0.7, textTransform: 'uppercase' },

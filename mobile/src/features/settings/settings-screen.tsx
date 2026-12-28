@@ -1,15 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
 import { useAnnouncement } from '@/components/announcement';
 import { Problem } from '@/components/banner';
 import { TextButton } from '@/components/buttons';
 import { Dropdown } from '@/components/fields';
-import { useFloatingBarInset } from '@/components/floating-bar';
+import { PanelPage } from '@/components/panel';
 import { ListRow, SwitchRow } from '@/components/rows';
-import { Card, Divider, LargeTitleHeader, SectionLabel } from '@/components/surfaces';
+import { Card, Divider, SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { activityOn, participantCode } from '@/features/activity/activity';
 import { valueOf } from '@/lib/async-value';
@@ -26,7 +25,6 @@ const leadOptions = [
 
 export function SettingsScreen() {
   const s = useServices();
-  const inset = useFloatingBarInset();
   const settings = useStore(s.settings);
   const planProblem = valueOf(useStore(s.reminders)) ?? null;
   const activity = useStore(s.activity);
@@ -60,91 +58,87 @@ export function SettingsScreen() {
   const problem = reminderMessage ?? planProblem;
   useAnnouncement(problem);
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.list, { paddingBottom: space.md + inset }]}>
-        <LargeTitleHeader title="Settings" />
-        <View style={styles.gapSm} />
-        <Card style={styles.group}>
+    <PanelPage title="Settings">
+      <Card style={styles.group}>
+        <SwitchRow
+          title="Class reminders"
+          subtitle={
+            'A notification before each class over the next week, even if the app is closed. They are planned ' +
+            'whenever the app opens, so open it at least once a week.'
+          }
+          value={settings.remindersOn}
+          onValueChange={(on) => void setReminders(on)}
+        />
+        {problem !== null ? (
+          <Problem text={problem} style={styles.problem} />
+        ) : null}
+        {settings.remindersOn ? (
+          <View style={styles.start}>
+            <TextButton label="Send a test notification" icon="bell" onPress={() => void sendTest()} />
+          </View>
+        ) : null}
+        <Divider />
+        <Dropdown
+          label="Remind me before class"
+          value={settings.remindLeadMinutes}
+          options={leadOptions}
+          onChange={(minutes) => void s.settings.setRemindLead(minutes)}
+        />
+        <Text variant="bodySmall">How long before a class starts the reminder comes.</Text>
+      </Card>
+      <View style={styles.gapSm} />
+      <Card style={styles.group}>
+        <ListRow
+          flush
+          icon="home"
+          category="housing"
+          title="Home"
+          subtitle={
+            home === null
+              ? 'Not set. Search your dorm or apartment on the map, then tap Set as home.'
+              : `${home.name}. The map and Today offer the walk home.`
+          }
+          trailing={home === null ? undefined : <TextButton label="Remove" onPress={() => void s.home.set(null)} />}
+        />
+      </Card>
+      <SectionLabel>Your data</SectionLabel>
+      <Line>
+        {counting || buses
+          ? 'Your schedule is saved only on this phone. There is no account.'
+          : 'Your schedule is saved only on this phone. There is no account and no server.'}
+      </Line>
+      <Line>The app never asks for your location. Walk there hands the destination to your maps app, which finds where you are.</Line>
+      <Line>When you read a schedule from a picture, the phone reads it and the picture goes nowhere.</Line>
+      <Line>The map downloads its tiles from a map provider, which sees the area you look at and your network address.</Line>
+      {buses ? (
+        <Line>
+          Bus times come from the Classmap bus service. It sees which stop you open and your network address, never your schedule or
+          location. Feedback on a room sends the room and your note, without your name.
+        </Line>
+      ) : null}
+      {counting ? (
+        <>
           <SwitchRow
-            title="Class reminders"
+            title="Count my weekly use"
             subtitle={
-              'A notification before each class over the next week, even if the app is closed. They are planned ' +
-              'whenever the app opens, so open it at least once a week.'
+              'Off unless you turn it on. Once a week, after you find a room or open a class on the map, ' +
+              'the phone sends a random id and the week, nothing else: no schedule, searches, location or name. ' +
+              'Turning it off deletes what was sent.'
             }
-            value={settings.remindersOn}
-            onValueChange={(on) => void setReminders(on)}
+            value={activityOn(activity)}
+            onValueChange={(on) => void s.activity.setOn(on)}
           />
-          {problem !== null ? (
-            <Problem text={problem} style={styles.problem} />
-          ) : null}
-          {settings.remindersOn ? (
-            <View style={styles.start}>
-              <TextButton label="Send a test notification" icon="bell" onPress={() => void sendTest()} />
-            </View>
-          ) : null}
-          <Divider />
-          <Dropdown
-            label="Remind me before class"
-            value={settings.remindLeadMinutes}
-            options={leadOptions}
-            onChange={(minutes) => void s.settings.setRemindLead(minutes)}
-          />
-          <Text variant="bodySmall">How long before a class starts the reminder comes.</Text>
-        </Card>
-        <View style={styles.gapSm} />
-        <Card style={styles.group}>
-          <ListRow
-            flush
-            icon="home"
-            category="housing"
-            title="Home"
-            subtitle={
-              home === null
-                ? 'Not set. Search your dorm or apartment on the map, then tap Set as home.'
-                : `${home.name}. The map and Today offer the walk home.`
-            }
-            trailing={home === null ? undefined : <TextButton label="Remove" onPress={() => void s.home.set(null)} />}
-          />
-        </Card>
-        <SectionLabel>Your data</SectionLabel>
-        <Line>
-          {counting || buses
-            ? 'Your schedule is saved only on this phone. There is no account.'
-            : 'Your schedule is saved only on this phone. There is no account and no server.'}
-        </Line>
-        <Line>The app never asks for your location. Walk there hands the destination to your maps app, which finds where you are.</Line>
-        <Line>When you read a schedule from a picture, the phone reads it and the picture goes nowhere.</Line>
-        <Line>The map downloads its tiles from a map provider, which sees the area you look at and your network address.</Line>
-        {buses ? (
-          <Line>
-            Bus times come from the Classmap bus service. It sees which stop you open and your network address, never your schedule or
-            location. Feedback on a room sends the room and your note, without your name.
-          </Line>
-        ) : null}
-        {counting ? (
-          <>
-            <SwitchRow
-              title="Count my weekly use"
-              subtitle={
-                'Off unless you turn it on. Once a week, after you find a room or open a class on the map, ' +
-                'the phone sends a random id and the week, nothing else: no schedule, searches, location or name. ' +
-                'Turning it off deletes what was sent.'
-              }
-              value={activityOn(activity)}
-              onValueChange={(on) => void s.activity.setOn(on)}
-            />
-            {code !== null ? <Line>Participant code: {code}</Line> : null}
-          </>
-        ) : null}
-        <SectionLabel>About the data</SectionLabel>
-        <Line>
-          Not affiliated with or endorsed by UC Santa Cruz. Room names and positions come from the public UCSC classroom
-          directory and campus map; building outlines and doors are © OpenStreetMap contributors (ODbL). A pin can be wrong:
-          check the room number on your schedule.
-        </Line>
-        {buses ? <Line>Bus stops and times are open data from Santa Cruz METRO (CC BY 4.0), which does not endorse this app.</Line> : null}
-      </ScrollView>
-    </SafeAreaView>
+          {code !== null ? <Line>Participant code: {code}</Line> : null}
+        </>
+      ) : null}
+      <SectionLabel>About the data</SectionLabel>
+      <Line>
+        Not affiliated with or endorsed by UC Santa Cruz. Room names and positions come from the public UCSC classroom
+        directory and campus map; building outlines and doors are © OpenStreetMap contributors (ODbL). A pin can be wrong:
+        check the room number on your schedule.
+      </Line>
+      {buses ? <Line>Bus stops and times are open data from Santa Cruz METRO (CC BY 4.0), which does not endorse this app.</Line> : null}
+    </PanelPage>
   );
 }
 
@@ -153,8 +147,6 @@ function Line({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  list: { paddingHorizontal: space.md, paddingTop: space.xs },
   gapSm: { height: space.sm },
   group: { paddingHorizontal: space.sm, paddingVertical: space.xs, gap: space.xs },
   problem: { marginBottom: space.xxs },

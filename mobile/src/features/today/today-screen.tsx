@@ -1,14 +1,13 @@
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
 import { FilledButton, IconButton, TextButton } from '@/components/buttons';
 import { GlassIconButton } from '@/components/controls';
-import { useFloatingBarInset } from '@/components/floating-bar';
 import { Icon, type IconName } from '@/components/icon';
 import { PopupMenuButton } from '@/components/overlay';
+import { PanelPage, useBarInset } from '@/components/panel';
 import { usePickers } from '@/components/pickers';
 import { Spinner } from '@/components/progress';
 import { useSnackbar } from '@/components/snackbar';
@@ -35,39 +34,28 @@ export function TodayScreen() {
   const schedule = useStore(s.schedule);
   const viewDay = useStore(s.viewedDay);
   const now = useStore(s.now);
-  const inset = useFloatingBarInset();
   const plan = dayPlanOf(schedule, s.terms, viewDay, now);
   const meetings = valueOf(schedule) ?? [];
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
-      <View style={styles.header}>
-        <Text accessibilityRole="header" variant="displayMedium" style={styles.grow}>
-          Today
-        </Text>
-        <GlassIconButton
-          icon="week"
-          tooltip="Week"
-          onPress={meetings.length === 0 ? null : () => router.push('/week')}
+    <PanelPage
+      title="Today"
+      actions={<GlassIconButton icon="week" tooltip="Week" onPress={meetings.length === 0 ? null : () => router.push('/week')} />}>
+      {plan.kind === 'loading' ? (
+        <View style={styles.loading}>
+          <Spinner />
+        </View>
+      ) : plan.kind === 'error' ? (
+        <MessageCard
+          icon="warn"
+          title="Couldn't load your day"
+          body="Something went wrong reading your saved schedule."
+          actionLabel="Try again"
+          onAction={() => void s.schedule.reload()}
         />
-      </View>
-      <ScrollView contentContainerStyle={[styles.list, { paddingBottom: space.md + inset }]}>
-        {plan.kind === 'loading' ? (
-          <View style={styles.loading}>
-            <Spinner />
-          </View>
-        ) : plan.kind === 'error' ? (
-          <MessageCard
-            icon="warn"
-            title="Couldn't load your day"
-            body="Something went wrong reading your saved schedule."
-            actionLabel="Try again"
-            onAction={() => void s.schedule.reload()}
-          />
-        ) : (
-          <TodayBody plan={plan.value} hasSchedule={meetings.length > 0} />
-        )}
-      </ScrollView>
-    </SafeAreaView>
+      ) : (
+        <TodayBody plan={plan.value} hasSchedule={meetings.length > 0} />
+      )}
+    </PanelPage>
   );
 }
 
@@ -259,7 +247,7 @@ function ClassTile({
 export function useSkipClassDay(): (occurrence: Occurrence) => Promise<void> {
   const s = useServices();
   const snackbar = useSnackbar();
-  const inset = useFloatingBarInset();
+  const inset = useBarInset();
   return async (occurrence) => {
     const meeting = occurrence.meeting;
     const day = isoDate(occurrence.start);
@@ -311,10 +299,7 @@ function MessageCard({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, paddingTop: space.xs, paddingBottom: space.xxs },
   grow: { flex: 1 },
-  list: { paddingHorizontal: space.md, paddingTop: space.xs },
   loading: { padding: space.lg, alignItems: 'center' },
   tile: { marginBottom: 6 },
   cardBody: { padding: space.sm },

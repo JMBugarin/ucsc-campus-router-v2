@@ -1,5 +1,5 @@
 import { Camera, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
-import { useIsFocused } from 'expo-router';
+import { usePathname } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,10 +8,10 @@ import { useServices, useStore } from '@/app-services';
 import { TextButton } from '@/components/buttons';
 import { GlassSearchField } from '@/components/controls';
 import { ActionChip, chipInset } from '@/components/fields';
-import { useFloatingBarInset } from '@/components/floating-bar';
 import { GlassSurface } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
 import { useKeyboardHeight } from '@/components/keyboard';
+import { useBarInset } from '@/components/panel';
 import { ListRow } from '@/components/rows';
 import { useSnackbar } from '@/components/snackbar';
 import { Divider } from '@/components/surfaces';
@@ -20,6 +20,7 @@ import { GoButtons } from '@/features/directions/go-buttons';
 import { walkTarget, type WalkTarget } from '@/features/directions/directions';
 import { roomPlaceId } from '@/features/feedback/easy-rooms';
 import { MissingRoom, RoomFeedback } from '@/features/feedback/room-feedback';
+import { tabPaths } from '@/features/navigation/tabs';
 import { isRoom, placeFor, placeFromHousing, placeFromStop, type Place } from '@/features/search/place';
 import { dayPlanOf } from '@/features/today/today-controller';
 import { NextBuses } from '@/features/transit/next-buses';
@@ -76,7 +77,7 @@ export function MapScreen() {
   const { colors: c } = useTheme();
   const safe = useSafeAreaInsets();
   const sides = { paddingLeft: safe.left + space.md, paddingRight: safe.right + space.md };
-  const inset = useFloatingBarInset();
+  const inset = useBarInset();
   const keyboardOpen = useKeyboardHeight() > 0;
   const { width, height, fontScale } = useWindowDimensions();
   const camera = useRef<CameraRef>(null);
@@ -287,7 +288,7 @@ function PlaceCard({ place, maxHeight }: { place: Place; maxHeight: number }) {
   const s = useServices();
   const { colors: c } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const focused = useIsFocused();
+  const focused = usePathname() === tabPaths.map;
   const home = useStore(s.home);
   const campus = s.campus();
   const whole = place.isHousing || place.stops !== undefined;
@@ -395,7 +396,7 @@ function PlaceCard({ place, maxHeight }: { place: Place; maxHeight: number }) {
 function HomeChip({ onChoose }: { onChoose: (p: Place) => void }) {
   const s = useServices();
   const snackbar = useSnackbar();
-  const inset = useFloatingBarInset();
+  const inset = useBarInset();
   const home = s.housing().byId(useStore(s.home));
   return (
     <ActionChip

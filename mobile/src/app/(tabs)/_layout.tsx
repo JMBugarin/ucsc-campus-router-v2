@@ -1,41 +1,52 @@
-import { Tabs } from 'expo-router';
+import { Tabs, useSegments } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
+import { useState } from 'react';
 import { Keyboard, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { floatingBarLayout, FloatingBarInset, ScrollEdgeFade } from '@/components/floating-bar';
-import { useKeyboardHeight } from '@/components/keyboard';
-import { GlassSurface } from '@/components/glass';
+import { Panel, PanelBar } from '@/components/panel';
+import type { Detent } from '@/components/panel-layout';
 import { TabBar, type TabDestination } from '@/components/tab-bar';
-import { space } from '@/theme/scale';
-import { usePageStyle } from '@/theme/use-page-style';
+import { MapScreen } from '@/features/map/map-screen';
 
-const destinations: Record<string, TabDestination> = {
+type TabRoute = 'index' | '(today)' | 'schedule' | 'settings';
+
+const destinations: Record<TabRoute, TabDestination> = {
   index: { label: 'Map', icon: 'map' },
-  today: { label: 'Today', icon: 'today' },
+  '(today)': { label: 'Today', icon: 'today' },
   schedule: { label: 'Schedule', icon: 'calendar' },
   settings: { label: 'Settings', icon: 'settings' },
 };
 
+/** The map, and over it the panel with the pages and the tab bar. Each tab keeps the height that the student gave it. */
 export default function TabsLayout() {
-  const page = usePageStyle();
-  const { bottom } = useSafeAreaInsets();
-  const { inset, barBottom } = floatingBarLayout(bottom, useKeyboardHeight(), useWindowDimensions().height);
+  const [, tab = 'index'] = useSegments() as [string, TabRoute?];
+  const [heights, setHeights] = useState<Record<TabRoute, Detent>>({ index: 'bar', '(today)': 'half', schedule: 'full', settings: 'full' });
   return (
-    <FloatingBarInset value={inset}>
-      <Tabs
-        tabBar={(props) => <FloatingTabBar {...props} inset={inset} barBottom={barBottom} />}
-        screenOptions={{ headerShown: false, lazy: false, sceneStyle: page }}>
+    <Panel detent={heights[tab]} onDetent={(detent) => setHeights((all) => ({ ...all, [tab]: detent }))} behind={<MapPlace shown={tab === 'index'} />}>
+      <Tabs tabBar={(props) => <PanelTabs {...props} />} screenOptions={{ headerShown: false, lazy: false, sceneStyle: styles.clear }}>
         <Tabs.Screen name="index" options={{ title: 'Map' }} />
-        <Tabs.Screen name="today" options={{ title: 'Today' }} />
+        <Tabs.Screen name="(today)" options={{ title: 'Today', popToTopOnBlur: true }} />
         <Tabs.Screen name="schedule" options={{ title: 'Schedule' }} />
         <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
       </Tabs>
-    </FloatingBarInset>
+    </Panel>
   );
 }
 
-function FloatingTabBar({ state, emitter, navigateToTab, inset, barBottom }: BottomTabBarProps & { inset: number; barBottom: number }) {
+/** The map page stays mounted behind the other tabs. They show the plain color of the land there. */
+function MapPlace({ shown }: { shown: boolean }) {
+  return (
+    <View
+      accessibilityElementsHidden={!shown}
+      importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
+      pointerEvents={shown ? 'auto' : 'none'}
+      style={[StyleSheet.absoluteFill, { minWidth: useWindowDimensions().fontScale }, !shown && styles.hidden]}>
+      <MapScreen />
+    </View>
+  );
+}
+
+function PanelTabs({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const routes = state.routes;
   const select = (index: number) => {
     const route = routes[index];
@@ -47,22 +58,13 @@ function FloatingTabBar({ state, emitter, navigateToTab, inset, barBottom }: Bot
     navigateToTab(route.key);
   };
   return (
-    <>
-      {routes[state.index]?.name !== 'index' && (
-        <View pointerEvents="none" style={[styles.fade, { height: inset + space.xl }]}>
-          <ScrollEdgeFade />
-        </View>
-      )}
-      <View style={[styles.bar, { bottom: barBottom }]}>
-        <GlassSurface>
-          <TabBar destinations={routes.map((r) => destinations[r.name] ?? { label: r.name, icon: 'map' })} selectedIndex={state.index} onSelected={select} />
-        </GlassSurface>
-      </View>
-    </>
+    <PanelBar>
+      <TabBar destinations={routes.map((r) => destinations[r.name as TabRoute])} selectedIndex={state.index} onSelected={select} />
+    </PanelBar>
   );
 }
 
 const styles = StyleSheet.create({
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  bar: { position: 'absolute', left: space.md, right: space.md },
+  clear: { backgroundColor: 'transparent' },
+  hidden: { opacity: 0 },
 });

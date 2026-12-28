@@ -57,6 +57,6 @@ it('changes a style of the open page with the text size, without which an iPhone
   }
   await tapLabel('Week');
   await textSize(3);
-  expect(leastWidthsAround('Next week')).toEqual([3]);
+  expect(leastWidthsAround('Next week')).toEqual([3, 3]);
   await act(() => Dimensions.set({ window, screen: device }));
 });

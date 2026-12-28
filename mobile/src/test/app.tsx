@@ -1,14 +1,16 @@
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import type { TestInstance } from 'test-renderer';
 
 import { AppShell } from '@/app-shell';
 import { ServicesProvider, type AppServices } from '@/app-services';
+import TodayLayout from '@/app/(tabs)/(today)/_layout';
+import TodayRoute from '@/app/(tabs)/(today)/today';
+import WeekRoute from '@/app/(tabs)/(today)/week';
 import TabsLayout from '@/app/(tabs)/_layout';
 import MapRoute from '@/app/(tabs)/index';
 import ScheduleRoute from '@/app/(tabs)/schedule';
 import SettingsRoute from '@/app/(tabs)/settings';
-import TodayRoute from '@/app/(tabs)/today';
-import WeekRoute from '@/app/week';
 import { tabPaths, type Tab } from '@/features/navigation/tabs';
 import { LookProvider, type AccessibilityEnvironment } from '@/theme/accessibility';
 
@@ -43,11 +45,13 @@ export async function openApp(rig: TestRig, tab: Tab = 'today', before?: (servic
   before?.(services);
   function Root() {
     return (
-      <LookProvider supported={false} environment={plainAccessibility}>
-        <ServicesProvider services={services}>
-          <AppShell />
-        </ServicesProvider>
-      </LookProvider>
+      <GestureHandlerRootView>
+        <LookProvider supported={false} environment={plainAccessibility}>
+          <ServicesProvider services={services}>
+            <AppShell />
+          </ServicesProvider>
+        </LookProvider>
+      </GestureHandlerRootView>
     );
   }
   await renderRouter(
@@ -55,10 +59,11 @@ export async function openApp(rig: TestRig, tab: Tab = 'today', before?: (servic
       _layout: Root,
       '(tabs)/_layout': TabsLayout,
       '(tabs)/index': MapRoute,
-      '(tabs)/today': TodayRoute,
+      '(tabs)/(today)/_layout': TodayLayout,
+      '(tabs)/(today)/today': TodayRoute,
+      '(tabs)/(today)/week': WeekRoute,
       '(tabs)/schedule': ScheduleRoute,
       '(tabs)/settings': SettingsRoute,
-      week: WeekRoute,
     },
     { initialUrl: tabPaths[tab] },
   );

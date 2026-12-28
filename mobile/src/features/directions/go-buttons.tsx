@@ -3,8 +3,8 @@ import { Platform } from 'react-native';
 import { useServices } from '@/app-services';
 import { FilledButton, OutlinedButton } from '@/components/buttons';
 import { SideBySide } from '@/components/controls';
-import { useFloatingBarInset } from '@/components/floating-bar';
 import type { IconName } from '@/components/icon';
+import { useBarInset } from '@/components/panel';
 import { useSnackbar } from '@/components/snackbar';
 
 import { transitDirectionsUri, walkingDirectionsUri, type WalkTarget } from './directions';
@@ -13,7 +13,7 @@ import { transitDirectionsUri, walkingDirectionsUri, type WalkTarget } from './d
 export function useOpenDirections(): { walk: (target: WalkTarget) => Promise<void>; bus: (target: WalkTarget) => Promise<void> } {
   const { openUrl } = useServices();
   const snackbar = useSnackbar();
-  const inset = useFloatingBarInset();
+  const inset = useBarInset();
   const android = Platform.OS === 'android';
   const open = async (url: string) => {
     let opened = false;
