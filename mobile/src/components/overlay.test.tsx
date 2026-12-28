@@ -1,12 +1,14 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
-import { Platform, ScrollView, TextInput } from 'react-native';
+import { Platform, ScrollView, StyleSheet, TextInput, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TextButton } from '@/components/buttons';
 import { OutlinedField } from '@/components/fields';
-import { BottomSheet, Dialog, SheetScrollView } from '@/components/overlay';
+import { GlassSurface } from '@/components/glass';
+import { BottomSheet, Dialog, PopupMenuButton, SheetScrollView } from '@/components/overlay';
 import { Text } from '@/components/text';
+import { answerMeasurements } from '@/test/app';
 import { onItsSide } from '@/test/landscape';
 import { pullDown } from '@/test/pull-down';
 import { escape } from '@/test/voice-over';
@@ -17,6 +19,22 @@ const scroller = () => screen.container.queryAll((n) => n.type === 'RCTScrollVie
 const layout = (height: number) => fireEvent(scroller(), 'layout', { nativeEvent: { layout: { height } } });
 
 afterEach(() => jest.restoreAllMocks());
+
+it('draws a menu on a surface of its own when its button is on glass', async () => {
+  answerMeasurements();
+  await show(
+    <GlassSurface>
+      <PopupMenuButton tooltip="More" items={[{ label: 'Skip this day', onPress: () => {} }]} />
+    </GlassSurface>,
+  );
+  await fireEvent.press(screen.getByLabelText('More'));
+  const shadows = [];
+  for (let view = screen.getByText('Skip this day').parent; view; view = view.parent) {
+    const { boxShadow } = StyleSheet.flatten(view.props.style as ViewStyle) ?? {};
+    if (boxShadow !== undefined) shadows.push(boxShadow);
+  }
+  expect(shadows).toHaveLength(2);
+});
 
 it('closes a sheet pulled down past half its height or with a fling, not with a short pull', async () => {
   const onDismiss = jest.fn();

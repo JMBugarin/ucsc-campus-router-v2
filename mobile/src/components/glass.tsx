@@ -7,7 +7,8 @@ import { withAlpha } from '@/theme/colors';
 import { edge, elevation, radii, type Elevation } from '@/theme/scale';
 import { useTheme } from '@/theme/use-theme';
 
-const InsideGlass = createContext(false);
+/** Whether a glass surface is around. A window over the page starts anew. */
+export const InsideGlass = createContext(false);
 
 /** The 26 pt blur of the web app. The thinnest material of iOS blurs 30 pt at 100. */
 const blur = 87;

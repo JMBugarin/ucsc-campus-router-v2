@@ -57,7 +57,7 @@ export function ClassCard({
   onPress?: () => void;
 }) {
   const { colors: c } = useTheme();
-  const line = role === 'next' ? edge(c.accentLine, 1.5) : role === 'now' ? edge(withAlpha(c.success, 0.6), 1.5) : undefined;
+  const line = role === 'next' ? edge(c.accentLine, 1.5) : role === 'now' ? edge(withAlpha(c.success, 0.6), 1.5) : edge(c.separator);
   const content = (
     <>
       {header !== undefined && header !== null ? <View style={styles.below}>{header}</View> : null}
