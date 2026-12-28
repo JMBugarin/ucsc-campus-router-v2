@@ -5,8 +5,7 @@ import type { SearchIndex } from '../../data/search'
 import type { Place } from '../../data/types'
 import type { Campus } from '../../schedule/campus'
 import { draftFromMeeting, draftLabel, draftTime, daysLabel, flagged, newDraft, problem, toMeeting, type ClassDraft } from '../../schedule/draft'
-import { parseSchedule } from '../../schedule/ocr/parser'
-import { PictureError, recognizePicture } from '../../schedule/ocr/recognize'
+import { PictureError, readPicture } from '../../schedule/ocr/recognize'
 import { needsReview, reasons } from '../../schedule/ocr/rows'
 import { ScheduleError } from '../../schedule/meeting'
 import { parsePasted } from '../../schedule/paste'
@@ -143,10 +142,9 @@ export function PictureImport({ file, onRead, onClose }: { file: File; onRead: (
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     const abort = new AbortController()
-    recognizePicture(file, setProgress, abort.signal)
-      .then((reading) => {
+    readPicture(file, setProgress, abort.signal)
+      .then((parsed) => {
         if (abort.signal.aborted) return
-        const parsed = parseSchedule(reading)
         if (parsed.problem === 'noText') return setError("I couldn't find any text in that picture. Try a clearer screenshot of your Class Schedule page.")
         if (parsed.problem === 'noClasses') return setError(['I found text but no classes in it. Try a screenshot of your Class Schedule page, or paste it instead.', ...parsed.notes].join(' '))
         onRead(

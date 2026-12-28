@@ -1,4 +1,6 @@
-import { Box, type RecognizedLine, type RecognizedText } from './recognized'
+import { fullRows, parseSchedule } from './parser'
+import { Box, type RecognizedLine } from './recognized'
+import { needsReview, type ParsedSchedule } from './rows'
 
 export class PictureError extends Error {}
 
@@ -35,10 +37,10 @@ interface TBox {
 const box = (b: TBox) => new Box(b.x0, b.y0, b.x1, b.y1)
 
 /**
- * Reads the text in a picture in this browser with Tesseract (served from this site; the picture is never uploaded),
- * in the same shape the phone app gets from Apple's Vision framework.
+ * Reads the classes in a picture in this browser with Tesseract (served from this site; the picture is never uploaded).
+ * The text has the same shape as the text that the phone app gets from Apple's Vision framework.
  */
-export async function recognizePicture(file: Blob, onProgress: (p: number) => void = () => {}, signal?: AbortSignal): Promise<RecognizedText> {
+export async function readPicture(file: Blob, onProgress: (p: number) => void = () => {}, signal?: AbortSignal): Promise<ParsedSchedule> {
   const canvas = await prepare(file)
   const { createWorker, OEM, PSM } = await import('tesseract.js')
   const worker = await createWorker('eng', OEM.LSTM_ONLY, {
@@ -53,8 +55,7 @@ export async function recognizePicture(file: Blob, onProgress: (p: number) => vo
   })
   const stop = () => void worker.terminate()
   signal?.addEventListener('abort', stop)
-  try {
-    await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT, preserve_interword_spaces: '1' })
+  const read = async () => {
     const { data } = await worker.recognize(canvas, {}, { blocks: true, text: false })
     if (signal?.aborted) throw new PictureError('Stopped.')
     const lines: RecognizedLine[] = []
@@ -65,7 +66,16 @@ export async function recognizePicture(file: Blob, onProgress: (p: number) => vo
           if (!text) continue
           lines.push({ text, box: box(line.bbox), confidence: Math.max(0, Math.min(1, line.confidence / 100)), words: line.words.filter((w) => w.text.trim()).map((w) => ({ text: w.text.trim(), box: box(w.bbox) })) })
         }
-    return { width: canvas.width, height: canvas.height, lines }
+    return parseSchedule({ width: canvas.width, height: canvas.height, lines })
+  }
+  try {
+    await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT, preserve_interword_spaces: '1' })
+    const first = await read()
+    if (first.rows.some((r) => !needsReview(r))) return first
+    // text in the colored boxes of a calendar is lost without a threshold for each part of the picture
+    await worker.setParameters({ thresholding_method: '2' })
+    const second = await read()
+    return fullRows(second) > fullRows(first) ? second : first
   } catch (e) {
     if (e instanceof PictureError) throw e
     throw new PictureError("I couldn't read that picture. Try a clearer screenshot.")

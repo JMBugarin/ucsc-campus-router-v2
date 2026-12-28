@@ -23,3 +23,22 @@ td{padding:7px 8px;border-bottom:1px solid #ddd;vertical-align:top}
 <table><tr><th>Class Nbr</th><th>Section</th><th>Component</th><th>Days &amp; Times</th><th>Room</th><th>Instructor</th><th>Start/End Date</th></tr>
 <tr><td>30100</td><td>01</td><td>Lecture</td><td>TuTh 1:30PM - 3:05PM</td><td>Earth&amp;Marine B206</td><td>Staff</td><td>09/24/2026 - 12/04/2026</td></tr></table>
 </body></html>`
+
+const block = (day: number, top: number, height: number, color: string, ...lines: string[]) =>
+  `<div class="block" style="left:${70 + 190 * day}px;top:${top}px;height:${height}px;background:${color}"><b>${lines[0]}</b><br>${lines.slice(1).join('<br>')}</div>`
+const lecture = ['CSE 130 Lecture', '9:20 – 10:25am', 'J Baskin Engr 152']
+const seminar = ['MATH 19A Lecture', '9:50 – 11:25am', 'Thimann Lecture 003']
+
+/** A synthetic week of a calendar app, with light text in dark boxes. */
+export const WEEK_HTML = `<!doctype html><html><head><style>
+body{font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#333;margin:0;width:1040px;height:560px;background:#fff;position:relative}
+.name{position:absolute;top:20px;width:190px;text-align:center}
+.hour{position:absolute;left:10px;font-size:12px}
+.block{position:absolute;width:182px;box-sizing:border-box;padding:4px 6px;border-radius:5px;color:#fff;line-height:1.35}
+</style></head><body>
+${['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((name, i) => `<div class="name" style="left:${70 + 190 * i}px">${name}</div>`).join('')}
+${['9 AM', '10 AM', '11 AM', '12 PM', '1 PM'].map((hour, i) => `<div class="hour" style="top:${70 + 90 * i}px">${hour}</div>`).join('')}
+${[0, 2, 4].map((day) => block(day, 105, 98, '#3f51b5', ...lecture)).join('')}
+${[1, 3].map((day) => block(day, 150, 140, '#0b8043', ...seminar)).join('')}
+${block(2, 430, 100, '#8e24aa', 'CSE 130 Laboratory', '1 – 3pm', 'McHenry Lib 1350')}
+</body></html>`

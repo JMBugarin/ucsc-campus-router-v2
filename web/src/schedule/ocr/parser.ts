@@ -217,7 +217,7 @@ function readClasses(tokens: Token[]): ParsedSchedule {
 }
 
 /** How many rows have a course, days and a time. */
-const fullRows = ({ rows }: ParsedSchedule) => rows.filter((r) => r.course && r.days.length > 0 && r.start !== null && r.end !== null).length
+export const fullRows = ({ rows }: ParsedSchedule) => rows.filter((r) => r.course && r.days.length > 0 && r.start !== null && r.end !== null).length
 
 const minutes = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3))
 
