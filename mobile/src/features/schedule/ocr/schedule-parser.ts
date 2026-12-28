@@ -3,8 +3,8 @@ import { dartToLowerCase } from '@/lib/dart/string';
 
 import { readLines } from './block-reader';
 import { findDays, findDaysWithLostF, hasClock, type ReadDays } from './fields';
-import { tokensOf, typicalHeight, visualLines } from './layout';
-import { ParsedRow, ParsedSchedule } from './parsed-row';
+import { straighten, tokensOf, typicalHeight, visualLines, type Token } from './layout';
+import { needsReview, ParsedRow, ParsedSchedule, rowIssues, severityFactor } from './parsed-row';
 import { RawRow } from './raw-row';
 import { RecognizedText } from './recognized-text';
 import { buildRow } from './row-builder';
@@ -15,27 +15,33 @@ const courses = (rows: RawRow[]) => rows.filter((row) => (buildRow(row)?.course 
 
 /** The classes in a picture of a schedule, from what the phone's text recognition read in it. */
 export function parseSchedule(reading: RecognizedText): ParsedSchedule {
-  const tokens = tokensOf(reading);
-  if (tokens.length === 0) return { rows: [], notes: [], problem: 'noText' };
+  const words = tokensOf(reading);
+  if (words.length === 0) return { rows: [], notes: [], problem: 'noText' };
+  const plain = readClasses(words, reading.readsFAsE);
+  const level = straighten(words);
+  return level === null ? plain : settle(plain, readClasses(level.words, reading.readsFAsE), level.clear);
+}
+
+function readClasses(tokens: readonly Token[], readsFAsE: boolean): ParsedSchedule {
   const h = typicalHeight(tokens);
   const lines = withSeparators(visualLines(tokens, h));
   const notes: string[] = [];
-  let raw = readTables(lines, h, notes, reading.readsFAsE);
+  let raw = readTables(lines, h, notes, readsFAsE);
   if (raw.every((row) => row.withoutClass)) {
-    const read = readLines(lines, h, notes, reading.readsFAsE);
+    const read = readLines(lines, h, notes, readsFAsE);
     if (courses(read) > courses(raw) || raw.every((row) => buildRow(row) === null)) {
       const seen = new Set(read.flatMap((row) => row.tokens));
       raw = [...read, ...raw.filter((row) => !row.tokens.some((t) => seen.has(t)))];
     }
   }
   const rowsWith = (readDays: ReadDays) => raw.map((r) => buildRow(r, readDays)).filter((r): r is ParsedRow => r !== null);
-  const readDays = reading.readsFAsE ? withLostF(rowsWith) : findDays;
+  const readDays = readsFAsE ? withLostF(rowsWith) : findDays;
   const rows = rowsWith(readDays);
   for (const row of raw.filter((r) => buildRow(r, readDays) === null)) {
     const text = row.tokens.map((t) => t.text).join(' ');
     if (row.withoutClass || hasClock(text)) notes.push(`Couldn't read a row starting "${text.substring(0, 50)}".`);
   }
-  const merged = mergeRepeats(rows, notes, reading.readsFAsE);
+  const merged = mergeRepeats(rows, notes, readsFAsE);
   return { rows: merged, notes, problem: merged.length === 0 ? 'noClasses' : null };
 }
 
@@ -88,4 +94,50 @@ function mergeRepeats(rows: ParsedRow[], notes: string[], readsFAsE: boolean): P
   }
   if (repeats > 0) notes.push(`Skipped ${repeats === 1 ? 'a class' : `${repeats} classes`} that appeared more than once.`);
   return merged;
+}
+
+const ask = (r: ParsedRow): ParsedRow =>
+  needsReview(r)
+    ? r
+    : { ...r, confidence: r.confidence * severityFactor[rowIssues.unsureText.severity], issues: new Set([...r.issues, 'unsureText']) };
+
+/** How many of the days, the start, the end, the room and the dates of `was` are the same in `r`. */
+const shared = (r: ParsedRow, was: ParsedRow) =>
+  [
+    r.days.join() === was.days.join(),
+    r.start === was.start,
+    r.end === was.end,
+    loose(r.location) === loose(was.location),
+    was.startDate === null || (r.startDate === was.startDate && r.endDate === was.endDate),
+  ].filter(Boolean).length;
+
+/**
+ * Uses the reading of the level words if it finds as many classes. No class of the other reading disappears, and one that is
+ * complete there does not change without a mark. If the lines do not clearly show the slope, a class that only leveling
+ * gives has a mark too.
+ */
+function settle(plain: ParsedSchedule, level: ParsedSchedule, clear: boolean): ParsedSchedule {
+  const complete = plain.rows.filter((r) => !needsReview(r));
+  if (level.rows.length < plain.rows.length || level.rows.filter((r) => !needsReview(r)).length < complete.length) return plain;
+
+  const rows = [...level.rows];
+  const open = new Set(rows.keys());
+  const take = (was: ParsedRow, least: number) => {
+    let found: number | undefined;
+    for (const i of open) {
+      if (rows[i]!.course !== was.course || shared(rows[i]!, was) < least) continue;
+      found = i;
+      least = shared(rows[i]!, was) + 1;
+    }
+    if (found !== undefined) open.delete(found);
+    return found;
+  };
+  const changed = complete.filter((was) => take(was, 5) === undefined);
+  if (!clear) for (const i of open) rows[i] = ask(rows[i]!);
+  for (const was of changed) {
+    const i = take(was, 0) ?? rows.length;
+    rows[i] = ask(rows[i] ?? was);
+  }
+  const found = (was: ParsedRow) => rows.some((r) => (was.start ? r.start === was.start && r.days.join() === was.days.join() : r.course === was.course));
+  return { ...level, rows: [...rows, ...plain.rows.filter((was) => !found(was))] };
 }
