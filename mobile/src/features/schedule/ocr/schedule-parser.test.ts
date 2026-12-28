@@ -1391,6 +1391,27 @@ describe('repeats and noise', () => {
     expect(below('All sections of the class start in week two unless the teacher says so.', 'CSE 30', first, 'ART 20', second)).toEqual(classes);
   });
 
+  it('`Class` heads the courses also far left of `Section`, but not in a menu beside the table', () => {
+    const far = table(
+      { 40: 'Class', 160: 'Title', 460: 'Section', 570: 'Days', 660: 'Time', 900: 'Room' },
+      { 40: 'CSE 30', 160: 'Sample Systems', 460: '01', 570: 'TuTh', 660: '1:20 PM - 2:25 PM', 900: 'Thimann 101' },
+    );
+    const beside = table(
+      { 40: 'Class', 160: 'Days', 270: 'Time', 520: 'Course', 640: 'Section', 760: 'Room' },
+      { 160: 'TuTh', 270: '1:20 PM - 2:25 PM', 520: 'CSE 30', 640: '01', 760: 'Thimann 101' },
+    );
+    const titled = table(
+      { 460: 'CSE 30 - Sample Systems' },
+      { 40: 'Class', 460: 'Section', 570: 'Component', 700: 'Days & Times', 980: 'Room' },
+      { 460: '01', 570: 'Lecture', 700: 'TuTh 1:20 PM - 2:25 PM', 980: 'Thimann 101' },
+    );
+    expect([far, beside, titled].flatMap(briefs)).toEqual([
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+      'CSE 30 | Lecture | [1, 3] | 13:20-14:25 | Thimann 101',
+    ]);
+  });
+
   it('prices and other numbers that look a little like times are not classes', () => {
     const p = new OcrPage()
       .cells(100, { 40: 'Soup', 600: '5.50 - 6.50' })

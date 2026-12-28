@@ -545,6 +545,24 @@ describe('a table', () => {
     expect(below('All sections of the class start in week two unless the teacher says so.', 'CSE 30', first, 'ART 20', second)).toEqual(classes)
   })
 
+  it('reads the courses under `Class` far left of `Section`, but none in a menu beside the table', () => {
+    const far = reading(
+      { 40: 'Class', 160: 'Title', 460: 'Section', 570: 'Days', 660: 'Time', 900: 'Room' },
+      { 40: 'CSE 30', 160: 'Sample Systems', 460: '01', 570: 'TuTh', 660: '1:20 PM - 2:25 PM', 900: 'Thimann 101' },
+    )
+    const beside = reading(
+      { 40: 'Class', 160: 'Days', 270: 'Time', 520: 'Course', 640: 'Section', 760: 'Room' },
+      { 160: 'TuTh', 270: '1:20 PM - 2:25 PM', 520: 'CSE 30', 640: '01', 760: 'Thimann 101' },
+    )
+    const titled = reading(
+      { 460: 'CSE 30 - Sample Systems' },
+      { 40: 'Class', 460: 'Section', 570: 'Component', 700: 'Days & Times', 980: 'Room' },
+      { 460: '01', 570: 'Lecture', 700: 'TuTh 1:20 PM - 2:25 PM', 980: 'Thimann 101' },
+    )
+    const read = 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'
+    expect([far, beside, titled].flatMap((page) => parseSchedule(page).rows.map(brief))).toEqual([read, read, read])
+  })
+
   it('does not take a second reading of the same letter for a day', () => {
     const { rows } = parseSchedule(reading({ 40: 'Course', 360: 'Days', 600: 'Time' }, { 40: 'CSE 30', 356: 'TI', 360: 'F', 600: '9:20 AM - 10:25 AM' }))
     expect(rows.map((r) => r.days)).toEqual([[4]])

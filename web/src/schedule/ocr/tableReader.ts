@@ -75,18 +75,17 @@ function columnsOf(tokens: Token[], h: number): Column[] {
     if (kind !== null) columns.push({ kind, left: sorted[i].left, right: sorted[i + consumed].right })
     i += consumed
   }
-  // `Class` just before `Section` and `Component` heads the class numbers, as it does on MyUCSC
   const section = columns.find((c) => c.kind === 'section')
   const named = new Set(columns.map((c) => c.kind))
+  const isFar = (c: Column) => !!c.weak && !!section && section.left - c.left >= 14 * h
+  const isNamed = columns.some((c) => c.kind === 'course' && !isFar(c))
   const seen = new Set<ColumnKind>()
   const result: Column[] = []
   for (const c of columns) {
-    let column = c
-    if (c.weak) {
-      const classNumbers = !!section && named.has('component') && section.left - c.left < 14 * h
-      if (section && section.left - c.left >= 14 * h) continue
-      if (classNumbers) column = { kind: 'nbr', left: c.left }
-    }
+    // `Class` far left of `Section` can be a word of a menu beside the table
+    if (isFar(c) && isNamed) continue
+    // Just before `Section` and `Component` it heads the class numbers, as it does on MyUCSC
+    const column: Column = c.weak && section && named.has('component') ? { kind: 'nbr', left: c.left } : c
     if (!seen.has(column.kind)) {
       seen.add(column.kind)
       result.push(column)
