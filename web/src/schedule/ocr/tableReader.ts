@@ -1,5 +1,5 @@
 import { courseStatus, editDistance, findCourse, findDays, findTimeRange, hasClock, withFriday } from './fields'
-import { visualLines, type Token, type VisualLine } from './layout'
+import { CELL_BREAK, visualLines, type Token, type VisualLine } from './layout'
 import { RawRow, type ColumnKind } from './rows'
 
 interface Column {
@@ -170,7 +170,10 @@ function findBands(lines: VisualLine[], h: number): Band[] {
       h,
     )
     const kinds = new Set(columns.map((c) => c.kind))
-    if (kinds.size >= 3 && [...kinds].some((k) => TIMING_KINDS.has(k))) bands.push({ lines: group, columns })
+    // the words of a sentence are close together, and few of them name different columns
+    const words = group.flatMap((l) => l.tokens).filter((t) => /[a-z]/i.test(t.text))
+    const isTable = kinds.size > words.length / 2 || group.some((l) => l.textWithBreaks(h).includes(CELL_BREAK))
+    if (isTable && kinds.size >= 3 && [...kinds].some((k) => TIMING_KINDS.has(k))) bands.push({ lines: group, columns })
     i = j + 1
   }
   return bands

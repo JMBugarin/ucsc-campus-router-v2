@@ -487,6 +487,14 @@ describe('a table', () => {
     })
   })
 
+  it('takes no sentence that names columns for the headings of the classes below it', () => {
+    const below = (...lines: string[]) => parseSchedule(reading(...lines.map((text) => ({ 40: text })))).rows.map(brief)
+    const [first, second] = ['MWF 9:20 AM - 10:25 AM Thimann 101', 'TuTh 1:20 PM - 2:25 PM BE 152']
+    const classes = ['CSE 30 | 0,2,4 | 09:20-10:25 | Thimann 101', 'ART 20 | 1,3 | 13:20-14:25 | BE 152']
+    expect(below('The day, time and room of a class can change before the quarter starts.', `CSE 30 ${first}`, `ART 20 ${second}`)).toEqual(classes)
+    expect(below('All sections of the class start in week two unless the teacher says so.', 'CSE 30', first, 'ART 20', second)).toEqual(classes)
+  })
+
   it('does not take a second reading of the same letter for a day', () => {
     const { rows } = parseSchedule(reading({ 40: 'Course', 360: 'Days', 600: 'Time' }, { 40: 'CSE 30', 356: 'TI', 360: 'F', 600: '9:20 AM - 10:25 AM' }))
     expect(rows.map((r) => r.days)).toEqual([[4]])

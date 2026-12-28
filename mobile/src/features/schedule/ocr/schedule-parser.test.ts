@@ -1322,6 +1322,14 @@ describe('repeats and noise', () => {
     expect(briefs(parse(p))).toEqual(['ART 20 |  | [0, 2, 4] | 13:20-14:25 | BE 152', 'ECON 1 |  | [1, 3] | 17:20-18:55 | BE 165']);
   });
 
+  it('a sentence that names columns is no heading of the classes below it', () => {
+    const below = (...lines: string[]) => briefs(parse(lines.reduce((page, text, i) => page.line(40, 60 + 48 * i, text), new OcrPage())));
+    const [first, second] = ['MWF 9:20 AM - 10:25 AM Thimann 101', 'TuTh 1:20 PM - 2:25 PM BE 152'];
+    const classes = ['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Thimann 101', 'ART 20 |  | [1, 3] | 13:20-14:25 | BE 152'];
+    expect(below('The day, time and room of a class can change before the quarter starts.', `CSE 30 ${first}`, `ART 20 ${second}`)).toEqual(classes);
+    expect(below('All sections of the class start in week two unless the teacher says so.', 'CSE 30', first, 'ART 20', second)).toEqual(classes);
+  });
+
   it('prices and other numbers that look a little like times are not classes', () => {
     const p = new OcrPage()
       .cells(100, { 40: 'Soup', 600: '5.50 - 6.50' })

@@ -2,7 +2,7 @@ import { compareNum, dartSort } from '@/lib/dart/sort';
 import { dartToLowerCase } from '@/lib/dart/string';
 
 import { courseStatus, editDistance, findCourse, findDays, findTimeRange, hasClock, possibleFriday, withFriday } from './fields';
-import { Token, VisualLine, visualLines } from './layout';
+import { cellBreak, Token, VisualLine, visualLines } from './layout';
 import { ColumnKind, RawRow } from './raw-row';
 
 type Column = { readonly kind: ColumnKind; readonly left: number; readonly right: number | null; readonly weak: boolean };
@@ -198,7 +198,10 @@ function findBands(lines: VisualLine[], h: number): Band[] {
       h,
     );
     const kinds = new Set(columns.map((c) => c.kind));
-    if (kinds.size >= 3 && [...kinds].some((k) => timingKinds.has(k))) bands.push(new Band(group, columns));
+    // the words of a sentence are close together, and few of them name different columns
+    const words = group.flatMap((l) => l.tokens).filter((t) => /[a-z]/i.test(t.text));
+    const isTable = kinds.size > words.length / 2 || group.some((l) => l.textWithBreaks(h).includes(cellBreak));
+    if (isTable && kinds.size >= 3 && [...kinds].some((k) => timingKinds.has(k))) bands.push(new Band(group, columns));
     i = j + 1;
   }
   return bands;
