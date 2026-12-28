@@ -43,6 +43,8 @@ If `- TBA` follows a time, it can refer to the instructor. The app looks on the 
 
 Day words beside each other are one list if they are in week order and written the same way, such as `M, W, F`, `Tu/Th` or `Mon • Wed`. The app also reads a list written in mixed ways, such as `Tues Th`, but asks you to check the days. For a range such as `M - F` it fills in the days between and asks too.
 
+In a table, the app checks the instructor heading and the gap to the surname before extending a list of days. It keeps the Friday in `M W F` but reads `M W` followed by `F Smith` under Instructor as Monday and Wednesday. If the initial could belong to either column, check the days.
+
 A name or a room that looks like days is left out of them, such as `SU, T.`, `E&MS B206`, `WE 120` or `R Carson Acad 240`. If leaving it out changes the days, as in `SU, T. M`, the app asks you to check.
 
 An F at the end of a day code often comes back as an E. `MWE` can only be `MWF`, so the app fills in Monday, Wednesday and Friday and asks you to check. ML Kit makes this mistake the most, so on Android the app also tries an F for the E in other day codes.
@@ -97,6 +99,8 @@ When the columns of a table are close together, text recognition often reads nei
 Now the end of a cell stays with the word before it. A course number stays with its subject, and a room number with its building. The first word of a cell can be far left of a centered heading. The app moves it to its column if the cell before it is complete and the gap after that cell is wide. A cell that stands under only one heading goes to that column as a whole, so the `F` of `F Smith` under `Instructor` is not a Friday.
 
 Some misread cells still look fine. The app asks about a class if its room ends where a number should follow, as in `Crown Classroom`, if a clock or a dash is left over beside its time, or if its days go on with a word that is no day, as in `Mo,wWe`.
+
+After assigning the words to rows, the app checks for unused days and times and for rows missing either field. When a nearby class gets its days or time from a different line, the app can ask you to check that class too.
 
 A row with days or a time whose course can't be read becomes a class to check. If only one of its days, time and room can be read, a note shows how the row starts. Its words no longer join the class above or below. A row without a course can also be a second meeting of the class above. The app fills in that course and asks you to check.
 
