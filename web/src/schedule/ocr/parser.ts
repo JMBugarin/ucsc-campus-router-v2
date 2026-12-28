@@ -120,7 +120,7 @@ function mergeRepeats(rows: ParsedRow[], notes: string[]): ParsedRow[] {
   return merged
 }
 
-const hasCourse = (row: RawRow) => findCourse(row.cells.get('course') ?? '') !== null
+const courses = (rows: RawRow[]) => rows.filter((row) => buildRow(row)?.course).length
 
 /** Turns text recognized in a picture of a class schedule into the classes it shows, each with how sure the reading is. */
 export function parseSchedule(reading: RecognizedText): ParsedSchedule {
@@ -132,7 +132,7 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   let raw = readTables(lines, h, notes)
   if (raw.every((row) => row.withoutClass)) {
     const read = readLines(lines, h, notes)
-    if (read.some(hasCourse) || !raw.some(buildRow)) {
+    if (courses(read) > courses(raw) || !raw.some(buildRow)) {
       const seen = new Set(read.flatMap((row) => row.tokens))
       raw = [...read, ...raw.filter((row) => !row.tokens.some((t) => seen.has(t)))]
     }

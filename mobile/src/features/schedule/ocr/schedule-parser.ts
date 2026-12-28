@@ -2,7 +2,7 @@ import { compareNum, dartSort } from '@/lib/dart/sort';
 import { dartToLowerCase } from '@/lib/dart/string';
 
 import { readLines } from './block-reader';
-import { findCourse, findDays, findDaysWithLostF, hasClock, type ReadDays } from './fields';
+import { findDays, findDaysWithLostF, hasClock, type ReadDays } from './fields';
 import { tokensOf, typicalHeight, visualLines } from './layout';
 import { ParsedRow, ParsedSchedule } from './parsed-row';
 import { RawRow } from './raw-row';
@@ -11,7 +11,7 @@ import { buildRow } from './row-builder';
 import { withSeparators } from './separators';
 import { readTables } from './table-reader';
 
-const hasCourse = (row: RawRow) => findCourse(row.cells.get('course') ?? '') !== null;
+const courses = (rows: RawRow[]) => rows.filter((row) => (buildRow(row)?.course ?? '') !== '').length;
 
 /** The classes in a picture of a schedule, from what the phone's text recognition read in it. */
 export function parseSchedule(reading: RecognizedText): ParsedSchedule {
@@ -23,7 +23,7 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   let raw = readTables(lines, h, notes, reading.readsFAsE);
   if (raw.every((row) => row.withoutClass)) {
     const read = readLines(lines, h, notes, reading.readsFAsE);
-    if (read.some(hasCourse) || raw.every((row) => buildRow(row) === null)) {
+    if (courses(read) > courses(raw) || raw.every((row) => buildRow(row) === null)) {
       const seen = new Set(read.flatMap((row) => row.tokens));
       raw = [...read, ...raw.filter((row) => !row.tokens.some((t) => seen.has(t)))];
     }

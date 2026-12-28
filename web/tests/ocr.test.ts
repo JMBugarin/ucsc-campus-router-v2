@@ -351,6 +351,19 @@ describe('a table', () => {
       expect(rows.map(needsReview)).toEqual([false, true])
     })
 
+    it('reads it by its columns if the course and the time are on two lines', () => {
+      const { rows } = parseSchedule(
+        readingAt(
+          [60, { 40: 'Class', 120: 'Time', 260: 'Days', 380: 'Room' }],
+          [108, { 40: 'CSE', 120: '9:20AM-', 380: 'Thimann' }],
+          [138, { 40: '30', 120: '10:25AM', 260: 'MWF', 380: '101' }],
+          [198, { 40: 'ART', 120: '1:20PM-', 380: 'Oakes' }],
+          [228, { 40: '20', 120: '2:25PM', 260: 'TuTh', 380: '222' }],
+        ),
+      )
+      expect(rows.map(brief)).toEqual([text.get(morning), 'ART 20 | 1,3 | 13:20-14:25 | Oakes 222'])
+    })
+
     it('does not join it to a class with its time on the next line', () => {
       const { rows } = parseSchedule(reading(heads, unread, { 40: 'CSE 30', 180: 'Fri', 560: 'Thimann 101' }, { 300: '9:20 AM - 10:25 AM' }))
       expect(rows.map(brief)).toEqual([text.get(unread), 'CSE 30 | 4 | 09:20-10:25 | Thimann 101'])
