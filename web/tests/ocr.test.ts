@@ -169,9 +169,12 @@ describe('a table', () => {
     expect(rows.map((r) => [r.course, r.days, r.start, r.end, r.location, [...r.issues]])).toEqual([['CSE 30', [1, 3], start, end, 'Thimann 101', ['noDates']]])
   })
 
-  it('keeps the AM of an Applied Math class out of the time before it', () => {
-    const { rows } = parseSchedule(reading({ 40: 'Time', 240: 'Course', 400: 'Days', 500: 'Room' }, { 40: '13:20 - 14:25', 240: 'AM 10', 400: 'TuTh', 500: 'Thimann 101' }))
-    expect(rows.map((r) => [r.course, r.start, r.end, r.location])).toEqual([['AM 10', '13:20', '14:25', 'Thimann 101']])
+  it.each([
+    ['the AM of an Applied Math class', { 40: 'Time', 206: 'Course', 288: 'Days', 346: 'Room' }, { 40: '13:20 - 14:25', 206: 'AM 10', 288: 'TuTh', 346: 'Thimann 101' }, ['AM 10', '13:20', '14:25']],
+    ["a teacher's initials", { 40: 'Course', 160: 'Days', 220: 'Time', 386: 'Instructor', 530: 'Room' }, { 40: 'CSE 30', 160: 'TuTh', 220: '09:20 - 10:25', 386: 'PM Smith', 530: 'Thimann 101' }, ['CSE 30', '09:20', '10:25']],
+  ])('ends a time before %s close beside it', (_, heads, cells, expected) => {
+    const { rows } = parseSchedule(reading(heads, cells))
+    expect(rows.map((r) => [r.course, r.start, r.end, r.days, r.location, needsReview(r)])).toEqual([[...expected, [1, 3], 'Thimann 101', false]])
   })
 
   it('does not take a second reading of the same letter for a day', () => {

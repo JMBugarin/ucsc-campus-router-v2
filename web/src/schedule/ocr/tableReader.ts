@@ -287,11 +287,12 @@ function rowAnchors(region: VisualLine[], table: Table): Token[] {
 
 const timeColumn = (kind: ColumnKind | null) => kind === 'times' || kind === 'daysTimes' || kind === 'start' || kind === 'end'
 
-/** The column of the time that an `AM` or `PM` ends. The end of a long time can reach under the next heading. */
+/** The column of the time that an `AM` or `PM` ends, when the end of a long time reaches under the heading of the room. */
 function columnOfTime(table: Table, words: readonly Token[], i: number): ColumnKind | null {
   const t = words[i]
   const time = words[i - 1]
   if (!time || !/^[AP]\.?M\b/i.test(t.text) || !/[0-9OolI|SB]$/.test(time.text) || t.left - time.right >= table.h) return null
+  if (table.kindOf(t) !== 'room') return null
   const kind = table.kindOf(time)
   return timeColumn(kind) ? kind : null
 }

@@ -298,11 +298,23 @@ describe('days, times and rooms in the forms schedules use', () => {
     expect(issuesOf(result.rows[0]!)).toEqual(new Set());
   });
 
-  it('the AM of an Applied Math class is no part of the time before it', () => {
-    const page = new OcrPage()
-      .cells(60, { 40: 'Time', 240: 'Course', 400: 'Days', 500: 'Room' })
-      .cells(100, { 40: '13:20 - 14:25', 240: 'AM 10', 400: 'TuTh', 500: 'Thimann 101' });
-    expect(briefs(parse(page))).toEqual(['AM 10 |  | [1, 3] | 13:20-14:25 | Thimann 101']);
+  it.each([
+    [
+      'the AM of an Applied Math class',
+      { 40: 'Time', 206: 'Course', 288: 'Days', 346: 'Room' },
+      { 40: '13:20 - 14:25', 206: 'AM 10', 288: 'TuTh', 346: 'Thimann 101' },
+      'AM 10 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
+    [
+      "a teacher's initials",
+      { 40: 'Course', 160: 'Days', 220: 'Time', 386: 'Instructor', 530: 'Room' },
+      { 40: 'CSE 30', 160: 'TuTh', 220: '09:20 - 10:25', 386: 'PM Smith', 530: 'Thimann 101' },
+      'CSE 30 |  | [1, 3] | 09:20-10:25 | Thimann 101',
+    ],
+  ])('a time ends before %s close beside it', (_, heads, cells, expected) => {
+    const result = parse(new OcrPage().cells(60, heads).cells(100, cells));
+    expect(briefs(result)).toEqual([expected]);
+    expect(reviewed(result)).toEqual([]);
   });
 
   it.each(['Online', 'TBA', 'Remote Instruction', 'Zoom'])(
