@@ -454,6 +454,7 @@ describe('a table', () => {
     describe('under a course', () => {
       const numbers = { 40: 'Class Nbr', 180: 'Section', 290: 'Component', 430: 'Days & Times', 720: 'Room', 940: 'Instructor' }
       const lecture = { 40: '20001', 180: '01', 290: 'Lecture', 430: 'MoWeFr 9:20AM - 10:25AM', 720: 'Thimann 101', 940: 'Pat Kim' }
+      const second = { 40: '20002', 180: '01', 290: 'Lecture', 430: 'TuTh 1:20PM - 2:25PM', 720: 'Oakes 222', 940: 'Pat Kim' }
 
       it('shows a class of that course', () => {
         const { rows } = parseSchedule(reading({ 40: 'CSE 30 - Sample Systems' }, numbers, lecture, { 430: 'Th 1:20PM - 2:25PM', 720: 'Oakes 222', 940: 'Pat Kim' }, { 40: '2026 Fall' }))
@@ -462,10 +463,20 @@ describe('a table', () => {
       })
 
       it('gives it no course from the table above if its own title cannot be read', () => {
-        const second = { 40: '20002', 180: '01', 290: 'Lecture', 430: 'TuTh 1:20PM - 2:25PM', 720: 'Oakes 222', 940: 'Pat Kim' }
         const { rows } = parseSchedule(reading({ 40: 'CSE 30 - Sample Systems' }, numbers, lecture, { 40: 'PHYS SC - Sample Physics' }, numbers, second))
         expect(rows.map(brief)).toEqual([text.get(morning), text.get(unread)])
         expect(rows.map((r) => r.issues.has('noCourse'))).toEqual([false, true])
+      })
+
+      it.each<[string, Cells[]]>([
+        ['with a class number and a time on two lines', [{ ...lecture, 430: 'MoWeFr 9:20AM -' }, { 430: '10:25AM' }]],
+        ['without a class number', [{ 290: 'Lecture', 430: 'MoWeFr 9:20AM - 10:25AM', 720: 'Thimann 101' }]],
+      ])('shows a class to check if the picture starts below the headings of its table: %s', (_, cells) => {
+        const bar: Cells[] = [{ 180: '12', 430: 'Tue 9:41 AM' }, { 430: '12:05 PM' }, {}, {}]
+        const { rows, notes } = parseSchedule(reading(...bar, ...cells, { 40: 'PHYS 5 - Sample Physics' }, numbers, second))
+        expect(rows.map(brief)).toEqual([' | 0,2,4 | 09:20-10:25 | Thimann 101', 'PHYS 5 | 1,3 | 13:20-14:25 | Oakes 222'])
+        expect(rows.map((r) => r.issues.has('noCourse'))).toEqual([true, false])
+        expect(notes).toEqual([])
       })
 
       it('shows a class to check if it has no room', () => {

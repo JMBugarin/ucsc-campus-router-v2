@@ -486,8 +486,7 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
       return []
     }
   }
-  const lastHeading = band.lines[band.lines.length - 1]
-  const region = lines.filter((l) => l.centerY > lastHeading.centerY + 0.6 * h && l.top < limit)
+  const region = lines.filter((l) => l.centerY > (band.lines.at(-1)?.centerY ?? -Infinity) + 0.6 * h && l.top < limit)
   const columns = [...band.columns]
   addClassNumbers(columns, region, h)
   const unnamed = band.lines.flatMap((l) => l.tokens.map((t) => t.left)).filter((x) => !columns.some((c) => x > c.left - 1.5 * h && x < (c.right ?? c.left + 1.5 * h)))
@@ -557,6 +556,12 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
   })
 }
 
+const CLASS_NUMBER = /(?:^| )[0-9OolI|]{5}(?: |$)/
+
+/** Whether a row above all headings is a class: it has a class number, or days and a whole time in one line. */
+const isClass = (row: RawRow, h: number) =>
+  CLASS_NUMBER.test(row.cells.get('nbr') ?? '') || visualLines(row.tokens, h).some((l) => findDays(l.text) && findTimeRange(l.text))
+
 /**
  * Reads tables whose columns are named in a header row, with a row for each class. Words go to the column whose
  * heading they sit under and to the nearest row, so cells that wrap, or were read with a neighbour, still land right.
@@ -565,5 +570,8 @@ export function readTables(lines: VisualLine[], h: number, notes: string[]): Raw
   const bands = findBands(lines, h)
   borrowColumns(bands, h)
   const titles = bands.map((band, b) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, bands[b - 1], h)))
-  return bands.flatMap((band, b) => readBand(lines, band, titles[b], b + 1 < bands.length ? (titles[b + 1]?.top ?? bandTop(bands[b + 1])) - 0.2 * h : Infinity, h, notes))
+  const startOf = (b: number) => (b < bands.length ? (titles[b]?.top ?? bandTop(bands[b])) - 0.2 * h : Infinity)
+  // a picture can start in the middle of a table, below its headings
+  const cut = bands.slice(0, 1).flatMap(({ columns }) => readBand(lines, { lines: [], columns }, null, startOf(0), h, notes))
+  return [...cut.filter((row) => isClass(row, h)), ...bands.flatMap((band, b) => readBand(lines, band, titles[b], startOf(b + 1), h, notes))]
 }

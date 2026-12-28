@@ -541,7 +541,7 @@ function readBand(
       return [];
     }
   }
-  const region = lines.filter((l) => l.centerY > band.lines.at(-1)!.centerY + 0.6 * h && l.top < limit);
+  const region = lines.filter((l) => l.centerY > (band.lines.at(-1)?.centerY ?? -Infinity) + 0.6 * h && l.top < limit);
   const columns = [...band.columns];
   addClassNumbers(columns, region, h);
   const unnamed = band.lines
@@ -619,20 +619,23 @@ function readBand(
   });
 }
 
+const classNumber = /(?:^| )[0-9OolI|]{5}(?: |$)/;
+
+/** Whether a row above all headings is a class: it has a class number, or days and a whole time in one line. */
+const isClass = (row: RawRow, h: number) =>
+  classNumber.test(row.cells.get('nbr') ?? '') ||
+  visualLines(row.tokens, h).some((l) => findDays(l.text) !== null && findTimeRange(l.text) !== null);
+
 /** The rows of every table with a heading row in the picture, as MyUCSC and most portals show a schedule. */
 export function readTables(lines: VisualLine[], h: number, notes: string[], readsFAsE = false): RawRow[] {
   const bands = findBands(lines, h);
   borrowColumns(bands, h);
   const titles = bands.map((band, b) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, bands[b - 1], h)));
-  return bands.flatMap((band, b) =>
-    readBand(
-      lines,
-      band,
-      titles[b] ?? null,
-      b + 1 < bands.length ? (titles[b + 1]?.top ?? bands[b + 1]!.top) - 0.2 * h : Infinity,
-      h,
-      notes,
-      readsFAsE,
-    ),
-  );
+  const startOf = (b: number) => (b < bands.length ? (titles[b]?.top ?? bands[b]!.top) - 0.2 * h : Infinity);
+  // a picture can start in the middle of a table, below its headings
+  const cut = bands.slice(0, 1).flatMap(({ columns }) => readBand(lines, new Band([], columns), null, startOf(0), h, notes, readsFAsE));
+  return [
+    ...cut.filter((row) => isClass(row, h)),
+    ...bands.flatMap((band, b) => readBand(lines, band, titles[b] ?? null, startOf(b + 1), h, notes, readsFAsE)),
+  ];
 }
