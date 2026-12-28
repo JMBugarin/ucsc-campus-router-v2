@@ -277,26 +277,26 @@ First, macOS Vision read pages rotated in both directions:
 
 | Tilt | Meetings | Before correction | After correction | Correct, but to check |
 |---|---:|---:|---:|---:|
-| 0° | 567 | 543 | 543 | 14 |
+| 0° | 567 | 543 | 545 | 14 |
 | 0.5° | 1,134 | 1,101 | 1,102 | 22 |
 | 0.75° | 1,134 | 1,036 | 1,073 | 33 |
-| 1° | 1,134 | 625 | 992 | 115 |
+| 1° | 1,134 | 625 | 993 | 115 |
 | 1.5° | 1,134 | 239 | 742 | 366 |
 
-On a separate set at 2°, the count rose from 1 to 137 of 488 meetings, and 324 more are correct but need a check.
+On a separate set at 2°, the count rose from 1 to 139 of 488 meetings, and 324 more are correct but need a check.
 
 Then a modelled camera, not a real one, viewed the drawn pages from the side. macOS Vision read these 960 pictures:
 
 | Camera angle to the side | Meetings | Before correction | After correction | Correct, but to check |
 |---|---:|---:|---:|---:|
-| 0° | 382 | 367 | 367 | 8 |
-| 2° | 764 | 738 | 738 | 15 |
-| 3° | 764 | 742 | 744 | 6 |
-| 4° | 2,292 | 1,263 | 2,054 | 148 |
+| 0° | 382 | 367 | 369 | 8 |
+| 2° | 764 | 738 | 739 | 15 |
+| 3° | 764 | 742 | 746 | 6 |
+| 4° | 2,292 | 1,263 | 2,059 | 149 |
 | 6° | 764 | 392 | 680 | 60 |
-| 8° | 1,146 | 387 | 947 | 163 |
+| 8° | 1,146 | 387 | 950 | 163 |
 
-In some of the 4° and 8° pictures the camera is also tipped by 10° or rotated by 0.5°. Another 960 pictures have irregular camera positions, up to 11° to the side, 20° up or down and 2.3° rotated. Their count rose from 3,424 to 5,286 of 6,048 meetings, and 598 more need a check. Tesseract also read 160 of them. Its count rose from 609 to 809 of 1,008, and 151 more need a check. The modelled camera adds no blur, shadow or lens distortion, so a real photo can read worse. macOS Vision often gives level words on a page with a small tilt. The reader does not level such a page.
+In some of the 4° and 8° pictures the camera is also tipped by 10° or rotated by 0.5°. Another 960 pictures have irregular camera positions, up to 11° to the side, 20° up or down and 2.3° rotated. Their count rose from 3,424 to 5,297 of 6,048 meetings, and 600 more need a check. Tesseract also read 160 of them. Its count rose from 609 to 807 of 1,008, and 154 more need a check. The modelled camera adds no blur, shadow or lens distortion, so a real photo can read worse. macOS Vision often gives level words on a page with a small tilt. The reader does not level such a page.
 
 The correction also has a cost. In all these checks together, three meetings that were right before are not right now. Two lost their dates and one has a wrong room. The app asks the student to check all three. It also asks about three more that are still right. Other meetings can still be wrong or missing without a mark, so compare the list with your schedule.
 
