@@ -178,13 +178,16 @@ function findBands(lines: VisualLine[], h: number): Band[] {
 
 const TITLE_START = /^[A-Z][A-Z&]{1,4}\s?\d{1,3}[A-Z]{0,2}\b/
 
-/** The nearest line above a table's headings that starts with a course code (`XYZ 10 - Sample Calculus`). */
-function titleAbove(lines: VisualLine[], band: Band, h: number): VisualLine | null {
+/**
+ * The nearest line above a table's headings that starts with a course code (`XYZ 10 - Sample Calculus`). If it cannot be
+ * read, the title of the table above does not take its place.
+ */
+function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined, h: number): VisualLine | null {
   const top = bandTop(band)
   for (let k = lines.length - 1; k >= 0; k--) {
     const line = lines[k]
     if (line.bottom > top + 0.2 * h) continue
-    if (top - line.bottom > 14 * h) return null
+    if (top - line.bottom > 14 * h || (previous && line.centerY < Math.max(...previous.lines.map((l) => l.bottom)))) return null
     if (TITLE_START.test(line.text)) return line
   }
   return null
@@ -527,6 +530,6 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
 export function readTables(lines: VisualLine[], h: number, notes: string[]): RawRow[] {
   const bands = findBands(lines, h)
   borrowColumns(bands, h)
-  const titles = bands.map((band) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, h)))
+  const titles = bands.map((band, b) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, bands[b - 1], h)))
   return bands.flatMap((band, b) => readBand(lines, band, titles[b], b + 1 < bands.length ? (titles[b + 1]?.top ?? bandTop(bands[b + 1])) - 0.2 * h : Infinity, h, notes))
 }

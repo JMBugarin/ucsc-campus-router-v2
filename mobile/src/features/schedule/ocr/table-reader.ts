@@ -206,10 +206,11 @@ function findBands(lines: VisualLine[], h: number): Band[] {
 
 const titleStart = /^[A-Z][A-Z&]{1,4}\s?\d{1,3}[A-Z]{0,2}\b/;
 
-function titleAbove(lines: VisualLine[], band: Band, h: number): VisualLine | null {
+/** The title of a table. If it cannot be read, the title of the table above does not take its place. */
+function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined, h: number): VisualLine | null {
   for (const line of [...lines].reverse()) {
     if (line.bottom > band.top + 0.2 * h) continue;
-    if (band.top - line.bottom > 14 * h) return null;
+    if (band.top - line.bottom > 14 * h || (previous !== undefined && line.centerY < previous.bottom)) return null;
     if (titleStart.test(line.text)) return line;
   }
   return null;
@@ -585,7 +586,7 @@ function readBand(
 export function readTables(lines: VisualLine[], h: number, notes: string[], readsFAsE = false): RawRow[] {
   const bands = findBands(lines, h);
   borrowColumns(bands, h);
-  const titles = bands.map((band) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, h)));
+  const titles = bands.map((band, b) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, bands[b - 1], h)));
   return bands.flatMap((band, b) =>
     readBand(
       lines,

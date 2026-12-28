@@ -427,6 +427,13 @@ describe('a table', () => {
         expect(rows.map(needsReview)).toEqual([false, false])
       })
 
+      it('gives it no course from the table above if its own title cannot be read', () => {
+        const second = { 40: '20002', 180: '01', 290: 'Lecture', 430: 'TuTh 1:20PM - 2:25PM', 720: 'Oakes 222', 940: 'Pat Kim' }
+        const { rows } = parseSchedule(reading({ 40: 'CSE 30 - Sample Systems' }, numbers, lecture, { 40: 'PHYS SC - Sample Physics' }, numbers, second))
+        expect(rows.map(brief)).toEqual([text.get(morning), text.get(unread)])
+        expect(rows.map((r) => r.issues.has('noCourse'))).toEqual([false, true])
+      })
+
       it('shows a class to check if it has no room', () => {
         const { rows } = parseSchedule(reading({ 40: 'CSE 30 - Sample Systems' }, numbers, lecture, { 40: 'Advising hours', 430: 'MoWeFr 1:00PM - 5:00PM' }))
         expect(rows.map(brief)).toEqual([text.get(morning), 'CSE 30 | 0,2,4 | 13:00-17:00 | '])

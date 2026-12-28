@@ -674,6 +674,13 @@ describe('a row of a table without a course that can be read', () => {
       expect(reviewed(result)).toEqual([]);
     });
 
+    it('is not a class of the course above if its own title cannot be read', () => {
+      const second = { 40: '20002', 180: '01', 290: 'Lecture', 430: 'TuTh 1:20PM - 2:25PM', 720: 'Oakes 222', 940: 'Pat Kim' };
+      const result = table({ 40: 'CSE 30 - Sample Systems' }, numbers, lecture, { 40: 'PHYS SC - Sample Physics' }, numbers, second);
+      expect(briefs(result)).toEqual([read, ' | Lecture | [1, 3] | 13:20-14:25 | Oakes 222']);
+      expect(result.rows.map((r) => r.issues.has('noCourse'))).toEqual([false, true]);
+    });
+
     it('is to be checked if it has no room', () => {
       const result = table({ 40: 'CSE 30 - Sample Systems' }, numbers, lecture, { 40: 'Advising hours', 430: 'MoWeFr 1:00PM - 5:00PM' });
       expect(briefs(result)).toEqual([read, 'CSE 30 |  | [0, 2, 4] | 13:00-17:00 | ']);
