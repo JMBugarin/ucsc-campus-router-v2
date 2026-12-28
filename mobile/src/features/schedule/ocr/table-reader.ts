@@ -392,9 +392,9 @@ class Table {
       for (const c of this.columns) {
         if (typed.kinds.has(c.kind) && (nearest === null || away(c) < away(nearest))) nearest = c;
       }
-      // a teacher can be called `Mo` or `Su`
+      // a teacher can be called `Mo` or `Su`, or `F Smith`
       const named = typed.kinds.has('days') && this.columns.some((c) => !typed.kinds.has(c.kind) && Math.abs(t.left - c.left) <= 0.5 * this.h);
-      if (nearest !== null && away(nearest) <= (named ? 3 : typed.reach) * this.h) return nearest.kind;
+      if (nearest !== null && away(nearest) <= (named ? (t.text.length > 1 ? 3 : 0) : typed.reach) * this.h) return nearest.kind;
     }
     if (t.right > this.end) return null;
     let found: ColumnKind | null = null;
