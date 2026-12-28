@@ -234,14 +234,35 @@ describe('a table', () => {
   it.each<[string, Cells, Cells, string]>([
     ['the number of a room under the next heading', { 40: 'Course', 150: 'Days', 260: 'Time', 500: 'Room', 640: 'Instructor' }, { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 500: 'Soc Sci 2 075', 680: 'Kim' }, 'CSE 30 | 1,3 | 13:20-14:25 | Soc Sci 2 075'],
     ['the PM of a start under the next heading', { 40: 'Course', 150: 'Days', 240: 'Start', 324: 'End', 430: 'Room', 590: 'Instructor' }, { 40: 'CSE 30', 150: 'TuTh', 240: '1:20 PM', 336: '2:25 PM', 446: 'Soc Sci 2 075', 640: 'Kim' }, 'CSE 30 | 1,3 | 13:20-14:25 | Soc Sci 2 075'],
-    ['a room that starts beside the time', { 40: 'Course', 150: 'Days', 260: 'Time', 560: 'Room' }, { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 522: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+    ['a room that starts beside the time', { 40: 'Course', 150: 'Days', 260: 'Time', 518: 'Room' }, { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 480: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
     ['a teacher named like a day', { 40: 'Course', 180: 'Instructor', 330: 'Days', 420: 'Time', 700: 'Room' }, { 40: 'CSE 30', 180: 'Mo Salah', 330: 'TuTh', 420: '1:20 PM - 2:25 PM', 700: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
     ['a teacher named like the end of a time', { 40: 'Course', 122: 'Days', 180: 'Time', 346: 'Instructor', 476: 'Room' }, { 40: 'CSE 30', 122: 'TuTh', 180: '09:20 - 10:25', 346: 'PM Smith', 476: 'Thimann 101' }, 'CSE 30 | 1,3 | 09:20-10:25 | Thimann 101'],
     ['a teacher named like the end of an afternoon time', { 40: 'Course', 122: 'Days', 180: 'Time', 346: 'Instructor', 476: 'Room' }, { 40: 'CSE 30', 122: 'TuTh', 180: '13:20 - 14:25', 346: 'PM Smith', 476: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+    ['a room far left of its heading', { 40: 'Course', 180: 'Days', 300: 'Time', 640: 'Room' }, { 40: 'CSE 30', 180: 'TuTh', 300: '1:20 PM - 2:25 PM', 540: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+    ['a room far left of its heading, beside a PM of its own', { 40: 'Course', 180: 'Days', 300: 'Time', 700: 'Room' }, { 40: 'CSE 30', 180: 'TuTh', 300: '1:20 PM - 2:25', 500: 'PM', 600: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+    ['a room far left of its heading, after a list of days', { 40: 'Course', 180: 'Days', 400: 'Section', 540: 'Time', 900: 'Room' }, { 40: 'CSE 30', 180: 'Mon,', 250: 'Wed,', 320: 'Fri', 400: '01', 540: '1:20 PM - 2:25 PM', 800: 'Thimann 101' }, 'CSE 30 | 0,2,4 | 13:20-14:25 | Thimann 101'],
+    ['a room far left of its heading, after an end', { 40: 'Course', 150: 'Days', 260: 'Start', 380: 'End', 620: 'Room' }, { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM', 380: '2:25 PM', 500: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+    ['a room far left of its heading, after a course', { 40: 'Course', 330: 'Room', 560: 'Days', 680: 'Time' }, { 40: 'CSE 30', 200: 'Thimann 101', 560: 'TuTh', 680: '1:20 PM - 2:25 PM' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+    ['a course far left of its heading', { 40: 'Time', 330: 'Days', 520: 'Course', 700: 'Room' }, { 40: '1:20 PM - 2:25 PM', 320: 'TuTh', 420: 'CSE 30', 700: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
   ])('reads a cell that does not start at its heading: %s', (_, heads, cells, expected) => {
     const { rows } = parseSchedule(reading(heads, cells))
     expect(rows.map(brief)).toEqual([expected])
     expect([...rows[0].issues]).toEqual(['noDates'])
+  })
+
+  it('reads a cell that does not start at its heading, and leaves the title of a course beside it', () => {
+    const { rows } = parseSchedule(reading({ 40: 'Course', 260: 'Days', 380: 'Time', 720: 'Room' }, { 40: 'CSE', 96: '30', 140: 'Systems', 260: 'TuTh', 380: '1:20 PM - 2:25 PM', 620: 'Thimann 101' }))
+    expect(rows.map((r) => [r.course, r.title, r.location])).toEqual([['CSE 30', 'Systems', 'Thimann 101']])
+  })
+
+  it('reads a cell that does not start at its heading, and leaves out words that are left of all headings', () => {
+    const { rows } = parseSchedule(reading({ 330: 'Section', 430: 'Days & Times', 900: 'Room' }, { 20: 'CSE 30 - Systems', 330: '02', 430: 'TuTh 1:20 PM - 2:25 PM', 800: 'Thimann 101' }))
+    expect(rows.map((r) => [r.section, r.location])).toEqual([['02', 'Thimann 101']])
+  })
+
+  it('keeps a class if the number of its course is beside the PM of a time', () => {
+    const { rows } = parseSchedule(reading({ 40: 'Days', 110: 'Time', 330: 'Course', 428: 'Room' }, { 40: 'Tu', 110: '12:00 PM - 1:05 PM', 340: 'ECON 20', 440: 'Thimann 101' }))
+    expect(rows.map(brief)).toEqual(['ECON 20 | 1 | 12:00-13:05 | Thimann 101'])
   })
 
   describe('with a row whose course cannot be read', () => {
@@ -288,6 +309,11 @@ describe('a table', () => {
       const wrapped2: Cells[] = [{ 40: 'CHEM', 180: 'Fri', 300: '8:00 AM -', 560: 'Kresge Acad' }, { 300: '9:05 AM', 560: '3201' }]
       expect(read(heads, ...wrapped, ...wrapped2)).toEqual([text.get(unread), text.get(unread2)])
       expect(read({ ...heads, 40: 'Kurs' }, morning, evening)).toEqual([text.get(morning), text.get(evening)])
+    })
+
+    it('reads it by its columns if the line reader finds no course either', () => {
+      const { rows } = parseSchedule(reading({ 40: 'Course', 180: 'Room', 400: 'Days', 520: 'Time' }, { 40: '1b', 180: 'Oakes 222', 400: 'TuTh', 520: '1:20 PM - 2:25 PM' }))
+      expect(rows.map(brief)).toEqual([text.get(unread)])
     })
 
     it('keeps it if the line reader leaves it out', () => {
@@ -381,7 +407,7 @@ describe('a table', () => {
     it('names it in a note if only its class number and room can be read', () => {
       const cells = { 40: '20002', 200: '1b', 340: 'WwW', 460: '10:40 AM - | 1:45 AM', 760: 'Oakes 222' }
       const { rows, notes } = parseSchedule(
-        reading({ 40: 'Class Nbr', 200: 'Course', 340: 'Days', 460: 'Time', 760: 'Room' }, { 40: '20001', 200: 'CSE 30', 340: 'MWF', 460: '9:20 AM - 10:25 AM', 760: 'Thimann 101' }, cells),
+        reading({ 40: 'Class Nbr', 200: 'Course', 340: 'Days', 460: 'Time', 760: 'Room' }, { 40: '20001', 200: 'CSE 30', 340: 'MWF', 460: '9:20 AM - 10:25 AM', 760: 'Thimann 101' }, cells, { 40: '20003', 760: 'Science 2' }),
       )
       expect(rows.map(brief)).toEqual([text.get(morning)])
       expect(notes).toEqual([`Couldn't read a row starting "${Object.values(cells).join(' ')}".`])

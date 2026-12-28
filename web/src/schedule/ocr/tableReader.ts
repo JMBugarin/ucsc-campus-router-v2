@@ -220,6 +220,7 @@ function moveRoomNumber(row: RawRow) {
 
 const ID_TOKEN = /^(?!20\d\d$)[0-9OolI|]{4,9}[A-Za-z]?$/
 const SECTION_TOKEN = /^[0-9OolI|]{2}[A-Za-z]?$/
+const TIME_SUFFIX = /^[AP]\.?M\.?$/i
 const END_OF_ROOM = /^(?:[^0-9]+ [A-Za-z]?[0-9]{1,4}|[0-9] [0-9]{2,4})[A-Za-z]?$/
 
 const dayColumn = (kind: ColumnKind | null) => kind === 'days' || kind === 'daysTimes'
@@ -269,21 +270,43 @@ const endsCourse = (subject: string, number: string) => {
   return course !== null && course.to > subject.length
 }
 
-/** The column of each word. The end of a cell can reach under the next heading, and there it stays with the word before it. */
+const isComplete: Partial<Record<ColumnKind, (cell: string) => boolean>> = {
+  course: (cell) => findCourse(cell) !== null,
+  days: (cell) => findDays(cell)?.to === cell.length,
+  times: (cell) => findTimeRange(cell) !== null,
+  daysTimes: (cell) => findTimeRange(cell) !== null,
+  end: hasClock,
+}
+
+/**
+ * The column of each word. The end of a cell can reach under the next heading, and there it stays with the word before
+ * it. The start of a cell can be far left of its heading, and there it comes after a complete cell and a wide gap.
+ */
 function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
   const kinds: (ColumnKind | null)[] = []
+  const indexOf = (kind: ColumnKind | null) => table.columns.findIndex((c) => c.kind === kind)
+  let first = -1
   for (const [i, t] of words.entries()) {
-    const kind = table.kindOf(t)
+    let kind = table.kindOf(t)
     const last = words[i - 1]
     const before = kinds[i - 1] ?? null
-    const isSubject = before === 'course' && (i < 2 || (kinds[i - 2] !== null && kinds[i - 2] !== 'course'))
-    const stays =
-      i > 0 &&
-      t.left - last.right < 0.7 * table.h &&
-      ((before === 'start' && kind === 'end' && typedKinds(t.text) === null) ||
-        (isSubject && endsCourse(last.text, t.text)) ||
-        (before === 'room' && kind === 'instructor' && END_OF_ROOM.test(`${last.text} ${t.text}`)))
-    kinds.push(stays ? before : kind)
+    if (i > 0 && before !== null && typedKinds(t.text) === null) {
+      const gap = t.left - last.right
+      if (!TIME_SUFFIX.test(t.text)) {
+        const cell = words.filter((_, k) => k < i && kinds[k] === before)
+        const space = cell.length > 1 ? last.left - cell[cell.length - 2].right : 0
+        const ends = gap > 2 * Math.max(space, 0.3 * table.h) && isComplete[before]?.(cell.map((w) => w.text).join(' '))
+        if (ends) first = indexOf(before) + 1
+        if (indexOf(kind) < first) kind = table.columns[first]?.kind ?? kind
+      }
+      const startsCell = kinds[i - 2] !== null && (kinds[i - 2] !== 'course' || TIME_SUFFIX.test(words[i - 2].text))
+      const stays =
+        (before === 'start' && kind === 'end') ||
+        (before === 'course' && startsCell && endsCourse(last.text, t.text)) ||
+        (before === 'room' && kind === 'instructor' && END_OF_ROOM.test(`${last.text} ${t.text}`))
+      if (stays && gap < 0.7 * table.h) kind = before
+    }
+    kinds.push(kind)
   }
   return kinds
 }
@@ -450,7 +473,7 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
       const kind = kinds[i]
       if (kind === null) continue
       const prev = line.tokens[i - 1]
-      if (kind === 'room' && roomLeft !== undefined && t.left < roomLeft && /^[AP]\.?M\.?$/i.test(t.text) && prev && t.left - prev.right < h) {
+      if (kind === 'room' && roomLeft !== undefined && t.left < roomLeft && TIME_SUFFIX.test(t.text) && prev && t.left - prev.right < h) {
         previous.set(t, prev)
       }
       const away = (k: number) => Math.abs(anchors[k].y - t.centerY)
