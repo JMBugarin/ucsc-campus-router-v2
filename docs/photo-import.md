@@ -140,9 +140,14 @@ These pages differ from the list in a few ways:
 - A course, a time or a room can go on in a second line of its cell. The app joins the lines of a cell. A row ends at the widest empty space.
 - Days, time and room can share one cell, and a second meeting can stand under the first one. The app reads both and asks you to check the second.
 - The shopping cart has the field `Enter Class Nbr` beside its table. The app leaves it out.
+- On a wide screen the Class Schedule list has a menu on its left. `Browse Course Catalog` and `Enrollment Dates` used to count as headings, and an item beside a course title hid the title. The app now reads the table without the menu.
+- The start and the end of a time can be on two lines, with the days between them. The app puts the two lines together, also if they are so close that they look like one.
+- The last line of a room can be as near to the next class as to its own. If it is only a number and the room above has none, it belongs to the room above.
 - MyScheduler has a column for each part of the course name. If the app can't read those headings, it asks you for the course.
 
-I wrote the rules with ten pictures from the guides, which show 30 classes, each at four sizes. After the last change I drew 400 new pages of these five kinds in random fonts, sizes and column widths, and read them once with the finished version. macOS Vision read all of them and Tesseract.js the first 100. The room check of the review screen counts as a warning here.
+MyUCSC repeats the headings for each course. If `Days & Times` is misread in one table, the app now takes that column from the other tables. I changed the `&` in the first table of 80 drawn lists to an `8`. Before, 187 of their 432 classes were right. Now 424 are, as many as without the change.
+
+I wrote the first rules with ten pictures from the guides, which show 30 classes, each at four sizes. Then I drew 400 new pages of these five kinds in random fonts, sizes and column widths. macOS Vision read all of them and Tesseract.js the first 100. The room check of the review screen counts as a warning here.
 
 | Pages | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -151,9 +156,9 @@ I wrote the rules with ten pictures from the guides, which show 30 classes, each
 | | Tesseract | before | 8 | 64 | 0 | 48 |
 | | | now | 29 | 66 | 2 | 23 |
 | Drawn, 400 pages with 2,127 classes | Vision | before | 438 | 1,506 | 13 | 170 |
-| | | now | 2,022 | 85 | 19 | 1 |
+| | | now | 2,024 | 84 | 18 | 1 |
 | Drawn, 100 pages with 549 classes | Tesseract | before | 108 | 391 | 1 | 49 |
-| | | now | 476 | 68 | 1 | 4 |
+| | | now | 477 | 67 | 1 | 4 |
 
 The drawn classes that are right now, by page:
 
@@ -161,13 +166,26 @@ The drawn classes that are right now, by page:
 | --- | --- | --- |
 | Class Schedule list | 424 of 432 | 103 of 108 |
 | Shopping cart | 400 of 419 | 104 of 108 |
-| Drop and swap | 391 of 420 | 100 of 106 |
+| Drop and swap | 393 of 420 | 101 of 106 |
 | Week on the first page | 423 of 428 | 111 of 113 |
 | MyScheduler | 384 of 428 | 58 of 114 |
 
+The rules for the menu and for a time on two lines came after that, from other pages. To check them I drew 160 more: 80 lists with a menu on the left, and 80 tables with a narrow time column. I read these once, with the finished version. Tesseract.js read half of them.
+
+| Pages | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |
+| --- | --- | --- | --- | --- | --- | --- |
+| List with a menu, 443 classes | Vision | before | 303 | 138 | 1 | 1 |
+| | | now | 436 | 6 | 1 | 0 |
+| Narrow time column, 444 classes | Vision | before | 288 | 152 | 4 | 0 |
+| | | now | 431 | 9 | 4 | 0 |
+| List with a menu, 221 classes | Tesseract | before | 139 | 80 | 0 | 2 |
+| | | now | 206 | 15 | 0 | 0 |
+| Narrow time column, 228 classes | Tesseract | before | 91 | 134 | 0 | 3 |
+| | | now | 211 | 16 | 1 | 0 |
+
 What still goes wrong:
 
-- The 19 classes without a warning are mostly rooms. 9 have `J Baskin Engr 152` with a misread or missing `J`, which still leads to the right room. 6 have a room without its number, and 4 have a misread course, such as `STATI 131`.
+- In the 400 pages, 18 classes from Vision's text are wrong without a warning. 9 have `J Baskin Engr 152` with a misread or missing `J`, which still leads to the right room. 5 have a room without its number, and 4 have a misread course, such as `STATI 131`.
 - On a very narrow page a teacher's name can join the room. The review screen says that it doesn't know the room.
 - Tesseract, which the web map uses, reads only a quarter of the classes in the small, compressed pictures of the guides. It is weak on MyScheduler too.
 
@@ -210,10 +228,10 @@ First, macOS Vision read pages rotated in both directions:
 | 0° | 567 | 543 | 543 | 14 |
 | 0.5° | 1,134 | 1,101 | 1,102 | 22 |
 | 0.75° | 1,134 | 1,036 | 1,073 | 33 |
-| 1° | 1,134 | 625 | 942 | 162 |
-| 1.5° | 1,134 | 239 | 745 | 354 |
+| 1° | 1,134 | 625 | 991 | 116 |
+| 1.5° | 1,134 | 239 | 732 | 376 |
 
-On a separate set at 2°, the count rose from 1 to 144 of 488 meetings, and 313 more are correct but need a check.
+On a separate set at 2°, the count rose from 1 to 138 of 488 meetings, and 323 more are correct but need a check.
 
 Then a modelled camera, not a real one, viewed the drawn pages from the side. macOS Vision read these 960 pictures:
 
@@ -222,11 +240,11 @@ Then a modelled camera, not a real one, viewed the drawn pages from the side. ma
 | 0° | 382 | 367 | 367 | 8 |
 | 2° | 764 | 738 | 738 | 15 |
 | 3° | 764 | 742 | 744 | 6 |
-| 4° | 2,292 | 1,263 | 1,798 | 335 |
-| 6° | 764 | 392 | 628 | 103 |
-| 8° | 1,146 | 387 | 875 | 224 |
+| 4° | 2,292 | 1,263 | 2,054 | 148 |
+| 6° | 764 | 392 | 680 | 60 |
+| 8° | 1,146 | 387 | 909 | 201 |
 
-In some of the 4° and 8° pictures the camera is also tipped by 10° or rotated by 0.5°. Another 960 pictures have irregular camera positions, up to 11° to the side, 20° up or down and 2.3° rotated. Their count rose from 3,424 to 5,030 of 6,048 meetings, and 774 more need a check. Tesseract also read 160 of them. Its count rose from 609 to 789 of 1,008, and 160 more need a check. The modelled camera adds no blur, shadow or lens distortion, so a real photo can read worse. macOS Vision often gives level words on a page with a small tilt. The reader does not level such a page.
+In some of the 4° and 8° pictures the camera is also tipped by 10° or rotated by 0.5°. Another 960 pictures have irregular camera positions, up to 11° to the side, 20° up or down and 2.3° rotated. Their count rose from 3,424 to 5,231 of 6,048 meetings, and 653 more need a check. Tesseract also read 160 of them. Its count rose from 609 to 794 of 1,008, and 166 more need a check. The modelled camera adds no blur, shadow or lens distortion, so a real photo can read worse. macOS Vision often gives level words on a page with a small tilt. The reader does not level such a page.
 
 The correction also has a cost. In all these checks together, three meetings that were right before are not right now. Two lost their dates and one has a wrong room. The app asks the student to check all three. Other meetings can still be wrong or missing without a mark, so compare the list with your schedule.
 
