@@ -495,8 +495,26 @@ describe('a cell that does not start at its heading', () => {
     ],
     [
       'a room far left of its heading',
-      { 40: 'Course', 180: 'Days', 300: 'Time', 640: 'Room' },
-      { 40: 'CSE 30', 180: 'TuTh', 300: '1:20 PM - 2:25 PM', 540: 'Thimann 101' },
+      { 40: 'Course', 180: 'Days', 300: 'Time', 760: 'Room' },
+      { 40: 'CSE 30', 180: 'TuTh', 300: '1:20 PM - 2:25 PM', 540: 'Nat Sci 2 Annex 103' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Nat Sci 2 Annex 103',
+    ],
+    [
+      'a room far left of its heading, with a word right at the heading',
+      { 40: 'Course', 160: 'Days', 280: 'Time', 740: 'Room' },
+      { 40: 'CSE 30', 160: 'TuTh', 280: '1:20 PM - 2:25 PM', 600: 'Thimann', 740: 'Lecture', 880: '003' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann Lecture 003',
+    ],
+    [
+      'a room far left of its heading, after a heading of two words',
+      { 40: 'Course', 300: 'Days & Times', 760: 'Room' },
+      { 40: 'CSE 30', 180: 'TuTh 1:20 PM - 2:25 PM', 560: 'Thimann 101' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
+    [
+      'a room far left of its heading, after days and a status',
+      { 40: 'Course', 160: 'Time', 430: 'Days', 560: 'Status', 820: 'Room' },
+      { 40: 'CSE 30', 160: '1:20 PM - 2:25 PM', 430: 'TuTh', 560: 'Open', 700: 'Thimann 101' },
       'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
     ],
     [
@@ -654,6 +672,11 @@ describe('a row of a table without a course that can be read', () => {
     expect(briefs(result)).toEqual([text.get(unread), 'CSE 30 |  | [4] | 09:20-10:25 | Thimann 101']);
   });
 
+  it('moves no word between two others', () => {
+    const page = new OcrPage().cells(100, heads).cells(160, online).cells(222, { 560: 'Science' }).cells(280, { ...evening, 560: '2' });
+    expect(briefs(parse(page.cells(400, unread)))).toEqual([text.get(online), text.get(evening), text.get(unread)]);
+  });
+
   it('takes no word from the class above', () => {
     const page = new OcrPage().cells(60, heads).cells(108, { ...morning, 560: 'Thimann' }).cells(158, { 560: '101' });
     const result = parse(page.cells(204, { ...unread, 560: 'Oakes' }).cells(252, { 560: '222' }));
@@ -754,6 +777,12 @@ describe('a row of a table without a course that can be read', () => {
       const result = table({ 40: 'CSE 30 - Sample Systems' }, numbers, lecture, { 430: 'Th 1:20PM - 2:25PM', 720: 'Oakes 222', 940: 'Pat Kim' }, { 40: '2026 Fall' });
       expect(briefs(result)).toEqual([read, 'CSE 30 |  | [3] | 13:20-14:25 | Oakes 222']);
       expect(reviewed(result)).toEqual([]);
+    });
+
+    it('is a class of that course if the headings are one space apart', () => {
+      const cells: Cells[] = [{ 40: '20001', 136: 'Thimann 101', 290: 'MWF 9:20-10:25' }, { 136: 'Oakes 222', 290: 'TuTh 13:20-14:25' }];
+      const result = table({ 40: 'CSE 30 - Sample Systems' }, { 40: 'Class # Room Days & Times' }, ...cells);
+      expect(briefs(result)).toEqual([text.get(morning), 'CSE 30 |  | [1, 3] | 13:20-14:25 | Oakes 222']);
     });
 
     it('is not a class of the course above if its own title cannot be read', () => {

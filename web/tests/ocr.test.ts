@@ -247,7 +247,10 @@ describe('a table', () => {
     ['a teacher named like a day', { 40: 'Course', 180: 'Instructor', 330: 'Days', 420: 'Time', 700: 'Room' }, { 40: 'CSE 30', 180: 'Mo Salah', 330: 'TuTh', 420: '1:20 PM - 2:25 PM', 700: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
     ['a teacher named like the end of a time', { 40: 'Course', 122: 'Days', 180: 'Time', 346: 'Instructor', 476: 'Room' }, { 40: 'CSE 30', 122: 'TuTh', 180: '09:20 - 10:25', 346: 'PM Smith', 476: 'Thimann 101' }, 'CSE 30 | 1,3 | 09:20-10:25 | Thimann 101'],
     ['a teacher named like the end of an afternoon time', { 40: 'Course', 122: 'Days', 180: 'Time', 346: 'Instructor', 476: 'Room' }, { 40: 'CSE 30', 122: 'TuTh', 180: '13:20 - 14:25', 346: 'PM Smith', 476: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
-    ['a room far left of its heading', { 40: 'Course', 180: 'Days', 300: 'Time', 640: 'Room' }, { 40: 'CSE 30', 180: 'TuTh', 300: '1:20 PM - 2:25 PM', 540: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+    ['a room far left of its heading', { 40: 'Course', 180: 'Days', 300: 'Time', 760: 'Room' }, { 40: 'CSE 30', 180: 'TuTh', 300: '1:20 PM - 2:25 PM', 540: 'Nat Sci 2 Annex 103' }, 'CSE 30 | 1,3 | 13:20-14:25 | Nat Sci 2 Annex 103'],
+    ['a room far left of its heading, with a word right at the heading', { 40: 'Course', 160: 'Days', 280: 'Time', 740: 'Room' }, { 40: 'CSE 30', 160: 'TuTh', 280: '1:20 PM - 2:25 PM', 600: 'Thimann', 740: 'Lecture', 880: '003' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann Lecture 003'],
+    ['a room far left of its heading, after a heading of two words', { 40: 'Course', 300: 'Days & Times', 760: 'Room' }, { 40: 'CSE 30', 180: 'TuTh 1:20 PM - 2:25 PM', 560: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+    ['a room far left of its heading, after days and a status', { 40: 'Course', 160: 'Time', 430: 'Days', 560: 'Status', 820: 'Room' }, { 40: 'CSE 30', 160: '1:20 PM - 2:25 PM', 430: 'TuTh', 560: 'Open', 700: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
     ['a room far left of its heading, after a subject that ends like a number', { 40: 'Course', 180: 'Days', 300: 'Time', 640: 'Room' }, { 40: 'POLI', 118: '20', 180: 'TuTh', 300: '1:20 PM - 2:25 PM', 540: 'Thimann 101' }, 'POLI 20 | 1,3 | 13:20-14:25 | Thimann 101'],
     ['a room far left of its heading, after a time of one word', { 40: 'Course', 180: 'Time', 500: 'Room', 760: 'Days' }, { 40: 'CSE 30', 180: '13:20-14:25', 340: 'Thimann 101', 760: 'TuTh' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
     ['a room far left of its heading, beside a PM of its own', { 40: 'Course', 180: 'Days', 300: 'Time', 700: 'Room' }, { 40: 'CSE 30', 180: 'TuTh', 300: '1:20 PM - 2:25', 500: 'PM', 600: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
@@ -326,12 +329,13 @@ describe('a table', () => {
       expect(rows.slice(1).every(needsReview)).toBe(true)
     })
 
-    it('leaves the page to the line reader if that finds a course', () => {
+    it('leaves the page to the line reader if that finds a course, or if there is no table', () => {
       const read = (...cells: Cells[]) => parseSchedule(reading(...cells)).rows.map(brief)
       const wrapped: Cells[] = [{ 40: '1b', 180: 'TuTh', 300: '1:20 PM -', 560: 'Oakes' }, { 300: '2:25 PM', 560: '222' }]
       const wrapped2: Cells[] = [{ 40: 'CHEM', 180: 'Fri', 300: '8:00 AM -', 560: 'Kresge Acad' }, { 300: '9:05 AM', 560: '3201' }]
       expect(read(heads, ...wrapped, ...wrapped2)).toEqual([text.get(unread), text.get(unread2)])
       expect(read({ ...heads, 40: 'Kurs' }, morning, evening)).toEqual([text.get(morning), text.get(evening)])
+      expect(read({ 40: 'TuTh 1:20 PM - 2:25 PM Oakes 222' })).toEqual([text.get(unread)])
     })
 
     it('reads it by its columns if the line reader finds no course either', () => {
@@ -367,6 +371,11 @@ describe('a table', () => {
     it('does not join it to a class with its time on the next line', () => {
       const { rows } = parseSchedule(reading(heads, unread, { 40: 'CSE 30', 180: 'Fri', 560: 'Thimann 101' }, { 300: '9:20 AM - 10:25 AM' }))
       expect(rows.map(brief)).toEqual([text.get(unread), 'CSE 30 | 4 | 09:20-10:25 | Thimann 101'])
+    })
+
+    it('moves no word between two others', () => {
+      const { rows } = parseSchedule(readingAt([100, heads], [160, online], [222, { 560: 'Science' }], [280, { ...evening, 560: '2' }], [400, unread]))
+      expect(rows.map(brief)).toEqual([text.get(online), text.get(evening), text.get(unread)])
     })
 
     it('gives it no word from the class above', () => {
@@ -473,6 +482,12 @@ describe('a table', () => {
         const { rows } = parseSchedule(reading({ 40: 'CSE 30 - Sample Systems' }, numbers, lecture, { 430: 'Th 1:20PM - 2:25PM', 720: 'Oakes 222', 940: 'Pat Kim' }, { 40: '2026 Fall' }))
         expect(rows.map(brief)).toEqual([text.get(morning), 'CSE 30 | 3 | 13:20-14:25 | Oakes 222'])
         expect(rows.map(needsReview)).toEqual([false, false])
+      })
+
+      it('shows a class of that course if the headings are one space apart', () => {
+        const cells: Cells[] = [{ 40: '20001', 136: 'Thimann 101', 290: 'MWF 9:20-10:25' }, { 136: 'Oakes 222', 290: 'TuTh 13:20-14:25' }]
+        const { rows } = parseSchedule(reading({ 40: 'CSE 30 - Sample Systems' }, { 40: 'Class # Room Days & Times' }, ...cells))
+        expect(rows.map(brief)).toEqual([text.get(morning), 'CSE 30 | 1,3 | 13:20-14:25 | Oakes 222'])
       })
 
       it('gives it no course from the table above if its own title cannot be read', () => {
