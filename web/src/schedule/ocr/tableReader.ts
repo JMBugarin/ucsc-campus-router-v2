@@ -318,8 +318,7 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
       if (!TIME_SUFFIX.test(t.text)) {
         const cell = words.filter((_, k) => k >= unnamed && k < i && kinds[k] === before)
         // `CSE30` and `POLI` show no space, and the rest of the cell can come next
-        const least = before === 'course' || unnamed > 0 ? 0.75 * table.h : 0
-        const space = cell.length > 1 ? last.left - cell[cell.length - 2].right : least
+        const space = cell.length > 1 ? last.left - cell[cell.length - 2].right : before === 'course' ? 0.75 * table.h : 0
         const wide = 2 * Math.max(space, 0.3 * table.h)
         const starts = gap > wide
         if (starts && isComplete[before]?.(cell.map((w) => w.text).join(' '))) first = indexOf(before) + 1
@@ -415,14 +414,14 @@ function goesOn(last: Meeting, next: Meeting): boolean {
 
 /** Whether a word is a day. One letter far from the heading can be what is left of a `PM`. */
 function isDay(t: Token, table: Table): boolean {
-  const typed = typedKinds(t.text.replace(/,$/, ''))
+  const typed = typedKinds(t.text)
   return typed?.kinds.has('days') === true && table.columns.some((c) => dayColumn(c.kind) && t.left - c.left <= typed.reach * table.h)
 }
 
 /** Whether a line without a class is nearer to the class above it than to the next line, which has a class of its own. */
-function belongsAbove(last: Meeting, next: Meeting, classes: Token[], h: number): boolean {
+function belongsAbove(last: Meeting, next: Meeting, classes: Token[]): boolean {
   const above = classes.filter((c) => c.centerY < last.top).at(-1)
-  return next.hasClass && !last.hasClass && above !== undefined && last.top - above.centerY < next.top - last.bottom + 0.2 * h
+  return next.hasClass && !last.hasClass && above !== undefined && last.top - above.centerY < next.top - last.bottom
 }
 
 /** The days and times of a table, which can each be on more than one line. */
@@ -440,7 +439,7 @@ function meetingsOf(region: VisualLine[], table: Table, classes: Token[], reach:
     if (!days.length && !hasClock(time)) continue
     const next: Meeting = { top: centerY, bottom: centerY, time, days, hasClass: tokens.some((t) => classes.includes(t)) }
     const last = meetings.at(-1)
-    if (!last || next.top - last.bottom > reach || !goesOn(last, next) || belongsAbove(last, next, classes, table.h)) {
+    if (!last || next.top - last.bottom > reach || !goesOn(last, next) || belongsAbove(last, next, classes)) {
       meetings.push(next)
       continue
     }
