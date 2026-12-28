@@ -108,7 +108,23 @@ I drew invented schedules in six layouts (MyUCSC's page at several sizes, phone-
 
 Set 1's mistakes led to the first repairs and set 2's to the rest; set 3 was read once, on the final code. Every wrong class was marked for review except two in set 1, where a course number read with a letter O split one class in two. The mistakes were mostly letters misread in room names (`Clrm` read as `CIrm`), an end time the phone did not read, and table headings it misread. In set 3, 24 of the 141 right classes were marked anyway, 17 of them because the campus data did not know the way the picture wrote a room (`BE 156` where it expects `J Baskin Engr 156`); the room search finds those.
 
-These are invented pictures in fonts and layouts the project chose, so they flatter real use: they say nothing about glare, a tilted photo of a screen, heavy compression, another app's layout or any language but English. They did not exercise the system photo picker, a photo kept only in iCloud or a HEIC photo from the camera. The one try on a real phone did worse: it read 4 of the 6 classes on a photographed synthetic schedule ([device runs](iphone-beta.md#device-runs)). It has not been tried on a real schedule. The pictures and the scripts that drew and scored them are not in the repository; the readings recorded from 25 pictures like them are, in `mobile/src/test/fixtures/ocr`, and run in CI. Reading takes about a second in the Simulator on a Mac.
+These are invented pictures in fonts and layouts the project chose, so they flatter real use: they say nothing about glare, perspective distortion, heavy compression, another app's layout or any language but English. They did not exercise the system photo picker, a photo kept only in iCloud or a HEIC photo from the camera. The one try on a real phone did worse: it read 4 of the 6 classes on a photographed synthetic schedule ([device runs](iphone-beta.md#device-runs)). It has not been tried on a real schedule. The pictures and the scripts that drew and scored them are not in the repository; the readings recorded from 25 pictures like them are, in `mobile/src/test/fixtures/ocr`, and run in CI. Reading takes about a second in the Simulator on a Mac.
+
+## Tilted photos
+
+Before grouping words into rows, the reader checks whether the words line up better at a slight angle. If the fit improves clearly across the page and on both sides, it shifts each word up or down according to its horizontal position. Otherwise it leaves the word positions alone. This helps keep a room number with the right meeting.
+
+For a separate check, macOS Vision read invented MyUCSC pages drawn digitally and rotated in both directions. Nobody photographed these pages. The counts below are meetings with the correct course, days, times, room and dates that needed no review. The mobile and web readers gave the same counts.
+
+| Tilt | Meetings | Before correction | After correction |
+|---|---:|---:|---:|
+| 0° | 567 | 543 | 543 |
+| 0.5° | 1,134 | 1,101 | 1,101 |
+| 0.75° | 1,134 | 1,036 | 1,091 |
+| 1° | 1,134 | 625 | 1,083 |
+| 1.5° | 1,134 | 239 | 1,055 |
+
+On a separate set at 2°, the count rose from 1 to 457 of 488 meetings compared with the earlier reader on `main`. These checks measure rotation only. Check dates even on unmarked rows. Two previously correct meetings lost their dates when the reader straightened the rows.
 
 ## Repeating the six-class check
 
