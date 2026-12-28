@@ -283,6 +283,19 @@ function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | n
   return null;
 }
 
+/** The lines of a cell. Lines can be so close that they look like one, but a clock above another one is the start of the time. */
+function linesOf(tokens: Token[], h: number): VisualLine[] {
+  return visualLines(tokens, h).flatMap((line) => {
+    const [first, second] = dartSort(
+      line.tokens.filter((t) => clockWord.test(t.text)),
+      (a, b) => compareNum(a.centerY, b.centerY),
+    );
+    if (first === undefined || second === undefined || Math.min(first.right, second.right) - Math.max(first.left, second.left) < h) return [line];
+    const isFirst = (t: Token) => Math.abs(t.centerY - first.centerY) < Math.abs(t.centerY - second.centerY);
+    return [line.tokens.filter(isFirst), line.tokens.filter((t) => !isFirst(t))].filter((l) => l.length > 0).map((l) => new VisualLine(l));
+  });
+}
+
 function moveRoomNumber(row: RawRow): void {
   const room = row.cells.get('room');
   const next = row.cells.get('instructor');
@@ -743,7 +756,7 @@ function readBand(
     row.guessedDays = uncertain.has(k);
     row.tokens.push(...used[k]!);
     const textOf = (tokens: Token[]) =>
-      visualLines(tokens, h)
+      linesOf(tokens, h)
         .map((l) => l.text)
         .join(' ');
     for (const [kind, tokens] of cells[k]!) {

@@ -1057,6 +1057,16 @@ describe('the tables of MyUCSC', () => {
     ])
   })
 
+  it('a time on two lines that are close together', () => {
+    const rows = read(
+      [60, { 40: 'Course', 240: 'Days', 340: 'Time', 560: 'Room' }],
+      [105, { 342: '9:20 AM -', 560: 'Crown Clrm 202' }],
+      [111, { 40: 'CSE 30', 240: 'MWF' }],
+      [116, { 340: '10:25 AM' }],
+    )
+    expect(rows.map((r) => [r[0], r[4]])).toEqual([['CSE 30 | 0,2,4 | 09:20-10:25 | Crown Clrm 202', false]])
+  })
+
   const HEADINGS = { 400: 'Class Nbr', 550: 'Section', 670: 'Days & Times', 1000: 'Room' }
   const twoTables = (above: Cells, first: Cells, second: Cells) =>
     read(

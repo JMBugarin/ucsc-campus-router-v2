@@ -262,6 +262,16 @@ function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | n
   return null
 }
 
+/** The lines of a cell. Lines can be so close that they look like one, but a clock above another one is the start of the time. */
+function linesOf(tokens: Token[], h: number): VisualLine[] {
+  return visualLines(tokens, h).flatMap((line) => {
+    const [first, second] = line.tokens.filter((t) => CLOCK_WORD.test(t.text)).sort((a, b) => a.centerY - b.centerY)
+    if (!second || Math.min(first.right, second.right) - Math.max(first.left, second.left) < h) return [line]
+    const isFirst = (t: Token) => Math.abs(t.centerY - first.centerY) < Math.abs(t.centerY - second.centerY)
+    return [line.tokens.filter(isFirst), line.tokens.filter((t) => !isFirst(t))].filter((l) => l.length > 0).map((l) => new VisualLine(l))
+  })
+}
+
 /** A room number read together with the next cell, sitting at the very edge of its own, goes back with the room. */
 function moveRoomNumber(row: RawRow) {
   const room = row.cells.get('room')
@@ -674,7 +684,7 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
     row.withoutClass = withoutClass
     row.tokens.push(...used[k])
     const textOf = (tokens: Token[]) =>
-      visualLines(tokens, h)
+      linesOf(tokens, h)
         .map((l) => l.text)
         .join(' ')
     for (const [kind, tokens] of cells[k]) {
