@@ -251,7 +251,7 @@ const endOfRoom = /^(?:[^0-9]+ [A-Za-z]?[0-9]{1,4}|[0-9] [0-9]{2,4})[A-Za-z]?$/;
 
 /** Whether a word is the number of the room before it. A section and an hour (`9 AM`) can be a number too. */
 const endsRoom = (room: string, number: string, kind: ColumnKind | null, next = '') =>
-  kind !== 'section' && !timeSuffix.test(next) && endOfRoom.test(`${room} ${number}`);
+  kind !== 'section' && !(number.length < 3 && timeSuffix.test(next)) && endOfRoom.test(`${room} ${number}`);
 
 class Table {
   constructor(

@@ -229,7 +229,8 @@ const TIME_SUFFIX = /^[AP]\.?M\.?$/i
 const END_OF_ROOM = /^(?:[^0-9]+ [A-Za-z]?[0-9]{1,4}|[0-9] [0-9]{2,4})[A-Za-z]?$/
 
 /** Whether a word is the number of the room before it. A section and an hour (`9 AM`) can be a number too. */
-const endsRoom = (room: string, number: string, kind: ColumnKind | null, next = '') => kind !== 'section' && !TIME_SUFFIX.test(next) && END_OF_ROOM.test(`${room} ${number}`)
+const endsRoom = (room: string, number: string, kind: ColumnKind | null, next = '') =>
+  kind !== 'section' && !(number.length < 3 && TIME_SUFFIX.test(next)) && END_OF_ROOM.test(`${room} ${number}`)
 
 const dayColumn = (kind: ColumnKind | null) => kind === 'days' || kind === 'daysTimes'
 const timeColumn = (kind: ColumnKind | null) => kind === 'times' || kind === 'daysTimes' || kind === 'start' || kind === 'end'

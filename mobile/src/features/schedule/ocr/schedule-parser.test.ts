@@ -416,6 +416,12 @@ describe('a cell that does not start at its heading', () => {
       'CSE 30 |  | [1, 3] | 13:20-14:25 | Science 2',
     ],
     [
+      'the number of a room beside an Applied Math class',
+      { 40: 'Days', 160: 'Time', 460: 'Room', 680: 'Course' },
+      { 40: 'TuTh', 160: '1:20 PM - 2:25 PM', 460: 'Crown Classroom 208', 700: 'AM 30' },
+      'AM 30 |  | [1, 3] | 13:20-14:25 | Crown Classroom 208',
+    ],
+    [
       'the number of a course, and a section beside a room without a number',
       { 40: 'Course', 130: 'Room', 214: 'Section', 320: 'Days', 420: 'Time' },
       { 40: 'COWL 1', 130: 'Online', 214: '01', 320: 'TuTh', 420: '1:20 PM - 2:25 PM' },
