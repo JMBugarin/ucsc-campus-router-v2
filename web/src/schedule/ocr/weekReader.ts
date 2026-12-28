@@ -13,6 +13,8 @@ interface Week {
   bottom: number
   /** the left edge of Monday's column */
   left: number
+  /** every place for it that cuts as few words */
+  places: number[]
   width: number
   named: Set<number>
 }
@@ -46,7 +48,8 @@ function findWeek(lines: VisualLine[], tokens: Token[], h: number): Week | null 
     const steps = [0, -1, 1, -2, 2]
     const edges = [first.center - width / 2, first.left - h / 2].flatMap((edge) => steps.map((step) => edge - first.day * width + (step * h) / 4))
     const left = edges.reduce((best, edge) => (cut(edge) < cut(best) ? edge : best))
-    if (cut(left) <= below.length / 20) return { bottom: line.bottom, left, width, named: new Set(names.map((n) => n.day)) }
+    const places = edges.filter((edge) => cut(edge) === cut(left))
+    if (cut(left) <= below.length / 20) return { bottom: line.bottom, left, places, width, named: new Set(names.map((n) => n.day)) }
   }
   return null
 }
@@ -136,6 +139,7 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
     for (const row of readBlocks(words, h, notes)) {
       row.cells.set('days', DAY_CODES[(day + 7) % 7])
       if (!week.named.has(day)) row.unsure = true
+      row.guessedDays = week.places.some((edge) => Math.floor((row.tokens[0].box.centerX - edge) / week.width) !== day)
       days.add(day)
       rows.push(row)
     }

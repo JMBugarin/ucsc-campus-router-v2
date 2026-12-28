@@ -1655,6 +1655,26 @@ describe('a week view', () => {
     ]);
   });
 
+  it('asks for the day of a block if the columns can also start somewhere else', () => {
+    const first = ['CSE 12', '2:40PM -', '4:40PM', 'Physical', 'Sciences', '110'];
+    const second = ['HIS 10', '6:00PM -', '8:00PM', 'Oakes 105'];
+    // the right half of a column, or the left half of the next one with the names in the middle
+    expect(at(leftDays, [0.58, 200, ...first], [1.58, 400, ...second])).toEqual([
+      'CSE 12 |  | [1] | 14:40-16:40 | Physical Sciences 110 (The days may be wrong.)',
+      'HIS 10 |  | [2] | 18:00-20:00 | Oakes 105 (The days may be wrong.)',
+    ]);
+    // the same day in both, or a word on two columns in one of them
+    expect(at(leftDays, [0, 200, ...first], [1, 400, ...second])).toEqual([
+      'CSE 12 |  | [0] | 14:40-16:40 | Physical Sciences 110',
+      'HIS 10 |  | [1] | 18:00-20:00 | Oakes 105',
+    ]);
+    expect(at(leftDays, [0.58, 200, ...first], [1.58, 400, ...second], [2.2, 600, ...lab])).toEqual([
+      'CSE 12 |  | [0] | 14:40-16:40 | Physical Sciences 110',
+      'HIS 10 |  | [1] | 18:00-20:00 | Oakes 105',
+      'ART 20 | Laboratory | [2] | 14:40-16:40 | Kresge Clrm 325',
+    ]);
+  });
+
   it('asks about a class under a name that was not read', () => {
     const names = weekdays.filter((_, i) => i !== 2);
     const blocks: Block[] = [

@@ -49,7 +49,7 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   const daysCell = cell('days')
   const daysMatch = daysCell ? findDays(daysCell) : findDays(timeText, range?.from ?? null)
   if (!daysMatch) issues.add('noDays')
-  else if (daysMatch.certainty === 'guessed' || (raw.structure === 'table' && isCut(daysCell || timeText, daysMatch))) issues.add('guessedDays')
+  else if (raw.guessedDays || daysMatch.certainty === 'guessed' || (raw.structure === 'table' && isCut(daysCell || timeText, daysMatch))) issues.add('guessedDays')
   else if (daysMatch.certainty === 'repaired') issues.add('correctedText')
 
   const courseText = cell('course')
