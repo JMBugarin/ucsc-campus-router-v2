@@ -69,6 +69,13 @@ function joined(line: VisualLine, next: VisualLine, h: number): VisualLine {
   return new VisualLine([...line.tokens, ...next.tokens.map(moved)])
 }
 
+/** The line without its last character. */
+function withoutEnd(line: VisualLine): VisualLine {
+  const last = line.tokens[line.tokens.length - 1]
+  const rest = last.text.slice(0, -1)
+  return new VisualLine([...line.tokens.slice(0, -1), ...(rest ? [new Token(rest, last.box, last.confidence, last.line)] : [])])
+}
+
 /** Puts a time and a room that go on in the next line of a narrow column in one line. */
 function unwrap(lines: VisualLine[], h: number): VisualLine[] {
   const out: VisualLine[] = []
@@ -76,7 +83,7 @@ function unwrap(lines: VisualLine[], h: number): VisualLine[] {
     let line = lines[i]
     const after = lines[i + 1]?.text ?? ''
     // the edge of the block is read as a character after the dash
-    if (/[-–] ?[1Il|]$/.test(line.text) && hasClock(after)) line = new VisualLine(line.tokens.slice(0, -1))
+    if (/[-–] ?[1Il|]$/.test(line.text) && hasClock(after)) line = withoutEnd(line)
     const goesOn = /^[ap]m$/i.test(after) || (!findTimeRange(line.text) && findTimeRange(`${line.text} ${after}`))
     if (hasClock(line.text) && goesOn) line = joined(line, lines[++i], h)
     const above = out.at(-1)

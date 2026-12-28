@@ -1647,6 +1647,13 @@ describe('a week view', () => {
     ]);
   });
 
+  it.each(['9:20AM - 1', '9:20AM -1', '9:20AM-1', '9:20AM-|'])('can have the edge of a block after the dash of a time (%s)', (start) => {
+    expect(at(leftDays, [2, 200, 'BIOL 20A', start, '11:20AM', 'Thimann Lecture 003'], [0, 400, ...lab])).toEqual([
+      'ART 20 | Laboratory | [0] | 14:40-16:40 | Kresge Clrm 325',
+      'BIOL 20A |  | [2] | 09:20-11:20 | Thimann Lecture 003',
+    ]);
+  });
+
   it('asks for the days if the block of one more day can be missing', () => {
     expect(at(weekdays, [0, 200, ...lecture], [4, 200, ...lecture], [1, 600, ...evening], [2, 400, ...lab])).toEqual([
       'CSE 30 | Lecture | [0, 4] | 09:20-10:25 | Soc Sci 2 075 (The days may be wrong.)',

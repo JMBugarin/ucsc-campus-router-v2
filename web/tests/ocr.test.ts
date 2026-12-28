@@ -1354,6 +1354,10 @@ describe('a week view', () => {
     expect(at(middle(MONDAY_TO_FRIDAY, 232), [0, 200, ...LAB], [1, 200, ...LAB])).toEqual(['ART 20 | 0,1 | 14:40-16:40 | Kresge Clrm 325'])
   })
 
+  it.each(['9:20AM - 1', '9:20AM -1', '9:20AM-1', '9:20AM-|'])('can have the edge of a block after the dash of a time (%s)', (start) => {
+    expect(at(LEFT_DAYS, [2, 200, 'BIOL 20A', start, '11:20AM', 'Thimann Lecture 003'], [0, 400, ...LAB])).toEqual(['ART 20 | 0 | 14:40-16:40 | Kresge Clrm 325', 'BIOL 20A | 2 | 09:20-11:20 | Thimann Lecture 003'])
+  })
+
   it('asks for the days if the block of one more day can be missing', () => {
     expect(at(DAYS, [0, 200, ...LECTURE], [4, 200, ...LECTURE], [1, 600, ...EVENING], [2, 400, ...LAB])).toEqual([
       'CSE 30 | 0,4 | 09:20-10:25 | Soc Sci 2 075 (The days may be wrong.)',
