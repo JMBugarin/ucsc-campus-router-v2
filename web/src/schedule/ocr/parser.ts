@@ -97,7 +97,8 @@ export function buildRow(raw: RawRow): ParsedRow | null {
 }
 
 const loose = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
-// A row whose days were not read is not known to repeat one that has days, so both stay.
+// A row whose days were not read is not known to repeat one that has days, so both stay. Without a course, rows on
+// different days can be two classes.
 const sameClass = (r: ParsedRow) => [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate, r.days.length > 0].join('|')
 
 /** A class read twice is kept once, and a class listed with one row for each day is one class on several days. */
@@ -112,7 +113,7 @@ function mergeRepeats(rows: ParsedRow[], notes: string[]): ParsedRow[] {
     }
     const other = merged[i]
     if (row.days.every((d) => other.days.includes(d))) repeats++
-    else if (row.days.every((d) => !other.days.includes(d))) {
+    else if (row.course && row.days.every((d) => !other.days.includes(d))) {
       merged[i] = { ...other, days: [...other.days, ...row.days].sort((a, b) => a - b), confidence: Math.min(other.confidence, row.confidence), issues: new Set([...other.issues, ...row.issues]) }
     } else merged.push(row)
   }

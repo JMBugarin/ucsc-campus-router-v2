@@ -603,12 +603,14 @@ describe('a row of a table without a course that can be read', () => {
   const online = { 40: 'CSE 12', 180: 'TBA', 300: 'TBA', 560: 'Online', 800: 'Staff' };
   const unread = { 40: '1b', 180: 'TuTh', 300: '1:20 PM - 2:25 PM', 560: 'Oakes 222', 800: 'Kim' };
   const unread2 = { 40: 'CHEM', 180: 'Fri', 300: '8:00 AM - 9:05 AM', 560: 'Kresge Acad 3201', 800: 'Ng' };
+  const unread3 = { 40: 'MUSC', 180: 'Fri', 300: '1:20 PM - 2:25 PM', 560: 'Oakes 222', 800: 'Diaz' };
   const text = new Map<Cells, string>([
     [morning, 'CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Thimann 101'],
     [evening, 'ART 20 |  | [0, 2, 4] | 17:20-18:55 | Science 2'],
     [online, 'CSE 12 |  | [] | null-null | Online'],
     [unread, ' |  | [1, 3] | 13:20-14:25 | Oakes 222'],
     [unread2, ' |  | [4] | 08:00-09:05 | Kresge Acad 3201'],
+    [unread3, ' |  | [4] | 13:20-14:25 | Oakes 222'],
   ]);
 
   it.each<[string, Cells[]]>([
@@ -616,11 +618,12 @@ describe('a row of a table without a course that can be read', () => {
     ['between two others', [morning, unread, evening]],
     ['below the others', [morning, evening, unread]],
     ['beside another one', [morning, unread, unread2, evening]],
+    ['with another one at the same time in the same room', [morning, unread, unread3, evening]],
     ['below a class without a time', [online, unread, evening]],
   ])('is a class to check, and changes no other: %s', (_, rows) => {
     const result = table(heads, ...rows);
     expect(briefs(result)).toEqual(rows.map((r) => text.get(r)));
-    expect(result.rows.map((r) => r.issues.has('noCourse'))).toEqual(rows.map((r) => r === unread || r === unread2));
+    expect(result.rows.map((r) => r.issues.has('noCourse'))).toEqual(rows.map((r) => r === unread || r === unread2 || r === unread3));
     expect(result.notes).toEqual([]);
   });
 
