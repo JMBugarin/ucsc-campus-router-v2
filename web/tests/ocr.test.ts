@@ -922,6 +922,14 @@ describe('the tables of MyUCSC', () => {
     ])
   })
 
+  it('a status after the room', () => {
+    const rows = read(
+      [60, { 40: 'Class', 240: 'Days/Times', 620: 'Room', 860: 'Status' }],
+      [108, { 40: 'CSE 30-01', 240: 'MoWe 5:20PM - 6:55PM', 620: 'Oakes 222', 860: 'Enrolled' }],
+    )
+    expect(rows).toEqual([['CSE 30 | 0,2 | 17:20-18:55 | Oakes 222', '01', '', '', false]])
+  })
+
   it('the page to drop a class, with each heading in the middle of its column', () => {
     const rows = read(
       [60, { 70: 'Class', 262: 'Description', 484: 'Days/Times', 714: 'Room', 858: 'Instructor', 1014: 'Units' }],
