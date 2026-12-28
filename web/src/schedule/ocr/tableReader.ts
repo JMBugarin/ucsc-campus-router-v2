@@ -224,6 +224,7 @@ function moveRoomNumber(row: RawRow) {
 
 const ID_TOKEN = /^(?!20\d\d$)[0-9OolI|]{4,9}[A-Za-z]?$/
 const SECTION_TOKEN = /^[0-9OolI|]{2}[A-Za-z]?$/
+const ROOM_NUMBER = /^[A-Za-z]?[0-9]{1,4}[A-Za-z]?$/
 const TIME_SUFFIX = /^[AP]\.?M\.?$/i
 const END_OF_ROOM = /^(?:[^0-9]+ [A-Za-z]?[0-9]{1,4}|[0-9] [0-9]{2,4})[A-Za-z]?$/
 
@@ -402,7 +403,7 @@ function goesOn(last: Meeting, next: Meeting): boolean {
 
 /** Whether a word is a day. One letter far from the heading can be what is left of a `PM`. */
 function isDay(t: Token, table: Table): boolean {
-  const typed = typedKinds(t.text)
+  const typed = typedKinds(t.text.replace(/,$/, ''))
   return typed?.kinds.has('days') === true && table.columns.some((c) => dayColumn(c.kind) && t.left - c.left <= typed.reach * table.h)
 }
 
@@ -443,7 +444,9 @@ interface Match {
  */
 function meetingsWithoutClass(region: VisualLine[], table: Table, classes: Token[], reach: number): Meeting[] {
   const meetings = meetingsOf(region, table, classes, reach)
-  const rooms = region.filter((l) => columnsIn(l.tokens, table).includes('room')).map((l) => l.centerY)
+  // a number alone is the end of the room above
+  const namesRoom = ({ tokens }: VisualLine) => columnsIn(tokens, table).some((kind, i) => kind === 'room' && !ROOM_NUMBER.test(tokens[i].text))
+  const rooms = region.filter(namesRoom).map((l) => l.centerY)
   const hasRoom = (top: number, bottom = top) => rooms.some((y) => y > top - 0.9 * table.h && y < bottom + 0.9 * table.h)
   const without = ({ away, left }: Match, m: Meeting): Match => ({ away: away + reach, left: [...left, m] })
   let best: Match[] = [{ away: 0, left: [] }]

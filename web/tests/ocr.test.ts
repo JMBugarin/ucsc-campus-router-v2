@@ -359,6 +359,14 @@ describe('a table', () => {
       expect(rows.map(brief)).toEqual([text.get(morning), text.get(unread)])
     })
 
+    it.each<[string, Cells, string]>([
+      ['with a word for each day', { 180: 'M,', 240: 'W,', 290: 'F' }, '0,2,4'],
+      ['with days that cannot be read', { 180: 'Ww' }, ''],
+    ])('gives it no line from a class above it that wraps, %s', (_, days, read) => {
+      const { rows } = parseSchedule(readingAt([100, heads], [160, { 40: 'CSE 30', ...days, 560: 'Thimann' }], [196, { 300: '9:20 AM - 10:25 AM', 560: '101' }], [270, unread]))
+      expect(rows.map(brief)).toEqual([`CSE 30 | ${read} | 09:20-10:25 | Thimann 101`, text.get(unread)])
+    })
+
     it('makes none of the letter that is left of a PM', () => {
       const { rows } = parseSchedule(
         reading(
