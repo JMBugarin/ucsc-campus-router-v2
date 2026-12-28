@@ -17,10 +17,14 @@ const destinations: Record<TabRoute, TabDestination> = {
   settings: { label: 'Settings', icon: 'settings' },
 };
 
-/** The map, and over it the panel with the pages and the tab bar. Each tab keeps the height that the student gave it. */
+/**
+ * The map, and over it the panel with the pages and the tab bar. Each tab keeps the height that the student gave it. Large
+ * text starts with the full height, because half of the screen shows only a few words of it.
+ */
 export default function TabsLayout() {
   const [, tab = 'index'] = useSegments() as [string, TabRoute?];
-  const [heights, setHeights] = useState<Record<TabRoute, Detent>>({ index: 'bar', '(today)': 'half', schedule: 'full', settings: 'full' });
+  const large = useWindowDimensions().fontScale > 1.5;
+  const [heights, setHeights] = useState<Record<TabRoute, Detent>>({ index: 'bar', '(today)': large ? 'full' : 'half', schedule: 'full', settings: 'full' });
   return (
     <Panel detent={heights[tab]} onDetent={(detent) => setHeights((all) => ({ ...all, [tab]: detent }))} behind={<MapPlace shown={tab === 'index'} />}>
       <Tabs tabBar={(props) => <PanelTabs {...props} />} screenOptions={{ headerShown: false, lazy: false, sceneStyle: styles.clear }}>
