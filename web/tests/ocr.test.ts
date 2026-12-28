@@ -100,6 +100,20 @@ describe('leveling a schedule photo', () => {
     const lines = page.lines.slice(1, 7)
     expect(tokensOf({ ...page, lines }).map((t) => t.box)).toEqual(lines.flatMap((l) => l.words.map((w) => w.box)))
   })
+
+  it('leaves a long page alone if leveling would resize a word outside the sample', () => {
+    const lines: RecognizedLine[] = []
+    const put = (x: number, y: number) => lines.push({ text: `T${lines.length}`, box: new Box(x - 5, y - 5, x + 5, y + 5), confidence: 1, words: [] })
+    for (let r = 0; r < 32; r++) {
+      const y = 80 + 19 * r
+      for (let x = 100; x <= 820; x += 48) put(x, y + (0.06 - (0.12 * r) / 31) * (x - 460))
+      if (r % 4 === 3) put(r === 3 ? 5399.0625 : 5000, y)
+    }
+    const boxes = (of: RecognizedLine[]) => tokensOf({ width: 1400, height: 3000, lines: of }).map((t) => t.box)
+    expect(boxes(lines)).toEqual(lines.map((l) => l.box))
+    const near = lines.filter((l) => l.box.right < 1000)
+    expect(boxes(near)).not.toEqual(near.map((l) => l.box))
+  })
 })
 
 describe('recorded OCR readings, read the way the app reads them', () => {

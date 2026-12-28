@@ -103,9 +103,12 @@ function straighten(tokens: Token[]): Token[] {
   }
   if (Math.max(Math.abs(top), Math.abs(bottom)) < 0.004) return tokens;
 
+  const turn = (bottom - top) / tall;
+  // A long page can have words beyond the ones in the sample.
+  if (tokens.some((t) => Math.abs(turn * (t.box.centerX - middle)) > 0.2)) return tokens;
   const level = (t: Token) => {
     const fromMiddle = t.box.centerX - middle;
-    return start + (t.centerY - start - top * fromMiddle) / (1 + ((bottom - top) / tall) * fromMiddle);
+    return start + (t.centerY - start - top * fromMiddle) / (1 + turn * fromMiddle);
   };
   // Two unrelated blocks can line up by chance. Each side must improve on its own.
   const total = (words: Token[], center: (t: Token) => number) =>
