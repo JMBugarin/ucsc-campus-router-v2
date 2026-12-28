@@ -191,6 +191,44 @@ What still goes wrong:
 
 I drew the pages after the guides and haven't tried a student's own page.
 
+## Week views
+
+A week view has a column for each day and a block for each class. MyUCSC's `Weekly Calendar View` and most calendar apps look like this. The app used to read the blocks as a list, so the classes had no days and it asked for each of them.
+
+If a page gives no complete class, the app now looks for the names of days with the same distance between them. It reads each block under a name by itself, and equal blocks become one class on several days.
+
+- A name stands in the middle of its column or at its left edge. The app takes the edge that cuts fewer words. If more than one word in twenty lies over an edge, the page is not a week view.
+- In a narrow column a time or a room can go on in the next lines. The app joins them.
+- Two events at the same time stand beside each other in one column. The app keeps their lines apart.
+- A block that the phone doesn't read leaves a day out. A class of about an hour is usually on three days, and one of an hour and a half on two. With fewer days the app asks you to check them.
+- The app also asks if the name of a day was not read, or if two blocks differ in one thing.
+- If it can read the hours at the left but not the names of the days, you get the classes without days and add them yourself.
+
+On the website, Tesseract misses light text in dark boxes. If the first reading has no complete class, the website reads the picture again and decides for each part of it what is light and what is dark.
+
+I drew 260 week views with 1,102 classes: a table like MyUCSC's, a calendar app, columns so narrow that the text wraps, and a calendar with other events beside the classes. I read them once, with the finished version. The room check of the review screen counts as a warning.
+
+| Pages | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |
+| --- | --- | --- | --- | --- | --- | --- |
+| Table, 256 classes | Vision | before | 0 | 235 | 0 | 21 |
+| | | now | 217 | 39 | 0 | 0 |
+| Calendar app, 255 classes | Vision | before | 0 | 152 | 0 | 103 |
+| | | now | 234 | 20 | 0 | 1 |
+| Narrow columns, 263 classes | Vision | before | 0 | 221 | 0 | 42 |
+| | | now | 201 | 37 | 2 | 23 |
+| With other events, 328 classes | Vision | before | 0 | 212 | 0 | 116 |
+| | | now | 223 | 85 | 1 | 19 |
+| Table, 256 classes | Tesseract | before | 0 | 0 | 0 | 256 |
+| | | now | 172 | 23 | 5 | 56 |
+| Calendar app, 255 classes | Tesseract | before | 0 | 0 | 0 | 255 |
+| | | now | 140 | 23 | 3 | 89 |
+| Narrow columns, 263 classes | Tesseract | before | 0 | 112 | 0 | 151 |
+| | | now | 164 | 27 | 2 | 70 |
+| With other events, 328 classes | Tesseract | before | 0 | 28 | 0 | 300 |
+| | | now | 186 | 34 | 0 | 108 |
+
+Nearly all the missing classes are blocks that Vision or Tesseract skipped. The app can't tell that a class is missing if it has only one block. Other events with a time show up as classes without a course, and you delete them. A calendar that shows only the course in its blocks, without a time, still isn't read.
+
 ## Earlier measurements on the iPhone
 
 These come from October 2026. The app was the Flutter app that this one replaced, and its reader ran on a Python server. The rules were ported twice since then, to Dart and to TypeScript, and give the same answers on the recorded readings.
