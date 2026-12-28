@@ -100,9 +100,11 @@ A row with days or a time whose course can't be read becomes a class to check. I
 
 A picture can start in the middle of a table. The app reads the rows above the first headings with the columns of the table below them and asks you to check the course.
 
+A table can have `Class` on the left and `Section` far to its right, with a title between them. The app took such a `Class` for a word of the menu beside a MyUCSC page, so you had to type every course. It now does that only if another heading names the courses.
+
 A sentence above a list can name columns too. `Room and time of each class can change before the start of the quarter` used to count as headings, and the classes below it were lost. It no longer does.
 
-These counts come from tables that I drew, not from photos. macOS Vision and Tesseract.js read them, and I didn't run them on either phone. The first set has 240 tables in six fonts. Seven more sets of 320 tables showed me other faults, and I fixed what I could. I drew the last set after that, in 16 fonts that no other set has. Its column orders are random, and its gaps, day formats and time formats are mostly new. The first run on it lost one class in the Tesseract text, and “now” includes the fix.
+These counts come from tables that I drew, not from photos. macOS Vision and Tesseract.js read them, and I didn't run them on either phone. The first set has 240 tables in six fonts. Eight more sets of 320 tables showed me other faults, and I fixed what I could. I drew the last set after that and read it once with the finished version. It has 16 fonts that no other set has, random column orders, and mostly new day and time formats.
 
 | Tables | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -110,20 +112,21 @@ These counts come from tables that I drew, not from photos. macOS Vision and Tes
 | | | now | 1,184 | 15 | 1 | 0 |
 | | Tesseract | before | 1,137 | 60 | 3 | 0 |
 | | | now | 1,141 | 56 | 3 | 0 |
-| Last set, 320 with 1,623 classes | Vision | before | 1,026 | 437 | 36 | 124 |
-| | | now | 1,223 | 375 | 25 | 0 |
-| | Tesseract | before | 1,029 | 452 | 32 | 110 |
-| | | now | 1,122 | 467 | 34 | 0 |
+| Last set, 320 with 1,629 classes | Vision | before | 686 | 704 | 62 | 177 |
+| | | now | 897 | 694 | 38 | 0 |
+| | Tesseract | before | 660 | 787 | 52 | 130 |
+| | | now | 738 | 837 | 51 | 3 |
 
-A class is right if its course, days, times and room match the drawing. A room that the campus data doesn't know counts as a warning, because the review screen marks it.
+A class is right if its course, days, times and room match the drawing. A room that the campus data doesn't know counts as a warning, because the review screen marks it. A class without a room counts as no warning. Its card only says `No room`.
 
 What still goes wrong in the last set:
 
-- 49 of the 320 tables have centered headings. With Vision, none of their 253 classes was right before and 56 are now. In most of the others the room loses its first word, and the review screen says that it doesn't know the room.
-- 10 of the 25 wrong classes that Vision's text gives without a warning have a room without its number, such as `Engineering 2` for `Engineering 2 280`.
-- Another 6 have a word behind the room that belongs to a column the app doesn't know, such as `Letter` under `Grading`.
-- 5 lost a day that Vision misread. `I,Th` for `T,Th` gives only Thursday.
-- 4 have a misread course.
+- The app doesn't know two of its six day formats, `M-W-F` and `Mondays & Wednesdays`. With Vision's text, all 496 classes with them have a warning.
+- 47 of the 320 tables have centered headings. With Vision, none of their 236 classes was right before and 45 are now. In most of the others the room loses its first word, and the review screen says that it doesn't know the room.
+- 5 tables have `Class`, `Section` and `Type`. The app takes `Class` for the class numbers there, as on a MyUCSC page, so you have to type all 27 courses.
+- 17 of the 38 wrong classes that Vision's text gives without a warning have a misread course, such as `HAUC 10D` for `HAVC 10D`. 3 have a misread time.
+- Another 9 have a word behind the room that belongs to a column the app doesn't know, such as `Main` under `Campus`. 8 have no room, and the last one has a room without its number.
+- Tesseract misread the heading, the days and the time of one row, and the app still skips that row without a word. The other 2 missing classes are on the review screen with a warning. So much of them is misread that I couldn't match them to the drawing.
 
 The other layouts read as before. I drew the 12 pictures from [draw.py](../mobile/scripts/test-pictures/draw.py) in 16 fonts, and all 384 classes came out the same with both versions.
 
