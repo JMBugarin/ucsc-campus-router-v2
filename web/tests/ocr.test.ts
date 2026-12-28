@@ -391,6 +391,13 @@ describe('a table', () => {
       expect(rows.map(brief)).toEqual([`CSE 30 | ${read} | 09:20-10:25 | Thimann 101`, text.get(unread)])
     })
 
+    it('leaves each class its time on the line above', () => {
+      const first: [number, Cells][] = [[110, { 300: '9:20 AM - 10:25 AM', 560: 'Thimann 101' }], [140, { 40: 'CSE 30', 180: 'MWF' }]]
+      const second: [number, Cells][] = [[172, { 300: '5:20 PM - 6:55 PM', 560: 'Science 2' }], [200, { 40: 'ART 20', 180: 'MWF' }]]
+      const { rows } = parseSchedule(readingAt([60, heads], ...first, ...second, [300, unread]))
+      expect(rows.map(brief)).toEqual([text.get(morning), text.get(evening), text.get(unread)])
+    })
+
     it('makes none of the last line of a class if a class above it has no days', () => {
       const first: [number, Cells][] = [[108, { 40: 'CSE 30', 180: 'Ww', 560: 'Thimann' }], [150, { 300: '9:20 AM - 10:25 AM', 560: '101' }]]
       const second: [number, Cells][] = [[204, { 40: 'ART 20', 180: 'MWF', 560: 'Science' }], [246, { 300: '5:20 PM - 6:55 PM', 560: '2' }]]
@@ -452,6 +459,12 @@ describe('a table', () => {
       const { rows } = parseSchedule(reading(heads, morning, ...second, evening))
       expect(rows.map(brief)).toEqual([text.get(morning), 'CSE 30 | 3 | 13:20-14:25 | Oakes 222', text.get(evening)])
       expect(rows.map((r) => r.issues.has('guessedCourse'))).toEqual([false, true, false])
+    })
+
+    it('shows a second time of the class above, also if no time can be read', () => {
+      const untimed = (cells: Cells) => ({ ...cells, 300: '' })
+      const { rows } = parseSchedule(readingAt([100, heads], [160, untimed(morning)], [222, { 180: 'Tu', 560: 'Oakes 222' }], [280, untimed({ ...evening, 180: 'Fri' })]))
+      expect(rows.map(brief)).toEqual(['CSE 30 | 0,2,4 | null-null | Thimann 101', 'CSE 30 | 1 | null-null | Oakes 222', 'ART 20 | 4 | null-null | Science 2'])
     })
 
     it.each<[string, Cells]>([
