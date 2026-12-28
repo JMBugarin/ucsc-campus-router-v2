@@ -71,8 +71,14 @@ function findWeek(lines: VisualLine[], tokens: Token[], h: number): Week | null 
     const steps = [0, -1, 1, -2, 2]
     const preferred = [first.center - width / 2, first.left - h / 2].flatMap((edge) => steps.map((step) => edge - first.day * width + (step * h) / 4))
     const edges = [...(key === 'right' && error < 0.1 * h ? [low] : []), ...preferred.filter((x) => x >= low && x <= high), ...points, ...points.slice(1).map((x, i) => (x + points[i]) / 2)]
-    const left = edges.reduce((best, edge) => (cut(edge) < cut(best) ? edge : best))
+    let left = edges.reduce((best, edge) => (cut(edge) < cut(best) ? edge : best))
     const places = edges.filter((edge) => cut(edge) === cut(left))
+    // A tied grid can leave the first course entirely outside the week.
+    const firstCourse = Math.min(...lines.filter((l) => l.top > line.bottom && findCourse(l.text)).map((l) => l.left))
+    if (firstCourse < left + first.day * width) {
+      const inside = places.filter((edge) => edge + first.day * width <= firstCourse)
+      if (inside.length) left = Math.max(...inside)
+    }
     if (cut(left) <= below.length / 20) return { bottom: line.bottom, left, places, width, named: new Set(names.map((n) => n.day)) }
   }
   return null

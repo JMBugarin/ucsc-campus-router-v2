@@ -1965,3 +1965,15 @@ it('keeps a day-shaped surname with its initial across a narrow gap', () => {
   ])
   expect(rows[0].days).toEqual([0, 2])
 })
+
+it('retains both Sunday blocks when the names are inset', () => {
+  const rows = positioned([
+    [110, 20, 'Sun'], [470, 20, 'Mon'], [830, 20, 'Tue'], [1190, 20, 'Wed'], [1550, 20, 'Thu'], [1910, 20, 'Fri'], [2270, 20, 'Sat'],
+    [28, 100, 'CSE 30'], [208, 100, 'HIS 10'], [28, 125, '08:00 - 09:00'], [208, 125, '10:00 - 11:00'],
+    [28, 150, 'Merrill Acad 102'], [208, 150, 'Oakes 222'],
+    [1665, 460, 'MATH 19A'], [1665, 485, '12:00 - 13:00'], [1665, 510, 'Oakes 222'],
+    [2250, 640, 'ECON 113'], [2250, 665, '14:00 - 15:00'], [2250, 690, 'Oakes 222'],
+  ])
+  expect(rows.find((r) => r.course === 'CSE 30')?.days).toEqual([6])
+  expect(rows.find((r) => r.course === 'HIS 10')?.days).toEqual([6])
+})
