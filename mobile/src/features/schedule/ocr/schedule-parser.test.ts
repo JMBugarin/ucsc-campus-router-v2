@@ -336,10 +336,10 @@ describe('recorded OCR readings', () => {
 
 describe('a MyUCSC page laid out like the real one', () => {
   const clean = [
-    'XYZ 10 | Discussion | [0] | 08:00-09:05 | Cowell Acad 113',
-    'XYZ 10 | Lecture | [0, 2, 4] | 14:40-15:45 | Kresge Acad 3201',
-    'ABC 20 | Discussion | [3] | 08:30-09:35 | J Baskin Engr 156',
-    'ABC 20 | Lecture | [1, 3] | 09:50-11:25 | Earth&Marine B206',
+    'MATH 10 | Discussion | [0] | 08:00-09:05 | Cowell Acad 113',
+    'MATH 10 | Lecture | [0, 2, 4] | 14:40-15:45 | Kresge Acad 3201',
+    'CSE 20 | Discussion | [3] | 08:30-09:35 | J Baskin Engr 156',
+    'CSE 20 | Lecture | [1, 3] | 09:50-11:25 | Earth&Marine B206',
   ];
 
   it('is rebuilt row by row, with titles, sections and dates', () => {
@@ -414,7 +414,7 @@ describe('a MyUCSC page laid out like the real one', () => {
       { status: 'Dropped' },
     );
     const result = parse(myUcscPage([sampleCourses[0]!, dropped]));
-    expect(new Set(result.rows.map((r) => r.course))).toEqual(new Set(['XYZ 10']));
+    expect(new Set(result.rows.map((r) => r.course))).toEqual(new Set(['MATH 10']));
     expect(result.notes).toEqual(['Skipped DEF 30 (dropped).']);
   });
 
@@ -2134,6 +2134,17 @@ describe('rows that need a look', () => {
   it('a class before seven in the morning is flagged', () => {
     expect(needsReview(single(parse(oneRow('We', '3:00 AM - 10:00 AM'))))).toBe(true);
     expect(needsReview(single(parse(oneRow('We', '7:00 AM - 10:00 AM'))))).toBe(false);
+  });
+
+  it('a course with a subject that UCSC does not have is flagged', () => {
+    const courses = ['SE 101', 'STATI 131', 'CSE 101', 'YIDD 1'];
+    const rows = courses.map((course) => single(parse(oneRow('MWF', '1:20 PM - 2:25 PM', { course }))));
+    expect(rows.map((row) => [row.course, reasonsOf(row)])).toEqual([
+      ['SE 101', ['The course may be wrong.']],
+      ['STATI 131', ['The course may be wrong.']],
+      ['CSE 101', []],
+      ['YIDD 1', []],
+    ]);
   });
 
   it('AM and PM guessed from school hours is flagged', () => {

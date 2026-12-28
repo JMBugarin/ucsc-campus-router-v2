@@ -11,6 +11,7 @@ import {
   findSection,
   findSectionAndComponent,
   findTimeRange,
+  isSubject,
   type ReadDays,
   sectionOfCell,
 } from './fields';
@@ -47,7 +48,7 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   const courseText = cell('course');
   const course = findCourse(courseText);
   if (course === null) issues.add('noCourse');
-  else if (course.certainty === 'guessed' || raw.guessedCourse) issues.add('guessedCourse');
+  else if (course.certainty === 'guessed' || raw.guessedCourse || !isSubject(course.code)) issues.add('guessedCourse');
   else if (course.certainty === 'repaired') issues.add('correctedText');
   if (range === null && daysMatch === null && course === null) return null;
   const componentCell = cell('component');

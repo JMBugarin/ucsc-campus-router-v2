@@ -125,7 +125,7 @@ it('takes the native reply through the parser into review and releases the copy'
   await openApp(rig, 'schedule');
   await tapText('Read a photo');
   expect(screen.getByText('Check your classes')).toBeOnTheScreen();
-  expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
+  expect(screen.getByText('MATH 10 Lecture')).toBeOnTheScreen();
   expect(screen.getByText('Save 4 classes')).toBeOnTheScreen();
   expect(mockDelete).toHaveBeenCalledWith(uri);
 });

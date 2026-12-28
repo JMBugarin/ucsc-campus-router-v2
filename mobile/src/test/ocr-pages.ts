@@ -87,11 +87,11 @@ export const course = (code: string, title: string, rows: readonly ClassRow[], {
 
 /** Invented courses, laid out as on the real page. */
 export const sampleCourses: readonly Course[] = [
-  course('XYZ 10', 'Sample Calculus', [
+  course('MATH 10', 'Sample Calculus', [
     classRow('20001', '01A', 'Discussion', 'Mo', '8:00AM', '9:05AM', 'Cowell Acad 113', 'To be Announced'),
     classRow('20002', '01', 'Lecture', 'MoWeFr', '2:40PM', '3:45PM', 'Kresge Acad 3201', 'Alex Example'),
   ]),
-  course('ABC 20', 'Sample Systems', [
+  course('CSE 20', 'Sample Systems', [
     classRow('20003', '01A', 'Discussion', 'Th', '8:30AM', '9:35AM', 'J Baskin Engr 156', 'To be Announced'),
     classRow('20004', '01', 'Lecture', 'TuTh', '9:50AM', '11:25AM', 'Earth&Marine B206', 'Pat Example'),
   ]),

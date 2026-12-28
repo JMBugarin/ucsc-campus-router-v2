@@ -1,4 +1,4 @@
-import { closestComponent, cleanRoom, findComponent, findCourse, findDates, findDays, findLoneTime, findSection, findSectionAndComponent, findTimeRange, hasClock, sectionOfCell } from './fields'
+import { closestComponent, cleanRoom, findComponent, findCourse, findDates, findDays, findLoneTime, findSection, findSectionAndComponent, findTimeRange, hasClock, isSubject, sectionOfCell } from './fields'
 import { CELL_BREAK, straighten, tokensOf, typicalHeight, visualLines, type Token } from './layout'
 import type { RecognizedText } from './recognized'
 import { readLines } from './blockReader'
@@ -42,7 +42,7 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   const courseText = cell('course')
   const course = findCourse(courseText)
   if (!course) issues.add('noCourse')
-  else if (course.certainty === 'guessed' || raw.guessedCourse) issues.add('guessedCourse')
+  else if (course.certainty === 'guessed' || raw.guessedCourse || !isSubject(course.code)) issues.add('guessedCourse')
   else if (course.certainty === 'repaired') issues.add('correctedText')
   if (!range && !daysMatch && !course) return null
 

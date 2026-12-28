@@ -60,7 +60,7 @@ it('gives the found rooms the space of the title above a keyboard in landscape',
   const phone = onItsSide();
   await openApp(withPicture(), 'schedule');
   await tapText('Read a photo');
-  await tapText('XYZ 10 Lecture');
+  await tapText('MATH 10 Lecture');
   await fireEvent.press(screen.getByLabelText('Find the room'));
   const title = screen.getByRole('header', { name: 'Find the room' });
   expect(title.parent).not.toHaveStyle({ maxHeight: expect.any(Number) });
@@ -74,7 +74,7 @@ it('opens a menu longer than the screen at its chosen item, and closes it when t
   const phone = onItsSide();
   await openApp(withPicture(), 'schedule');
   await tapText('Read a photo');
-  await tapText('XYZ 10 Lecture');
+  await tapText('MATH 10 Lecture');
   const scrolled = async (button: string) => {
     await fireEvent.press(screen.getByLabelText(button));
     return screen.container.queryAll((node) => typeof node.type === 'string' && node.props.contentOffset)[0]!.props.contentOffset;
@@ -90,7 +90,7 @@ it('opens a menu longer than the screen at its chosen item, and closes it when t
 it('closes one layer of the class editor for each escape gesture of VoiceOver', async () => {
   await openApp(withPicture(), 'schedule');
   await tapText('Read a photo');
-  await tapText('XYZ 10 Lecture');
+  await tapText('MATH 10 Lecture');
   await fireEvent.press(screen.getByLabelText('Type, Lecture'));
   expect(screen.getByText('Studio')).toBeOnTheScreen();
   await escape();
@@ -102,7 +102,7 @@ it('closes one layer of the class editor for each escape gesture of VoiceOver', 
   expect(screen.getByText('Edit class')).toBeOnTheScreen();
   await escape();
   expect(screen.queryByText('Edit class')).toBeNull();
-  expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
+  expect(screen.getByText('MATH 10 Lecture')).toBeOnTheScreen();
 });
 
 it('presents the iOS date picker inside Add a class and returns the chosen date', async () => {
@@ -120,7 +120,7 @@ it('presents the iOS date picker inside Add a class and returns the chosen date'
 it('presents another sheet or a picker inside the editor and keeps its edits', async () => {
   await openApp(withPicture(), 'schedule');
   await tapText('Read a photo');
-  await tapText('XYZ 10 Lecture');
+  await tapText('MATH 10 Lecture');
   const depth = modalDepth(screen.getByText('Edit class'));
   expect(depth).toBe(2);
   await fireEvent.changeText(screen.getByLabelText('Course'), 'SAMPLE 2');

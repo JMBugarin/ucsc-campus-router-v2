@@ -115,7 +115,7 @@ it('shows the classes without saving and releases the temporary image', async ()
   await read();
   shows('Found 4 classes.');
   shows(/Read on this phone/);
-  shows('XYZ 10 Lecture');
+  shows('MATH 10 Lecture');
   shows('MoWeFr 2:40 PM–3:45 PM');
   shows('Kresge Acad 3201');
   shows('Save 4 classes');
@@ -133,7 +133,7 @@ it('saves the checked rows and reports the result', async () => {
   expect(rig.schedule.stored).toHaveLength(4);
   expect(rig.schedule.stored[1]).toMatchObject({
     days: [0, 2, 4], start: '14:40', end: '15:45', location: 'Kresge Acad 3201',
-    startDate: '2026-09-24', endDate: '2026-12-04', course: 'XYZ 10', component: 'Lecture',
+    startDate: '2026-09-24', endDate: '2026-12-04', course: 'MATH 10', component: 'Lecture',
   });
 });
 
@@ -165,7 +165,7 @@ it('cannot cancel an in-flight save', async () => {
 it('does not add an already saved lecture twice', async () => {
   const { read, rig } = setup();
   rig.schedule.stored = [new Meeting({
-    course: 'XYZ 10', title: 'Sample Calculus', section: '01', component: 'Lecture', days: [0, 2, 4],
+    course: 'MATH 10', title: 'Sample Calculus', section: '01', component: 'Lecture', days: [0, 2, 4],
     start: '14:40', end: '15:45', location: 'Kresge Acad 3201', startDate: '2026-09-24', endDate: '2026-12-04',
   })];
   await read();
@@ -232,14 +232,14 @@ it('blocks saving a missing time until the class is removed', async () => {
 
 it('can undo a removal', async () => {
   await setup().read();
-  await tapLabel('Remove XYZ 10 Lecture');
+  await tapLabel('Remove MATH 10 Lecture');
   shows('Found 3 classes.');
-  expect(announced()).toBe('Removed XYZ 10 Lecture.');
-  absent('XYZ 10 Lecture');
+  expect(announced()).toBe('Removed MATH 10 Lecture.');
+  absent('MATH 10 Lecture');
   await tapText('Undo');
   shows('Found 4 classes.');
   expect(announced()).toBe('Found 4 classes.');
-  shows('XYZ 10 Lecture');
+  shows('MATH 10 Lecture');
 });
 
 it('leaves an empty review without asking', async () => {
@@ -324,7 +324,7 @@ it('checks each distinct room once and checks edits', async () => {
   const { read, search } = setup();
   await read();
   expect(new Set(search.resolve.mock.calls.flat()).size).toBe(4);
-  await tapText('XYZ 10 Lecture');
+  await tapText('MATH 10 Lecture');
   await fireEvent.changeText(screen.getByDisplayValue('Kresge Acad 3201'), 'Kresge Acad 3105');
   await tapText('Done');
   expect(search.resolve).toHaveBeenCalledTimes(5);

@@ -343,6 +343,16 @@ describe('rows', () => {
     expect(asks('7:00 AM - 10:00 AM')).toEqual([false])
   })
 
+  it('ask about a course with a subject that UCSC does not have', () => {
+    const rows = ['SE 101', 'STATI 131', 'CSE 101', 'YIDD 1'].flatMap((course) => parseSchedule(reading({ 40: course, 250: 'MWF', 520: '1:20 PM - 2:25 PM', 900: 'BE 152' })).rows)
+    expect(rows.map((r) => [r.course, reasons(r)])).toEqual([
+      ['SE 101', ['The course may be wrong.']],
+      ['STATI 131', ['The course may be wrong.']],
+      ['CSE 101', []],
+      ['YIDD 1', []],
+    ])
+  })
+
   it('without days are kept beside the same class with days', () => {
     const rowsOf = (...cells: string[]) => parseSchedule(reading(...cells.map((d) => ({ 40: 'ART 20', 250: d, 520: '1:20 PM - 2:25 PM', 900: 'BE 152' })))).rows
     expect(rowsOf('MWF', '').map((r) => r.days)).toEqual([[0, 2, 4], []])
