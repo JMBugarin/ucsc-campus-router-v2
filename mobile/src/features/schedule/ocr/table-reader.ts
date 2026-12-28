@@ -256,10 +256,17 @@ class Table {
   constructor(
     readonly columns: Column[],
     readonly h: number,
+    /** Where the headings start that name no column, such as `Units`. */
+    readonly unnamed: readonly number[],
   ) {}
 
   get tolerance(): number {
     return 1.5 * this.h;
+  }
+
+  /** Whether a word is nearer to a heading that names no column than to the next column. */
+  isUnnamed(t: Token, next: Column): boolean {
+    return this.unnamed.some((x) => Math.abs(t.left - x) < Math.abs(t.left - next.left));
   }
 
   kindOf(t: Token, text = t.text): ColumnKind | null {
@@ -333,7 +340,8 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
         const space = cell.length > 1 ? last.left - cell.at(-2)!.right : before === 'course' ? 0.75 * table.h : 0;
         const ends = gap > 2 * Math.max(space, 0.3 * table.h) && isComplete[before]?.(cell.map((w) => w.text).join(' '));
         if (ends) first = indexOf(before) + 1;
-        if (indexOf(kind) < first) kind = table.columns[first]?.kind ?? kind;
+        const next = table.columns[first];
+        if (next !== undefined && indexOf(kind) < first && !table.isUnnamed(t, next)) kind = next.kind;
       }
       const startsCell = kinds[i - 2] !== null && (kinds[i - 2] !== 'course' || timeSuffix.test(words[i - 2]!.text));
       const stays =
@@ -516,7 +524,10 @@ function readBand(
   const region = lines.filter((l) => l.centerY > band.lines.at(-1)!.centerY + 0.6 * h && l.top < limit);
   const columns = [...band.columns];
   addClassNumbers(columns, region, h);
-  const table = new Table(columns, h);
+  const unnamed = band.lines
+    .flatMap((l) => l.tokens.map((t) => t.left))
+    .filter((x) => !columns.some((c) => x > c.left - 1.5 * h && x < (c.right ?? c.left + 1.5 * h)));
+  const table = new Table(columns, h, unnamed);
   // the words of a cell that wraps are on lines above and below the class number, so each word goes to the nearest
   // row, up to the height of a cell of three lines
   const reach = 2.6 * h;

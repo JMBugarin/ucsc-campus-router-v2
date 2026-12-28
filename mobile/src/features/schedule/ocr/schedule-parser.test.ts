@@ -428,6 +428,12 @@ describe('a cell that does not start at its heading', () => {
       'CSE 30 |  | [0, 2] | 13:20-14:25 | Thimann 101',
     ],
     [
+      'a room far left of its heading, after a heading that names no column',
+      { 40: 'Course', 150: 'Days', 260: 'Time', 500: 'Units', 680: 'Room' },
+      { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 500: '5', 600: 'Thimann 101' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
+    [
       'the last of three days, and a teacher with an initial like a day',
       { 40: 'Time', 320: 'Instructor', 470: 'Days', 570: 'Course', 740: 'Room' },
       { 40: '1:20 PM - 2:25 PM', 320: 'Kim,', 392: 'R.', 470: 'M', 510: 'W', 550: 'F', 570: 'CSE 30', 740: 'Thimann 101' },
