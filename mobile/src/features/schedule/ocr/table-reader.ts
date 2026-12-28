@@ -231,8 +231,8 @@ function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | n
   const word = withFriday(text.replace(/(day),$/i, '$1'));
   const days = findDays(word);
   if (days !== null && days.from === 0 && days.to === word.length && days.certainty !== 'guessed') {
-    // a lone `R` is Thursday, and also an initial: only believed beside the times, like `M W F`
-    return { kinds: new Set(['daysTimes', 'days']), reach: /[A-Za-z]{2}|[/&]/.test(text) ? 15 : 4 };
+    // a lone `R` is Thursday, and also an initial: only believed beside the times, like `M W`
+    return { kinds: new Set(['daysTimes', 'days']), reach: /[A-Za-z]{2}|[/&]/.test(text) ? 15 : 3 };
   }
   return null;
 }
@@ -286,9 +286,7 @@ class Table {
       }
       // a teacher can be called `Mo` or `Su`
       const named = typed.kinds.has('days') && this.columns.some((c) => !typed.kinds.has(c.kind) && Math.abs(t.left - c.left) <= 0.5 * this.h);
-      // and the `R.` of `Kim, R.` can be left of the days
-      const initial = nearest !== null && t.left < nearest.left && typed.reach < 15;
-      if (nearest !== null && away(nearest) <= (named || initial ? 3 : typed.reach) * this.h) return nearest.kind;
+      if (nearest !== null && away(nearest) <= (named ? 3 : typed.reach) * this.h) return nearest.kind;
     }
     let found: ColumnKind | null = null;
     for (const c of this.columns) {
@@ -317,6 +315,13 @@ const endsCourse = (subject: string, number: string) => {
   return course !== null && course.to > subject.length;
 };
 
+/** Whether the last of these words goes on with a list of days, such as the `F` of `M W F` under the next heading. */
+function endsDays(words: readonly Token[], kinds: readonly (ColumnKind | null)[], h: number): boolean {
+  const [a, b, c] = words.slice(-3);
+  if (c === undefined || !kinds.slice(-2).every(dayColumn) || ![a!, b!, c].every((t) => typedKinds(t.text)?.kinds.has('days'))) return false;
+  return c.left - b!.right < b!.left - a!.right + 0.5 * h;
+}
+
 const isComplete: Partial<Record<ColumnKind, (cell: string) => boolean>> = {
   course: (cell) => findCourse(cell) !== null,
   days: (cell) => findDays(cell)?.to === cell.length,
@@ -335,9 +340,9 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
   let first = -1;
   let unnamed = 0;
   for (const [i, t] of words.entries()) {
-    let kind = table.kindOf(t);
     const last = words[i - 1];
     const before = kinds[i - 1] ?? null;
+    let kind = endsDays(words.slice(0, i + 1), kinds, table.h) ? before : table.kindOf(t);
     if (last !== undefined && before !== null && typedKinds(t.text) === null) {
       const gap = t.left - last.right;
       if (!timeSuffix.test(t.text)) {
