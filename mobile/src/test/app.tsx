@@ -10,12 +10,12 @@ import SettingsRoute from '@/app/(tabs)/settings';
 import TodayRoute from '@/app/(tabs)/today';
 import WeekRoute from '@/app/week';
 import { tabPaths, type Tab } from '@/features/navigation/tabs';
-import { GlassProvider, type AccessibilityEnvironment } from '@/theme/accessibility';
+import { LookProvider, type AccessibilityEnvironment } from '@/theme/accessibility';
 
 import type { TestRig } from './rig';
 
 const plainAccessibility: AccessibilityEnvironment = {
-  current: async () => ({ reduceTransparency: false, increaseContrast: false }),
+  current: async () => ({ reduceTransparency: false, increaseContrast: false, reduceMotion: false }),
   listen: () => () => {},
 };
 
@@ -43,11 +43,11 @@ export async function openApp(rig: TestRig, tab: Tab = 'today', before?: (servic
   before?.(services);
   function Root() {
     return (
-      <GlassProvider supported={false} environment={plainAccessibility}>
+      <LookProvider supported={false} environment={plainAccessibility}>
         <ServicesProvider services={services}>
           <AppShell />
         </ServicesProvider>
-      </GlassProvider>
+      </LookProvider>
     );
   }
   await renderRouter(

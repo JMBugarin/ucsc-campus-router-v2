@@ -28,6 +28,8 @@ async function showing(request: Partial<SnackbarRequest>, side = 0) {
   expect(announced()).toBe(message);
 }
 
+const bar = () => screen.container.queryAll((n) => n.props.onAccessibilityEscape !== undefined)[0]!;
+
 const pass = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
 const pull = (points: number, ms: number) => pullDown(screen.getByText(message), points, ms);
@@ -76,7 +78,7 @@ it('goes with a long or a quick swipe down, not with a short pull', async () => 
 
 it('goes with the escape gesture of a screen reader', async () => {
   await showing({ action });
-  await fireEvent(screen.getByText(message).parent!, 'accessibilityEscape');
+  await fireEvent(bar(), 'accessibilityEscape');
   expect(screen.queryByText(message)).toBeNull();
 });
 
@@ -91,5 +93,5 @@ it.each([message, 'Undo'])('has an action on "%s" for a screen reader without th
 
 it('stays clear of the camera beside a phone in landscape', async () => {
   await showing({}, 62);
-  expect(screen.getByText(message).parent).toHaveStyle({ left: 78, right: 78 });
+  expect(bar()).toHaveStyle({ left: 78, right: 78 });
 });

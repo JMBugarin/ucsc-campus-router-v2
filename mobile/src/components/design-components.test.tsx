@@ -2,41 +2,36 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState, type ReactElement } from 'react';
 import { AccessibilityInfo, Dimensions, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { FilledButton } from '@/components/buttons';
-import {
-  GlassButton,
-  GlassIconButton,
-  GlassSearchField,
-  ModeSelector,
-  SideBySide,
-  sideBySideLayout,
-  TwoUp,
-} from '@/components/controls';
-import { OutlinedField } from '@/components/fields';
+import { StatusBanner } from '@/components/banner';
+import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
+import { GlassIconButton, GlassSearchField, SegmentedControl, SideBySide, sideBySideLayout, TwoUp } from '@/components/controls';
+import { FilterChip, OutlinedField } from '@/components/fields';
 import { GlassSurface } from '@/components/glass';
-import { ClassCard, ListRow, StatusBanner, StatusChip, WakingCard } from '@/components/surfaces';
-import { GlassTabBar } from '@/components/tab-bar';
+import { ListRow, SwitchRow } from '@/components/rows';
+import { ClassCard, StatusPill } from '@/components/surfaces';
+import { TabBar } from '@/components/tab-bar';
 import { Text } from '@/components/text';
 import {
   deviceAccessibility,
-  GlassProvider,
+  LookProvider,
   osSupportsGlass,
   type AccessibilityEnvironment,
-  type GlassSettings,
+  type LookSettings,
 } from '@/theme/accessibility';
+import { darkColors, lightColors } from '@/theme/colors';
 
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: jest.fn(() => 'light') }));
 
 const colorScheme = jest.requireMock<{ default: jest.Mock }>('react-native/Libraries/Utilities/useColorScheme').default;
 
 class FakeAccessibility implements AccessibilityEnvironment {
-  onChange: ((change: Partial<GlassSettings>) => void) | null = null;
+  onChange: ((change: Partial<LookSettings>) => void) | null = null;
 
-  constructor(private readonly now: GlassSettings = { reduceTransparency: false, increaseContrast: false }) {}
+  constructor(private readonly now: LookSettings = { reduceTransparency: false, increaseContrast: false, reduceMotion: false }) {}
 
   current = async () => this.now;
 
-  listen(onChange: (change: Partial<GlassSettings>) => void) {
+  listen(onChange: (change: Partial<LookSettings>) => void) {
     this.onChange = onChange;
     return () => {
       this.onChange = null;
@@ -55,9 +50,9 @@ async function pumpLook(
   const window = Dimensions.get('window');
   Dimensions.set({ window: { ...window, fontScale: look === 'large' ? 3 : 1 }, screen: Dimensions.get('screen') });
   await render(
-    <GlassProvider supported={platformGlass && look !== 'solid'} environment={accessibility ?? new FakeAccessibility()}>
+    <LookProvider supported={platformGlass && look !== 'solid'} environment={accessibility ?? new FakeAccessibility()}>
       <View style={{ backgroundColor: look === 'dark' ? '#2B4033' : '#CFE3B9', padding: 16 }}>{child}</View>
-    </GlassProvider>,
+    </LookProvider>,
   );
 }
 
@@ -81,7 +76,7 @@ describe('the glass or solid decision', () => {
   });
 
   it('Reduce Transparency, read from the phone, turns glass into solid and back', async () => {
-    const fake = new FakeAccessibility({ reduceTransparency: true, increaseContrast: false });
+    const fake = new FakeAccessibility({ reduceTransparency: true, increaseContrast: false, reduceMotion: false });
     await pumpLook(
       <GlassSurface>
         <Text>x</Text>
@@ -100,7 +95,7 @@ describe('the glass or solid decision', () => {
       <GlassSurface>
         <Text>x</Text>
       </GlassSurface>,
-      { accessibility: new FakeAccessibility({ reduceTransparency: false, increaseContrast: true }) },
+      { accessibility: new FakeAccessibility({ reduceTransparency: false, increaseContrast: true, reduceMotion: false }) },
     );
     expect(blurs()).toBe(0);
   });
@@ -132,10 +127,19 @@ describe('the glass or solid decision', () => {
   it('the phone answers, and a setting that cannot be read is off', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceTransparencyEnabled').mockResolvedValue(true);
     jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(false);
-    expect(await deviceAccessibility.current()).toEqual({ reduceTransparency: true, increaseContrast: false });
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    expect(await deviceAccessibility.current()).toEqual({ reduceTransparency: true, increaseContrast: false, reduceMotion: true });
     jest.spyOn(AccessibilityInfo, 'isReduceTransparencyEnabled').mockRejectedValue(new Error('no module'));
     jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockRejectedValue(new Error('no module'));
-    expect(await deviceAccessibility.current()).toEqual({ reduceTransparency: false, increaseContrast: false });
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(new Error('no module'));
+    expect(await deviceAccessibility.current()).toEqual({ reduceTransparency: false, increaseContrast: false, reduceMotion: false });
+  });
+
+  it('Android draws no glass, so only Reduce Motion counts there', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    expect(await deviceAccessibility.current()).toEqual({ reduceTransparency: false, increaseContrast: false, reduceMotion: true });
+    os.restore();
   });
 
   it('a change pushed from the phone reaches the listener', () => {
@@ -144,11 +148,12 @@ describe('the glass or solid decision', () => {
       handlers.set(name, handler);
       return { remove: () => handlers.delete(name) };
     }) as never);
-    const seen: Partial<GlassSettings>[] = [];
+    const seen: Partial<LookSettings>[] = [];
     const stop = deviceAccessibility.listen((change) => seen.push(change));
     handlers.get('reduceTransparencyChanged')!(true);
     handlers.get('darkerSystemColorsChanged')!(true);
-    expect(seen).toEqual([{ reduceTransparency: true }, { increaseContrast: true }]);
+    handlers.get('reduceMotionChanged')!(true);
+    expect(seen).toEqual([{ reduceTransparency: true }, { increaseContrast: true }, { reduceMotion: true }]);
     stop();
     expect(handlers.size).toBe(0);
   });
@@ -170,31 +175,34 @@ describe.each(looks)('components in %s', (look) => {
     expect(blurs()).toBe(glass ? 1 : 0);
   });
 
-  it('GlassButton: label, tap, 50 pt high, default and prominent', async () => {
+  it('buttons: primary, secondary and quiet, each at least 44 pt high, and one that is off', async () => {
     let taps = 0;
     await pumpLook(
       <View>
-        <GlassButton label="Show route" icon="directions_walk" onPress={() => taps++} />
-        <GlassButton label="Get to campus with Transit" icon="directions_bus_outlined" prominent expand onPress={() => (taps += 10)} />
-        <GlassButton label="Off" onPress={null} />
+        <FilledButton label="Walk there" icon="walk" onPress={() => taps++} />
+        <OutlinedButton label="Bus" icon="transit" onPress={() => (taps += 10)} />
+        <TextButton label="Cancel" onPress={() => (taps += 100)} />
+        <FilledButton label="Off" onPress={null} />
       </View>,
       { look },
     );
-    for (const label of ['Show route', 'Get to campus with Transit']) {
-      const button = screen.getByRole('button', { name: label });
-      expect(styleOf(button.props.style).minHeight).toBeGreaterThanOrEqual(50);
+    const c = look === 'dark' ? darkColors : lightColors;
+    for (const label of ['Walk there', 'Bus', 'Cancel']) {
+      expect(styleOf(screen.getByRole('button', { name: label }).props.style).minHeight).toBeGreaterThanOrEqual(44);
+      await fireEvent.press(screen.getByText(label));
     }
-    await fireEvent.press(screen.getByText('Show route'));
-    await fireEvent.press(screen.getByText('Get to campus with Transit'));
-    expect(taps).toBe(11);
+    expect(taps).toBe(111);
+    expect(screen.getByText('Walk there')).toHaveStyle({ color: c.accentOnFill });
+    expect(screen.getByRole('button', { name: 'Bus' })).toHaveStyle({ backgroundColor: c.fill, outlineColor: c.separator });
     expect(screen.getByRole('button', { name: 'Off' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Off' })).toHaveStyle({ opacity: 0.4 });
   });
 
   it('GlassIconButton: tooltip, at least 44 pt, tap', async () => {
     let taps = 0;
-    await pumpLook(<GlassIconButton icon="location_on" tooltip="Locate me" onPress={() => taps++} />, { look });
+    await pumpLook(<GlassIconButton icon="pin" tooltip="Locate me" onPress={() => taps++} />, { look });
     const button = screen.getByRole('button', { name: 'Locate me' });
-    const surface = screen.container.queryAll((n) => styleOf(n.props.style).width === 50 && styleOf(n.props.style).height === 50);
+    const surface = screen.container.queryAll((n) => styleOf(n.props.style).width === 44 && styleOf(n.props.style).height === 44);
     expect(surface.length).toBeGreaterThan(0);
     await fireEvent.press(button);
     expect(taps).toBe(1);
@@ -226,7 +234,7 @@ describe.each(looks)('components in %s', (look) => {
     expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull();
     await fireEvent.changeText(screen.getByPlaceholderText('Search a room or building'), 'BE 152');
     expect(typed).toEqual(['BE 152']);
-    const field = screen.container.queryAll((n) => styleOf(n.props.style).minHeight === 50);
+    const field = screen.container.queryAll((n) => styleOf(n.props.style).minHeight === 52);
     expect(field.length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Clear search' }));
     expect(cleared).toBe(1);
@@ -256,44 +264,46 @@ describe.each(looks)('components in %s', (look) => {
     os.restore();
   });
 
-  it('ModeSelector: four segments, the selected one is announced, each at least 44 pt', async () => {
+  it('SegmentedControl: the chosen segment is announced and has the thumb, each at least 44 pt', async () => {
     let picked: string | null = null;
     await pumpLook(
-      <ModeSelector
+      <SegmentedControl
         options={[
-          { value: 'walk', label: 'Walk', icon: 'directions_walk' },
-          { value: 'bike', label: 'Bike', icon: 'directions_walk' },
-          { value: 'drive', label: 'Drive', icon: 'directions_bus_outlined' },
-          { value: 'transit', label: 'Transit', icon: 'directions_bus_outlined' },
+          { value: 'walk', label: 'Walk', icon: 'walk' },
+          { value: 'bus', label: 'Bus', icon: 'transit' },
         ]}
-        selected="bike"
+        selected="bus"
         onSelected={(v) => (picked = v)}
       />,
       { look },
     );
-    expect(screen.getByRole('button', { name: 'Bike' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Bus' })).toBeSelected();
     expect(screen.getByRole('button', { name: 'Walk' })).not.toBeSelected();
     expect(styleOf(screen.getByRole('button', { name: 'Walk' }).props.style).minHeight).toBeGreaterThanOrEqual(44);
-    await fireEvent.press(screen.getByText('Transit'));
-    expect(picked).toBe('transit');
+    const control = screen.getByRole('button', { name: 'Bus' }).parent!;
+    await fireEvent(control, 'layout', { nativeEvent: { layout: { width: 304 } } });
+    expect(control.children[0]).toHaveStyle({ width: 150, transform: [{ translateX: 150 }] });
+    await fireEvent.press(screen.getByText('Walk'));
+    expect(picked).toBe('walk');
   });
 
-  it('GlassTabBar: tabs keep their semantics and one blur', async () => {
+  it('TabBar: tabs keep their semantics, and the chosen one has the accent', async () => {
+    const c = look === 'dark' ? darkColors : lightColors;
     let selected = 0;
     function Bar() {
       const [index, setIndex] = useState(0);
       return (
-        <GlassTabBar
+        <TabBar
           selectedIndex={index}
           onSelected={(i) => {
             selected = i;
             setIndex(i);
           }}
           destinations={[
-            { label: 'Map', icon: 'map_outlined', selectedIcon: 'map' },
-            { label: 'Today', icon: 'today_outlined', selectedIcon: 'today' },
-            { label: 'Schedule', icon: 'calendar_month_outlined', selectedIcon: 'calendar_month' },
-            { label: 'Settings', icon: 'settings_outlined', selectedIcon: 'settings' },
+            { label: 'Map', icon: 'map' },
+            { label: 'Today', icon: 'today' },
+            { label: 'Schedule', icon: 'calendar' },
+            { label: 'Settings', icon: 'settings' },
           ]}
         />
       );
@@ -301,24 +311,23 @@ describe.each(looks)('components in %s', (look) => {
     await pumpLook(<Bar />, { look });
     expect(screen.getAllByRole('tab')).toHaveLength(4);
     expect(screen.getByRole('tab', { name: 'Map' })).toBeSelected();
-    expect(blurs()).toBe(glass ? 1 : 0);
     await fireEvent.press(screen.getByText('Today'));
     expect(selected).toBe(1);
     expect(screen.getByRole('tab', { name: 'Today' })).toBeSelected();
+    expect(screen.getByTestId('icon-today').parent).toHaveStyle({ backgroundColor: c.accentTint });
+    expect(screen.getByTestId('icon-map').parent).not.toHaveStyle({ backgroundColor: c.accentTint });
     expect(screen.getByTestId('icon-today').props.pointerEvents).toBe('none');
   });
 
-  it('StatusChip always says a word', async () => {
+  it('StatusPill says a word beside its dot', async () => {
     await pumpLook(
       <View>
-        <StatusChip status="ok" />
-        <StatusChip status="tight" />
-        <StatusChip status="late" />
-        <StatusChip status="unknown" />
+        <StatusPill label="Next" />
+        <StatusPill label="Late" tone="danger" />
       </View>,
       { look },
     );
-    for (const word of ['OK', 'Tight', 'Late', '?']) expect(screen.getByText(word)).toBeOnTheScreen();
+    for (const word of ['Next', 'Late']) expect(screen.getByText(word)).toBeOnTheScreen();
   });
 
   it('ClassCard in each role, with arrival, flag, trailing and action', async () => {
@@ -330,7 +339,7 @@ describe.each(looks)('components in %s', (look) => {
           title="CSE 12 Lecture"
           room="Kresge Acad 3201 · Kresge College Academic Building"
           arrival="Be at Rachel Carson College bus stop by 3:21 PM"
-          arrivalIcon="directions_bus_outlined"
+          arrivalIcon="transit"
           trailing={<Text>trailing</Text>}
           action={<FilledButton label="Get to campus with Transit" onPress={() => {}} />}
         />
@@ -367,17 +376,41 @@ describe.each(looks)('components in %s', (look) => {
     expect(screen.getAllByTestId('linear-progress')).toHaveLength(1);
   });
 
-  it('WakingCard: solid on a list, glass over a map', async () => {
+  it('a chip that is on has the wash and the line of the accent, and says so', async () => {
+    const c = look === 'dark' ? darkColors : lightColors;
     await pumpLook(
       <View>
-        <WakingCard />
-        <WakingCard glass />
+        <FilterChip label="Mo" selected onPress={() => {}} />
+        <FilterChip label="Tu" selected={false} onPress={() => {}} />
       </View>,
       { look },
     );
-    expect(screen.getAllByText('Waking the server')).toHaveLength(2);
-    expect(screen.getAllByTestId('linear-progress')).toHaveLength(2);
-    expect(blurs()).toBe(glass ? 1 : 0);
+    expect(screen.getByRole('button', { name: 'Mo', selected: true })).toHaveStyle({ backgroundColor: c.accentTint, outlineColor: c.accentLine });
+    expect(screen.getByRole('button', { name: 'Tu', selected: false })).toHaveStyle({ backgroundColor: c.fill, outlineColor: c.separator });
+  });
+
+  it('a field has the line of the accent while it is in use', async () => {
+    const c = look === 'dark' ? darkColors : lightColors;
+    await pumpLook(<OutlinedField label="Room" value="" onChangeText={() => {}} />, { look });
+    const input = screen.getByLabelText('Room');
+    expect(input.parent).toHaveStyle({ outlineColor: c.separator });
+    await fireEvent(input, 'focus');
+    expect(input.parent).toHaveStyle({ outlineColor: c.accentLine });
+    await fireEvent(input, 'blur');
+    expect(input.parent).toHaveStyle({ outlineColor: c.separator });
+  });
+
+  it('SwitchRow: the whole row changes it, and a screen reader hears its state', async () => {
+    const c = look === 'dark' ? darkColors : lightColors;
+    let on = false;
+    const row = () => <SwitchRow title="Class reminders" value={on} onValueChange={(next) => (on = next)} />;
+    await pumpLook(row(), { look });
+    expect(screen.getByRole('switch', { name: 'Class reminders' })).not.toBeChecked();
+    await fireEvent.press(screen.getByText('Class reminders'));
+    expect(on).toBe(true);
+    await pumpLook(row(), { look });
+    expect(screen.getByRole('switch', { name: 'Class reminders' })).toBeChecked();
+    expect(screen.getByRole('switch').children[1]).toHaveStyle({ backgroundColor: c.accentFill });
   });
 
   it('ListRow: title, subtitle, flagged warning, tap', async () => {
@@ -389,7 +422,7 @@ describe.each(looks)('components in %s', (look) => {
       </View>,
       { look },
     );
-    expect(screen.getAllByTestId('icon-warning_amber_rounded', { includeHiddenElements: true })).toHaveLength(1);
+    expect(screen.getAllByTestId('icon-warn', { includeHiddenElements: true })).toHaveLength(1);
     await fireEvent.press(screen.getByText('Jack Baskin Engineering 152'));
     expect(taps).toBe(1);
     expect(styleOf(screen.getByRole('button', { name: /Jack Baskin Engineering 152/ }).props.style).minHeight).toBeGreaterThanOrEqual(56);

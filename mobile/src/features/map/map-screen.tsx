@@ -10,10 +10,11 @@ import { GlassSearchField } from '@/components/controls';
 import { ActionChip, chipInset } from '@/components/fields';
 import { useFloatingBarInset } from '@/components/floating-bar';
 import { GlassSurface } from '@/components/glass';
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { useKeyboardHeight } from '@/components/keyboard';
+import { ListRow } from '@/components/rows';
 import { useSnackbar } from '@/components/snackbar';
-import { Divider, ListRow } from '@/components/surfaces';
+import { Divider } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { GoButtons } from '@/features/directions/go-buttons';
 import { walkTarget, type WalkTarget } from '@/features/directions/directions';
@@ -27,8 +28,8 @@ import type { RoomGuide } from '@/lib/campus/campus';
 import type { GeoPoint } from '@/lib/campus/geo';
 import { dartDateTimeTryParse } from '@/lib/dart/date';
 import { dartRound } from '@/lib/dart/num';
-import { withAlpha } from '@/theme/colors';
-import { elevation, radii, space } from '@/theme/scale';
+import { withAlpha, type Category } from '@/theme/colors';
+import { radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
@@ -190,7 +191,7 @@ export function MapScreen() {
             <HomeChip onChoose={choose} />
             {s.busStops !== null ? (
               <ActionChip
-                icon="directions_bus_outlined"
+                icon="transit"
                 label="Bus stops"
                 onPress={() => {
                   setText('Bus stops');
@@ -209,12 +210,17 @@ export function MapScreen() {
 const roomMissing = (query: string, places: readonly Place[]) =>
   /\d/.test(query) ? !places.some((p) => p.roomKnown === true || p.isHousing || p.stops !== undefined) : places.length === 0;
 
+const rowLook = (p: Place): { icon: IconName; category: Category } => {
+  if (p.stops !== undefined) return { icon: 'transit', category: 'transit' };
+  if (p.isHousing) return { icon: 'home', category: 'housing' };
+  return isRoom(p) ? { icon: 'door', category: 'room' } : { icon: 'academic', category: 'academic' };
+};
+
 function SearchResults({ query, onChoose }: { query: string; onChoose: (p: Place) => void }) {
-  const { colors: c } = useTheme();
   const { results, retry } = useResults(query);
   if (results.kind === 'loading') return null;
   return (
-    <View style={[styles.results, { backgroundColor: c.surfaceContent, borderColor: c.separator }]}>
+    <GlassSurface strong elevation="raised" radius={radii.card} style={styles.results} contentStyle={styles.shrink}>
       <ScrollView keyboardShouldPersistTaps="handled">
         {results.kind === 'error' ? (
           <View style={styles.message}>
@@ -232,15 +238,7 @@ function SearchResults({ query, onChoose }: { query: string; onChoose: (p: Place
               <ListRow
                 title={p.label}
                 subtitle={p.roomKnown === false ? "Not on the building's room list" : (p.subtitle ?? undefined)}
-                icon={
-                  p.stops !== undefined
-                    ? 'directions_bus_outlined'
-                    : p.isHousing
-                      ? 'home_outlined'
-                      : isRoom(p)
-                        ? 'meeting_room_outlined'
-                        : 'apartment_outlined'
-                }
+                {...rowLook(p)}
                 flagged={p.roomKnown === false}
                 onPress={() => onChoose(p)}
               />
@@ -249,7 +247,7 @@ function SearchResults({ query, onChoose }: { query: string; onChoose: (p: Place
         )}
         {results.kind === 'ready' && roomMissing(query, results.places) ? <MissingRoom query={query} /> : null}
       </ScrollView>
-    </View>
+    </GlassSurface>
   );
 }
 
@@ -338,7 +336,7 @@ function PlaceCard({ place, maxHeight }: { place: Place; maxHeight: number }) {
         <View testID="home-action" onLayout={allScrolls ? undefined : (e) => setHomeAction(e.nativeEvent.layout.height)}>
           <TextButton
             label={isHome ? 'Remove home' : 'Set as home'}
-            icon={isHome ? 'close' : 'home_outlined'}
+            icon={isHome ? 'close' : 'home'}
             onPress={() => void s.home.set(isHome ? null : place.buildingId)}
           />
         </View>
@@ -346,7 +344,7 @@ function PlaceCard({ place, maxHeight }: { place: Place; maxHeight: number }) {
     </>
   );
   return (
-    <GlassSurface level="strong" strong style={{ maxHeight, opacity: ready ? 1 : 0 }} contentStyle={{ maxHeight, padding: allScrolls ? space.sm : space.lg }}>
+    <GlassSurface strong style={{ maxHeight, opacity: ready ? 1 : 0 }} contentStyle={{ maxHeight, padding: allScrolls ? space.sm : space.lg }}>
       <ScrollView ref={scroll} style={styles.shrink} persistentScrollbar>
         <Text style={type.title3} onLayout={allScrolls ? undefined : (e) => setName(e.nativeEvent.layout.height)}>{place.label}</Text>
         {allScrolls && !place.stops ? <View style={styles.underName}>{buttons}</View> : null}
@@ -380,7 +378,7 @@ function PlaceCard({ place, maxHeight }: { place: Place; maxHeight: number }) {
         ) : null}
         {place.roomKnown === false ? (
           <View style={[styles.line, styles.row]}>
-            <Icon name="warning_amber_rounded" color={c.statusTightFill} />
+            <Icon name="warn" color={c.warning} />
             <Text style={[type.subhead, styles.shrink]}>
               This room is not on the building&apos;s list, so the pin marks the building.
             </Text>
@@ -401,7 +399,7 @@ function HomeChip({ onChoose }: { onChoose: (p: Place) => void }) {
   const home = s.housing().byId(useStore(s.home));
   return (
     <ActionChip
-      icon="home_outlined"
+      icon="home"
       label={home === null ? 'Set your home' : `Home · ${home.short ?? home.name}`}
       onPress={() => {
         if (home !== null) {
@@ -421,7 +419,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   veil: { position: 'absolute', top: 0, left: 0, right: 0 },
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingBottom: space.md },
-  results: { marginTop: space.xs, borderRadius: radii.xl, borderWidth: 1, overflow: 'hidden', boxShadow: elevation.raised, flexShrink: 1 },
+  results: { marginTop: space.xs, flexShrink: 1 },
   message: { padding: space.md },
   start: { alignSelf: 'flex-start' },
   chips: { marginTop: space.xs + chipInset, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },

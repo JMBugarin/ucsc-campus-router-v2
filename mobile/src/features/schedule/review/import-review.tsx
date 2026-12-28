@@ -4,20 +4,22 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useServices } from '@/app-services';
 import { useAnnouncement } from '@/components/announcement';
+import { Banner, Problem } from '@/components/banner';
 import { FilledButton, IconButton, TextButton } from '@/components/buttons';
 import { Icon, type IconName } from '@/components/icon';
 import { Modal } from '@/components/modal';
 import { Dialog, OverlayHost, useOverlay } from '@/components/overlay';
 import { isoOf, localDateOf, usePickers } from '@/components/pickers';
 import { SnackbarHost, useSnackbar } from '@/components/snackbar';
-import { Card, edge } from '@/components/surfaces';
+import { Card } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { isRoom, type Place } from '@/features/search/place';
 import type { SearchRepository } from '@/features/search/search-repository';
 import { termFor } from '@/lib/campus/terms';
 import { isoDate, pacificTime } from '@/lib/time/pacific';
-import { warningOrange } from '@/theme/colors';
-import { space } from '@/theme/scale';
+import { withAlpha } from '@/theme/colors';
+import { edge, space } from '@/theme/scale';
+import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
 import type { ParsedSchedule } from '../ocr/parsed-row';
@@ -164,13 +166,12 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
       <ScrollView contentContainerStyle={styles.list}>
         <Text accessibilityLiveRegion="polite" variant="titleMedium">{found}</Text>
         <Text variant="bodySmall" style={styles.below}>Read on this phone: the picture was never sent anywhere. Nothing is saved until you tap Save.</Text>
-        {invalid && <Text color="statusLateFill" style={styles.invalid}>Fix or remove the classes marked in red to save.</Text>}
+        {invalid && <Problem style={styles.invalid} text="Fix or remove the classes marked in red to save." />}
         {parsed.notes.map((note, i) => <Text key={i} style={styles.below}>{note}</Text>)}
         {[...checks.values()].some((c) => c.state === 'unchecked') && (
-          <Card style={[styles.card, styles.banner]}>
-            <Icon name="cloud_off_outlined" color={colors.labelPrimary} />
-            <Text style={styles.root}>Couldn&apos;t check the rooms, so they will be saved as read.</Text>
-          </Card>
+          <Banner tone="warning" icon="offline" style={styles.card}>
+            <Text style={type.subhead}>Couldn&apos;t check the rooms, so they will be saved as read.</Text>
+          </Banner>
         )}
         {drafts.some((d) => undated.has(d.id)) && (
           <Card style={[styles.card, styles.dates]}>
@@ -184,7 +185,7 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
           const warning = d.flagged || roomNeedsLook(state);
           const when = [d.daysLabel, d.timeLabel].filter(Boolean).join('  ');
           return (
-            <Card key={d.id} style={[styles.card, styles.found, (d.problem || warning) ? [styles.look, edge(d.problem ? colors.statusLateFill : warningOrange, 1.5)] : null]}>
+            <Card key={d.id} style={[styles.card, styles.found, (d.problem || warning) && edge(d.problem ? colors.danger : withAlpha(colors.warning, 0.5), 1.5)]}>
               <Pressable accessibilityRole="button" onPress={() => void edit(d)}>
                 <View style={styles.label}><Text variant="titleMedium">{d.label || '(no course)'}</Text></View>
                 {when !== '' && <Text>{when}</Text>}
@@ -193,10 +194,10 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
               <View style={styles.remove}>
                 <IconButton icon="close" tooltip={'Remove ' + (d.label || 'this class')} onPress={() => remove(d)} />
               </View>
-              {d.problem ? <Text color="statusLateFill" style={styles.note}>{d.problem}</Text> :
-                d.flagged && d.reasons.map((reason) => <Note key={reason} icon="warning_amber_rounded" color={warningOrange} text={reason} />)}
-              {state === 'checking' && <Note icon="hourglass_empty" color={colors.labelPrimary} text="Checking the room…" />}
-              {roomNeedsLook(state) && <Note icon="location_off_outlined" color={warningOrange}
+              {d.problem ? <Note icon="warn" color={colors.danger} text={d.problem} /> :
+                d.flagged && d.reasons.map((reason) => <Note key={reason} icon="warn" color={colors.warning} text={reason} />)}
+              {state === 'checking' && <Note icon="wait" color={colors.labelPrimary} text="Checking the room…" />}
+              {roomNeedsLook(state) && <Note icon="pinOff" color={colors.warning}
                 text={state === 'notFound' ? "I don't recognise this room." : "That room number isn't one I know in this building."} />}
               <View style={styles.actions}>
                 {suggestion && <TextButton icon="check" label={'Use ' + suggestion.label} onPress={() => replace(d.copyWith({ location: suggestion.query }))} />}
@@ -232,12 +233,10 @@ const styles = StyleSheet.create({
   list: { padding: space.md },
   below: { marginTop: space.xxs },
   invalid: { marginTop: space.xs },
-  card: { marginTop: space.sm, marginBottom: 0 },
-  banner: { padding: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  card: { marginTop: space.xs },
   dates: { padding: space.sm },
   start: { alignSelf: 'flex-start' },
   found: { paddingStart: space.md, paddingEnd: space.xxs, paddingVertical: space.xs },
-  look: { borderRadius: 12 },
   label: { minHeight: 48, justifyContent: 'center', paddingEnd: 48 },
   remove: { position: 'absolute', top: space.xs, right: space.xxs },
   note: { marginTop: space.xxs, marginEnd: space.sm },

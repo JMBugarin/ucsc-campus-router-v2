@@ -1,142 +1,152 @@
-/** Color tokens, named as the design's variables (`label/primary` is `labelPrimary`). Ported from `design/tokens.dart`. */
+/** The color tokens of the web app (`web/src/design/tokens.css`), in one set for each theme. */
 export type AppColors = {
+  /** Where the map is, before it draws. */
+  readonly land: string;
+  /** A page that has no map behind it. */
   readonly bgCanvas: string;
-  readonly surfaceContent: string;
-  readonly surfaceRaised: string;
-  readonly surfaceGlassFallback: string;
   readonly labelPrimary: string;
   readonly labelSecondary: string;
+  /** Too weak for text: chevrons, the grabber and other shapes. */
   readonly labelTertiary: string;
+  readonly fill: string;
+  readonly fillHover: string;
+  readonly fillPress: string;
   readonly separator: string;
+  /** Accent and status colors are for icons, dots, edges and fills. Text on them or beside them is a label color. */
   readonly accentFill: string;
+  readonly accentFillEnd: string;
   readonly accentOnFill: string;
-  readonly accentText: string;
   readonly accentTint: string;
+  readonly accentLine: string;
+  readonly success: string;
+  readonly warning: string;
+  readonly danger: string;
+  readonly glassTop: string;
+  readonly glassBottom: string;
+  readonly solidTop: string;
+  readonly solidBottom: string;
+  readonly sheen: string;
+  readonly rimTop: string;
+  readonly rimMid: string;
+  readonly rimBottom: string;
+  readonly edge: string;
+  readonly shadow: string;
+  readonly scrim: string;
+  readonly thumb: string;
+  readonly thumbEdge: string;
   readonly markerDestination: string;
   readonly markerOutline: string;
-  readonly userDot: string;
-  readonly statusOkFill: string;
-  readonly statusOkOn: string;
-  readonly statusTightFill: string;
-  readonly statusTightOn: string;
-  readonly statusLateFill: string;
-  readonly statusLateOn: string;
-  readonly bannerFill: string;
-  readonly glassTint: string;
-  readonly glassTintStrong: string;
-  readonly glassProminentTint: string;
-  readonly glassStroke: string;
-  /** The snackbar's fill and text (Material's inverse surface). */
-  readonly inverseSurface: string;
-  readonly onInverseSurface: string;
-  /** The snackbar's action: the other theme's accent text. */
-  readonly inverseAccentText: string;
 };
 
 export type ColorToken = keyof AppColors;
 
-/** Flutter's `Color(0xAARRGGBB)` as `#RRGGBBAA` (or `#RRGGBB` when opaque). */
-export function argb(value: number): string {
-  const hex = (n: number) => n.toString(16).padStart(2, '0').toUpperCase();
-  const a = Math.floor(value / 0x1000000) & 0xff;
-  const rgb = `#${hex((value >> 16) & 0xff)}${hex((value >> 8) & 0xff)}${hex(value & 0xff)}`;
-  return a === 0xff ? rgb : `${rgb}${hex(a)}`;
-}
+const rgb = (r: number, g: number, b: number, alpha = 1): string =>
+  `#${[r, g, b, ...(alpha < 1 ? [Math.round(alpha * 255)] : [])].map((n) => n.toString(16).padStart(2, '0').toUpperCase()).join('')}`;
 
 export const lightColors: AppColors = {
-  bgCanvas: argb(0xfff2f2f7),
-  surfaceContent: argb(0xffffffff),
-  surfaceRaised: argb(0xffffffff),
-  surfaceGlassFallback: argb(0xfff6f6f9),
-  labelPrimary: argb(0xff000000),
-  labelSecondary: argb(0xff515156),
-  labelTertiary: argb(0xff8a8a90),
-  separator: argb(0xffc6c6c8),
-  accentFill: argb(0xff003c6c),
-  accentOnFill: argb(0xffffffff),
-  accentText: argb(0xff003c6c),
-  accentTint: argb(0x24003c6c),
-  markerDestination: argb(0xfffdc700),
-  markerOutline: argb(0xff3a2e00),
-  userDot: argb(0xff007aff),
-  statusOkFill: argb(0xff1f7a36),
-  statusOkOn: argb(0xffffffff),
-  statusTightFill: argb(0xff9a4a00),
-  statusTightOn: argb(0xffffffff),
-  statusLateFill: argb(0xffc4001a),
-  statusLateOn: argb(0xffffffff),
-  bannerFill: argb(0xffe4edf7),
-  glassTint: argb(0xb8ffffff),
-  glassTintStrong: argb(0xdbffffff),
-  glassProminentTint: argb(0xe6003c6c),
-  glassStroke: argb(0xb3ffffff),
-  inverseSurface: argb(0xff1c1c1e),
-  onInverseSurface: argb(0xffffffff),
-  inverseAccentText: argb(0xff7db9f4),
+  land: rgb(238, 240, 232),
+  bgCanvas: rgb(238, 242, 250),
+  labelPrimary: rgb(18, 22, 32, 0.94),
+  labelSecondary: rgb(28, 36, 56, 0.68),
+  labelTertiary: rgb(28, 36, 56, 0.5),
+  fill: rgb(20, 30, 60, 0.05),
+  fillHover: rgb(20, 30, 60, 0.09),
+  fillPress: rgb(20, 30, 60, 0.14),
+  separator: rgb(20, 30, 60, 0.1),
+  accentFill: rgb(0, 113, 227),
+  accentFillEnd: rgb(0, 113, 227),
+  accentOnFill: rgb(255, 255, 255),
+  accentTint: rgb(0, 113, 227, 0.14),
+  accentLine: rgb(0, 113, 227, 0.7),
+  success: rgb(26, 150, 66),
+  warning: rgb(176, 108, 0),
+  danger: rgb(210, 30, 40),
+  glassTop: rgb(255, 255, 255, 0.8),
+  glassBottom: rgb(244, 247, 255, 0.85),
+  solidTop: rgb(252, 253, 255),
+  solidBottom: rgb(238, 242, 250),
+  sheen: rgb(255, 255, 255, 0.34),
+  rimTop: rgb(255, 255, 255, 0.95),
+  rimMid: rgb(255, 255, 255, 0.3),
+  rimBottom: rgb(255, 255, 255, 0.7),
+  edge: rgb(20, 30, 60, 0.16),
+  shadow: rgb(20, 30, 60),
+  scrim: rgb(5, 10, 20, 0.42),
+  thumb: rgb(255, 255, 255, 0.96),
+  thumbEdge: rgb(20, 30, 60, 0.08),
+  markerDestination: rgb(11, 111, 224),
+  markerOutline: rgb(255, 255, 255),
 };
 
 export const darkColors: AppColors = {
-  bgCanvas: argb(0xff000000),
-  surfaceContent: argb(0xff1c1c1e),
-  surfaceRaised: argb(0xff2c2c2e),
-  surfaceGlassFallback: argb(0xff2c2c2e),
-  labelPrimary: argb(0xffffffff),
-  labelSecondary: argb(0xffb4b4b9),
-  labelTertiary: argb(0xff8e8e93),
-  separator: argb(0xff38383a),
-  accentFill: argb(0xff78b7f2),
-  accentOnFill: argb(0xff00213b),
-  accentText: argb(0xff7db9f4),
-  accentTint: argb(0x3878b7f2),
-  markerDestination: argb(0xfffdc700),
-  markerOutline: argb(0xff000000),
-  userDot: argb(0xff0a84ff),
-  statusOkFill: argb(0xff30d158),
-  statusOkOn: argb(0xff002a10),
-  statusTightFill: argb(0xffff9f0a),
-  statusTightOn: argb(0xff2b1700),
-  statusLateFill: argb(0xffff6961),
-  statusLateOn: argb(0xff3a0006),
-  bannerFill: argb(0xff14283d),
-  glassTint: argb(0xc71c1c1e),
-  glassTintStrong: argb(0xe01c1c1e),
-  glassProminentTint: argb(0xeb78b7f2),
-  glassStroke: argb(0x38ffffff),
-  inverseSurface: argb(0xfff2f2f7),
-  onInverseSurface: argb(0xff000000),
-  inverseAccentText: argb(0xff003c6c),
+  land: rgb(23, 32, 42),
+  bgCanvas: rgb(22, 28, 44),
+  labelPrimary: rgb(255, 255, 255, 0.96),
+  labelSecondary: rgb(235, 240, 255, 0.7),
+  labelTertiary: rgb(235, 240, 255, 0.48),
+  fill: rgb(255, 255, 255, 0.07),
+  fillHover: rgb(255, 255, 255, 0.13),
+  fillPress: rgb(255, 255, 255, 0.19),
+  separator: rgb(255, 255, 255, 0.1),
+  accentFill: rgb(90, 200, 250),
+  accentFillEnd: rgb(90, 200, 250, 0.82),
+  accentOnFill: rgb(4, 22, 34),
+  accentTint: rgb(90, 200, 250, 0.14),
+  accentLine: rgb(90, 200, 250, 0.7),
+  success: rgb(48, 209, 88),
+  warning: rgb(255, 214, 10),
+  danger: rgb(255, 105, 97),
+  glassTop: rgb(26, 34, 50, 0.82),
+  glassBottom: rgb(22, 28, 44, 0.72),
+  solidTop: rgb(44, 52, 72),
+  solidBottom: rgb(22, 28, 44),
+  sheen: rgb(255, 255, 255, 0.07),
+  rimTop: rgb(255, 255, 255, 0.7),
+  rimMid: rgb(255, 255, 255, 0.07),
+  rimBottom: rgb(255, 255, 255, 0.34),
+  edge: rgb(0, 0, 0, 0.34),
+  shadow: rgb(2, 6, 18),
+  scrim: rgb(5, 10, 20, 0.42),
+  thumb: rgb(255, 255, 255, 0.18),
+  thumbEdge: rgb(255, 255, 255, 0.2),
+  markerDestination: rgb(90, 200, 250),
+  markerOutline: rgb(255, 255, 255),
 };
 
-export function statusFill(c: AppColors, status: string): string {
-  switch (status) {
-    case 'ok':
-      return c.statusOkFill;
-    case 'tight':
-      return c.statusTightFill;
-    case 'late':
-      return c.statusLateFill;
-    default:
-      return c.labelSecondary;
-  }
-}
+/** What a color says: the accent for plain information, the others for a status. */
+export type Tone = 'accent' | 'success' | 'warning' | 'danger';
 
-export function statusOn(c: AppColors, status: string): string {
-  switch (status) {
-    case 'ok':
-      return c.statusOkOn;
-    case 'tight':
-      return c.statusTightOn;
-    case 'late':
-      return c.statusLateOn;
-    default:
-      return c.surfaceContent;
-  }
-}
+export const toneColor = (c: AppColors, tone: Tone): string => (tone === 'accent' ? c.accentFill : c[tone]);
 
-/** The orange Flutter's `Colors.orange.shade800` gave the import review's "needs a look" borders and notes. */
-export const warningOrange = argb(0xffef6c00);
+/** The wash and the line of a banner or a pill in the color of [tone]. */
+export const toneWash = (c: AppColors, tone: Tone) => ({
+  wash: withAlpha(toneColor(c, tone), 0.14),
+  line: withAlpha(toneColor(c, tone), 0.34),
+});
 
-/** An opaque `#RRGGBB` colour at [alpha], as `#RRGGBBAA` (Flutter's `withValues(alpha:)`). */
+/** The colors of the place categories on the map, for the tile behind a row's icon. */
+export const categoryColors = {
+  academic: '#3A78C8',
+  college: '#2E8F6B',
+  library: '#8A5BC4',
+  dining: '#D1782A',
+  landmark: '#C2923A',
+  transit: '#2A8FA8',
+  parking: '#6F7D92',
+  room: '#1F5FAE',
+  housing: '#C2577A',
+} as const;
+
+export type Category = keyof typeof categoryColors;
+
+/** The color of a category for an icon on its tile: with black in the light theme and white in the dark one, for contrast. */
+export const categoryInk = (category: Category, dark: boolean): string => {
+  const color = categoryColors[category];
+  const mix = (i: number) => Math.round(parseInt(color.slice(i, i + 2), 16) * (dark ? 0.6 : 0.76) + (dark ? 102 : 0));
+  return rgb(mix(1), mix(3), mix(5));
+};
+
+/** A `#RRGGBB` color at [alpha], as `#RRGGBBAA`. */
 export function withAlpha(color: string, alpha: number): string {
   const a = Math.round(alpha * 255)
     .toString(16)

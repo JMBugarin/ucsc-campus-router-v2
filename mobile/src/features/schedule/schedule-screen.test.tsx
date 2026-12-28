@@ -2,7 +2,7 @@ import { fireEvent, getDefaultNormalizer, screen, within } from 'expo-router/tes
 import { Keyboard, StyleSheet, type ViewStyle } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
-import { tabBarHeight } from '@/components/floating-bar';
+import { tabBarHeight } from '@/components/tab-bar';
 import { goToTab, openApp, settle, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';

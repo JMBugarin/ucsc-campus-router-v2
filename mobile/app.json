@@ -87,7 +87,7 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      ["./plugins/android-accent", { "light": "#003C6C", "dark": "#78B7F2" }],
+      ["./plugins/android-accent", { "light": "#0071E3", "dark": "#5AC8FA" }],
       "@maplibre/maplibre-react-native"
     ],
     "experiments": {

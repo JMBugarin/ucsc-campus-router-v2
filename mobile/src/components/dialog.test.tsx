@@ -56,8 +56,9 @@ describe.each([[667, 375, 206, 3.571], [568, 320, 200, 2.5]])('%d × %d', (width
       await fireEvent.changeText(field, text);
       await phone.type();
       const card = screen.container.queryAll((n) => n.props.accessibilityViewIsModal === true).at(-1)!;
-      expect(card).toHaveStyle({ flexDirection: 'row', padding: 12, paddingBottom: 8, marginTop: 8, marginBottom: 8 });
+      expect(card).toHaveStyle({ marginTop: 8, marginBottom: 8 });
       const [content, buttons] = card.queryAll((n) => n.type === 'RCTScrollView');
+      expect(content!.parent).toHaveStyle({ flexDirection: 'row', padding: 12, paddingBottom: 8 });
       const room = height - keyboard - 36;
       await fireEvent(content!, 'layout', { nativeEvent: { layout: { height: room } } });
       expect(within(content!).getByLabelText(label)).toBe(field);
@@ -68,7 +69,6 @@ describe.each([[667, 375, 206, 3.571], [568, 320, 200, 2.5]])('%d × %d', (width
       if (field.props.multiline) {
         expect(Number(style.maxHeight)).toBeGreaterThanOrEqual(needed);
         expect(Number(style.maxHeight)).toBeLessThanOrEqual(room - 4);
-        expect(field.parent!.children[1]).toHaveStyle({ height: 12 });
       }
       expect(buttons!.props.keyboardShouldPersistTaps).toBe('handled');
       expect(within(buttons!).getByText(primary)).toBeOnTheScreen();

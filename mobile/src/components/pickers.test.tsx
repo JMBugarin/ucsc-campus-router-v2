@@ -49,11 +49,12 @@ it.each([
   await tapText(button);
   expect(screen.getByText(title)).toBeOnTheScreen();
   const card = screen.container.queryAll((node) => node.props.accessibilityViewIsModal === true).at(-1);
-  expect(card).toHaveStyle({ padding: 12, marginTop: 8 });
+  expect(card).toHaveStyle({ marginTop: 8 });
+  expect(screen.getByText(title).parent!.parent!.parent).toHaveStyle({ padding: 12 });
   const picker = screen.container.queryAll((node) => typeof node.type === 'string' && node.props.displayIOS)[0]!;
   expect(picker.props.displayIOS).toBe('spinner');
   await phone.upright();
-  expect(card).toHaveStyle({ marginTop: 24 });
+  expect(card).toHaveStyle({ marginTop: 20 });
 });
 
 it('gives the found rooms the space of the title above a keyboard in landscape', async () => {
@@ -81,8 +82,8 @@ it('opens a menu longer than the screen at its chosen item, and closes it when t
   };
   expect(await scrolled('Type, Lecture')).toEqual({ x: 0, y: 0 });
   await tapText('Studio');
-  // Six rows of 48 and 16 of padding, on a screen with room for 279.
-  expect(await scrolled('Type, Studio')).toEqual({ x: 0, y: 25 });
+  // Six rows of 48 and 8 of padding, on a screen with room for 279.
+  expect(await scrolled('Type, Studio')).toEqual({ x: 0, y: 17 });
   await phone.upright();
   expect(screen.queryByRole('menuitem')).toBeNull();
 });
@@ -156,7 +157,7 @@ async function androidClock() {
   const open = jest.spyOn(DateTimePickerAndroid, 'open').mockImplementation(() => {});
   const dismiss = jest.spyOn(DateTimePickerAndroid, 'dismiss').mockResolvedValue(true);
   const { result } = await renderHook(() => ({ ...usePickers(), ...useTheme() }), { wrapper: OverlayHost });
-  return { open, dismiss, pick: () => result.current.pickTime({ hour: 9, minute: 30 }), accent: result.current.colors.accentText };
+  return { open, dismiss, pick: () => result.current.pickTime({ hour: 9, minute: 30 }), accent: result.current.colors.accentFill };
 }
 
 async function resize(width: number, height: number) {

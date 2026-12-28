@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text as NativeText } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text as NativeText } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAnnouncement } from '@/components/announcement';
+import { GlassSurface } from '@/components/glass';
 import { usePullDown } from '@/components/pull-down';
-import { withAlpha } from '@/theme/colors';
-import { radii, space } from '@/theme/scale';
+import { useReduceMotion } from '@/theme/accessibility';
+import { edge, motion, radii, space } from '@/theme/scale';
 import { roles, type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
@@ -28,7 +29,7 @@ type Snackbars = { show: (request: SnackbarRequest) => void; hide: () => void };
 
 const Context = createContext<Snackbars | null>(null);
 
-/** Shows one floating message at a time, as Flutter's `ScaffoldMessenger` does: a new one replaces the current one. */
+/** Shows one message at a time above everything: a new one replaces the current one. */
 export function SnackbarHost({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState<Shown | null>(null);
   const next = useRef(0);
@@ -55,11 +56,12 @@ export function useSnackbar(): Snackbars {
 function Snackbar({ shown, onDone }: { shown: Shown; onDone: () => void }) {
   const { colors: c } = useTheme();
   const safe = useSafeAreaInsets();
+  const still = useReduceMotion();
   const [opacity] = useState(() => new Animated.Value(0));
   const { panHandlers, transform } = usePullDown(swipeAway, onDone);
   useEffect(() => {
-    Animated.timing(opacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
-  }, [opacity]);
+    Animated.timing(opacity, { toValue: 1, duration: still ? 0 : motion.base, easing: motion.ease, useNativeDriver: true }).start();
+  }, [opacity, still]);
   useAnnouncement(shown.message);
   const stays = shown.action !== undefined;
   useEffect(() => {
@@ -75,36 +77,29 @@ function Snackbar({ shown, onDone }: { shown: Shown; onDone: () => void }) {
       {...panHandlers}
       accessibilityLiveRegion="polite"
       onAccessibilityEscape={onDone}
-      style={[styles.snackbar, { left: safe.left + space.md, right: safe.right + space.md, bottom, opacity, transform, backgroundColor: c.inverseSurface }]}>
-      <NativeText {...dismissable} style={[type.subhead, styles.message, { color: c.onInverseSurface }]}>{shown.message}</NativeText>
-      {shown.action !== undefined ? (
-        <Pressable
-          {...dismissable}
-          accessibilityRole="button"
-          onPress={() => {
-            shown.action!.onPress();
-            onDone();
-          }}
-          android_ripple={{ color: withAlpha(c.inverseAccentText, 0.2) }}
-          style={({ pressed }) => [styles.action, pressed && Platform.OS !== 'android' && { backgroundColor: withAlpha(c.inverseAccentText, 0.1) }]}>
-          <NativeText style={[roles.labelLarge, { color: c.inverseAccentText }]}>{shown.action.label}</NativeText>
-        </Pressable>
-      ) : null}
+      style={[styles.place, { left: safe.left + space.md, right: safe.right + space.md, bottom, opacity, transform }]}>
+      <GlassSurface strong radius={radii.sheet} contentStyle={styles.bar}>
+        <NativeText {...dismissable} style={[type.subhead, styles.message, { color: c.labelPrimary }]}>{shown.message}</NativeText>
+        {shown.action !== undefined ? (
+          <Pressable
+            {...dismissable}
+            accessibilityRole="button"
+            onPress={() => {
+              shown.action!.onPress();
+              onDone();
+            }}
+            style={({ pressed }) => [styles.action, { backgroundColor: pressed ? c.fillPress : c.fill }, edge(c.separator)]}>
+            <NativeText style={[roles.labelLarge, { color: c.labelPrimary }]}>{shown.action.label}</NativeText>
+          </Pressable>
+        ) : null}
+      </GlassSurface>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  snackbar: {
-    position: 'absolute',
-    minHeight: 48,
-    borderRadius: radii.md,
-    paddingStart: space.md,
-    paddingEnd: space.xs,
-    flexDirection: 'row',
-    alignItems: 'center',
-    boxShadow: '0px 3px 8px rgba(0, 0, 0, 0.3)',
-  },
-  message: { flex: 1, paddingVertical: 14 },
-  action: { minHeight: space.tapMin, minWidth: space.tapMin, paddingHorizontal: space.md, justifyContent: 'center', borderRadius: radii.pill },
+  place: { position: 'absolute' },
+  bar: { minHeight: 52, paddingStart: space.md, paddingEnd: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  message: { flex: 1, fontWeight: '600', paddingVertical: 14 },
+  action: { minHeight: space.tapMin, minWidth: space.tapMin, paddingHorizontal: 14, justifyContent: 'center', borderRadius: radii.control },
 });

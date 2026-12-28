@@ -49,7 +49,7 @@ it('pulls a sheet only by its handle while its content has more to scroll', asyn
   await fireEvent(scroller(), 'contentSizeChange', 375, 500);
   await pullDown(screen.getByText('Edit class'), 400, 100);
   expect(onDismiss).not.toHaveBeenCalled();
-  await pullDown(screen.getByLabelText('Sheet').children[0] as never, 400, 100);
+  await pullDown(screen.getByTestId('sheet-handle'), 400, 100);
   expect(onDismiss).toHaveBeenCalledTimes(1);
   await fireEvent(scroller(), 'contentSizeChange', 375, 300);
   await pullDown(screen.getByText('Edit class'), 400, 100);
@@ -114,11 +114,14 @@ it('gives up margins while a keyboard in landscape leaves room for little more t
     </>,
   );
   const card = screen.container.queryAll((n) => n.props.accessibilityViewIsModal === true)[0]!;
-  const handle = screen.getByLabelText('Sheet').children[0];
-  expect(card).toHaveStyle({ padding: 24, marginTop: 44 });
+  const inside = scroller().parent;
+  const handle = screen.getByTestId('sheet-handle');
+  expect(card).toHaveStyle({ marginTop: 40 });
+  expect(inside).toHaveStyle({ padding: 20 });
   expect(handle).toHaveStyle({ height: 48 });
   await phone.type();
-  expect(card).toHaveStyle({ padding: 12, marginTop: 28 });
+  expect(card).toHaveStyle({ marginTop: 28 });
+  expect(inside).toHaveStyle({ padding: 12 });
   expect(handle).toHaveStyle({ height: 20 });
   await phone.upright();
 });
@@ -178,15 +181,6 @@ it('keeps a field of many lines within the room that a dialog has', async () => 
   await layout(75);
   expect(input).toHaveStyle({ minHeight: 61, maxHeight: 61 });
   await phone.upright();
-});
-
-it.each([
-  ['ios', 2],
-  ['android', 1],
-] as const)('covers the text that an iPhone scrolls up to the label of a field (%s)', async (os, parts) => {
-  jest.replaceProperty(Platform, 'OS', os);
-  await dialogWithField({ y: 0, height: 0 });
-  expect(screen.getByLabelText('Schedule').parent!.children).toHaveLength(parts);
 });
 
 it('leaves the field in use to Android, which shows it by itself', async () => {

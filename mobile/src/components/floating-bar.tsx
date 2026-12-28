@@ -2,12 +2,10 @@ import { createContext, useContext } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { isTight } from '@/components/keyboard';
+import { tabBarHeight } from '@/components/tab-bar';
 import { withAlpha } from '@/theme/colors';
 import { space } from '@/theme/scale';
 import { useTheme } from '@/theme/use-theme';
-
-/** The height the tab bar takes at the default text size, margins included (`GlassTabBar.height`). */
-export const tabBarHeight = 66;
 
 /** Where the floating tab bar sits for a phone's bottom safe area, and how far it reaches up from the bottom. */
 export function tabBarPlacement(safeBottom: number): { barBottom: number; inset: number } {
@@ -16,8 +14,7 @@ export function tabBarPlacement(safeBottom: number): { barBottom: number; inset:
 }
 
 /**
- * The same above the keyboard, which keeps the small margin the way the Flutter app's resized body did. In landscape
- * the bar stays behind the keyboard, because above it there is only room for the search results.
+ * The same above the keyboard. In landscape the bar stays behind the keyboard, because above it there is only room for the search results.
  */
 export function floatingBarLayout(safeBottom: number, keyboard: number, height: number): { barBottom: number; inset: number } {
   if (keyboard <= 0) return tabBarPlacement(safeBottom);

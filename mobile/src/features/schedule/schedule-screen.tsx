@@ -8,19 +8,19 @@ import { GlassIconButton } from '@/components/controls';
 import { OutlinedField } from '@/components/fields';
 import { useFloatingBarInset } from '@/components/floating-bar';
 import { Dialog, dialogTextStyle, useOverlay } from '@/components/overlay';
-import { CircularProgress, LinearProgress } from '@/components/progress';
+import { LinearProgress, Spinner } from '@/components/progress';
 import { useSnackbar } from '@/components/snackbar';
-import { Card, edge, LargeTitleHeader } from '@/components/surfaces';
+import { Card, LargeTitleHeader } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { shortDayLabel } from '@/features/today/day-plan';
 import { shown, valueOf } from '@/lib/async-value';
 import { termFor } from '@/lib/campus/terms';
 import { dartErrorText, FormatException } from '@/lib/dart/errors';
 import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
-import { space } from '@/theme/scale';
-import { roles } from '@/theme/typography';
+import { edge, space } from '@/theme/scale';
+import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
-import { warningOrange } from '@/theme/colors';
+import { withAlpha } from '@/theme/colors';
 
 import { AddClassDialog } from './add-class-dialog';
 import type { ParsedSchedule } from './ocr/parsed-row';
@@ -156,15 +156,15 @@ export function ScheduleScreen() {
           title="My schedule"
           actions={
             meetings.length > 0 ? (
-              <GlassIconButton icon="delete_sweep_outlined" tooltip="Remove all classes" onPress={() => void confirmClear()} />
+              <GlassIconButton icon="clearAll" tooltip="Remove all classes" onPress={() => void confirmClear()} />
             ) : undefined
           }
         />
         <View style={styles.actions}>
-          <FilledButton label="Paste from MyUCSC" icon="content_paste" onPress={idle ? () => void paste() : null} />
-          <OutlinedButton label="Calendar file" icon="event" onPress={idle ? () => void calendar() : null} />
-          {s.pictures && <OutlinedButton label="Read a photo" icon="photo_camera_outlined" onPress={idle ? () => void photo() : null} />}
-          <OutlinedButton label="Add a class" icon="add" onPress={idle ? () => void add() : null} />
+          <FilledButton label="Paste from MyUCSC" icon="paste" onPress={idle ? () => void paste() : null} />
+          <OutlinedButton label="Calendar file" icon="calendar" onPress={idle ? () => void calendar() : null} />
+          {s.pictures && <OutlinedButton label="Read a photo" icon="camera" onPress={idle ? () => void photo() : null} />}
+          <OutlinedButton label="Add a class" icon="plus" onPress={idle ? () => void add() : null} />
         </View>
         {busy !== null ? <Working label={busy.label} note={busy.note} /> : null}
         <Text variant="bodySmall" style={styles.footnote}>
@@ -172,7 +172,7 @@ export function ScheduleScreen() {
         </Text>
         {view.kind === 'loading' ? (
           <View style={styles.center}>
-            <CircularProgress />
+            <Spinner />
           </View>
         ) : view.kind === 'error' ? (
           <Text>Could not read your saved classes: {dartErrorText(view.error)}</Text>
@@ -241,11 +241,11 @@ function MeetingTile({
   const place = placeOf(location, meeting);
   const unknown = location?.kind === 'unknown';
   return (
-    <Card style={unknown ? [styles.unknownCard, edge(warningOrange, 1.5)] : undefined}>
+    <Card style={[styles.meeting, unknown && edge(withAlpha(c.warning, 0.5), 1.5)]}>
       <View style={styles.tile}>
         <View style={styles.grow}>
-          <Text variant="bodyLarge">{meeting.label === '' ? '(untitled)' : meeting.label}</Text>
-          <Text style={[roles.bodyMedium, { color: c.labelPrimary }]}>
+          <Text style={type.headline}>{meeting.label === '' ? '(untitled)' : meeting.label}</Text>
+          <Text style={type.subhead} color="labelSecondary">
             {`${meeting.whenLabel}  ${meeting.timeLabel}\n${meeting.location}${place === null ? '' : ` (${place})`}`}
           </Text>
           {meeting.skipDates.length > 0 ? (
@@ -305,9 +305,9 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   empty: { paddingVertical: space.xxl, alignItems: 'center' },
   centerText: { textAlign: 'center' },
-  tile: { flexDirection: 'row', alignItems: 'flex-start', minHeight: 88, paddingVertical: space.xs, paddingStart: space.md, paddingEnd: space.xl, gap: space.md },
+  meeting: { marginBottom: 6 },
+  tile: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space.sm, paddingStart: space.sm, gap: space.xs },
   grow: { flex: 1 },
   skipRow: { flexDirection: 'row', alignItems: 'center' },
-  unknownCard: { borderRadius: 12 },
   pasteField: { marginTop: space.sm },
 });

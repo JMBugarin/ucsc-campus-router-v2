@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useServices, useStore } from '@/app-services';
 import { useAnnouncement } from '@/components/announcement';
+import { Problem } from '@/components/banner';
 import { FilledButton, TextButton } from '@/components/buttons';
 import { ActionChip, OutlinedField } from '@/components/fields';
 import { tabBarPlacement, useFloatingBarInset } from '@/components/floating-bar';
@@ -13,7 +14,6 @@ import { Text } from '@/components/text';
 import type { FeedbackResult } from '@/lib/transit/transit-client';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
-import { useTheme } from '@/theme/use-theme';
 
 const longestNote = 280;
 
@@ -64,7 +64,6 @@ function useNote(): (place: string, kind: NoteKind, initial?: string) => Promise
 
 function NoteDialog({ place, kind, initial, close }: { place: string; kind: NoteKind; initial: string; close: (sent?: true) => void }) {
   const { transit } = useServices();
-  const { colors: c } = useTheme();
   const [text, setText] = useState(initial);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -117,9 +116,7 @@ function NoteDialog({ place, kind, initial, close }: { place: string; kind: Note
         up.
       </Text>
       {problem !== null ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.gap, { color: c.statusLateFill }]}>
-          {problem}
-        </Text>
+        <Problem text={problem} style={styles.gap} />
       ) : null}
     </Dialog>
   );
@@ -145,8 +142,8 @@ export function RoomFeedback({ room }: { room: string }) {
       <Text style={[type.subhead, styles.strong]}>Did this get you there?</Text>
       <View style={styles.chips}>
         {easy || sending ? null : <ActionChip icon="check" label="Easy to find" onPress={() => void markEasy()} />}
-        <ActionChip icon="warning_amber_rounded" label="Pin or route was off" onPress={() => void openNote(room, 'unclear')} />
-        <ActionChip icon="add" label="Add a tip" onPress={() => void openNote(room, 'tip')} />
+        <ActionChip icon="warn" label="Pin or route was off" onPress={() => void openNote(room, 'unclear')} />
+        <ActionChip icon="plus" label="Add a tip" onPress={() => void openNote(room, 'tip')} />
       </View>
       <Text style={type.footnote} color="labelSecondary">
         {easy ? 'You marked this room easy to find.' : sending ? 'Sending…' : 'Sent without your name, schedule or location.'}

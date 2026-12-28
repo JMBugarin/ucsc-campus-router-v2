@@ -4,16 +4,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useServices, useStore } from '@/app-services';
 import { useAnnouncement } from '@/components/announcement';
+import { Problem } from '@/components/banner';
 import { TextButton } from '@/components/buttons';
-import { ListTile, SwitchListTile, UnderlineDropdown } from '@/components/fields';
+import { Dropdown } from '@/components/fields';
 import { useFloatingBarInset } from '@/components/floating-bar';
-import { Icon } from '@/components/icon';
-import { Divider, GroupCard, LargeTitleHeader } from '@/components/surfaces';
+import { ListRow, SwitchRow } from '@/components/rows';
+import { Card, Divider, LargeTitleHeader, SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { activityOn, participantCode } from '@/features/activity/activity';
 import { valueOf } from '@/lib/async-value';
 import { space } from '@/theme/scale';
-import { useTheme } from '@/theme/use-theme';
+import { type } from '@/theme/typography';
 
 const leadOptions = [
   { value: 0, label: 'At the start' },
@@ -25,7 +26,6 @@ const leadOptions = [
 
 export function SettingsScreen() {
   const s = useServices();
-  const { colors: c } = useTheme();
   const inset = useFloatingBarInset();
   const settings = useStore(s.settings);
   const planProblem = valueOf(useStore(s.reminders)) ?? null;
@@ -64,9 +64,8 @@ export function SettingsScreen() {
       <ScrollView contentContainerStyle={[styles.list, { paddingBottom: space.md + inset }]}>
         <LargeTitleHeader title="Settings" />
         <View style={styles.gapSm} />
-        <GroupCard>
-          <SwitchListTile
-            contentPadding={0}
+        <Card style={styles.group}>
+          <SwitchRow
             title="Class reminders"
             subtitle={
               'A notification before each class over the next week, even if the app is closed. They are planned ' +
@@ -76,30 +75,28 @@ export function SettingsScreen() {
             onValueChange={(on) => void setReminders(on)}
           />
           {problem !== null ? (
-            <Text accessibilityLiveRegion="polite" style={[styles.problem, { color: c.statusLateFill }]}>
-              {problem}
-            </Text>
+            <Problem text={problem} style={styles.problem} />
           ) : null}
           {settings.remindersOn ? (
             <View style={styles.start}>
-              <TextButton label="Send a test notification" icon="notifications_active_outlined" onPress={() => void sendTest()} />
+              <TextButton label="Send a test notification" icon="bell" onPress={() => void sendTest()} />
             </View>
           ) : null}
           <Divider />
-          <Text variant="titleMedium">Remind me before class</Text>
-          <Text>How long before a class starts the reminder comes.</Text>
-          <UnderlineDropdown
-            accessibilityLabel="Remind me before class"
+          <Dropdown
+            label="Remind me before class"
             value={settings.remindLeadMinutes}
             options={leadOptions}
             onChange={(minutes) => void s.settings.setRemindLead(minutes)}
           />
-        </GroupCard>
-        <View style={styles.gapMd} />
-        <GroupCard>
-          <ListTile
-            contentPadding={0}
-            leading={<Icon name="home_outlined" color={c.labelSecondary} />}
+          <Text variant="bodySmall">How long before a class starts the reminder comes.</Text>
+        </Card>
+        <View style={styles.gapSm} />
+        <Card style={styles.group}>
+          <ListRow
+            flush
+            icon="home"
+            category="housing"
             title="Home"
             subtitle={
               home === null
@@ -108,11 +105,8 @@ export function SettingsScreen() {
             }
             trailing={home === null ? undefined : <TextButton label="Remove" onPress={() => void s.home.set(null)} />}
           />
-        </GroupCard>
-        <View style={styles.gapMd} />
-        <Text accessibilityRole="header" variant="titleMedium">
-          Your data
-        </Text>
+        </Card>
+        <SectionLabel>Your data</SectionLabel>
         <Line>
           {counting || buses
             ? 'Your schedule is saved only on this phone. There is no account.'
@@ -129,8 +123,7 @@ export function SettingsScreen() {
         ) : null}
         {counting ? (
           <>
-            <SwitchListTile
-              contentPadding={0}
+            <SwitchRow
               title="Count my weekly use"
               subtitle={
                 'Off unless you turn it on. Once a week, after you find a room or open a class on the map, ' +
@@ -143,10 +136,7 @@ export function SettingsScreen() {
             {code !== null ? <Line>Participant code: {code}</Line> : null}
           </>
         ) : null}
-        <Divider style={styles.wideDivider} />
-        <Text accessibilityRole="header" variant="titleMedium">
-          About the data
-        </Text>
+        <SectionLabel>About the data</SectionLabel>
         <Line>
           Not affiliated with or endorsed by UC Santa Cruz. Room names and positions come from the public UCSC classroom
           directory and campus map; building outlines and doors are © OpenStreetMap contributors (ODbL). A pin can be wrong:
@@ -159,16 +149,15 @@ export function SettingsScreen() {
 }
 
 function Line({ children }: { children: ReactNode }) {
-  return <Text style={styles.line}>{children}</Text>;
+  return <Text style={[type.subhead, styles.line]}>{children}</Text>;
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { paddingHorizontal: space.md, paddingTop: space.xs },
   gapSm: { height: space.sm },
-  gapMd: { height: space.md },
-  problem: { paddingBottom: space.xs },
+  group: { paddingHorizontal: space.sm, paddingVertical: space.xs, gap: space.xs },
+  problem: { marginBottom: space.xxs },
   start: { alignItems: 'flex-start' },
   line: { paddingTop: 6 },
-  wideDivider: { marginVertical: 15.5 },
 });

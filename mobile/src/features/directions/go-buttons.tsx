@@ -34,7 +34,7 @@ export function useOpenDirections(): { walk: (target: WalkTarget) => Promise<voi
 export function GoButtons({
   target,
   home = false,
-  walkIcon = 'directions_walk',
+  walkIcon = 'walk',
   walkOnly = false,
   onHeight,
 }: {
@@ -52,7 +52,7 @@ export function GoButtons({
       onHeight={onHeight}
       primary={walking}
       secondary={
-        <OutlinedButton label="Bus" accessibilityLabel={home ? 'Bus home' : 'Bus there'} icon="directions_bus_outlined" onPress={() => void bus(target)} />
+        <OutlinedButton label="Bus" accessibilityLabel={home ? 'Bus home' : 'Bus there'} icon="transit" onPress={() => void bus(target)} />
       }
     />
   );

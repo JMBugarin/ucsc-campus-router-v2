@@ -13,7 +13,7 @@ import { ExpoReminderScheduler, showRemindersInForeground } from '@/features/rem
 import { devicePictureReader } from '@/features/schedule/ocr/device-picture-reader';
 import { loadDevicePrefs } from '@/lib/storage/device-prefs';
 import { PrefTypeError } from '@/lib/storage/prefs';
-import { deviceAccessibility, GlassProvider, glassSupportedOnThisPhone } from '@/theme/accessibility';
+import { deviceAccessibility, LookProvider, glassSupportedOnThisPhone } from '@/theme/accessibility';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
@@ -26,9 +26,9 @@ type Start = { kind: 'opening' } | { kind: 'failed'; invalidSetting: boolean } |
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
-      <GlassProvider supported={glassSupportedOnThisPhone()} environment={deviceAccessibility}>
+      <LookProvider supported={glassSupportedOnThisPhone()} environment={deviceAccessibility}>
         <Starting />
-      </GlassProvider>
+      </LookProvider>
     </GestureHandlerRootView>
   );
 }
@@ -79,7 +79,7 @@ function OpenFailed({ invalidSetting, onRetry }: { invalidSetting: boolean; onRe
   const { colors: c } = useTheme();
   return (
     <View style={[styles.failed, { backgroundColor: c.bgCanvas }]}>
-      <Icon name="error_outline" size={32} color={c.accentText} />
+      <Icon name="warn" size={32} color={c.accentFill} />
       <Text variant="titleLarge">Couldn&apos;t open your saved classes</Text>
       <Text style={type.body} color="labelSecondary">
         {invalidSetting

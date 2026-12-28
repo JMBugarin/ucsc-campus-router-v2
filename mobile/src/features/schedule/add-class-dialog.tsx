@@ -3,9 +3,10 @@ import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { TwoUp } from '@/components/controls';
-import { Dropdown, FilterChip, OutlinedField, SwitchListTile } from '@/components/fields';
+import { Dropdown, FilterChip, OutlinedField } from '@/components/fields';
 import { Dialog } from '@/components/overlay';
 import { hhmm, isoOf, localDateOf, usePickers, type TimeOfDay } from '@/components/pickers';
+import { SwitchRow } from '@/components/rows';
 import { clock12, dayCodes } from '@/lib/format';
 import { space } from '@/theme/scale';
 
@@ -96,9 +97,9 @@ export function AddClassDialog({ term, close }: { term: { start: string; end: st
         </>
       }>
       <OutlinedField label="Course" placeholder="CSE 130" value={course} onChangeText={setCourse} autoCapitalize="characters" />
-      <Dropdown label="Type" value={component} options={components} onChange={setComponent} />
+      <Dropdown label="Type" value={component} options={components.map((c) => ({ value: c, label: c }))} onChange={setComponent} />
       <OutlinedField label="Room" placeholder="Thim Lecture 003" value={location} onChangeText={setLocation} />
-      <SwitchListTile title="One-time event" value={oneTime} onValueChange={setOneTime} contentPadding={0} />
+      <SwitchRow title="One-time event" value={oneTime} onValueChange={setOneTime} />
       {!oneTime ? (
         <View style={styles.days}>
           {dayCodes.map((code, d) => (

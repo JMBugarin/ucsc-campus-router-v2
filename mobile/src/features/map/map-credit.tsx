@@ -32,6 +32,6 @@ const styles = StyleSheet.create({
     columnGap: space.xs,
     marginBottom: space.xs,
     paddingHorizontal: space.xs,
-    borderRadius: radii.sm,
+    borderRadius: radii.tile,
   },
 });

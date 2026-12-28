@@ -10,9 +10,9 @@ import { useFloatingBarInset } from '@/components/floating-bar';
 import { Icon, type IconName } from '@/components/icon';
 import { PopupMenuButton } from '@/components/overlay';
 import { usePickers } from '@/components/pickers';
-import { CircularProgress } from '@/components/progress';
+import { Spinner } from '@/components/progress';
 import { useSnackbar } from '@/components/snackbar';
-import { Card, ClassCard, type ClassRole } from '@/components/surfaces';
+import { Card, ClassCard, SectionLabel, type ClassRole } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { walkTarget } from '@/features/directions/directions';
 import { GoButtons } from '@/features/directions/go-buttons';
@@ -45,7 +45,7 @@ export function TodayScreen() {
           Today
         </Text>
         <GlassIconButton
-          icon="calendar_view_week_outlined"
+          icon="week"
           tooltip="Week"
           onPress={meetings.length === 0 ? null : () => router.push('/week')}
         />
@@ -53,11 +53,11 @@ export function TodayScreen() {
       <ScrollView contentContainerStyle={[styles.list, { paddingBottom: space.md + inset }]}>
         {plan.kind === 'loading' ? (
           <View style={styles.loading}>
-            <CircularProgress />
+            <Spinner />
           </View>
         ) : plan.kind === 'error' ? (
           <MessageCard
-            icon="error_outline"
+            icon="warn"
             title="Couldn't load your day"
             body="Something went wrong reading your saved schedule."
             actionLabel="Try again"
@@ -78,7 +78,7 @@ function TodayBody({ plan, hasSchedule }: { plan: DayPlan; hasSchedule: boolean 
   if (!hasSchedule) {
     return (
       <MessageCard
-        icon="calendar_month_outlined"
+        icon="calendar"
         title="Add your classes"
         body={
           'Paste your MyUCSC schedule, import a calendar file, or add classes by hand. Then this ' +
@@ -106,9 +106,7 @@ function TodayBody({ plan, hasSchedule }: { plan: DayPlan; hasSchedule: boolean 
       <Text variant="titleLarge">{daySummary(plan, now)}</Text>
       {plan.classes.length > 0 ? (
         <>
-          <Text variant="titleMedium" style={styles.sectionTitle}>
-            {viewing ? `Classes on ${dayLabel(plan.day)}` : "Today's classes"}
-          </Text>
+          <SectionLabel>{viewing ? `Classes on ${dayLabel(plan.day)}` : "Today's classes"}</SectionLabel>
           {plan.classes.map((occurrence, i) => (
             <View key={`${occurrence.label}|${occurrence.start.millisecondsSinceEpoch}|${i}`} style={styles.tile}>
               <ClassTile
@@ -142,7 +140,7 @@ function HeadHome({ last }: { last: Occurrence }) {
           {home.short ?? home.name} · {home.area}
         </Text>
         <View style={styles.gapSm} />
-        <GoButtons target={{ label: home.name, point: home.point }} home walkIcon="home_outlined" />
+        <GoButtons target={{ label: home.name, point: home.point }} home walkIcon="home" />
       </View>
     </Card>
   );
@@ -153,7 +151,6 @@ const localDate = (d: Day) => new Date(d.year, d.month - 1, d.day);
 /** Steps through the days of the schedule; a tap on the date opens a calendar. */
 function DayBar({ viewDay }: { viewDay: Day | null }) {
   const s = useServices();
-  const { colors: c } = useTheme();
   const { pickDate } = usePickers();
   const meetings = valueOf(useStore(s.schedule)) ?? [];
   const nowPacific = pacificTime(s.clock());
@@ -168,18 +165,16 @@ function DayBar({ viewDay }: { viewDay: Day | null }) {
   return (
     <View style={styles.dayBar}>
       <IconButton
-        icon="chevron_left"
+        icon="back"
         tooltip="Previous day"
-        color={c.accentText}
         onPress={shown.isAfter(first) ? () => s.viewedDay.show(step(-1)) : null}
       />
       <View style={styles.grow}>
         <TextButton label={viewDay === null ? `Today, ${dayLabel(today)}` : dayLabel(shown)} onPress={() => void pick()} />
       </View>
       <IconButton
-        icon="chevron_right"
+        icon="chevron"
         tooltip="Next day"
-        color={c.accentText}
         onPress={shown.isBefore(last) ? () => s.viewedDay.show(step(1)) : null}
       />
       {viewDay !== null ? <TextButton label="Today" onPress={() => s.viewedDay.backToToday()} /> : null}
@@ -218,7 +213,7 @@ function ClassTile({
   else if (place !== null) {
     trailing = (
       <IconButton
-        icon="map_outlined"
+        icon="map"
         tooltip={`Show ${occurrence.label} on the map`}
         onPress={() => {
           s.focusedPlace.focus(place);
@@ -236,7 +231,7 @@ function ClassTile({
       header={
         breakBefore === null ? undefined : (
           <View style={styles.breakRow}>
-            <Icon name="schedule" size={16} color={c.labelSecondary} />
+            <Icon name="clock" size={16} color={c.labelSecondary} />
             <Text style={[type.footnote, styles.grow, { color: c.labelSecondary }]}>
               {breakBefore < 0 ? 'Overlaps the class before' : `${durationText(breakBefore)} after your last class`}
             </Text>
@@ -301,7 +296,7 @@ function MessageCard({
   return (
     <Card>
       <View style={styles.message}>
-        <Icon name={icon} size={32} color={c.accentText} />
+        <Icon name={icon} size={32} color={c.accentFill} />
         <Text variant="titleLarge" style={styles.messageTitle}>
           {title}
         </Text>
@@ -321,14 +316,13 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   list: { paddingHorizontal: space.md, paddingTop: space.xs },
   loading: { padding: space.lg, alignItems: 'center' },
-  sectionTitle: { marginTop: space.md, marginBottom: space.xs },
-  tile: { marginBottom: space.sm },
-  cardBody: { padding: space.md },
+  tile: { marginBottom: 6 },
+  cardBody: { padding: space.sm },
   gapSm: { height: space.sm },
   dayBar: { flexDirection: 'row', alignItems: 'center', marginBottom: space.xs },
   breakRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   trailing: { flexDirection: 'row', alignItems: 'center' },
-  message: { padding: space.lg, alignItems: 'flex-start' },
+  message: { padding: space.md, alignItems: 'flex-start' },
   messageTitle: { marginTop: space.sm },
   messageBody: { marginTop: space.xs, marginBottom: space.md },
 });

@@ -3,20 +3,20 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAnnouncement } from '@/components/announcement';
+import { Problem } from '@/components/banner';
 import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { TwoUp } from '@/components/controls';
-import { Dropdown, FilterChip, ListTile, OutlinedField } from '@/components/fields';
-import { Icon } from '@/components/icon';
+import { Dropdown, FilterChip, OutlinedField } from '@/components/fields';
 import { isShort, isTight, useKeyboardHeight } from '@/components/keyboard';
 import { BottomSheet, SheetScrollView, useOverlay } from '@/components/overlay';
 import { hhmm, isoOf, localDateOf, usePickers } from '@/components/pickers';
 import { LinearProgress } from '@/components/progress';
+import { ListRow } from '@/components/rows';
 import { Text } from '@/components/text';
 import { isRoom, type Place } from '@/features/search/place';
 import { usePlaceSearch } from '@/features/search/use-place-search';
 import { clockFromHhmm, dayCodes } from '@/lib/format';
 import { space } from '@/theme/scale';
-import { useTheme } from '@/theme/use-theme';
 
 import type { ClassDraft } from './class-draft';
 
@@ -24,7 +24,6 @@ type Close<T> = (value?: T) => void;
 export type Edit = { kind: 'remove' } | { kind: 'save'; draft: ClassDraft };
 
 export function RoomFinder({ initial, close }: { initial: string; close: Close<Place> }) {
-  const { colors } = useTheme();
   const { height } = useWindowDimensions();
   // A keyboard in landscape leaves room for the results only without the title.
   const tight = isTight(height - useSafeAreaInsets().top, useKeyboardHeight());
@@ -44,8 +43,8 @@ export function RoomFinder({ initial, close }: { initial: string; close: Close<P
           {results.kind === 'ready' && (results.places.length === 0
             ? <Text style={styles.message}>No match. Try the building name and room, like &quot;Kresge 3201&quot;.</Text>
             : results.places.map((p) => (
-              <ListTile key={p.query} dense title={p.label} onPress={() => close(p)}
-                leading={<Icon name={isRoom(p) ? 'meeting_room_outlined' : 'apartment_outlined'} color={colors.labelSecondary} />}
+              <ListRow key={p.query} title={p.label} onPress={() => close(p)}
+                icon={isRoom(p) ? 'door' : 'academic'} category={isRoom(p) ? 'room' : 'academic'} flagged={p.roomKnown === false}
                 subtitle={p.roomKnown === false ? "Not on the building's room list" : undefined} />
             )))}
         </SheetScrollView>
@@ -85,7 +84,7 @@ export function ClassEditor({ initial, close }: { initial: ClassDraft; close: Cl
       <SheetScrollView contentContainerStyle={styles.form}>
         <Text accessibilityRole="header" variant="titleMedium">Edit class</Text>
         <OutlinedField label="Course" placeholder="CSE 130" autoCapitalize="characters" value={draft.course} onChangeText={(course) => update({ course })} />
-        <Dropdown label="Type" value={draft.component || 'Not shown'} options={types} onChange={(v) => update({ component: v === 'Not shown' ? '' : v })} />
+        <Dropdown label="Type" value={draft.component || 'Not shown'} options={types.map((t) => ({ value: t, label: t }))} onChange={(v) => update({ component: v === 'Not shown' ? '' : v })} />
         <OutlinedField label="Room" placeholder="Thim Lecture 003" value={draft.location} onChangeText={(location) => update({ location })}
           end={<IconButton icon="search" tooltip="Find the room" onPress={() => void find()} />} />
         <View style={styles.chips}>
@@ -99,8 +98,8 @@ export function ClassEditor({ initial, close }: { initial: ClassDraft; close: Cl
           second={<OutlinedButton label={draft.end ? clockFromHhmm(draft.end) : 'Ends'} onPress={() => void time('end')} />} />
         <TwoUp style={styles.near} first={<OutlinedButton label={draft.startDate ?? 'From'} onPress={() => void date('startDate')} />}
           second={<OutlinedButton label={draft.endDate ?? 'Until'} onPress={() => void date('endDate')} />} />
-        {problem && <Text color="statusLateFill" accessibilityLiveRegion="polite" style={styles.apart}>{problem}</Text>}
-        <TwoUp style={styles.apart} first={<TextButton icon="delete_outline" label="Remove class" onPress={() => close({ kind: 'remove' })} />}
+        {problem && <Problem text={problem} style={styles.apart} />}
+        <TwoUp style={styles.apart} first={<TextButton icon="trash" label="Remove class" onPress={() => close({ kind: 'remove' })} />}
           second={<FilledButton label="Done" onPress={done} />} />
       </SheetScrollView>
     </BottomSheet>

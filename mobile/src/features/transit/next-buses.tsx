@@ -1,7 +1,8 @@
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { StatusBanner } from '@/components/banner';
 import { LinearProgress } from '@/components/progress';
-import { RoleChip, StatusBanner } from '@/components/surfaces';
+import { StatusPill } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { clock12 } from '@/lib/format';
 import { pacificTime } from '@/lib/time/pacific';
@@ -80,7 +81,7 @@ function BusRow({ bus, now }: { bus: Bus; now: number }) {
   const sign = bus.sign ?? 'Destination unknown';
   const route = (
     <View style={styles.route}>
-      <RoleChip label={bus.route ?? 'Bus'} />
+      <StatusPill dot={false} label={bus.route ?? 'Bus'} />
     </View>
   );
   const minutes = <Text style={[type.headline, styles.away]}>{away}</Text>;

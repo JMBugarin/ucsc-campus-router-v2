@@ -40,7 +40,7 @@ describe('skipping a day on Today', () => {
     await openApp(rigFor());
     answerMeasurements(600, 290, 48, 48);
     await tapLabel('More for XYZ 10 Lecture');
-    const menu = screen.getByRole('menuitem').parent!;
+    const menu = screen.container.queryAll((n) => n.props.accessibilityViewIsModal === true).at(-1)!;
     expect(menu).toHaveStyle({ top: 290 });
     await fireEvent(menu, 'layout', { nativeEvent: { layout: { width: 224, height: 160 } } });
     expect(menu).toHaveStyle({ top: 207 });

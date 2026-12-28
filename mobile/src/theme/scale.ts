@@ -1,4 +1,8 @@
-/** Spacing on a 4 pt grid, and the smallest tap target (`Space` in `design/tokens.dart`). */
+import { Easing } from 'react-native';
+
+import { withAlpha, type AppColors } from '@/theme/colors';
+
+/** Spacing on a 4 pt grid, and the smallest tap target. */
 export const space = {
   xxs: 4,
   xs: 8,
@@ -10,36 +14,35 @@ export const space = {
   tapMin: 44,
 } as const;
 
+/** The radius of a child is that of its parent less the gap between them. */
 export const radii = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 22,
-  glass: 28,
+  tile: 8,
+  control: 10,
+  card: 12,
+  sheet: 18,
+  panel: 20,
   pill: 999,
 } as const;
 
-/**
- * Flutter's `BoxShadow` as a CSS `box-shadow`. Flutter blurs with a Gaussian of sigma `0.57735 * blur + 0.5`;
- * CSS takes twice the sigma as its blur radius.
- */
-export function boxShadow(alpha: number, dy: number, blur: number): string {
-  const css = Math.round((2 * (0.57735 * blur + 0.5)) * 100) / 100;
-  return `0px ${dy}px ${css}px rgba(0, 0, 0, ${Math.round((alpha / 255) * 1000) / 1000})`;
-}
-
-export const elevation = {
-  raised: boxShadow(0x14, 1, 3),
-  glassSmall: boxShadow(0x24, 4, 12),
-  glassRegular: boxShadow(0x29, 8, 24),
-  glassStrong: boxShadow(0x2e, 12, 32),
+export const motion = {
+  fast: 120,
+  base: 180,
+  slow: 280,
+  ease: Easing.bezier(0.22, 0.61, 0.36, 1),
 } as const;
 
-/** How strongly a glass surface blurs what is behind it: the design's blur radius (twice Flutter's sigma). */
-export const glassLevels = {
-  small: { radius: 16, shadow: elevation.glassSmall },
-  regular: { radius: 24, shadow: elevation.glassRegular },
-  strong: { radius: 32, shadow: elevation.glassStrong },
-} as const;
+export type Elevation = 'floating' | 'raised' | 'flat';
 
-export type GlassLevel = keyof typeof glassLevels;
+const drops: Record<Elevation, readonly (readonly [dy: number, blur: number, alpha: number])[]> = {
+  floating: [[12, 26, 0.34], [2, 5, 0.28]],
+  raised: [[3, 10, 0.18], [1, 2.5, 0.22]],
+  flat: [],
+};
+
+/** The hairline around a glass surface and the shadows under it. */
+export const elevation = (c: AppColors, level: Elevation): string =>
+  [`0px 0px 0px 1px ${c.edge}`, ...drops[level].map(([dy, blur, alpha]) => `0px ${dy}px ${blur}px ${withAlpha(c.shadow, alpha)}`)].join(', ');
+
+/** A line just inside an edge. It takes no room, as the inset shadows of the web app. */
+export const edge = (color: string, width = 1) =>
+  ({ outlineStyle: 'solid', outlineColor: color, outlineWidth: width, outlineOffset: -width }) as const;

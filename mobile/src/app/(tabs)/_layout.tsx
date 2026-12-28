@@ -5,15 +5,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { floatingBarLayout, FloatingBarInset, ScrollEdgeFade } from '@/components/floating-bar';
 import { useKeyboardHeight } from '@/components/keyboard';
-import { GlassTabBar, type TabDestination } from '@/components/tab-bar';
+import { GlassSurface } from '@/components/glass';
+import { TabBar, type TabDestination } from '@/components/tab-bar';
 import { space } from '@/theme/scale';
 import { usePageStyle } from '@/theme/use-page-style';
 
 const destinations: Record<string, TabDestination> = {
-  index: { label: 'Map', icon: 'map_outlined', selectedIcon: 'map' },
-  today: { label: 'Today', icon: 'today_outlined', selectedIcon: 'today' },
-  schedule: { label: 'Schedule', icon: 'calendar_month_outlined', selectedIcon: 'calendar_month' },
-  settings: { label: 'Settings', icon: 'settings_outlined', selectedIcon: 'settings' },
+  index: { label: 'Map', icon: 'map' },
+  today: { label: 'Today', icon: 'today' },
+  schedule: { label: 'Schedule', icon: 'calendar' },
+  settings: { label: 'Settings', icon: 'settings' },
 };
 
 export default function TabsLayout() {
@@ -53,11 +54,9 @@ function FloatingTabBar({ state, emitter, navigateToTab, inset, barBottom }: Bot
         </View>
       )}
       <View style={[styles.bar, { bottom: barBottom }]}>
-        <GlassTabBar
-          destinations={routes.map((r) => destinations[r.name] ?? { label: r.name, icon: 'map_outlined', selectedIcon: 'map' })}
-          selectedIndex={state.index}
-          onSelected={select}
-        />
+        <GlassSurface>
+          <TabBar destinations={routes.map((r) => destinations[r.name] ?? { label: r.name, icon: 'map' })} selectedIndex={state.index} onSelected={select} />
+        </GlassSurface>
       </View>
     </>
   );

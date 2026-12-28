@@ -46,7 +46,7 @@ async function androidTime(value: Date, textColor: string): Promise<Date | null>
   }
 }
 
-/** The phone's own date and time pickers, in place of Flutter's Material ones. Each resolves null when cancelled. */
+/** The phone's own date and time pickers. Each resolves null when cancelled. */
 export function usePickers() {
   const { open } = useOverlay();
   const { colors } = useTheme();
@@ -80,7 +80,7 @@ export function usePickers() {
     const start = new Date(2000, 0, 1, initial.hour, initial.minute);
     const read = (d: Date): TimeOfDay => ({ hour: d.getHours(), minute: d.getMinutes() });
     if (Platform.OS === 'android') {
-      const picked = await androidTime(start, colors.accentText);
+      const picked = await androidTime(start, colors.accentFill);
       return picked === null ? null : read(picked);
     }
     const picked = await open<Date>((close) => <PickerDialog title="Select time" mode="time" initial={start} close={close} />);
@@ -112,7 +112,6 @@ function PickerDialog({
   const [value, setValue] = useState(initial);
   return (
     <Dialog
-      wide
       compact={short}
       title={title}
       onDismiss={() => close()}
@@ -124,8 +123,8 @@ function PickerDialog({
       }>
       <DateTimePicker
         // The native calendar is 320 points wide and needs 280.
-        style={{ maxWidth: Math.max(280, width - 2 * (space.md + space.xl)) }}
-        accentColor={c.accentText}
+        style={{ maxWidth: Math.max(280, width - 2 * (space.md + space.lg)) }}
+        accentColor={c.accentFill}
         value={value}
         mode={mode}
         display={mode === 'date' && !short ? 'inline' : 'spinner'}

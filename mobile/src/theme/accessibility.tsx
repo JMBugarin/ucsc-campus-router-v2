@@ -1,37 +1,38 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
 
-/** The phone settings that turn glass into solid surfaces. */
-export type GlassSettings = { readonly reduceTransparency: boolean; readonly increaseContrast: boolean };
+/** The phone settings that change the look: the first two turn glass into solid surfaces, the last stops movement. */
+export type LookSettings = { readonly reduceTransparency: boolean; readonly increaseContrast: boolean; readonly reduceMotion: boolean };
 
-/** Reads those settings and reports changes while the app runs (`AccessibilityEnvironment`). Tests pass a fake. */
+/** Reads those settings and reports changes while the app runs. Tests pass a fake. */
 export interface AccessibilityEnvironment {
-  current(): Promise<GlassSettings>;
+  current(): Promise<LookSettings>;
   /** Calls [onChange] with each change. Returns a function that stops it. */
-  listen(onChange: (change: Partial<GlassSettings>) => void): () => void;
+  listen(onChange: (change: Partial<LookSettings>) => void): () => void;
 }
 
-const neither: GlassSettings = { reduceTransparency: false, increaseContrast: false };
+const none: LookSettings = { reduceTransparency: false, increaseContrast: false, reduceMotion: false };
 
-/**
- * Reduce Transparency and Increase Contrast (`Darker System Colors`) from iOS. Elsewhere glass is never drawn, so
- * both read as off. A setting that cannot be read is off, as a missing platform channel was in the Flutter app.
- */
+/** The settings of this phone. Android never draws glass, so only Reduce Motion counts there. A setting that cannot be read is off. */
 export const deviceAccessibility: AccessibilityEnvironment = {
   async current() {
-    if (Platform.OS !== 'ios') return neither;
+    const read = (setting: Promise<boolean>) => setting.catch(() => false);
+    const reduceMotion = await read(AccessibilityInfo.isReduceMotionEnabled());
+    if (Platform.OS !== 'ios') return { ...none, reduceMotion };
     const [reduceTransparency, increaseContrast] = await Promise.all([
-      AccessibilityInfo.isReduceTransparencyEnabled().catch(() => false),
-      AccessibilityInfo.isDarkerSystemColorsEnabled().catch(() => false),
+      read(AccessibilityInfo.isReduceTransparencyEnabled()),
+      read(AccessibilityInfo.isDarkerSystemColorsEnabled()),
     ]);
-    return { reduceTransparency, increaseContrast };
+    return { reduceTransparency, increaseContrast, reduceMotion };
   },
   listen(onChange) {
-    if (Platform.OS !== 'ios') return () => {};
-    const subscriptions = [
-      AccessibilityInfo.addEventListener('reduceTransparencyChanged', (on) => onChange({ reduceTransparency: on })),
-      AccessibilityInfo.addEventListener('darkerSystemColorsChanged', (on) => onChange({ increaseContrast: on })),
-    ];
+    const subscriptions = [AccessibilityInfo.addEventListener('reduceMotionChanged', (on) => onChange({ reduceMotion: on }))];
+    if (Platform.OS === 'ios') {
+      subscriptions.push(
+        AccessibilityInfo.addEventListener('reduceTransparencyChanged', (on) => onChange({ reduceTransparency: on })),
+        AccessibilityInfo.addEventListener('darkerSystemColorsChanged', (on) => onChange({ increaseContrast: on })),
+      );
+    }
     return () => subscriptions.forEach((s) => s.remove());
   },
 };
@@ -48,9 +49,10 @@ export const glassSupportedOnThisPhone = (): boolean =>
   process.env.EXPO_PUBLIC_FORCE_SOLID !== 'true' && osSupportsGlass(Platform.OS, Platform.Version);
 
 const GlassOn = createContext(false);
+const Still = createContext(false);
 
-/** Decides for everything inside whether glass surfaces are drawn as glass right now. */
-export function GlassProvider({
+/** Decides for everything inside whether glass is drawn as glass and whether things move, right now. */
+export function LookProvider({
   supported,
   environment,
   children,
@@ -59,7 +61,7 @@ export function GlassProvider({
   environment: AccessibilityEnvironment;
   children: ReactNode;
 }) {
-  const [settings, setSettings] = useState<GlassSettings>(neither);
+  const [settings, setSettings] = useState<LookSettings>(none);
   useEffect(() => {
     let live = true;
     environment.current().then(
@@ -73,8 +75,15 @@ export function GlassProvider({
     };
   }, [environment]);
   const on = supported && !settings.reduceTransparency && !settings.increaseContrast;
-  return <GlassOn.Provider value={on}>{children}</GlassOn.Provider>;
+  return (
+    <GlassOn.Provider value={on}>
+      <Still.Provider value={settings.reduceMotion}>{children}</Still.Provider>
+    </GlassOn.Provider>
+  );
 }
 
 /** Whether glass is drawn: the platform supports it and neither Reduce Transparency nor Increase Contrast is on. */
 export const useGlassOn = (): boolean => useContext(GlassOn);
+
+/** Whether Reduce Motion is on: a change of place or size then happens at once. */
+export const useReduceMotion = (): boolean => useContext(Still);

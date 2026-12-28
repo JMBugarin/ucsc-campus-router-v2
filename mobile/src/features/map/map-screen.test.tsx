@@ -361,8 +361,8 @@ describe('Map tab', () => {
   });
 
   it.each([
-    [1, 48, 201, false],
-    [1.5, 62, 187, true],
+    [1, 48, 211, false],
+    [1.5, 62, 197, true],
   ])('keeps the place card below the search field in landscape, with its buttons in reach (text size %dx)', async (fontScale, field, room, scrolls) => {
     const phone = onItsSide(fontScale);
     await openApp(new TestRig(), 'map');

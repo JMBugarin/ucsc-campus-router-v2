@@ -2,7 +2,7 @@ import { screen } from 'expo-router/testing-library';
 import { Dimensions, StyleSheet, type ViewStyle } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
-import { tabBarHeight } from '@/components/floating-bar';
+import { tabBarHeight } from '@/components/tab-bar';
 import { goToTab, openApp, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
