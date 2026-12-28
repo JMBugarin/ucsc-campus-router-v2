@@ -208,6 +208,12 @@ function findBands(lines: VisualLine[], h: number): Band[] {
 
 const TITLE_START = /^[A-Z][A-Z&]{1,4}\s?\d{1,3}[A-Z]{0,2}\b/
 
+/** The title in a line, which can have a menu on its left. */
+function titleIn(line: VisualLine, { columns }: Band, h: number): VisualLine | undefined {
+  const at = line.tokens.findIndex((t, i) => i > 0 && t.left > columns[0].left - 1.5 * h && t.left - line.tokens[i - 1].right > h)
+  return [line, new VisualLine(line.tokens.slice(Math.max(at, 0)))].find((l) => TITLE_START.test(l.text))
+}
+
 /**
  * The nearest line above a table's headings that starts with a course code (`XYZ 10 - Sample Calculus`). If it cannot be
  * read, the title of the table above does not take its place.
@@ -220,9 +226,7 @@ function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined,
     // a title with a word like `Time` can be the last line of the headings above it
     const isAbove = previous && line.centerY < Math.max(...previous.lines.map((l) => l.bottom)) && line !== previous.lines.at(-1)
     if (top - line.bottom > 14 * h || isAbove) return null
-    // a menu can be on the left of the table
-    const at = line.tokens.findIndex((t, i) => i > 0 && t.left > band.columns[0].left - 1.5 * h && t.left - line.tokens[i - 1].right > h)
-    const title = [line, new VisualLine(line.tokens.slice(Math.max(at, 0)))].find((l) => TITLE_START.test(l.text))
+    const title = titleIn(line, band, h)
     if (title) return title
   }
   return null
@@ -676,13 +680,13 @@ function rowEnd(region: VisualLine[], table: Table, from: number, to: number): n
 function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, limit: number, h: number, notes: string[]): RawRow[] {
   const top = bandTop(band)
   if (title) {
-    const status = courseStatus(lines.filter((l) => l.top >= title.bottom - 1 && l.bottom <= top + 1).flatMap((l) => l.tokens.map((t) => t.text)))
+    const status = courseStatus(lines.filter((l) => l.top >= title.bottom - 1 && l.bottom <= Math.min(top, limit) + 1).flatMap((l) => l.tokens.map((t) => t.text)))
     if (status !== 'enrolled') {
       notes.push(`Skipped ${findCourse(title.text)?.code ?? 'a course'} (${status}).`)
       return []
     }
   }
-  const region = lines.filter((l) => l.centerY > (band.lines.at(-1)?.centerY ?? -Infinity) + 0.6 * h && l.top < limit)
+  const region = lines.filter((l) => l.centerY > ((band.lines.at(-1) ?? title)?.centerY ?? -Infinity) + 0.6 * h && l.top < limit)
   const named = [...band.columns]
   addClassNumbers(named, region, h)
   const headings = band.lines.flatMap((l) => l.tokens)
@@ -807,6 +811,25 @@ const CLASS_NUMBER = /(?:^| )[0-9OolI|]{5}(?: |$)/
 const isClass = (row: RawRow, h: number) =>
   CLASS_NUMBER.test(row.cells.get('nbr') ?? '') || visualLines(row.tokens, h).some((l) => findDays(l.text) && findTimeRange(l.text))
 
+/** A course, a dash and its name, as in `CSE 30 - Programming Abstractions`. */
+const WHOLE_TITLE = /^[A-Z&]+\s?\d+[A-Z]*\s?[-–—]\s?[A-Za-z]/
+
+type TitledTable = { readonly lines: VisualLine[]; readonly band: Band; readonly title: VisualLine | null }
+
+/** The tables whose headings could not be read, by their titles. Their classes have the columns of the table next to them. */
+function withoutHeadings({ lines, band, title }: TitledTable, from: number, to: number, h: number): TitledTable[] {
+  const headings = band.lines.flatMap((l) => l.tokens)
+  const isHeading = (t: Token) => headings.some((x) => x.text === t.text && Math.abs(x.left - t.left) < h)
+  const titles = lines
+    .filter((l) => l.top > from && l.bottom < to)
+    .flatMap((l) => titleIn(l, band, h) ?? [])
+    .filter((t) => title && Math.abs(t.left - title.left) < h && WHOLE_TITLE.test(t.text))
+  if (!titles.length) return []
+  const words = lines.map((l) => l.tokens.filter((t) => !isHeading(t))).filter((tokens) => tokens.length)
+  const rest = words.map((tokens) => new VisualLine(tokens))
+  return titles.map((t) => ({ lines: rest, band: { lines: [], columns: band.columns }, title: t }))
+}
+
 /**
  * Reads tables whose columns are named in a header row, with a row for each class. Words go to the column whose
  * heading they sit under and to the nearest row, so cells that wrap, or were read with a neighbour, still land right.
@@ -817,9 +840,21 @@ export function readTables(lines: VisualLine[], h: number, notes: string[]): Raw
   borrowColumns(bands, h)
   // without a heading for the times, they are in the cell of the days
   for (const band of bands) if (!band.columns.some((c) => timeColumn(c.kind))) band.columns = band.columns.map((c) => (c.kind === 'days' ? { ...c, kind: 'daysTimes' } : c))
-  const titles = bands.map((band, b) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, bands[b - 1], h)))
-  const startOf = (b: number) => (b < bands.length ? (titles[b]?.top ?? bandTop(bands[b])) - 0.2 * h : Infinity)
+  const titled: TitledTable[] = bands.map((band, b) => ({
+    lines,
+    band,
+    title: band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, bands[b - 1], h),
+  }))
+  const startOf = (t: TitledTable | undefined) => (t ? (t.title?.top ?? bandTop(t.band)) - 0.2 * h : Infinity)
+  const tables = titled.flatMap((t, b) => [
+    ...(b === 0 ? withoutHeadings(t, -Infinity, startOf(t), h) : []),
+    t,
+    ...withoutHeadings(t, Math.max(...t.band.lines.map((l) => l.bottom)), startOf(titled[b + 1]), h),
+  ])
   // a picture can start in the middle of a table, below its headings
-  const cut = bands.slice(0, 1).flatMap(({ columns }) => readBand(lines, { lines: [], columns }, null, startOf(0), h, notes))
-  return [...cut.filter((row) => isClass(row, h)), ...bands.flatMap((band, b) => readBand(lines, band, titles[b], startOf(b + 1), h, notes))]
+  const cut = tables.slice(0, 1).flatMap((t) => readBand(lines, { lines: [], columns: t.band.columns }, null, startOf(t), h, notes))
+  return [
+    ...cut.filter((row) => isClass(row, h)),
+    ...tables.flatMap((t, i) => readBand(t.lines, t.band, t.title, startOf(tables[i + 1]), h, notes)),
+  ]
 }

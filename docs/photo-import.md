@@ -155,6 +155,8 @@ These pages differ from the list in a few ways:
 
 MyUCSC repeats the headings for each course. If `Days & Times` is misread in one table, the app now takes that column from the other tables. I changed the `&` in the first table of 80 drawn lists to an `8`. Before, 187 of their 432 classes were right. Now 424 are, as many as without the change.
 
+Text recognition can also misread most of a heading row if the first class stands close below it. The classes of that table then got the name of the course above, without a warning. The app now finds such a table by its title and uses the columns of the table next to it. I misread the headings of one table in each of the same 80 lists. Before, 321 of the 432 classes were right and 69 were wrong without a warning. Now 424 are right and 6 are wrong without a warning, the same as with all headings.
+
 I wrote the first rules with ten pictures from the guides, which show 30 classes, each at four sizes. Then I drew 400 new pages of these five kinds in random fonts, sizes and column widths. macOS Vision read all of them and Tesseract.js the first 100. The room check of the review screen counts as a warning here.
 
 | Pages | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |

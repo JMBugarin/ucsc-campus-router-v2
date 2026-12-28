@@ -1098,6 +1098,75 @@ describe('the tables of MyUCSC', () => {
     expect(sentence.map((r) => [r[0], r[4]])).toEqual([[' | 1,3 | 09:50-11:25 | Oakes 222', true]])
   })
 
+  describe('a list with a table whose headings were not read', () => {
+    const headings = { 40: 'Class Nbr', 190: 'Section', 310: 'Component', 470: 'Days & Times', 800: 'Room' }
+    const unread = { 40: 'Cass Nor', 190: 'Section', 310: 'Certponent', 470: 'Dover', 800: 'Room' }
+    const table = (y: number, title: string, heads: Cells, row: Cells, status: Cells = { 40: 'Enrolled' }): [number, Cells][] => [
+      [y, { 40: title }],
+      [y + 40, status],
+      [y + 80, heads],
+      [y + 110, row],
+    ]
+    const cse = { 40: '20021', 190: '01', 310: 'Lecture', 470: 'MoWe 5:20PM - 6:55PM', 800: 'Oakes 222' }
+    const econ = { 40: '20022', 190: '01', 310: 'Lecture', 470: 'TuTh 9:50AM - 11:25AM', 800: 'Thimann 101' }
+    const art = { 40: '20023', 190: '01', 310: 'Lecture', 470: 'Fr 8:00AM - 9:05AM', 800: 'Oakes 105' }
+    const rows = [
+      ['CSE 30 | 0,2 | 17:20-18:55 | Oakes 222', false],
+      ['ECON 113 | 1,3 | 09:50-11:25 | Thimann 101', false],
+      ['ART 20 | 4 | 08:00-09:05 | Oakes 105', false],
+    ]
+    const brief4 = (...page: [number, Cells][]) => read(...page).map((r) => [r[0], r[4]])
+
+    it.each([0, 1, 2])('table %i', (i) => {
+      const heads = (k: number) => (k === i ? unread : headings)
+      const result = brief4(
+        ...table(60, 'CSE 30 - Prog Abs: Python', heads(0), cse),
+        ...table(260, 'ECON 113 - Econometrics', heads(1), econ),
+        ...table(460, 'ART 20 - Drawing', heads(2), art),
+      )
+      expect(result).toEqual(rows)
+    })
+
+    it('beside its first class', () => {
+      const result = brief4(...table(60, 'CSE 30 - Prog Abs: Python', headings, cse), ...table(260, 'ECON 113 - Econometrics', {}, econ), [
+        358,
+        { 800: 'Room' },
+      ])
+      expect(result).toEqual(rows.slice(0, 2))
+    })
+
+    it('and what is known about its status', () => {
+      const page: [number, Cells][] = [
+        ...table(60, 'CSE 30 - Prog Abs: Python', headings, cse),
+        ...table(260, 'ECON 113 - Econometrics', unread, econ, { 40: 'Waitlisted' }),
+        ...table(460, 'ART 20 - Drawing', unread, art, {}),
+        ...table(660, 'HIS 10 - History', headings, econ, { 40: 'Dropped' }),
+      ]
+      expect(brief4(...page)).toEqual([rows[0], rows[2]])
+      expect(parseSchedule(readingAt(...page)).notes).toEqual(['Skipped ECON 113 (waitlisted).', 'Skipped HIS 10 (dropped).'])
+    })
+
+    it('but no row is a title', () => {
+      const sections = read(
+        [60, { 40: 'CSE 30 - Prog Abs: Python' }],
+        [140, { 40: 'Section', 310: 'Days & Times', 640: 'Room' }],
+        [180, { 40: 'LEC 01', 310: 'MoWe 5:20PM - 6:55PM', 640: 'Oakes 222' }],
+        [220, { 40: 'DIS 01A', 310: 'Fr 8:00AM - 9:05AM', 640: 'Oakes 105' }],
+      )
+      expect(sections.map((r) => r[0])).toEqual(['CSE 30 | 0,2 | 17:20-18:55 | Oakes 222', 'CSE 30 | 4 | 08:00-09:05 | Oakes 105'])
+      const beside = brief4(
+        [60, { 20: 'My courses', 400: 'CSE 30 - Prog Abs: Python' }],
+        [140, { 20: 'ART 20 - Drawing', 400: 'Class Nbr', 550: 'Section', 670: 'Days & Times', 1000: 'Room' }],
+        [180, { 20: 'HIS 10 - History', 400: '20021', 550: '01', 670: 'MoWe 5:20PM - 6:55PM', 1000: 'Oakes 222' }],
+        [220, { 20: 'BME 160 - Python', 400: '20022', 550: '01A', 670: 'Fr 8:00AM - 9:05AM', 1000: 'Oakes 105' }],
+      )
+      expect(beside).toEqual([
+        ['CSE 30 | 0,2 | 17:20-18:55 | Oakes 222', false],
+        ['CSE 30 | 4 | 08:00-09:05 | Oakes 105', false],
+      ])
+    })
+  })
+
   it('a time on two lines beside the days', () => {
     const rows = read(
       [60, { 40: 'Course', 240: 'Days', 340: 'Time', 560: 'Room' }],
