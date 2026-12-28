@@ -191,7 +191,8 @@ function titleAbove(lines: VisualLine[], band: Band, h: number): VisualLine | nu
 }
 
 const DATE_WORD = /^[0-9OolI|]{1,2}\/[0-9OolI|]{1,2}\/[0-9OolIsB]{4}-?$/
-const CLOCK_WORD = /^-?[0-9OolI|]{0,2}[:.;][0-9OolI|SB]{2}([AaPp]\.?[Mm]\.?)?-?$/
+const CLOCK = '[0-9OolI|]{0,2}[:.;][0-9OolI|SB]{2}(?:[AaPp]\\.?[Mm]\\.?)?'
+const CLOCK_WORD = new RegExp(`^-?${CLOCK}(?:-${CLOCK})?-?$`)
 
 /** The columns a word belongs in by what it says (a time, a day, a date), and how far it may be moved, in text heights. */
 function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | null {

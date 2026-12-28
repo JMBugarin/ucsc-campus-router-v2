@@ -216,7 +216,8 @@ function titleAbove(lines: VisualLine[], band: Band, h: number): VisualLine | nu
 }
 
 const dateWord = /^[0-9OolI|]{1,2}\/[0-9OolI|]{1,2}\/[0-9OolIsB]{4}-?$/;
-const clockWord = /^-?[0-9OolI|]{0,2}[:.;][0-9OolI|SB]{2}([AaPp]\.?[Mm]\.?)?-?$/;
+const clock = '[0-9OolI|]{0,2}[:.;][0-9OolI|SB]{2}(?:[AaPp]\\.?[Mm]\\.?)?';
+const clockWord = new RegExp(`^-?${clock}(?:-${clock})?-?$`);
 
 function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | null {
   if (text === '-') return { kinds: new Set(['daysTimes', 'times', 'start', 'end', 'dates']), reach: 15 };

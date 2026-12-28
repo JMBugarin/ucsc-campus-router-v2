@@ -463,6 +463,12 @@ describe('a cell that does not start at its heading', () => {
       { 40: '1:20 PM - 2:25 PM', 320: 'TuTh', 420: 'CSE 30', 700: 'Thimann 101' },
       'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
     ],
+    [
+      'a time of one word far left of its heading',
+      { 94: 'Time', 330: 'Days', 460: 'Course', 640: 'Room' },
+      { 40: '1:20PM-2:25PM', 330: 'TuTh', 460: 'CSE 30', 640: 'Thimann 101' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
   ])('is read whole: %s', (_, heads, cells, expected) => {
     const result = table(heads, cells);
     expect(briefs(result)).toEqual([expected]);

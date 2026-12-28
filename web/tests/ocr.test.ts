@@ -244,6 +244,7 @@ describe('a table', () => {
     ['a room far left of its heading, after an end', { 40: 'Course', 150: 'Days', 260: 'Start', 380: 'End', 620: 'Room' }, { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM', 380: '2:25 PM', 500: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
     ['a room far left of its heading, after a course', { 40: 'Course', 330: 'Room', 560: 'Days', 680: 'Time' }, { 40: 'CSE 30', 200: 'Thimann 101', 560: 'TuTh', 680: '1:20 PM - 2:25 PM' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
     ['a course far left of its heading', { 40: 'Time', 330: 'Days', 520: 'Course', 700: 'Room' }, { 40: '1:20 PM - 2:25 PM', 320: 'TuTh', 420: 'CSE 30', 700: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+    ['a time of one word far left of its heading', { 94: 'Time', 330: 'Days', 460: 'Course', 640: 'Room' }, { 40: '1:20PM-2:25PM', 330: 'TuTh', 460: 'CSE 30', 640: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
   ])('reads a cell that does not start at its heading: %s', (_, heads, cells, expected) => {
     const { rows } = parseSchedule(reading(heads, cells))
     expect(rows.map(brief)).toEqual([expected])
