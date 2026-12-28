@@ -1342,6 +1342,19 @@ describe('the tables of MyUCSC', () => {
     expect(all(result)).toEqual([['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Crown Clrm 202', '', '', false]]);
   });
 
+  it('a time whose first clock has a box over all of it', () => {
+    const page = new OcrPage()
+      .cells(60, { 40: 'Course', 240: 'Days', 340: 'Time', 640: 'Room' })
+      .cells(108, { 40: 'CSE 30', 240: 'MWF', 340: '9:20 AM - 10:25 AM', 640: 'Oakes 222' })
+      .build();
+    const words = page.lines[1]!.words.map(({ text, box: b }) => {
+      const low = ['AM', '-', '10:25'].includes(text) && b.left < 500 ? 4 : 0;
+      return { text, box: new Box(b.left, b.top + low, text === '9:20' ? 556 : b.right, b.bottom + low) };
+    });
+    const result = parseSchedule(new RecognizedText(page.width, page.height, [page.lines[0]!, { ...page.lines[1]!, words }]));
+    expect(all(result)).toEqual([['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Oakes 222', '', '', false]]);
+  });
+
   const headings = { 400: 'Class Nbr', 550: 'Section', 670: 'Days & Times', 1000: 'Room' };
   const twoTables = (above: Cells, first: Cells, second: Cells) =>
     all(

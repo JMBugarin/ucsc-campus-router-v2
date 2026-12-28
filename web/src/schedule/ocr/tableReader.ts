@@ -266,7 +266,7 @@ function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | n
 function linesOf(tokens: Token[], h: number): VisualLine[] {
   return visualLines(tokens, h).flatMap((line) => {
     const [first, second] = line.tokens.filter((t) => CLOCK_WORD.test(t.text)).sort((a, b) => a.centerY - b.centerY)
-    if (!second || Math.min(first.right, second.right) - Math.max(first.left, second.left) < h) return [line]
+    if (!second || second.centerY - first.centerY < 0.3 * h || Math.min(first.right, second.right) - Math.max(first.left, second.left) < h) return [line]
     const isFirst = (t: Token) => Math.abs(t.centerY - first.centerY) < Math.abs(t.centerY - second.centerY)
     return [line.tokens.filter(isFirst), line.tokens.filter((t) => !isFirst(t))].filter((l) => l.length > 0).map((l) => new VisualLine(l))
   })

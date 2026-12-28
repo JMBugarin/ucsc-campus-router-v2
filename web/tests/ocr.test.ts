@@ -1068,6 +1068,19 @@ describe('the tables of MyUCSC', () => {
     expect(rows.map((r) => [r[0], r[4]])).toEqual([['CSE 30 | 0,2,4 | 09:20-10:25 | Crown Clrm 202', false]])
   })
 
+  it('a time whose first clock has a box over all of it', () => {
+    const page = readingAt(
+      [60, { 40: 'Course', 240: 'Days', 340: 'Time', 640: 'Room' }],
+      [108, { 40: 'CSE 30', 240: 'MWF', 340: '9:20 AM - 10:25 AM', 640: 'Oakes 222' }],
+    )
+    const words = page.lines[1].words.map(({ text, box: b }) => {
+      const low = ['AM', '-', '10:25'].includes(text) && b.left < 500 ? 4 : 0
+      return { text, box: new Box(b.left, b.top + low, text === '9:20' ? 556 : b.right, b.bottom + low) }
+    })
+    const { rows } = parseSchedule({ ...page, lines: [page.lines[0], { ...page.lines[1], words }] })
+    expect(rows.map((r) => [brief(r), needsReview(r)])).toEqual([['CSE 30 | 0,2,4 | 09:20-10:25 | Oakes 222', false]])
+  })
+
   const HEADINGS = { 400: 'Class Nbr', 550: 'Section', 670: 'Days & Times', 1000: 'Room' }
   const twoTables = (above: Cells, first: Cells, second: Cells) =>
     read(
