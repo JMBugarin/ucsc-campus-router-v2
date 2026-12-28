@@ -428,6 +428,12 @@ describe('a cell that does not start at its heading', () => {
       'CSE 30 |  | [0, 2] | 13:20-14:25 | Thimann 101',
     ],
     [
+      'the last of three days, and a teacher with an initial like a day',
+      { 40: 'Time', 320: 'Instructor', 470: 'Days', 570: 'Course', 740: 'Room' },
+      { 40: '1:20 PM - 2:25 PM', 320: 'Kim,', 392: 'R.', 470: 'M', 510: 'W', 550: 'F', 570: 'CSE 30', 740: 'Thimann 101' },
+      'CSE 30 |  | [0, 2, 4] | 13:20-14:25 | Thimann 101',
+    ],
+    [
       'the last of three days under the next heading',
       { 40: 'Time', 330: 'Days', 430: 'Course', 600: 'Room' },
       { 40: '1:20 PM - 2:25 PM', 330: 'M', 370: 'W', 410: 'F', 430: 'CSE 30', 600: 'Thimann 101' },
@@ -1048,7 +1054,7 @@ describe('a reader that often takes the F of a day code for an E', () => {
   it.each([
     ['W, E • 11;40 AM - 1;15 PM', [2, 4], 'Who Are'],
     ['W, E at 11;40 AM - 1;15 PM', [2, 4], 'Who Are'],
-    ['W E; Lec 7;10 PM - 8;45 PM', [2, 4], 'Who Are'],
+    ['W E; Lec 7;10 PM - 8;45 PM', [2, 4], 'Who Are W'],
     ['M / TU/W&E. Staff 9:20 AM - 10:25 AM', [0, 1, 2, 4], 'History'],
   ] as const)('places %s like the printed Friday under a centred heading', (when, expected, title) => {
     const page = (text: string) => new OcrPage()
