@@ -1946,3 +1946,15 @@ it('checks a displaced time beside an empty time cell', () => {
   expect(rows.map((r) => [r.course, r.start])).toEqual([['MATH 19A', '12:00'], ['ECON 113', null]])
   expect(rows[0].issues.has('unsureText')).toBe(true)
 })
+
+it.each(['left', 'right'])('measures a Saturday-first week from the %s edges of unequal names', (side) => {
+  const names = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+  const headings = names.map((name, i): [number, number, string] => [25 + 280 * i + (side === 'left' ? 0 : 265 - name.length * 8), 20, name])
+  const rows = positioned([
+    ...headings,
+    [28, 90, 'CSE 30'], [28, 115, '8:00AM - 10:00AM'], [28, 140, 'Cowell Acad 113'],
+    [588, 220, 'HIS 10'], [588, 245, '1:00PM - 3:00PM'], [588, 270, 'Merrill Acad 102'],
+    [1708, 360, 'MATH 19A'], [1708, 385, '3:00PM - 5:00PM'], [1708, 410, 'Merrill Acad 102'],
+  ])
+  expect(rows.map((r) => [r.course, r.days])).toEqual([['CSE 30', [5]], ['HIS 10', [0]], ['MATH 19A', [4]]])
+})

@@ -36,11 +36,9 @@ function findWeek(lines: readonly VisualLine[], tokens: readonly Token[], h: num
       const days = findDays(t.text)?.days ?? [];
       return days.length === 1 ? [{ day: days[0]!, center: t.box.centerX, left: t.left, right: t.right }] : [];
     });
-    if (names[0]?.day === 5 && names.some((n) => n.day < 5)) {
-      names[0].day = -2;
-      if (names[1]?.day === 6) names[1].day = -1;
-    }
-    if (names[0]?.day === 6) names[0].day = -1;
+    if (names[0]?.day === 5 && names.some((n) => n.day < 5)) names[0].day = -2;
+    const sunday = names[names[0]?.day === -2 ? 1 : 0];
+    if (sunday?.day === 6) sunday.day = -1;
     if (names.length < 2) continue;
     const first = names[0]!;
     const last = names[names.length - 1]!;
@@ -52,9 +50,9 @@ function findWeek(lines: readonly VisualLine[], tokens: readonly Token[], h: num
     const fit = alignments.map((key) => {
       const width = (last[key] - first[key]) / span;
       const error = Math.max(...names.map((n) => Math.abs(n[key] - first[key] - (n.day - first.day) * width)));
-      return { width, error };
+      return { width, error, key };
     });
-    const { width } = fit.reduce((a, b) => b.error < a.error ? b : a);
+    const { width, key, error } = fit.reduce((a, b) => b.error < a.error ? b : a);
     if (names.some((n) => Math.abs(n.center - first.center - (n.day - first.day) * width) > width / 4)) continue;
 
     // Project every column onto Monday. Between consecutive word edges the
@@ -73,7 +71,7 @@ function findWeek(lines: readonly VisualLine[], tokens: readonly Token[], h: num
     const points = [...new Set([low, high, ...below.flatMap((t) => [t.left, t.right, t.box.centerX].map(project).filter((x) => x <= high))])].sort((a, b) => a - b);
     const steps = [0, -1, 1, -2, 2];
     const preferred = [first.center - width / 2, first.left - h / 2].flatMap((edge) => steps.map((step) => edge - first.day * width + (step * h) / 4));
-    const edges = [...preferred.filter((x) => x >= low && x <= high), ...points, ...points.slice(1).map((x, i) => (x + points[i]!) / 2)];
+    const edges = [...(key === 'right' && error < 0.1 * h ? [low] : []), ...preferred.filter((x) => x >= low && x <= high), ...points, ...points.slice(1).map((x, i) => (x + points[i]!) / 2)];
     const left = edges.reduce((best, edge) => (cut(edge) < cut(best) ? edge : best));
     const places = edges.filter((edge) => cut(edge) === cut(left));
     if (cut(left) <= below.length / 20) return { bottom: line.bottom, left, places, width, named: new Set(names.map((n) => n.day)) };
