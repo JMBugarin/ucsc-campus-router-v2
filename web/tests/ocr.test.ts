@@ -156,6 +156,16 @@ describe('leveling a schedule photo', () => {
     expect(read(lines)).toEqual(['BME 160 13 09:50-11:25 Cowell Acad 113', 'MATH 19A  08:00-09:05 Oakes 222 noDays'])
   })
 
+  it('levels a page whose words split a class into two rows', () => {
+    const { lines, cell, rowAt } = draw(() => Math.tan((4 * Math.PI) / 180), 8, 18)
+    const row = rowAt([40, 187, 307, 472, 822, 1051])
+    cell(48, 100, 'HIS 115A - Sample Title')
+    row(135, 'Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor')
+    row(170, '32692', '01', 'Lecture', 'MoWeFr 9:20AM - 10:25AM', 'Kresge Acad 3201', 'Pat Doe')
+    row(198, '44075', '01A', 'Discussion', 'Tu 5:20PM - 6:55PM', 'Oakes 222', 'Alex Example')
+    expect(read(lines)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201 unsureText', 'HIS 115A 1 17:20-18:55 Oakes 222'])
+  })
+
   it('uses the words as they are if leveling loses a time', () => {
     const { lines, cell } = turned(0.8)
     const x = { Course: 40, Days: 160, Time: 230, Room: 380 }

@@ -133,6 +133,9 @@ const shared = (r: ParsedRow, was: ParsedRow) =>
     was.startDate === null || (r.startDate === was.startDate && r.endDate === was.endDate),
   ].filter(Boolean).length
 
+/** How many rows have days or a time. In a tilted photo a class can lose them to a row of its own. */
+const timed = ({ rows }: ParsedSchedule) => rows.filter((r) => r.days.length > 0 || r.start !== null).length
+
 /**
  * Uses the reading of the level words if it finds as many classes. No class of the other reading disappears, and one that is
  * complete there does not change without a mark. If the lines do not clearly show the slope, a class that only leveling
@@ -140,7 +143,7 @@ const shared = (r: ParsedRow, was: ParsedRow) =>
  */
 function settle(plain: ParsedSchedule, level: ParsedSchedule, clear: boolean): ParsedSchedule {
   const complete = plain.rows.filter((r) => !needsReview(r))
-  if (level.rows.length < plain.rows.length || level.rows.filter((r) => !needsReview(r)).length < complete.length) return plain
+  if (timed(level) < timed(plain) || level.rows.filter((r) => !needsReview(r)).length < complete.length) return plain
 
   const rows = [...level.rows]
   const open = new Set(rows.keys())
