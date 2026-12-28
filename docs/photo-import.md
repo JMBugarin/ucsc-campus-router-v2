@@ -112,19 +112,36 @@ These are invented pictures in fonts and layouts the project chose, so they flat
 
 ## Tilted photos
 
-Before grouping words into rows, the reader checks whether the words line up better at a slight angle. If the fit improves clearly across the page and on both sides, it shifts each word up or down according to its horizontal position. Otherwise it leaves the word positions alone. This helps keep a room number with the right meeting.
+Before the reader groups words into rows, it checks whether the words line up better on sloped rows. On a rotated page, all rows have the same slope. On a page seen from the side, the slope changes evenly from the top to the bottom. The reader uses two slopes only if they fit clearly better than one. If the fit improves clearly, and on both halves of the page, the reader moves each word up or down to level its row. Otherwise it leaves the word positions alone. This helps keep a room number with the right meeting.
 
-For a separate check, macOS Vision read invented MyUCSC pages drawn digitally and rotated in both directions. Nobody photographed these pages. The counts below are meetings with the correct course, days, times, room and dates that needed no review. The mobile and web readers gave the same counts.
+Nobody photographed the pages in these checks. They are invented MyUCSC pages, drawn digitally. The counts are meetings with the correct course, days, times, room and dates that needed no review. The mobile and web readers gave the same counts.
+
+First, macOS Vision read pages rotated in both directions:
 
 | Tilt | Meetings | Before correction | After correction |
 |---|---:|---:|---:|
 | 0° | 567 | 543 | 543 |
-| 0.5° | 1,134 | 1,101 | 1,101 |
-| 0.75° | 1,134 | 1,036 | 1,091 |
-| 1° | 1,134 | 625 | 1,083 |
-| 1.5° | 1,134 | 239 | 1,055 |
+| 0.5° | 1,134 | 1,101 | 1,102 |
+| 0.75° | 1,134 | 1,036 | 1,092 |
+| 1° | 1,134 | 625 | 1,087 |
+| 1.5° | 1,134 | 239 | 1,060 |
 
-On a separate set at 2°, the count rose from 1 to 457 of 488 meetings compared with the earlier reader on `main`. These checks measure rotation only. Check dates even on unmarked rows. Two previously correct meetings lost their dates when the reader straightened the rows.
+On a separate set at 2°, the count rose from 1 to 458 of 488 meetings.
+
+Then a modelled camera, not a real one, viewed the drawn pages from the side. macOS Vision read these 960 pictures:
+
+| Camera angle to the side | Meetings | Before correction | After correction |
+|---|---:|---:|---:|
+| 0° | 382 | 367 | 367 |
+| 2° | 764 | 738 | 738 |
+| 3° | 764 | 742 | 743 |
+| 4° | 2,292 | 1,263 | 2,171 |
+| 6° | 764 | 392 | 730 |
+| 8° | 1,146 | 387 | 1,084 |
+
+In some of the 4° and 8° pictures the camera is also tipped by 10° or rotated by 0.5°. Another 960 pictures have irregular camera positions, up to 11° to the side, 20° up or down and 2.3° rotated. Their count rose from 3,424 to 5,778 of 6,048 meetings. Tesseract also read 160 of them, and its count rose from 609 to 910 of 1,008. The modelled camera adds no blur, shadow or lens distortion, so a real photo can read worse.
+
+The correction also has a cost. In all these checks together, nine meetings that were right before are not right now. Three lost their dates without a mark, and six ask for a review. One more meeting, which had no dates before, is now missing without a mark. Check the dates, and compare the list with your schedule, even if no class is marked.
 
 ## Repeating the six-class check
 
