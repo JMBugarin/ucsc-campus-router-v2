@@ -38,19 +38,22 @@ export class Token {
   }
 }
 
-/** Each pair closer than the tolerance contributes the remaining distance in that window. */
-function rowScore(tokens: Token[], slope: number, tolerance: number): number {
-  const y = tokens.map((t) => t.centerY - slope * t.box.centerX).sort((a, b) => a - b);
-  let score = 0;
+const parts = 16;
+
+/** Each pair closer than the tolerance gives its part of the page the distance that is left in that window. */
+function rowScores(centers: Float64Array, tolerance: number, tall: number): number[] {
+  const y = centers.sort();
+  const scores = Array<number>(parts).fill(0);
   let first = 0;
   let sum = 0;
   for (let i = 0; i < y.length; i++) {
     const center = y[i]!;
     while (first < i && center - y[first]! > tolerance) sum -= y[first++]!;
-    score += (i - first) * (tolerance - center) + sum;
+    const part = Math.max(0, Math.min(parts - 1, Math.floor((center * parts) / tall)));
+    scores[part]! += (i - first) * (tolerance - center) + sum;
     sum += center;
   }
-  return score;
+  return scores;
 }
 
 function straighten(tokens: Token[]): Token[] {
@@ -67,24 +70,51 @@ function straighten(tokens: Token[]): Token[] {
   const span = x[x.length - 1]! - x[0]!;
   if (span < 15 * height || x.some((v, i) => i > 0 && v - x[i - 1]! > span / 3)) return tokens;
 
+  // Seen from the side, the rows of a page point at one spot: their slope changes evenly from top to bottom.
   const tolerance = height * 0.35;
-  let best = Math.max(sample.length * tolerance, rowScore(sample, 0, tolerance) * 1.15);
-  let slope = 0;
-  for (let step = -30; step <= 30; step++) {
-    const score = rowScore(sample, step / 500, tolerance);
-    if (score > best) {
+  const middle = x[0]! + span / 2;
+  const y = sample.map((t) => t.centerY);
+  const start = Math.min(...y);
+  const tall = Math.max(height, Math.max(...y) - start);
+  const slopes = Array.from({ length: 101 }, (_, i) => (i - 50) / 500);
+  const scores = slopes.map((slope) => {
+    const centers = Float64Array.from(sample, (t) => t.centerY - start - slope * (t.box.centerX - middle));
+    return rowScores(centers, tolerance, tall);
+  });
+  const scoreOf = (top: number, bottom: number) => {
+    let sum = 0;
+    for (let i = 0; i < parts; i++) sum += scores[Math.round(top + ((bottom - top) * (i + 0.5)) / parts)]![i]!;
+    return sum;
+  };
+
+  let best = Math.max(sample.length * tolerance, scoreOf(50, 50) * 1.2);
+  let top = 0;
+  let bottom = 0;
+  // A camera brings the rows less than a fifth closer at one side of the page.
+  const reach = Math.floor((200 * tall) / span);
+  for (let i = 0; i <= 100; i++) {
+    for (let j = Math.max(0, i - reach); j <= Math.min(100, i + reach); j++) {
+      const score = scoreOf(i, j) / (i === j ? 1 : 1.05);
+      if (score <= best) continue;
       best = score;
-      slope = step / 500;
+      top = slopes[i]!;
+      bottom = slopes[j]!;
     }
   }
-  if (Math.abs(slope) < 0.004) return tokens;
+  if (Math.max(Math.abs(top), Math.abs(bottom)) < 0.004) return tokens;
+
+  const level = (t: Token) => {
+    const fromMiddle = t.box.centerX - middle;
+    return start + (t.centerY - start - top * fromMiddle) / (1 + ((bottom - top) / tall) * fromMiddle);
+  };
   // Two unrelated blocks can line up by chance. Each side must improve on its own.
-  const middle = x[0]! + span / 2;
+  const total = (words: Token[], center: (t: Token) => number) =>
+    rowScores(Float64Array.from(words, center), tolerance, tall).reduce((a, b) => a + b);
   for (const half of [sample.filter((t) => t.box.centerX < middle), sample.filter((t) => t.box.centerX >= middle)]) {
-    if (rowScore(half, slope, tolerance) <= rowScore(half, 0, tolerance)) return tokens;
+    if (total(half, level) <= total(half, (t) => t.centerY)) return tokens;
   }
   return tokens.map((t) => {
-    const dy = slope * t.box.centerX;
+    const dy = t.centerY - level(t);
     return new Token(t.text, new Box(t.left, t.top - dy, t.right, t.bottom - dy), t.confidence, t.source);
   });
 }

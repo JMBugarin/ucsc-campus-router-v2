@@ -29,13 +29,12 @@ const recognizedLine = (text: string, box: Box, rest: Partial<RecognizedLine> = 
 });
 
 describe('leveling a schedule photo', () => {
-  function table(angle: number, teacher: string) {
-    const slope = Math.tan((angle * Math.PI) / 180);
+  function draw(slope: (y: number) => number) {
     const lines: RecognizedLine[] = [];
     function cell(x: number, y: number, text: string) {
       const words = text.split(' ').map((word) => {
         const right = x + word.length * 9;
-        const top = y + slope * ((x + right) / 2);
+        const top = y + slope(y) * ((x + right) / 2);
         const box = new Box(x, top, right, top + 22);
         x = right + 9;
         return { text: word, box };
@@ -45,6 +44,11 @@ describe('leveling a schedule photo', () => {
       lines.push({ text, box, confidence: 1, words });
     }
     const row = (y: number, ...cells: string[]) => cells.forEach((text, i) => cell([40, 148, 247, 373, 625, 814][i]!, y, text));
+    return { lines, cell, row };
+  }
+
+  function table(angle: number, teacher: string) {
+    const { lines, cell, row } = draw(() => Math.tan((angle * Math.PI) / 180));
     cell(60, 100, 'HIS 115A - Sample Title');
     row(135.2, 'Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor');
     row(170.4, '32692', '01', 'Lecture', 'MoWeFr 9:20AM - 10:25AM', 'Kresge Acad 3201', teacher);
@@ -62,6 +66,24 @@ describe('leveling a schedule photo', () => {
     });
   }
 
+  it.each([1, -1])('levels a page seen from the side, whose rows have different slopes (%s)', (side) => {
+    const { lines, cell, row } = draw((y) => side * (0.06 - y / 10000));
+    const courses = ['HIS 115A', 'CSE 30', 'MATH 19A', 'ECON 113', 'BME 160'];
+    courses.forEach((course, i) => {
+      const y = 100 + 130 * i;
+      cell(60, y, `${course} - Sample Title`);
+      row(y + 35, 'Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor');
+      row(y + 70, '32692', '01', 'Lecture', 'MoWeFr 9:20AM - 10:25AM', 'Kresge Acad 3201', 'Pat Doe');
+      row(y + 95, '44075', '02', 'Lecture', 'Fr 5:20PM - 6:55PM', 'J Baskin Engr 156', 'Alex Example');
+    });
+    expect(parseSchedule(new RecognizedText(1400, 3000, lines)).rows.map((r) => [r.course, r.start, r.location])).toEqual(
+      courses.flatMap((course) => [
+        [course, '09:20', 'Kresge Acad 3201'],
+        [course, '17:20', 'J Baskin Engr 156'],
+      ]),
+    );
+  });
+
   it('levels rows even when the words within each cell are level', () => {
     const page = table(1.5, 'Pat Doe');
     const lines = page.lines.map((line) => ({
@@ -78,6 +100,15 @@ describe('leveling a schedule photo', () => {
   it('leaves a straight table alone', () => {
     const page = table(0, 'Pat Doe');
     expect(tokensOf(page).map((t) => t.box)).toEqual(page.lines.flatMap((l) => l.words.map((w) => w.box)));
+  });
+
+  it('leaves two lists side by side alone', () => {
+    const { lines, cell } = draw(() => 0);
+    for (let y = 100; y < 400; y += 30) {
+      cell(40, y, 'CSE 30 TuTh 9:50AM - 11:25AM');
+      cell(400, y + 12, 'Kresge Acad 3201 Alex Example');
+    }
+    expect(tokensOf(new RecognizedText(1400, 3000, lines)).map((t) => t.box)).toEqual(lines.flatMap((l) => l.words.map((w) => w.box)));
   });
 
   it('leaves a few words alone', () => {
