@@ -380,6 +380,7 @@ function cellAround(words: readonly Token[], i: number, h: number): Token[] {
 }
 
 class Table {
+  readonly ambiguousDays = new Set<Token>();
   constructor(
     readonly columns: Column[],
     readonly h: number,
@@ -476,7 +477,21 @@ const endsCourse = (subject: string, number: string) => {
   return course !== null && course.to > subject.length;
 };
 
-/** Whether a word goes on with a list of days, such as the `F` of `M W F` under the next heading, and is no initial. */
+/** Initials can have exactly the spacing of the preceding days. Look across the cell boundary too. */
+function instructorInitial(words: readonly Token[], i: number, table: Table): boolean {
+  const t = words[i]!;
+  const last = words[i - 1];
+  const next = words[i + 1];
+  if (!next || !last || !/^[a-z]{1,2}\.?$/i.test(t.text) || !/^[a-z]/i.test(next.text)) return false;
+  const instructor = table.columns.find((c) => c.kind === 'instructor');
+  if (!instructor || Math.abs(t.left - instructor.left) > 2 * table.h || next.left - t.right > table.h) return false;
+  if (typedKinds(next.text)?.kinds.has('days') && next.text.length > 1) return false;
+  const aligned = Math.abs(t.left - instructor.left) <= 0.5 * table.h;
+  const closer = 2 * (next.left - t.right) < t.left - last.right;
+  if (!aligned && t.left < instructor.left && typedKinds(t.text)?.kinds.has('days') && next.left - t.right <= t.left - last.right) table.ambiguousDays.add(t);
+  return aligned || closer;
+}
+
 function endsDays(words: readonly Token[], i: number, kinds: readonly (ColumnKind | null)[], h: number): boolean {
   const [a, b, c] = words.slice(Math.max(0, i - 2), i + 1);
   if (c === undefined || !kinds.slice(-2).every(dayColumn) || ![a!, b!, c].every((t) => typedKinds(t.text)?.kinds.has('days'))) return false;
@@ -504,6 +519,10 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
   for (const [i, t] of words.entries()) {
     const last = words[i - 1];
     const before = kinds[i - 1] ?? null;
+    if (dayColumn(before) && instructorInitial(words, i, table)) {
+      kinds.push('instructor');
+      continue;
+    }
     const own = endsDays(words, i, kinds, table.h) ? before : table.columnOf(t, cellAround(words, i, table.h));
     if (own !== undefined) {
       if (own === null) unnamed = i;
@@ -788,6 +807,7 @@ function readBand(
   const contested: { word: Token; kind: ColumnKind; row: number; closest: number }[] = [];
   const previous = new Map<Token, Token>();
   const roomLeft = columns.find((c) => c.kind === 'room')?.left;
+  const unassigned: Token[] = [];
   const used = anchors.map(() => [] as Token[]);
   let timed = 0;
   for (const line of region) {
@@ -825,7 +845,10 @@ function readBand(
         if (isRoom) nearest = timed;
         else timed = nearest;
       }
-      if (away(nearest) > reach) continue;
+      if (away(nearest) > reach) {
+        if (dayColumn(kind) || timeColumn(kind)) unassigned.push(t);
+        continue;
+      }
       if (friday) uncertain.add(nearest);
       const cell = cells[nearest]!;
       if (!cell.has(kind)) cell.set(kind, []);
@@ -838,13 +861,37 @@ function readBand(
     moveEndUp(cells[k - 1], cell, h);
   });
   const unsure = new Set(contested.filter(({ word, kind, closest }) => !answers(cells[closest]!.get(kind), word, kind)).map(({ row }) => row));
+  // Each timing token is assigned once by the nearest-row loop. A missing cell or a
+  // fragment outside a class makes nearby assignments from other lines uncertain.
+  const check = (days: boolean) => {
+    const matches = (t: Token) => days ? !!findDays(t.text) : hasClock(t.text);
+    const gaps = unassigned.filter(matches).map((t) => t.centerY);
+    const shifted = new Set<number>();
+    for (const [k, cell] of cells.entries()) {
+      const anchor = anchors[k]!;
+      const words = [...cell].flatMap(([kind, tokens]) =>
+        (days ? dayColumn(kind) : timeColumn(kind)) ? tokens.filter(matches) : [],
+      );
+      const timing = [...cell].flatMap(([kind, tokens]) => dayColumn(kind) || timeColumn(kind) ? tokens : []);
+      const complete = timing.some((t) => findDays(t.text)) && findTimeRange(timing.map((t) => t.text).join(' '));
+      const pending = timing.some((t) => /^TBA$/i.test(t.text));
+      if (anchor.withoutClass ? words.length && !complete : !words.length && !pending) gaps.push(anchor.y);
+      if (days && words.some((t) => t.centerY - words[0]!.centerY > h)) gaps.push(anchor.y);
+      if (words.some((t) => Math.abs(t.centerY - anchor.y) > 0.85 * h ||
+        (days && table.columns.some((c) => c.kind === 'instructor' && Math.abs(c.left - t.left) < 1.5 * h)))) shifted.add(k);
+    }
+    return (k: number) => shifted.has(k) && gaps.some((y) => Math.abs(y - anchors[k]!.y) < 2 * reach);
+  }
+  const displacedDays = check(true);
+  const displacedTime = check(false);
   let above: RawRow | undefined;
   return anchors.map(({ withoutClass }, k) => {
     const row = new RawRow('table');
     row.withoutClass = withoutClass;
-    row.guessedDays = uncertain.has(k);
     row.unsure = unsure.has(k);
     row.tokens.push(...used[k]!);
+    row.guessedDays = uncertain.has(k) || displacedDays(k) || row.tokens.some((t) => table.ambiguousDays.has(t));
+    row.displacedTime = displacedTime(k);
     const textOf = (tokens: Token[]) =>
       linesOf(tokens, h)
         .map((l) => l.text)

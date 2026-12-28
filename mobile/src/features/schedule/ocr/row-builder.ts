@@ -117,7 +117,7 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   for (const t of raw.tokens) {
     if (t.confidence < lowest) lowest = t.confidence;
   }
-  if (lowest < unsureBelow || raw.unsure || (raw.structure === 'table' && (needsNumber.test(room) || isMixed(timeText, range)))) issues.add('unsureText');
+  if (lowest < unsureBelow || raw.displacedTime || raw.unsure || (raw.structure === 'table' && (needsNumber.test(room) || isMixed(timeText, range)))) issues.add('unsureText');
   let confidence = structureCertainty[raw.structure];
   for (const issue of issues) confidence *= severityFactor[rowIssues[issue].severity];
   return {

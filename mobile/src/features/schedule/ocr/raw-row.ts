@@ -24,6 +24,7 @@ export class RawRow {
   readonly cells = new Map<ColumnKind, string>();
   readonly tokens: Token[] = [];
   guessedDays = false;
+  displacedTime = false;
   guessedCourse = false;
   unsure = false;
   withoutClass = false;

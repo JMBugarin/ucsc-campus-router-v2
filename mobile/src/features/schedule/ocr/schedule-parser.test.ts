@@ -2587,3 +2587,89 @@ describe('a letter or a 1 that can be a bar', () => {
     expect(beside(beforeTime, `${course} 9:20 AM - 10:25 AM MWF`, 'BE 152')).toEqual([course, [0, 2, 4], '09:20', 'BE 152']);
   });
 });
+
+function positioned(cells: [number, number, string][], width = 8) {
+  const lines = cells.map(([left, y, text]) => {
+    let x = left;
+    const words = text.split(' ').map((word) => {
+      const box = new Box(x, y, x + width * word.length, y + 20);
+      x = box.right + width;
+      return { text: word, box }
+    });
+    return { text, words, box: new Box(left, y, x - width, y + 20), confidence: 1 }
+  });
+  return parseSchedule(new RecognizedText(2048, 1024, lines)).rows;
+}
+
+describe('ownership of days and clocks', () => {
+  function spaced(name: string, heading = 250, first = 'M', second = 'W') {
+    return positioned([
+      [30, 20, 'Course'], [180, 20, 'Days'], [heading, 20, 'Instructor'], [490, 20, 'Time'], [750, 20, 'Room'],
+      [30, 80, 'CSE 30'], [180, 80, first], [215, 80, second], [250, 80, name], [490, 80, '8:00AM - 9:00AM'], [750, 80, 'Cowell Acad 113'],
+    ])[0]!
+  }
+  it.each(['F Smith', 'F. Smith', 'F M Smith', 'T Smith', 'S Smith', 'Sa Smith'])('keeps %s with the instructor', (name) => {
+    expect(spaced(name).days).toEqual([0, 2]);
+  });
+  it('uses the gap to the surname when the heading is offset', () => {
+    expect(spaced('F Smith', 278).days).toEqual([0, 2]);
+    expect(spaced("F Smith", 278).issues.has("guessedDays")).toBe(true)
+    expect(spaced('F Smith', 278, 'T', 'R').days).toEqual([1, 3]);
+  });
+  it('keeps a final day with no surname', () => {
+    expect(spaced('F').days).toEqual([0, 2, 4]);
+  });
+  it('questions a day from another column beside detached days', () => {
+    const rows = positioned([
+      [30, 20, 'Class'], [145, 20, 'Day'], [241, 20, 'Time'], [356, 20, 'Instructor'], [462, 20, 'Room'],
+      [30, 237, 'ECON 113'], [241, 237, '14:00 - 17:00'], [356, 237, 'A Friday'], [462, 237, 'Cowell Acad 113'], [145, 252, 'M W'],
+    ], 7.5);
+    expect(rows[0]!.issues.has('guessedDays') || rows[0]!.days.join('') === '02').toBe(true);
+  });
+  it('checks both shifted rows when the last days are left over', () => {
+    const rows = positioned([
+      [30.00, 20.00, 'Course'],
+      [162.77, 20.00, 'Description'],
+      [340.83, 20.00, 'Days'],
+      [472.74, 20.00, 'Instructor'],
+      [634.84, 20.00, 'Time'],
+      [849.31, 20.00, 'Location'],
+      [30.00, 55.48, 'SOCY 1'],
+      [162.77, 55.48, 'World Music'],
+      [340.83, 55.48, 'Mon Wed Fri'],
+      [483.15, 55.48, 'A Friday'],
+      [634.84, 55.48, '8:00AM - 9:05AM'],
+      [849.31, 55.48, 'Merrill Acad 102'],
+      [30.00, 84.85, 'PHIL 11'],
+      [162.77, 84.85, 'Statistics'],
+      [340.83, 84.85, 'Mon Wed'],
+      [483.15, 84.85, 'S. Moore'],
+      [634.84, 84.85, '1:30PM - 3:05PM'],
+      [849.31, 84.85, 'Nat Sci 2 Annex 101'],
+      [30.00, 114.23, 'ECON 113'],
+      [162.77, 114.23, 'Modern'],
+      [498.78, 114.23, 'Staff'],
+      [634.84, 114.23, '1:00PM - 2:00PM'],
+      [162.77, 140.34, 'Physics for'],
+      [849.31, 140.34, 'Oakes 222'],
+      [162.77, 166.44, 'Engineers'],
+      [340.83, 166.44, 'Wed'],
+      [30.00, 195.82, 'LIT 1'],
+      [162.77, 195.82, 'History of'],
+      [483.15, 195.82, 'Mo Salah'],
+      [634.84, 195.82, '1:20PM - 2:25PM'],
+      [162.77, 221.92, 'Art in'],
+      [849.31, 221.92, 'Soc Sci 2 075'],
+      [162.77, 248.03, 'Europe'],
+      [340.83, 248.03, 'Mon Wed Fri'],
+      [30.00, 277.41, 'MATH 19A'],
+      [162.77, 277.41, 'Introduction'],
+      [483.15, 277.41, 'L Nguyen'],
+      [634.84, 277.41, '1:00PM - 2:00PM'],
+      [849.31, 290.46, 'Kresge Acad 3201'],
+      [162.77, 303.51, 'to Economics'],
+      [340.83, 303.51, 'Wed'],
+    ], 10.416423738375308);
+    expect(rows.filter((r) => r.issues.has('guessedDays')).map((r) => r.course)).toEqual(['LIT 1', 'MATH 19A']);
+  });
+});

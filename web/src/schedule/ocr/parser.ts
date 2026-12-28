@@ -48,7 +48,7 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   const daysCell = cell('days')
   const daysMatch = daysCell ? findDays(daysCell) : findDays(timeText, range?.from ?? null)
   if (!daysMatch) issues.add('noDays')
-  else if (daysMatch.certainty === 'guessed' || (raw.structure === 'table' && isCut(daysCell || timeText, daysMatch))) issues.add('guessedDays')
+  else if (raw.guessedDays || daysMatch.certainty === 'guessed' || (raw.structure === 'table' && isCut(daysCell || timeText, daysMatch))) issues.add('guessedDays')
   else if (daysMatch.certainty === 'repaired') issues.add('correctedText')
 
   const courseText = cell('course')
@@ -101,7 +101,7 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   if (dates.length < 2) issues.add('noDates')
 
   const lowest = raw.tokens.reduce((m, t) => Math.min(m, t.confidence), 1)
-  if (lowest < UNSURE_BELOW || raw.unsure || (raw.structure === 'table' && (NEEDS_NUMBER.test(room) || isMixed(timeText, range)))) issues.add('unsureText')
+  if (lowest < UNSURE_BELOW || raw.displacedTime || raw.unsure || (raw.structure === 'table' && (NEEDS_NUMBER.test(room) || isMixed(timeText, range)))) issues.add('unsureText')
 
   let confidence = STRUCTURE_CERTAINTY[raw.structure]
   for (const issue of issues) confidence *= issueFactor(issue)
