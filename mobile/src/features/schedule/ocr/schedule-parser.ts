@@ -98,7 +98,7 @@ const shared = (r: ParsedRow, was: ParsedRow) =>
 
 /**
  * Uses the reading of the level words if it finds as many classes. A class that is complete without leveling never disappears
- * or changes without a mark. If the lines do not show the slope, a class that only leveling gives has a mark too.
+ * or changes without a mark. If the lines show little of the slope, a class that only leveling gives has a mark too.
  */
 function settle(plain: ParsedSchedule, level: ParsedSchedule, clear: boolean): ParsedSchedule {
   const complete = plain.rows.filter((r) => !needsReview(r));

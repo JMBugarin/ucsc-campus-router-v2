@@ -75,18 +75,19 @@ describe('leveling a schedule photo', () => {
     )
   })
 
-  const withLevelWords = (lines: RecognizedLine[]) =>
+  /** The page as an OCR gives it whose words follow only this part of the slope inside a line. */
+  const withWordSlope = (part: number, lines: RecognizedLine[]) =>
     lines.map((line) => ({
       ...line,
-      words: line.words.map(({ text, box }) => ({
-        text,
-        box: new Box(box.left, line.box.top, box.right, line.box.top + 22),
-      })),
+      words: line.words.map(({ text, box }) => {
+        const top = line.box.centerY + part * (box.centerY - line.box.centerY) - 11
+        return { text, box: new Box(box.left, top, box.right, top + 22) }
+      }),
     }))
 
-  it('levels rows even when the words within each cell are level', () => {
+  it('levels rows even when the words within each cell follow little of the slope', () => {
     const page = table(1.5, 'Pat Doe')
-    const words = tokensOf({ ...page, lines: withLevelWords(page.lines) })
+    const words = tokensOf({ ...page, lines: withWordSlope(0.1, page.lines) })
     const header = straighten(words)!.words.filter((t) => ['Section', 'Instructor'].includes(t.text))
     expect(Math.abs(header[0].centerY - header[1].centerY)).toBeLessThan(4)
   })
@@ -98,6 +99,8 @@ describe('leveling a schedule photo', () => {
   }
 
   it('leaves a straight table alone', () => expectAlone(table(0, 'Pat Doe').lines))
+
+  it('leaves a page alone if the words within its lines are level', () => expectAlone(withWordSlope(0, table(1.5, 'Pat Doe').lines)))
 
   it('leaves two lists side by side alone', () => {
     const { lines, cell } = draw(() => 0)
@@ -112,11 +115,14 @@ describe('leveling a schedule photo', () => {
 
   it('leaves a long page alone if leveling would resize a word outside the sample', () => {
     const lines: RecognizedLine[] = []
-    const put = (x: number, y: number) => lines.push({ text: `T${lines.length}`, box: new Box(x - 5, y - 5, x + 5, y + 5), confidence: 1, words: [] })
+    const put = (y: (x: number) => number, ...at: number[]) => {
+      const words = at.map((x, i) => ({ text: `T${lines.length}${i}`, box: new Box(x - 5, y(x) - 5, x + 5, y(x) + 5) }))
+      lines.push({ text: words.map((w) => w.text).join(' '), box: words[0].box, confidence: 1, words })
+    }
     for (let r = 0; r < 32; r++) {
       const y = 80 + 19 * r
-      for (let x = 100; x <= 820; x += 48) put(x, y + (0.06 - (0.12 * r) / 31) * (x - 460))
-      if (r % 4 === 3) put(r === 3 ? 5399.0625 : 5000, y)
+      for (let x = 100; x <= 820; x += 48) put((at) => y + (0.06 - (0.12 * r) / 31) * (at - 460), x, x + 14)
+      if (r % 4 === 3) put(() => y, 5000)
     }
     expectAlone(lines)
     const near = lines.filter((l) => l.box.right < 1000)
@@ -133,6 +139,7 @@ describe('leveling a schedule photo', () => {
     cell(x(2), 126, 'ECON 113 We 8:30AM - 9:30AM Kresge Acad 3201')
     cell(x(3), 141, 'MATH 19A Th 8:45AM - 9:45AM Merrill Acad 102')
     cell(x(4), 156, 'BME 160 Fr 9:00AM - 10:00AM Cowell Acad 113')
+    expectAlone(lines)
     expect(read(lines)).toEqual([
       'CSE 30 0 08:00-09:00 Oakes 222',
       'HIS 10 1 08:15-09:15 Thimann 101',
@@ -197,7 +204,7 @@ describe('leveling a schedule photo', () => {
     row(135, 'CSE 30', 'MoWeFr 9:20AM - 10:25AM', 'Oakes 222', '09/24/2026 - 10/30/2026')
     row(163, 'HIS 10', 'TuTh 1:20PM - 2:55PM', 'Thimann 101', '11/02/2026 - 12/04/2026')
     row(191, 'ECON 113', 'Fr 5:20PM - 6:55PM', 'Oakes 105', '09/24/2026 - 12/04/2026')
-    for (const page of [lines, withLevelWords(lines)]) {
+    for (const page of [lines, withWordSlope(0.1, lines)]) {
       expect(read(page)).toEqual([
         'CSE 30 024 09:20-10:25 Oakes 222 2026-09-24',
         'HIS 10 13 13:20-14:55 Thimann 101 2026-11-02 unsureText',
@@ -206,18 +213,18 @@ describe('leveling a schedule photo', () => {
     }
   })
 
-  it('asks about a class that only leveling finds, unless the words inside its lines show the slope', () => {
+  it('asks about a class that only leveling finds, unless the words inside its lines follow much of the slope', () => {
     const { lines, cell, rowAt } = turned(-1.5)
     const row = rowAt([40, 139, 220, 319, 544, 706])
     cell(60, 100, 'HIS 115A - Sample Title')
     row(128, 'Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor')
     row(156, '32692', '01', 'Lecture', 'MoWeFr 9:20AM - 10:25AM', 'Kresge Acad 3201', 'Pat Doe')
-    expect(read(lines)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201'])
+    expect(read(withWordSlope(0.3, lines))).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201'])
 
-    const level = withLevelWords(lines)
-    const [section, component] = [level[8], level[9]]
+    const little = withWordSlope(0.1, lines)
+    const [section, component] = [little[8], little[9]]
     const joined = { ...section, text: '01 Lecture', words: [...section.words, ...component.words] }
-    for (const page of [level, [...level.slice(0, 8), joined, ...level.slice(10)]]) {
+    for (const page of [little, [...little.slice(0, 8), joined, ...little.slice(10)]]) {
       expect(read(page)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201 unsureText'])
     }
   })

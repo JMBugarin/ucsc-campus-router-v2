@@ -58,8 +58,8 @@ function rowScores(centers: Float64Array, tolerance: number, tall: number): numb
 }
 
 /**
- * The words with their rows level, or null if the rows are level already. In a photo the words inside a line follow the slope
- * too (`clear`). On a straight page, blocks at different heights can look like a slope, but their lines stay level.
+ * The words with their rows level, or null if the rows are level already. On a straight page, blocks at different heights can
+ * look like a slope, but the words inside their lines stay level. In a photo these words follow the slope, often only a part of it.
  */
 export function straighten(tokens: Token[]): { words: Token[]; clear: boolean } | null {
   if (tokens.length < 16) return null;
@@ -135,7 +135,8 @@ export function straighten(tokens: Token[]): { words: Token[]; clear: boolean } 
     shown += rise * change;
     removed += change * change;
   }
-  return { words, clear: shown > removed * 0.05 };
+  if (shown <= removed * 0.05) return null;
+  return { words, clear: shown > removed * 0.15 };
 }
 
 export function median(values: Iterable<number>): number {
