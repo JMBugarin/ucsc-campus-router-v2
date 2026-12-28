@@ -163,7 +163,7 @@ describe('leveling a schedule photo', () => {
     row(135, 'Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor')
     row(170, '32692', '01', 'Lecture', 'MoWeFr 9:20AM - 10:25AM', 'Kresge Acad 3201', 'Pat Doe')
     row(198, '44075', '01A', 'Discussion', 'Tu 5:20PM - 6:55PM', 'Oakes 222', 'Alex Example')
-    expect(read(lines)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201 unsureText', 'HIS 115A 1 17:20-18:55 Oakes 222'])
+    expect(read(lines)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201', 'HIS 115A 1 17:20-18:55 Oakes 222'])
   })
 
   it('uses the words as they are if leveling loses a time', () => {
@@ -183,9 +183,9 @@ describe('leveling a schedule photo', () => {
   })
 
   it.each([
-    [1.06, 'Pat Doe', ' unsureText', ' unsureText'],
+    [1.06, 'Pat Doe', '', ' unsureText'],
     [3.5, 'Pat Doe', ' unsureText', ''],
-    [1.5, 'Pat Day', '', ' unsureText'],
+    [1.5, 'Pat Day', '', ''],
   ])('asks only about the rooms that leveling changes (%s degrees)', (angle, teacher, first, second) => {
     expect(read(table(angle, teacher).lines)).toEqual([
       `HIS 115A 024 09:20-10:25 Kresge Acad 3201${first}`,
@@ -531,6 +531,12 @@ describe('a table', () => {
     ['the last of three days, and a teacher with an initial like a day', { 40: 'Time', 320: 'Instructor', 470: 'Days', 570: 'Course', 740: 'Room' }, { 40: '1:20 PM - 2:25 PM', 320: 'Kim,', 392: 'R.', 470: 'M', 510: 'W', 550: 'F', 570: 'CSE 30', 740: 'Thimann 101' }, 'CSE 30 | 0,2,4 | 13:20-14:25 | Thimann 101'],
     ['the last of three days under the next heading', { 40: 'Time', 330: 'Days', 430: 'Course', 600: 'Room' }, { 40: '1:20 PM - 2:25 PM', 330: 'M', 370: 'W', 410: 'F', 430: 'CSE 30', 600: 'Thimann 101' }, 'CSE 30 | 0,2,4 | 13:20-14:25 | Thimann 101'],
     ['a teacher after two days, with an initial like a third one', { 40: 'Course', 180: 'Days', 246: 'Instructor', 440: 'Time', 700: 'Room' }, { 40: 'CSE 30', 180: 'M W', 264: 'F Smith', 440: '1:20 PM - 2:25 PM', 700: 'Thimann 101' }, 'CSE 30 | 0,2 | 13:20-14:25 | Thimann 101'],
+    ['a teacher after the days, with an initial like a day', { 40: 'Course', 200: 'Days', 420: 'Instructor', 640: 'Time', 900: 'Room' }, { 40: 'CSE 30', 200: 'Tue', 420: 'A Friday', 640: '1:00 PM - 2:00 PM', 900: 'Thimann 101' }, 'CSE 30 | 1 | 13:00-14:00 | Thimann 101'],
+    ['a room left of a centred heading, with an initial first', { 80: 'Location', 300: 'Days', 400: 'Course', 560: 'Time' }, { 40: 'J Baskin Engr 156', 300: 'TuTh', 400: 'CSE 30', 560: '1:20 PM - 2:25 PM' }, 'CSE 30 | 1,3 | 13:20-14:25 | J Baskin Engr 156'],
+    ['a teacher close beside two days, with an initial like a third one', { 40: 'Course', 180: 'Days', 280: 'Instructor', 460: 'Time', 700: 'Room' }, { 40: 'CSE 30', 180: 'Mon Wed', 280: 'F Smith', 460: '1:20 PM - 2:25 PM', 700: 'Thimann 101' }, 'CSE 30 | 0,2 | 13:20-14:25 | Thimann 101'],
+    ['days with wide spaces, close beside a section', { 40: 'Course', 150: 'Room', 330: 'Time', 590: 'Days', 725: 'Section' }, { 40: 'CSE 30', 150: 'Thimann 101', 330: '1:20 PM - 2:25 PM', 590: 'Tue', 645: '&', 676: 'Thu', 725: '01' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+    ['a room close beside a campus', { 40: 'Course', 150: 'Days', 260: 'Time', 500: 'Campus', 690: 'Room' }, { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 500: 'Silicon Valley', 690: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+    ['the number of a course under a heading of its own', { 40: 'Class #', 170: 'Section', 300: 'Subject', 430: 'Course', 560: 'Days', 680: 'Time', 940: 'Room' }, { 40: '21248', 170: '01', 300: 'CSE', 442: '30', 560: 'TuTh', 680: '1:20 PM - 2:25 PM', 940: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
     ['the PM of a start under the next heading', { 40: 'Course', 150: 'Days', 240: 'Start', 324: 'End', 430: 'Room', 590: 'Instructor' }, { 40: 'CSE 30', 150: 'TuTh', 240: '1:20 PM', 336: '2:25 PM', 446: 'Soc Sci 2 075', 640: 'Kim' }, 'CSE 30 | 1,3 | 13:20-14:25 | Soc Sci 2 075'],
     ['a room that starts beside the time', { 40: 'Course', 150: 'Days', 260: 'Time', 518: 'Room' }, { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 480: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
     ['a teacher named like a day', { 40: 'Course', 180: 'Instructor', 330: 'Days', 420: 'Time', 700: 'Room' }, { 40: 'CSE 30', 180: 'Mo Salah', 330: 'TuTh', 420: '1:20 PM - 2:25 PM', 700: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
@@ -570,9 +576,42 @@ describe('a table', () => {
     expect(rows.map(brief)).toEqual(['CSE 30 | 1,3 | 13:20-14:25 | Science 2', 'ART 20 | 0,2,4 | 09:00-10:00 | Music Room'])
   })
 
+  it.each<[string, Cells, Cells]>([
+    ['title', { 40: 'Course', 160: 'Title', 330: 'Units', 420: 'Days', 540: 'Time', 800: 'Room' }, { 160: 'Calculus', 366: '5' }],
+    ['course', { 40: 'Course Title', 330: 'Units', 420: 'Days', 540: 'Time', 800: 'Room' }, { 142: 'Calculus', 366: '5' }],
+  ])('leaves the units out of the %s', (_, heads, cells) => {
+    const { rows } = parseSchedule(reading(heads, { 40: 'CSE 30', ...cells, 420: 'MWF', 540: '9:20 AM - 10:25 AM', 800: 'Thimann 101' }))
+    expect(rows.map((r) => [r.course, r.title])).toEqual([['CSE 30', 'Calculus']])
+  })
+
   it('reads a cell that does not start at its heading, and leaves out words that are left of all headings', () => {
     const { rows } = parseSchedule(reading({ 330: 'Section', 430: 'Days & Times', 900: 'Room' }, { 20: 'CSE 30 - Systems', 330: '02', 430: 'TuTh 1:20 PM - 2:25 PM', 800: 'Thimann 101' }))
     expect(rows.map((r) => [r.section, r.location])).toEqual([['02', 'Thimann 101']])
+  })
+
+  it.each([
+    ['1:20 PM - 2:25 PM', 'Crown Classroom'],
+    ['1:20 PM - 2:25 PM', 'Soc Sci 2'],
+    ['1:20 PM - 2:25 PM 3:30 PM', 'Thimann 101'],
+    ['1:20 PM 2:25 PM -', 'Thimann 101'],
+  ])('asks about a cell that was cut or has words of another row: %s in %s', (time, room) => {
+    const { rows } = parseSchedule(reading({ 40: 'Course', 180: 'Days', 300: 'Time', 660: 'Room' }, { 40: 'CSE 30', 180: 'TuTh', 300: time, 660: room }))
+    expect(rows.map((r) => [r.start, r.end, r.location, [...r.issues]])).toEqual([['13:20', '14:25', room, ['noDates', 'unsureText']]])
+  })
+
+  it.each([['Mo,wWe', [0]], ['Monday, Wedresday', [0]], ['Tw/Th', [3]]])('asks about days with one that cannot be read: %s', (days, found) => {
+    const { rows } = parseSchedule(reading({ 40: 'Course', 180: 'Days', 420: 'Time', 660: 'Room' }, { 40: 'CSE 30', 180: days, 420: '1:20 PM - 2:25 PM', 660: 'Thimann 101' }))
+    expect(rows.map((r) => [r.days, [...r.issues]])).toEqual([[found, ['guessedDays', 'noDates']]])
+  })
+
+  it('does not ask about days after the time', () => {
+    const { rows } = parseSchedule(reading({ 40: 'Course', 180: 'Days & Times', 560: 'Room' }, { 40: 'CSE 30', 180: '9:20 AM - 10:25 AM, MWF', 560: 'Thimann 101' }))
+    expect(rows.map((r) => [r.days, [...r.issues]])).toEqual([[[0, 2, 4], ['noDates']]])
+  })
+
+  it.each(['1:20 PM - 2:25 PM -', '1:20 PM to 2:25 PM', '1:20 PM 2:25 PM'])('does not ask about a whole time under the heading of the starts: %s', (time) => {
+    const { rows } = parseSchedule(reading({ 40: 'Course', 180: 'Days', 300: 'Start', 560: 'End', 660: 'Room' }, { 40: 'CSE 30', 180: 'TuTh', 300: time, 660: 'Thimann 101' }))
+    expect(rows.map((r) => [r.start, r.end, [...r.issues]])).toEqual([['13:20', '14:25', ['noDates']]])
   })
 
   it('keeps a class if the number of its course is beside the PM of a time', () => {
@@ -726,8 +765,8 @@ describe('a table', () => {
       const { rows } = parseSchedule(
         reading(
           { 150: 'Course', 264: 'Section', 380: 'Days', 500: 'Time', 800: 'Room' },
-          { 4: 'CSE 30 Calculus II', 250: '01', 380: 'MWF', 500: '9:20 AM - 10:25 AM', 800: 'Thimann 101' },
-          { 20: 'ART 20 Drawing', 250: '02', 380: 'TuTh', 500: '10:40 AM - | 1:45 AM', 800: 'Oakes 222' },
+          { 4: 'CSE 30', 122: 'Calculus', 264: '01', 380: 'MWF', 500: '9:20 AM - 10:25 AM', 800: 'Thimann 101' },
+          { 44: 'ART 20', 142: 'Drawing', 264: '02', 380: 'TuTh', 500: '10:40 AM - | 1:45 AM', 800: 'Oakes 222' },
         ),
       )
       expect(rows.map(brief)).toEqual([text.get(morning), ' | 1,3 | null-null | Oakes 222'])
