@@ -1154,10 +1154,9 @@ describe('a week view', () => {
   const MONDAY_TO_FRIDAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
   const DAYS = [...middle(MONDAY_TO_FRIDAY), ...HOURS]
   const LEFT_DAYS: Lines = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((name, i) => [100, { [88 + 280 * i]: name }])
-  const at = (page: Lines, ...blocks: Block[]) =>
-    parseSchedule(readingAt(...page, ...blocks.flatMap(([column, y, ...lines]) => lines.map((text, i): [number, Cells] => [y + 30 * i, { [88 + 280 * column]: text }])))).rows.map(
-      (r) => `${brief(r)}${needsReview(r) ? ` (${reasons(r)[0]})` : ''}`,
-    )
+  const rowsAt = (page: Lines, ...blocks: Block[]) =>
+    parseSchedule(readingAt(...page, ...blocks.flatMap(([column, y, ...lines]) => lines.map((text, i): [number, Cells] => [y + 30 * i, { [88 + 280 * column]: text }])))).rows
+  const at = (page: Lines, ...blocks: Block[]) => rowsAt(page, ...blocks).map((r) => `${brief(r)}${needsReview(r) ? ` (${reasons(r)[0]})` : ''}`)
   const LECTURE = ['CSE 30 - 01', 'Lecture', '9:20AM - 10:25AM', 'Soc Sci 2 075']
   const EVENING = ['MATH 19A - 02', 'Lecture', '5:20PM - 6:55PM', 'Crown Clrm 208']
   const LAB = ['ART 20 - 01A', 'Laboratory', '2:40PM - 4:40PM', 'Kresge Clrm 325']
@@ -1228,6 +1227,57 @@ describe('a week view', () => {
     ])
   })
 
+  it('can have two blocks side by side in one day', () => {
+    const narrow = ['CSE 30', '9:20AM -', '10:25AM', 'Soc Sci 2', '075']
+    expect(at(DAYS, [0, 200, ...narrow], [0.5, 204, 'Study', 'group', '10:00AM -', '11:00AM'], [2, 200, ...narrow], [4, 200, ...narrow])).toEqual([
+      'CSE 30 | 0,2,4 | 09:20-10:25 | Soc Sci 2 075',
+      ' | 0 | 10:00-11:00 |  (No course was found.)',
+    ])
+  })
+
+  it('can have a class right below the names', () => {
+    expect(at(DAYS, [0, 118, ...LAB], [1, 600, ...EVENING], [3, 600, ...EVENING])).toEqual(['ART 20 | 0 | 14:40-16:40 | Kresge Clrm 325', 'MATH 19A | 1,3 | 17:20-18:55 | Crown Clrm 208'])
+  })
+
+  it('finds its columns with two names', () => {
+    const names = middle(MONDAY_TO_FRIDAY).filter((_, i) => i === 1 || i === 3)
+    expect(at(names, [2, 400, ...LAB], [1, 600, ...EVENING], [3, 600, ...EVENING])).toEqual([
+      'MATH 19A | 1,3 | 17:20-18:55 | Crown Clrm 208',
+      'ART 20 | 2 | 14:40-16:40 | Kresge Clrm 325 (Some of this was hard to read.)',
+    ])
+  })
+
+  it('keeps a block together if one of its lines was not read', () => {
+    expect(at(DAYS, [0, 200, LAB[0]], [0, 260, ...LAB.slice(2)], [1, 200, ...LAB])).toEqual(['ART 20 | 0,1 | 14:40-16:40 | Kresge Clrm 325'])
+  })
+
+  it('does not give a course the time of the next block', () => {
+    expect(at(DAYS, [1, 600, ...EVENING], [3, 600, ...EVENING], [2, 200, ...LECTURE.slice(0, 2)], [2, 310, ...LAB.slice(2)])).toEqual([
+      'MATH 19A | 1,3 | 17:20-18:55 | Crown Clrm 208',
+      'CSE 30 | 2 | null-null |  (No time was found.)',
+      ' | 2 | 14:40-16:40 | Kresge Clrm 325 (No course was found.)',
+    ])
+  })
+
+  it('has one class for each section and kind of class', () => {
+    const blocks: Block[] = [[1, 200, ...LAB], [3, 200, 'ART 20 - 01B', ...LAB.slice(1)], [4, 200, LAB[0], 'Seminar', ...LAB.slice(2)]]
+    expect(at(DAYS, ...blocks)).toEqual([1, 3, 4].map((day) => `ART 20 | ${day} | 14:40-16:40 | Kresge Clrm 325`))
+  })
+
+  it('has the section and the kind of class if one block has them', () => {
+    const rows = rowsAt(DAYS, [0, 200, 'ART 20', ...LAB.slice(2)], [1, 200, ...LAB])
+    expect(rows.map((r) => [r.days, r.section, r.component])).toEqual([[[0, 1], '01A', 'Laboratory']])
+  })
+
+  it('keeps a course that is not in a block', () => {
+    const card: Lines = [[10, { 88: 'CSE 12' }], [40, { 88: '9:50AM - 11:25AM Crown Clrm 208' }]]
+    expect(at([...card, ...DAYS], [0, 200, ...LAB], [1, 200, ...LAB], [2, 200, 'ART 20 - 01B', ...LAB.slice(1)])).toEqual([
+      'ART 20 | 0,1 | 14:40-16:40 | Kresge Clrm 325',
+      'ART 20 | 2 | 14:40-16:40 | Kresge Clrm 325',
+      'CSE 12 |  | 09:50-11:25 | Crown Clrm 208 (No days were found.)',
+    ])
+  })
+
   it('keeps a block whose time was not read', () => {
     expect(at(DAYS, [1, 600, ...EVENING], [3, 600, ...EVENING], [2, 400, 'ART 20 - 01A', 'Laboratory', 'Kresge Clrm 325'])).toEqual(['MATH 19A | 1,3 | 17:20-18:55 | Crown Clrm 208', 'ART 20 | 2 | null-null |  (No time was found.)'])
   })
@@ -1243,7 +1293,7 @@ describe('a week view', () => {
 
   // the names of the days, then the classes below them
   const others: [string, Lines, ...Block[]][] = [
-    ['two names', middle(MONDAY_TO_FRIDAY).slice(1, 3), [1, 200, ...LAB], [2, 200, ...EVENING]],
+    ['the columns of only some days', middle(['Tuesday', 'Thursday']), [0, 200, ...LAB], [1, 200, ...EVENING]],
     ['names that are not columns', [0, 0.6, 2, 3, 3.6].map((column, i): [number, Cells] => [100, { [88 + 280 * column]: MONDAY_TO_FRIDAY[i] }]), [0, 200, ...LAB], [2, 200, ...EVENING]],
     ['text over the edges of the columns', middle(MONDAY_TO_FRIDAY), [0, 200, 'ART 20 Introduction Printmaking', ...LAB.slice(2)], [2, 400, 'BIOL 20 Introduction Microbiology', '6:00PM - 8:00PM', 'Crown Clrm 208']],
     ['the classes of one day under the names of all days', middle(MONDAY_TO_FRIDAY), [0, 200, ...LAB], [0, 400, ...EVENING]],
