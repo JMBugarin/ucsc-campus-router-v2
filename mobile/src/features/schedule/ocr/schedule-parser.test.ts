@@ -224,6 +224,21 @@ describe('a MyUCSC page laid out like the real one', () => {
     expect(result.notes).toEqual(['Skipped DEF 30 (dropped).']);
   });
 
+  it('a table whose own title was not read does not take the title above', () => {
+    const head = { 40: 'Section', 220: 'Days & Times', 700: 'Room' };
+    const page = new OcrPage()
+      .line(40, 100, 'CSE 30 - Sample Systems')
+      .cells(160, head)
+      .cells(220, { 40: '01', 220: 'MoWe 9:20 AM - 10:25 AM', 700: 'Kresge Acad 3201' })
+      .line(40, 280, 'PHYS GA - Sample Physics')
+      .cells(340, head)
+      .cells(400, { 40: '01', 220: 'TuTh 1:20 PM - 2:55 PM', 700: 'Oakes 222' });
+    expect(parse(page).rows.map((r) => [brief(r), needsReview(r)])).toEqual([
+      ['CSE 30 |  | [0, 2] | 09:20-10:25 | Kresge Acad 3201', false],
+      [' |  | [1, 3] | 13:20-14:55 | Oakes 222', true],
+    ]);
+  });
+
   it('one table, and three', () => {
     expect(parse(myUcscPage(sampleCourses.slice(0, 1))).rows).toHaveLength(2);
     const third = course('GHI 30', 'Sample Third', [

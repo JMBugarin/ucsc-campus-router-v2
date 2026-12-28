@@ -250,6 +250,17 @@ describe('a table', () => {
     expect([last.course, last.days, last.start, last.end, last.location, last.startDate, last.endDate]).toEqual(['CSE 30', [1], '14:40', '15:45', 'Oakes 222', '2026-09-24', '2026-12-04'])
   })
 
+  it('whose own title was not read does not take the title above', () => {
+    const head = { 40: 'Section', 220: 'Days & Times', 700: 'Room' }
+    const { rows } = parseSchedule(
+      reading({ 40: 'CSE 30 - Sample Systems' }, head, { 40: '01', 220: 'MoWe 9:20 AM - 10:25 AM', 700: 'Kresge Acad 3201' }, { 40: 'PHYS GA - Sample Physics' }, head, { 40: '01', 220: 'TuTh 1:20 PM - 2:55 PM', 700: 'Oakes 222' }),
+    )
+    expect(rows.map((r) => [r.course, r.days, r.start, r.location, needsReview(r)])).toEqual([
+      ['CSE 30', [0, 2], '09:20', 'Kresge Acad 3201', false],
+      ['', [1, 3], '13:20', 'Oakes 222', true],
+    ])
+  })
+
   it('does not take a second reading of the same letter for a day', () => {
     const { rows } = parseSchedule(reading({ 40: 'Course', 360: 'Days', 600: 'Time' }, { 40: 'CSE 30', 356: 'TI', 360: 'F', 600: '9:20 AM - 10:25 AM' }))
     expect(rows.map((r) => r.days)).toEqual([[4]])

@@ -344,6 +344,8 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
 export function readTables(lines: VisualLine[], h: number, notes: string[]): RawRow[] {
   const bands = findBands(lines, h)
   borrowColumns(bands, h)
-  const titles = bands.map((band) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, h)))
+  const above = bands.map((band) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, h)))
+  // the title of the table above is not this table's: its own title was misread
+  const titles = above.map((title, b) => (title === above[b - 1] ? null : title))
   return bands.flatMap((band, b) => readBand(lines, band, titles[b], b + 1 < bands.length ? (titles[b + 1]?.top ?? bandTop(bands[b + 1])) - 0.2 * h : Infinity, h, notes))
 }
