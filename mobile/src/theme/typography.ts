@@ -19,8 +19,6 @@ export const type = {
   caption: style(12, 16, '400'),
 } satisfies Record<string, TextStyle>;
 
-export type TypeVariant = keyof typeof type;
-
 /** `body` for one-line fields. The key is left out because Android reads `lineHeight: undefined` as 0. */
 const { lineHeight, ...inputText } = type.body;
 export { inputText };

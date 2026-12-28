@@ -121,6 +121,13 @@ describe.each(themes)('contrast in the %s theme', (_name, c, map) => {
     }
   });
 
+  it('the tabs are readable over a button that scrolls behind them', () => {
+    const bar = on(parse(c.accentFill).rgb, c.glassBottom);
+    expect(ratio(c.labelSecondary, bar)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(c.labelPrimary, bar)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(c.accentFill, on(bar, c.accentTint))).toBeGreaterThanOrEqual(3);
+  });
+
   it('the icon on the tile of a category is at least 3:1', () => {
     for (const category of Object.keys(categoryColors) as Category[]) {
       const ink = categoryInk(category, map === 'DARK');

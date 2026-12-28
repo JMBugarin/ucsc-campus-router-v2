@@ -19,6 +19,8 @@ import { useTheme } from '@/theme/use-theme';
 type PanelState = {
   layout: PanelLayout;
   detent: Detent;
+  /** Moves the panel to another height. */
+  show: (detent: Detent) => void;
   height: SharedValue<number>;
   keyboard: number;
   /** Ends a drag at [at], the height that it moves to. */
@@ -27,7 +29,7 @@ type PanelState = {
 
 const Context = createContext<PanelState | null>(null);
 
-const usePanel = (): PanelState => {
+export const usePanel = (): PanelState => {
   const panel = useContext(Context);
   if (panel === null) throw new Error('A page needs a Panel around it');
   return panel;
@@ -94,7 +96,7 @@ export function Panel({
   const corner = layout.side ? radii.panel : sheetCorner(typing || bare ? keyboard : 0, safe.bottom);
   const shape = { borderRadius: radii.panel, borderBottomLeftRadius: corner, borderBottomRightRadius: corner };
   return (
-    <Context.Provider value={{ layout, detent: shown, height, keyboard, release }}>
+    <Context.Provider value={{ layout, detent: shown, show: onDetent, height, keyboard, release }}>
       <View style={[styles.window, { backgroundColor: c.land, minWidth: window.fontScale }]}>
         {behind}
         <Animated.View
@@ -103,7 +105,7 @@ export function Panel({
           onBlur={() => setTyping(false)}
           style={[styles.panel, { left: layout.left, width: layout.width }, place]}>
           <GlassSurface radius={{ top: radii.panel, bottom: corner }} style={styles.fill} contentStyle={[styles.content, shape]}>
-            {bare ? null : layout.side ? <View style={styles.sideTop} /> : <Handle detent={shown} onDetent={onDetent} />}
+            {bare ? null : layout.side ? <View style={styles.sideTop} /> : <Handle />}
             {children}
           </GlassSurface>
         </Animated.View>
@@ -113,10 +115,11 @@ export function Panel({
 }
 
 /** The grabber: a tap goes to the next height, and a screen reader hears the height and changes it by swipes. */
-function Handle({ detent, onDetent }: { detent: Detent; onDetent: (detent: Detent) => void }) {
+function Handle() {
+  const { detent, show } = usePanel();
   const step = (by: number) => {
     const next = detents[detents.indexOf(detent as (typeof detents)[number]) + by];
-    if (next !== undefined) onDetent(next);
+    if (next !== undefined) show(next);
   };
   return (
     <DragArea name="grabber">
@@ -127,7 +130,7 @@ function Handle({ detent, onDetent }: { detent: Detent; onDetent: (detent: Deten
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={({ nativeEvent }) => step(nativeEvent.actionName === 'increment' ? 1 : -1)}
         hitSlop={{ top: space.sm, bottom: space.xxs }}
-        onPress={() => onDetent(nextDetent(detent))}
+        onPress={() => show(nextDetent(detent))}
         style={styles.handle}>
         <Grabber />
       </Pressable>
@@ -135,8 +138,8 @@ function Handle({ detent, onDetent }: { detent: Detent; onDetent: (detent: Deten
   );
 }
 
-/** A part of the panel that a finger can drag to change the height. The buttons in it still work. */
-function DragArea({ name, children }: { name: string; children: ReactNode }) {
+/** A part of the panel that a finger can drag to change the height, such as the head of a page. The buttons in it still work. */
+export function DragArea({ name, children }: { name: string; children: ReactNode }) {
   const { layout, height, release } = usePanel();
   const start = useSharedValue(0);
   const { peek, full } = layout.heights;
