@@ -9,6 +9,11 @@ import { STRUCTURE_CERTAINTY, issueFactor, needsReview, type ColumnKind, type Pa
 /** A recognition confidence below this is the reader saying it wasn't sure of the words. */
 const UNSURE_BELOW = 0.45
 
+/** What MyUCSC has after the code of a course: the section, the kind and the number of a class (`-01 LEC (20795)`). */
+const DETAILS = /^[\s-]*(?:[0-9OolI|]{1,3}[A-Za-z]?)?\s*([A-Z]{3})?\s*(?:[([]?[0-9OolI|]{4,6}[\])]?)?$/
+/** A title with the kind of class after it: `Intro Sociology (Lecture)`. */
+const TITLE_AND_KIND = /^(.*\S)\s*\(([A-Za-z]{5,})\)?$/
+
 /** Reads the fields of one class from the text of its cells, or null if nothing in it looks like a class. */
 export function buildRow(raw: RawRow): ParsedRow | null {
   const cell = (kind: ColumnKind) =>
@@ -40,12 +45,18 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   else if (course.certainty === 'repaired') issues.add('correctedText')
   if (!range && !daysMatch && !course) return null
 
+  const componentCell = cell('component')
   let title = cell('title')
+  let kind = componentCell
   if (!title && course) {
     // a table's course line has its title after the code, and the dash between them is often not read at all
     const after = courseText.slice(course.to)
-    title = raw.structure === 'table' ? after.replace(/^[\s-]+/, '').trim() : (/^\s*-\s+(\S.*)$/.exec(after)?.[1]?.trim() ?? '')
+    const details = raw.structure === 'table' ? DETAILS.exec(after) : null
+    if (details && (!details[1] || closestComponent(details[1]))) kind ||= details[1] ?? ''
+    else title = raw.structure === 'table' ? after.replace(/^[\s-]+/, '').trim() : (/^\s*-\s+(\S.*)$/.exec(after)?.[1]?.trim() ?? '')
   }
+  const titled = raw.structure === 'table' && !kind ? TITLE_AND_KIND.exec(title) : null
+  if (titled && closestComponent(titled[2])) [, title, kind] = titled
 
   // a class number and its section read as one word ("2918301"): the number is the first five digits
   let section = sectionOfCell(cell('section')) ?? ''
@@ -55,10 +66,9 @@ export function buildRow(raw: RawRow): ParsedRow | null {
     if (section) issues.add('splitText')
   }
 
-  const componentCell = cell('component')
   let component = ''
   if (raw.structure === 'table') {
-    component = closestComponent(componentCell) ?? findComponent(componentCell) ?? ''
+    component = closestComponent(kind) ?? findComponent(kind) ?? ''
     if (!section) section = findSection(courseText) ?? ''
   } else {
     const both = findSectionAndComponent(componentCell)
@@ -67,7 +77,9 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   }
   if (!section && course) section = /^\s*-\s*(\d{2}[A-Z]?)(?![0-9:])/.exec(courseText.slice(course.to))?.[1] ?? ''
 
-  const room = cleanRoom(cell('room'))
+  // a table without a column for the room has it after the time
+  const inTimes = raw.structure === 'table' && !raw.cells.has('room') && raw.cells.has('daysTimes') && range ? timeText.slice(range.to) : ''
+  const room = cleanRoom(cell('room') || inTimes)
   // a footer can have one of these too
   if (raw.withoutClass && [daysMatch, range, room.length > 2].filter(Boolean).length < 2) return null
   if (!room) issues.add('noRoom')

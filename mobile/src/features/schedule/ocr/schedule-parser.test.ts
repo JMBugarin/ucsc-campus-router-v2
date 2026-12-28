@@ -949,7 +949,7 @@ describe('a row of a table without a course that can be read', () => {
   it('is kept if the line reader leaves it out', () => {
     const result = table(
       { 100: 'Course', 240: 'Days', 360: 'Time', 640: 'Room' },
-      { 20: 'CSE 30', 240: 'MWF', 360: '9:20 AM - 10:25 AM', 640: 'Thimann 101' },
+      { 4: 'CSE 30', 240: 'MWF', 360: '9:20 AM - 10:25 AM', 640: 'Thimann 101' },
       { 20: 'ART 20', 240: 'TuTh', 360: '10:40 AM - | 1:45 AM', 640: 'Oakes 222' },
     );
     expect(briefs(result)).toEqual([text.get(morning), ' |  | [1, 3] | null-null | Oakes 222']);
@@ -1023,7 +1023,7 @@ describe('a row of a table without a course that can be read', () => {
   it('is left to the line reader if only a title and a section are under the headings', () => {
     const result = table(
       { 150: 'Course', 264: 'Section', 380: 'Days', 500: 'Time', 800: 'Room' },
-      { 20: 'CSE 30 Calculus II', 250: '01', 380: 'MWF', 500: '9:20 AM - 10:25 AM', 800: 'Thimann 101' },
+      { 4: 'CSE 30 Calculus II', 250: '01', 380: 'MWF', 500: '9:20 AM - 10:25 AM', 800: 'Thimann 101' },
       { 20: 'ART 20 Drawing', 250: '02', 380: 'TuTh', 500: '10:40 AM - | 1:45 AM', 800: 'Oakes 222' },
     );
     expect(briefs(result)).toEqual([text.get(morning), ' |  | [1, 3] | null-null | Oakes 222']);
@@ -1125,6 +1125,172 @@ describe('a row of a table without a course that can be read', () => {
       expect(briefs(result)).toEqual([read, 'CSE 30 |  | [0, 2, 4] | 13:00-17:00 | ']);
       expect(result.rows.map(needsReview)).toEqual([false, true]);
     });
+  });
+});
+
+describe('the tables of MyUCSC', () => {
+  const read = (...rows: [number, Cells][]) => parse(rows.reduce((page, [y, cells]) => page.cells(y, cells), new OcrPage({ width: 1400 })));
+  const all = (s: ParsedSchedule) => s.rows.map((r) => [brief(r), r.section, r.title, needsReview(r)]);
+
+  it('the shopping cart, with its field for a class number beside the headings', () => {
+    const result = read(
+      [60, { 40: 'Enter Class Nbr', 400: 'Class', 620: 'Days/Times', 820: 'Room', 1000: 'Instructor', 1160: 'Units', 1260: 'Status' }],
+      [108, { 400: 'CSE 30-01', 620: 'MoWeFr', 820: 'Earth&Marine', 1000: 'Staff', 1160: '5.00' }],
+      [138, { 400: '(20001)', 620: '9:20AM -', 820: 'B206' }],
+      [168, { 620: '10:25AM' }],
+      [216, { 400: 'CSE 30-01A', 620: 'Mo 3:30PM -', 820: 'Crown Clrm', 1000: 'Staff' }],
+      [246, { 400: '(20002)', 620: '4:40PM', 820: '202' }],
+    );
+    expect(all(result)).toEqual([
+      ['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Earth&Marine B206', '01', '', false],
+      ['CSE 30 |  | [0] | 15:30-16:40 | Crown Clrm 202', '01A', '', false],
+    ]);
+  });
+
+  it('the page to drop a class, with each heading in the middle of its column', () => {
+    const result = read(
+      [60, { 70: 'Class', 262: 'Description', 484: 'Days/Times', 714: 'Room', 858: 'Instructor', 1014: 'Units' }],
+      [108, { 40: 'SOCY 1-01', 220: 'Intro Sociology', 460: 'MoWe 5:00PM -', 660: 'Media Theater', 840: 'A. Example', 1020: '5.00' }],
+      [138, { 40: '(20003)', 220: '(Lecture)', 460: '6:45PM', 660: 'M110' }],
+      [186, { 40: 'SOCY 1-01A', 220: 'Intro Sociology', 460: 'Mo 8:00AM -', 660: 'Eight Acad', 840: 'Staff' }],
+      [216, { 40: '(20004)', 220: '(Discussion)', 460: '9:10AM', 660: '242' }],
+    );
+    expect(all(result)).toEqual([
+      ['SOCY 1 | Lecture | [0, 2] | 17:00-18:45 | Media Theater M110', '01', 'Intro Sociology', false],
+      ['SOCY 1 | Discussion | [0] | 08:00-09:10 | Eight Acad 242', '01A', 'Intro Sociology', false],
+    ]);
+  });
+
+  it('the week on the first page, with the days, the time and the room in one cell', () => {
+    const result = read(
+      [60, { 142: 'Class', 378: 'Schedule' }],
+      [108, { 100: 'CHEM 1A-01', 300: 'MoWeFr 12:00PM -' }],
+      [138, { 100: 'LEC (20005)', 300: '1:05PM' }],
+      [168, { 300: 'ClassroomUnit 002' }],
+      [216, { 100: 'CLNI 80A-04', 300: 'TuTh 3:20PM -' }],
+      [246, { 100: 'SEM (20006)', 300: '4:55PM' }],
+      [276, { 300: 'Soc Sci 2 171' }],
+      [306, { 300: 'Tu 7:10PM - 9:10PM' }],
+      [336, { 300: 'Oakes 222' }],
+    );
+    expect(all(result)).toEqual([
+      ['CHEM 1A | Lecture | [0, 2, 4] | 12:00-13:05 | ClassroomUnit 002', '01', '', false],
+      ['CLNI 80A | Seminar | [1, 3] | 15:20-16:55 | Soc Sci 2 171', '04', '', false],
+      ['CLNI 80A | Seminar | [1] | 19:10-21:10 | Oakes 222', '04', '', true],
+    ]);
+  });
+
+  it('MyScheduler, with the subject and the number of a course in two columns', () => {
+    const result = read(
+      [60, { 40: 'Class #', 160: 'Status', 290: 'Section', 400: 'Subject', 510: 'Course', 610: 'Instructor', 830: 'Day(s) & Location(s)', 1160: 'Credits' }],
+      [108, { 40: '20007', 160: 'Enrolled', 310: '01', 420: 'CSE', 530: '30', 610: 'Example, A', 780: 'TTh 7:10pm - 8:45pm -', 1180: '5' }],
+      [138, { 780: 'J Bask Aud 101' }],
+      [186, { 40: '20008', 160: 'Enrolled', 310: '02', 420: 'ART', 530: '20', 610: 'Example, B', 780: 'MWF 9:20am - 10:25am -', 1180: '5' }],
+      [216, { 780: 'Oakes 222' }],
+    );
+    expect(all(result)).toEqual([
+      ['CSE 30 |  | [1, 3] | 19:10-20:45 | J Bask Aud 101', '01', '', false],
+      ['ART 20 |  | [0, 2, 4] | 09:20-10:25 | Oakes 222', '02', '', false],
+    ]);
+  });
+
+  it('a table whose last headings were read only in the table above it', () => {
+    const result = read(
+      [40, { 40: 'SOCY 1 - Intro Sociology' }],
+      [70, { 40: 'Class Nbr', 190: 'Section', 310: 'Component', 470: 'Days & Times', 800: 'Room', 1030: 'Instructor' }],
+      [100, { 40: '20009', 190: '01', 310: 'Lecture', 470: 'TuTh 5:20PM - 6:55PM', 800: 'Thimann 101', 1030: 'Staff' }],
+      [170, { 40: 'ART 20 - Drawing' }],
+      [200, { 190: 'Section', 310: 'Component', 470: 'Days & Times' }],
+      [230, { 40: '20010', 190: '01', 310: 'Lecture', 470: 'MoWe 2:40PM - 3:45PM', 820: 'Oakes 222', 1050: 'A. Example' }],
+      [260, { 40: '20011', 190: '01A', 310: 'Discussion', 470: 'Fr 9:20AM - 10:25AM', 820: 'Crown Clrm 202', 1050: 'Staff' }],
+    );
+    expect(all(result)).toEqual([
+      ['SOCY 1 | Lecture | [1, 3] | 17:20-18:55 | Thimann 101', '01', 'Intro Sociology', false],
+      ['ART 20 | Lecture | [0, 2] | 14:40-15:45 | Oakes 222', '01', 'Drawing', false],
+      ['ART 20 | Discussion | [4] | 09:20-10:25 | Crown Clrm 202', '01A', 'Drawing', false],
+    ]);
+  });
+
+  it('rows with lines far apart and each cell in the middle', () => {
+    const result = read(
+      [60, { 400: 'Class', 620: 'Days/Times', 820: 'Room', 1000: 'Instructor', 1160: 'Units' }],
+      [120, { 620: 'MoWe', 820: 'Media' }],
+      [144, { 400: 'ART 20-01' }],
+      [168, { 620: '5:20PM -', 820: 'Theater', 1000: 'A. Example' }],
+      [192, { 400: '(20012)' }],
+      [216, { 620: '6:55PM', 820: 'M110' }],
+      [276, { 620: 'TuTh', 820: 'Physical' }],
+      [300, { 400: 'CSE 30-02' }],
+      [324, { 620: '1:20PM -', 820: 'Sciences', 1000: 'Staff' }],
+      [348, { 400: '(20013)' }],
+      [372, { 620: '2:55PM', 820: '110' }],
+    );
+    expect(all(result)).toEqual([
+      ['ART 20 |  | [0, 2] | 17:20-18:55 | Media Theater M110', '01', '', false],
+      ['CSE 30 |  | [1, 3] | 13:20-14:55 | Physical Sciences 110', '02', '', false],
+    ]);
+  });
+
+  it('a second time beside the second line of its class', () => {
+    const result = read(
+      [60, { 142: 'Class', 378: 'Schedule' }],
+      [108, { 300: 'TuTh 3:20PM - 4:55PM' }],
+      [138, { 100: 'CLNI 80A-04', 300: 'Soc Sci 2 171' }],
+      [168, { 100: 'SEM (20014)', 300: 'Tu 7:10PM - 9:10PM' }],
+      [198, { 300: 'Oakes 222' }],
+    );
+    expect(all(result)).toEqual([
+      ['CLNI 80A | Seminar | [1, 3] | 15:20-16:55 | Soc Sci 2 171', '04', '', false],
+      ['CLNI 80A | Seminar | [1] | 19:10-21:10 | Oakes 222', '04', '', true],
+    ]);
+  });
+
+  it('times under a heading that was read without its last words', () => {
+    const result = read(
+      [60, { 40: 'Class #', 160: 'Status', 290: 'Section', 400: 'Subject', 510: 'Course', 830: 'Day(s)' }],
+      [108, { 40: '20015', 160: 'Enrolled', 310: '01', 420: 'CSE', 530: '30', 780: 'TTh 7:10pm - 8:45pm -' }],
+      [138, { 780: 'J Bask Aud 101' }],
+    );
+    expect(all(result)).toEqual([['CSE 30 |  | [1, 3] | 19:10-20:45 | J Bask Aud 101', '01', '', false]]);
+  });
+
+  it('a page with its second heading misread', () => {
+    const result = read(
+      [60, { 142: 'Class', 378: 'chedule' }],
+      [108, { 100: 'CHEM 1A-01', 300: 'MoWeFr 12:00PM -' }],
+      [138, { 100: 'LEC (20016)', 300: '1:05PM' }],
+      [168, { 300: 'ClassroomUnit 002' }],
+    );
+    expect(all(result)).toEqual([['CHEM 1A | Lecture | [0, 2, 4] | 12:00-13:05 | ClassroomUnit 002', '01', '', false]]);
+  });
+
+  it('titles that end like a class', () => {
+    const result = read(
+      [60, { 40: 'Class', 400: 'Days/Times', 760: 'Room' }],
+      [108, { 40: 'BIOL 20 DNA', 400: 'MoWe 5:20PM - 6:55PM', 760: 'Thimann 101' }],
+      [156, { 40: 'MUSC 80 Choir (Honors)', 400: 'TuTh 1:20PM - 2:55PM', 760: 'Oakes 222' }],
+    );
+    expect(result.rows.map((r) => [r.title, r.component])).toEqual([
+      ['DNA', ''],
+      ['Choir (Honors)', ''],
+    ]);
+  });
+
+  it('asks for the course when its headings were not read and a title is above them', () => {
+    const page = (subject: string, course: string) =>
+      read(
+        [20, { 40: 'ECE 101 Intro Electronics' }],
+        [60, { 40: 'Class #', 160: 'Status', 290: 'Section', 400: subject, 510: course, 610: 'Instructor', 830: 'Day(s) & Location(s)' }],
+        [108, { 40: '20017', 160: 'Enrolled', 310: '01', 420: 'CSE', 530: '30', 610: 'Example, A', 780: 'TTh 7:10pm - 8:45pm - Oakes 222' }],
+      );
+    expect(all(page('Subject', 'Course')).map((r) => [r[0], r[3]])).toEqual([['CSE 30 |  | [1, 3] | 19:10-20:45 | Oakes 222', false]]);
+    expect(all(page('Sul', 'Cou')).map((r) => r[3])).toEqual([true]);
+    const list = read(
+      [20, { 40: 'ECE 101 Intro Electronics' }],
+      [60, { 40: 'Class Nbr', 190: 'Section', 310: 'Component', 470: 'Days & Times', 800: 'Room', 1030: 'Notes' }],
+      [108, { 40: '20018', 190: '01', 310: 'Lecture', 470: 'TuTh 5:20PM - 6:55PM', 800: 'Oakes 222' }],
+    );
+    expect(all(list).map((r) => [r[0], r[3]])).toEqual([['ECE 101 | Lecture | [1, 3] | 17:20-18:55 | Oakes 222', false]]);
   });
 });
 
