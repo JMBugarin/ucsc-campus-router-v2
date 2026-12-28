@@ -2,10 +2,11 @@ import AppKit
 
 // Draws an invented class schedule in the layout of the MyUCSC "Class Schedule" page, for trying picture
 // import without anyone's real schedule.
-// Usage: swift make_sample_schedule.swift out.png
+// Usage: swift make_sample_schedule.swift out.png [--six]
 
-let width = 1500
-let height = 880
+let six = CommandLine.arguments.dropFirst(2).contains("--six")
+let width = six ? 1580 : 1500
+let height = six ? 1460 : 880
 let rep = NSBitmapImageRep(
     bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8, samplesPerPixel: 4,
     hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -37,7 +38,26 @@ struct Course {
     let rows: [[String]]
 }
 
-let courses = [
+let courses = six ? [
+    Course(title: "ART 20 - Sample 1", status: "Enrolled", units: "5.00", rows: [
+        ["10001", "01", "Lecture", "MoWeFr 8:30AM - 9:35AM", "Thimann 101", "A Instructor", "09/24/2026 - 12/04/2026"],
+    ]),
+    Course(title: "MATH 30 - Sample 2", status: "Enrolled", units: "5.00", rows: [
+        ["10002", "01", "Lecture", "TuTh 1:20PM - 2:55PM", "Kresge Acad 3201", "A Instructor", "09/24/2026 - 12/04/2026"],
+    ]),
+    Course(title: "BME 160 - Sample 3", status: "Enrolled", units: "5.00", rows: [
+        ["10003", "01", "Lecture", "TuTh 9:50AM - 11:25AM", "Cowell Acad 113", "A Instructor", "09/24/2026 - 12/04/2026"],
+    ]),
+    Course(title: "HIS 10 - Sample 4", status: "Enrolled", units: "5.00", rows: [
+        ["10004", "01", "Lecture", "MoWeFr 2:40PM - 3:45PM", "Oakes 222", "A Instructor", "09/24/2026 - 12/04/2026"],
+    ]),
+    Course(title: "CSE 101 - Sample 5", status: "Enrolled", units: "5.00", rows: [
+        ["10005", "01", "Lecture", "MoWeFr 1:20PM - 2:25PM", "J Baskin Engr 156", "A Instructor", "09/24/2026 - 12/04/2026"],
+    ]),
+    Course(title: "WRIT 2 - Sample 6", status: "Enrolled", units: "5.00", rows: [
+        ["10006", "01", "Lecture", "TuTh 3:20PM - 4:55PM", "Humanities 1 202", "A Instructor", "09/24/2026 - 12/04/2026"],
+    ]),
+] : [
     Course(title: "XYZ 10 - Sample Calculus", status: "Enrolled", units: "5.00", rows: [
         ["10001", "01A", "Discussion", "Tu 9:00AM - 9:55AM", "Soc Sci 2 075", "To be Announced", "09/24/2026 - 12/04/2026"],
         ["10002", "01", "Lecture", "MoWeFr 1:20PM - 2:25PM", "Kresge Acad 3201", "A Instructor", "09/24/2026 - 12/04/2026"],

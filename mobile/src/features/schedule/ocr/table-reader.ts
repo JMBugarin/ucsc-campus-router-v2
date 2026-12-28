@@ -165,7 +165,8 @@ function leftmostHeading(line: VisualLine): number {
 }
 
 function findBands(lines: VisualLine[], h: number): Band[] {
-  const marked = (l: VisualLine) => l.tokens.some((t) => isHeaderWord(wordOf(t)));
+  // A tightly spaced meeting row can contain a heading word such as “Instructor”.
+  const marked = (l: VisualLine) => l.tokens.some((t) => isHeaderWord(wordOf(t))) && !hasClock(l.text);
   const bands: Band[] = [];
   let i = 0;
   while (i < lines.length) {

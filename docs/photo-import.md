@@ -109,3 +109,22 @@ I drew invented schedules in six layouts (MyUCSC's page at several sizes, phone-
 Set 1's mistakes led to the first repairs and set 2's to the rest; set 3 was read once, on the final code. Every wrong class was marked for review except two in set 1, where a course number read with a letter O split one class in two. The mistakes were mostly letters misread in room names (`Clrm` read as `CIrm`), an end time the phone did not read, and table headings it misread. In set 3, 24 of the 141 right classes were marked anyway, 17 of them because the campus data did not know the way the picture wrote a room (`BE 156` where it expects `J Baskin Engr 156`); the room search finds those.
 
 These are invented pictures in fonts and layouts the project chose, so they flatter real use: they say nothing about glare, a tilted photo of a screen, heavy compression, another app's layout or any language but English. They did not exercise the system photo picker, a photo kept only in iCloud or a HEIC photo from the camera. The one try on a real phone did worse: it read 4 of the 6 classes on a photographed synthetic schedule ([device runs](iphone-beta.md#device-runs)). It has not been tried on a real schedule. The pictures and the scripts that drew and scored them are not in the repository; the readings recorded from 25 pictures like them are, in `mobile/src/test/fixtures/ocr`, and run in CI. Reading takes about a second in the Simulator on a Mac.
+
+## Repeating the six-class check
+
+From the repository root on macOS, run
+`swift scripts/make_sample_schedule.swift /tmp/six.png --six`. Print the
+page, photograph it and keep the photo with the device and build notes.
+The sample uses fall 2026 dates. Check the review screen before saving.
+
+Expect ART 20, MATH 30, BME 160, HIS 10, CSE 101 and WRIT 2, each running
+September 24 through December 4. Compare the days, times and rooms against
+the printout. In particular, check the space in Humanities 1 202.
+
+On December 27, macOS Vision read all six date ranges in the generated PNG.
+Both parsers could absorb a meeting row into the header when the instructor
+was named “A Instructor”. The table reader now treats rows containing clock
+times as data. The web parser recovered all six date ranges, flagged ART 20
+for day review and received “Humanities 1202” from Vision. Both test suites
+replay the MATH 30 row from that run. This check used the digital image on
+a Mac. The original four-of-six phone photo remains unavailable.

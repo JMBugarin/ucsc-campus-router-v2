@@ -28,7 +28,7 @@ const recognizedLine = (text: string, box: Box, rest: Partial<RecognizedLine> = 
   ...rest,
 });
 
-describe('readings the phone really returned', () => {
+describe('recorded OCR readings', () => {
   const keys = ['course', 'title', 'section', 'component', 'days', 'start', 'end', 'location', 'startDate', 'endDate'] as const;
   it.each(ocrFixtures().map((f) => [`${f.name}: ${f.about}`, f] as const))('%s', (_, f) => {
     const result = parseSchedule(f.reading);

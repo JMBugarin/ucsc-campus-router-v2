@@ -1,4 +1,4 @@
-import { courseStatus, editDistance, findCourse, findDays, withFriday } from './fields'
+import { courseStatus, editDistance, findCourse, findDays, hasClock, withFriday } from './fields'
 import { visualLines, type Token, type VisualLine } from './layout'
 import { RawRow, type ColumnKind } from './rows'
 
@@ -138,7 +138,8 @@ function leftmostHeading(line: VisualLine): number {
 }
 
 function findBands(lines: VisualLine[], h: number): Band[] {
-  const marked = (l: VisualLine) => l.tokens.some((t) => isHeaderWord(word(t)))
+  // A tightly spaced meeting row can contain a heading word such as “Instructor”.
+  const marked = (l: VisualLine) => l.tokens.some((t) => isHeaderWord(word(t))) && !hasClock(l.text)
   const bands: Band[] = []
   let i = 0
   while (i < lines.length) {

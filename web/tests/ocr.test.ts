@@ -11,7 +11,7 @@ const fixtures = readdirSync(DIR)
   .sort()
   .map((f) => ({ name: f.replace('.json', ''), ...(JSON.parse(readFileSync(`${DIR}/${f}`, 'utf8')) as { about: string; reading: unknown; expected: { problem: string | null; notes: string[]; rows: Record<string, unknown>[] } }) }))
 
-describe('readings the phone really returned, read the way the app reads them', () => {
+describe('recorded OCR readings, read the way the app reads them', () => {
   it('has the recorded fixtures', () => expect(fixtures.length).toBeGreaterThanOrEqual(20))
   for (const f of fixtures) {
     it(`${f.name}: ${f.about}`, () => {
