@@ -763,6 +763,42 @@ describe('a cell that does not start at its heading', () => {
       'CSE 30 |  | [0, 2] | 13:20-14:25 | Thimann 101',
     ],
     [
+      'a teacher after the days, with an initial like a day',
+      { 40: 'Course', 200: 'Days', 420: 'Instructor', 640: 'Time', 900: 'Room' },
+      { 40: 'CSE 30', 200: 'Tue', 420: 'A Friday', 640: '1:00 PM - 2:00 PM', 900: 'Thimann 101' },
+      'CSE 30 |  | [1] | 13:00-14:00 | Thimann 101',
+    ],
+    [
+      'a room left of a centred heading, with an initial first',
+      { 80: 'Location', 300: 'Days', 400: 'Course', 560: 'Time' },
+      { 40: 'J Baskin Engr 156', 300: 'TuTh', 400: 'CSE 30', 560: '1:20 PM - 2:25 PM' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | J Baskin Engr 156',
+    ],
+    [
+      'a teacher close beside two days, with an initial like a third one',
+      { 40: 'Course', 180: 'Days', 280: 'Instructor', 460: 'Time', 700: 'Room' },
+      { 40: 'CSE 30', 180: 'Mon Wed', 280: 'F Smith', 460: '1:20 PM - 2:25 PM', 700: 'Thimann 101' },
+      'CSE 30 |  | [0, 2] | 13:20-14:25 | Thimann 101',
+    ],
+    [
+      'days with wide spaces, close beside a section',
+      { 40: 'Course', 150: 'Room', 330: 'Time', 590: 'Days', 725: 'Section' },
+      { 40: 'CSE 30', 150: 'Thimann 101', 330: '1:20 PM - 2:25 PM', 590: 'Tue', 645: '&', 676: 'Thu', 725: '01' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
+    [
+      'a room close beside a campus',
+      { 40: 'Course', 150: 'Days', 260: 'Time', 500: 'Campus', 690: 'Room' },
+      { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 500: 'Silicon Valley', 690: 'Thimann 101' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
+    [
+      'the number of a course under a heading of its own',
+      { 40: 'Class #', 170: 'Section', 300: 'Subject', 430: 'Course', 560: 'Days', 680: 'Time', 940: 'Room' },
+      { 40: '21248', 170: '01', 300: 'CSE', 442: '30', 560: 'TuTh', 680: '1:20 PM - 2:25 PM', 940: 'Thimann 101' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
+    [
       'the PM of a start under the next heading',
       { 40: 'Course', 150: 'Days', 240: 'Start', 324: 'End', 430: 'Room', 590: 'Instructor' },
       { 40: 'CSE 30', 150: 'TuTh', 240: '1:20 PM', 336: '2:25 PM', 446: 'Soc Sci 2 075', 640: 'Kim' },
@@ -876,6 +912,14 @@ describe('a cell that does not start at its heading', () => {
       { ...course, 260: 'TuTh', 380: '1:20 PM - 2:25 PM', 620: 'Thimann 101' },
     );
     expect(result.rows.map((r) => [r.course, r.title, r.location])).toEqual([['CSE 30', 'Systems', 'Thimann 101']]);
+  });
+
+  it.each<[string, Cells, Cells]>([
+    ['title', { 40: 'Course', 160: 'Title', 330: 'Units', 420: 'Days', 540: 'Time', 800: 'Room' }, { 160: 'Calculus', 366: '5' }],
+    ['course', { 40: 'Course Title', 330: 'Units', 420: 'Days', 540: 'Time', 800: 'Room' }, { 142: 'Calculus', 366: '5' }],
+  ])('leaves the units out of the %s', (_, heads, cells) => {
+    const result = table(heads, { 40: 'CSE 30', ...cells, 420: 'MWF', 540: '9:20 AM - 10:25 AM', 800: 'Thimann 101' });
+    expect(result.rows.map((r) => [r.course, r.title])).toEqual([['CSE 30', 'Calculus']]);
   });
 
   it('leaves out words that are left of all headings', () => {
@@ -1029,8 +1073,8 @@ describe('a row of a table without a course that can be read', () => {
   it('is left to the line reader if only a title and a section are under the headings', () => {
     const result = table(
       { 150: 'Course', 264: 'Section', 380: 'Days', 500: 'Time', 800: 'Room' },
-      { 20: 'CSE 30 Calculus II', 250: '01', 380: 'MWF', 500: '9:20 AM - 10:25 AM', 800: 'Thimann 101' },
-      { 20: 'ART 20 Drawing', 250: '02', 380: 'TuTh', 500: '10:40 AM - | 1:45 AM', 800: 'Oakes 222' },
+      { 4: 'CSE 30', 122: 'Calculus', 264: '01', 380: 'MWF', 500: '9:20 AM - 10:25 AM', 800: 'Thimann 101' },
+      { 44: 'ART 20', 142: 'Drawing', 264: '02', 380: 'TuTh', 500: '10:40 AM - | 1:45 AM', 800: 'Oakes 222' },
     );
     expect(briefs(result)).toEqual([text.get(morning), ' |  | [1, 3] | null-null | Oakes 222']);
   });
@@ -1461,9 +1505,9 @@ describe('a reader that often takes the F of a day code for an E', () => {
   });
 
   it.each([
-    ['W, E • 11;40 AM - 1;15 PM', [2, 4], 'Who Are'],
-    ['W, E at 11;40 AM - 1;15 PM', [2, 4], 'Who Are'],
-    ['W E; Lec 7;10 PM - 8;45 PM', [2, 4], 'Who Are W'],
+    ['W, E • 11;40 AM - 1;15 PM', [2, 4], 'Who Are We'],
+    ['W, E at 11;40 AM - 1;15 PM', [2, 4], 'Who Are We'],
+    ['W E; Lec 7;10 PM - 8;45 PM', [2, 4], 'Who Are We'],
     ['M / TU/W&E. Staff 9:20 AM - 10:25 AM', [0, 1, 2, 4], 'History'],
   ] as const)('places %s like the printed Friday under a centred heading', (when, expected, title) => {
     const page = (text: string) => new OcrPage()

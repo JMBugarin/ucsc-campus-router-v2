@@ -62,7 +62,7 @@ function columnsOf(tokens: Token[], h: number): Column[] {
       if (['nbr', '#', 'no', 'num', 'number'].includes(at(i + 1) ?? '')) {
         kind = 'nbr'
         consumed = 1
-      } else if (!hasNbr) columns.push({ kind: 'course', left: sorted[i].left, weak: true })
+      } else if (!hasNbr) columns.push({ kind: 'course', left: sorted[i].left, right: sorted[i].right, weak: true })
     } else if (w.startsWith('start') && w.includes('/')) {
       kind = 'dates'
       if (at(i + 1) === 'date' || at(i + 1) === 'dates') consumed = 1
@@ -85,7 +85,7 @@ function columnsOf(tokens: Token[], h: number): Column[] {
     // `Class` far left of `Section` can be a word of a menu beside the table
     if (isFar(c) && isNamed) continue
     // Just before `Section` and `Component` it heads the class numbers, as it does on MyUCSC
-    const column: Column = c.weak && section && named.has('component') ? { kind: 'nbr', left: c.left } : c
+    const column: Column = c.weak && section && named.has('component') ? { kind: 'nbr', left: c.left, right: c.right } : c
     if (!seen.has(column.kind)) {
       seen.add(column.kind)
       result.push(column)
@@ -104,7 +104,7 @@ function addMisreadRoom(columns: Column[], headings: Token[], h: number) {
   const after = Math.max(...timing.map((c) => c.right ?? c.left))
   const between = headings.filter((t) => t.left > after + 0.5 * h && t.right < instructor.left && word(t).length >= 3)
   if (between.length === 1) {
-    columns.push({ kind: 'room', left: between[0].left })
+    columns.push({ kind: 'room', left: between[0].left, right: between[0].right })
     columns.sort((a, b) => a.left - b.left)
   }
 }
@@ -239,13 +239,26 @@ const endsRoom = (room: string, number: string, kind: ColumnKind | null, next = 
 const dayColumn = (kind: ColumnKind | null) => kind === 'days' || kind === 'daysTimes'
 const timeColumn = (kind: ColumnKind | null) => kind === 'times' || kind === 'daysTimes' || kind === 'start' || kind === 'end'
 
+/** A number under a heading such as `Units`. */
+const UNITS = /^[0-9]{1,2}(?:[.,][0-9]{1,2})?$/
+
+/** The words around this one with no wide gap between them: a cell, or more than one when they are close together. */
+function cellAround(words: Token[], i: number, h: number): Token[] {
+  const isNext = (k: number) => k > 0 && k < words.length && words[k].left - words[k - 1].right <= h
+  let from = i
+  let to = i
+  while (isNext(from)) from--
+  while (isNext(to + 1)) to++
+  return words.slice(from, to + 1)
+}
+
 /** The columns of one table, and which of them a word belongs to. */
 class Table {
   constructor(
     readonly columns: Column[],
     readonly h: number,
-    /** where the headings start that name no column, such as `Units` */
-    readonly unnamed: readonly number[],
+    /** where the headings are that name no column, such as `Units` */
+    readonly unnamed: readonly Token[],
   ) {}
   /** a word starts a little left of its heading as often as right of it */
   get tolerance() {
@@ -253,7 +266,21 @@ class Table {
   }
   /** Whether a word is nearer to a heading that names no column than to the next column. */
   isUnnamed(t: Token, next: Column) {
-    return this.unnamed.some((x) => Math.abs(t.left - x) < Math.abs(t.left - next.left))
+    return this.unnamed.some((x) => Math.abs(t.left - x.left) < Math.abs(t.left - next.left))
+  }
+  /** The column of a word whose cell is under one heading only, or undefined if the heading and the word do not tell it. */
+  columnOf(t: Token, cell: Token[]): ColumnKind | null | undefined {
+    const left = cell[0].left
+    const right = cell[cell.length - 1].right
+    const isOver = (x: { left: number; right?: number }) => (x.right === undefined ? Math.abs(x.left - left) < this.h : x.left < right && x.right > left)
+    const over = this.columns.filter(isOver)
+    const others = this.unnamed.filter(isOver)
+    if (!over.length && others.some((x) => !isHeaderWord(word(x))) && cell.length === 1 && UNITS.test(t.text)) return null
+    if (over.length !== 1 || others.length) return undefined
+    const { kind } = over[0]
+    const isText = (w: Token) => typedKinds(w.text) === null && !TIME_SUFFIX.test(w.text)
+    const fits = dayColumn(kind) || timeColumn(kind) ? cell.every(isText) || typedKinds(t.text)?.kinds.has(kind) : cell.some(isText)
+    return fits ? kind : undefined
   }
   kindOf(t: Token): ColumnKind | null {
     const typed = typedKinds(t.text)
@@ -289,11 +316,12 @@ const endsCourse = (subject: string, number: string) => {
   return course !== null && course.to > subject.length
 }
 
-/** Whether the last of these words goes on with a list of days, such as the `F` of `M W F` under the next heading. */
-function endsDays(words: Token[], kinds: (ColumnKind | null)[], h: number): boolean {
-  const [a, b, c] = words.slice(-3)
+/** Whether a word goes on with a list of days, such as the `F` of `M W F` under the next heading, and is no initial. */
+function endsDays(words: Token[], i: number, kinds: (ColumnKind | null)[], h: number): boolean {
+  const [a, b, c] = words.slice(Math.max(0, i - 2), i + 1)
   if (!c || !kinds.slice(-2).every(dayColumn) || ![a, b, c].every((t) => typedKinds(t.text)?.kinds.has('days'))) return false
-  return c.left - b.right < b.left - a.right + 0.5 * h
+  const more = c.left - b.right - (b.left - a.right)
+  return more < 0.5 * h && (more < 0.1 * h || c.left - b.right <= (words[i + 1]?.left ?? Infinity) - c.right)
 }
 
 const isComplete: Partial<Record<ColumnKind, (cell: string) => boolean>> = {
@@ -316,7 +344,13 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
   for (const [i, t] of words.entries()) {
     const last = words[i - 1]
     const before = kinds[i - 1] ?? null
-    let kind = endsDays(words.slice(0, i + 1), kinds, table.h) ? before : table.kindOf(t)
+    const own = endsDays(words, i, kinds, table.h) ? before : table.columnOf(t, cellAround(words, i, table.h))
+    if (own !== undefined) {
+      if (own === null) unnamed = i
+      kinds.push(own)
+      continue
+    }
+    let kind = table.kindOf(t)
     if (i > 0 && before !== null && typedKinds(t.text) === null) {
       const gap = t.left - last.right
       if (!TIME_SUFFIX.test(t.text)) {
@@ -499,7 +533,7 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
   const region = lines.filter((l) => l.centerY > (band.lines.at(-1)?.centerY ?? -Infinity) + 0.6 * h && l.top < limit)
   const columns = [...band.columns]
   addClassNumbers(columns, region, h)
-  const unnamed = band.lines.flatMap((l) => l.tokens.map((t) => t.left)).filter((x) => !columns.some((c) => x > c.left - 1.5 * h && x < (c.right ?? c.left + 1.5 * h)))
+  const unnamed = band.lines.flatMap((l) => l.tokens).filter(({ left }) => !columns.some((c) => left > c.left - 1.5 * h && left < (c.right ?? c.left + 1.5 * h)))
   const table = new Table(columns, h, unnamed)
   // the words of a wrapping cell are above and below the class number, so each word goes to the nearest row
   const reach = 2.6 * h
