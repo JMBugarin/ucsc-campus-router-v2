@@ -268,6 +268,14 @@ function timeIn(cell: Token[] = []): 'time' | 'other' | 'nothing' {
   return cell.every((t) => typedKinds(t.text)) ? 'nothing' : 'other'
 }
 
+/** Whether a cell says what this word of another row says: a room, days or a time. */
+function answers(cell: Token[] = [], word: Token, kind: ColumnKind): boolean {
+  if (kind === 'room') return cell.length > 0
+  const isDay = (t: Token) => !!typedKinds(t.text)?.kinds.has('days')
+  const said = timeIn(cell)
+  return !typedKinds(word.text) || said === 'other' || (isDay(word) ? cell.some(isDay) : said === 'time')
+}
+
 /** The lines of a cell. Lines can be so close that they look like one, but a clock above another one is the start of the time. */
 function linesOf(tokens: Token[], h: number): VisualLine[] {
   return visualLines(tokens, h).flatMap((line) => {
@@ -706,7 +714,7 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
   }
 
   const cells = anchors.map(() => new Map<ColumnKind, Token[]>())
-  const contested: { kind: ColumnKind; row: number; closest: number }[] = []
+  const contested: { word: Token; kind: ColumnKind; row: number; closest: number }[] = []
   const previous = new Map<Token, Token>()
   const roomLeft = columns.find((c) => c.kind === 'room')?.left
   const used = anchors.map(() => [] as Token[])
@@ -732,11 +740,11 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
         if (end !== null ? t.centerY > end : away(k) < away(nearest) - least) nearest = k
         if (Math.abs(anchors[k].y - t.centerY) < Math.abs(anchors[closest].y - t.centerY) - least) closest = k
       }
-      if (closest !== nearest && (dayColumn(kind) || timeColumn(kind))) {
+      if (closest !== nearest && (kind === 'room' || dayColumn(kind) || timeColumn(kind))) {
         // the space between two rows can be wrong: a row that already says `TBA` does not take the time of the next one
         const above = cells[nearest].get(kind)?.filter((w) => !line.tokens.includes(w))
-        if (timeIn(above) === 'other') nearest = closest
-        else if (timeIn(line.tokens.filter((_, j) => kinds[j] === kind)) === 'time') contested.push({ kind, row: nearest, closest })
+        if (kind !== 'room' && timeIn(above) === 'other') nearest = closest
+        else contested.push({ word: t, kind, row: nearest, closest })
       }
       if (timeColumn(kind) && roomLeft === undefined) {
         // without a column for it, the room is on the lines after the time
@@ -754,7 +762,7 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
     moveRoomNumberUp(cells[k - 1]?.get('room'), cell, h)
     moveEndUp(cells[k - 1], cell, h)
   }
-  const unsure = new Set(contested.filter(({ kind, closest }) => timeIn(cells[closest].get(kind)) === 'nothing').map(({ row }) => row))
+  const unsure = new Set(contested.filter(({ word, kind, closest }) => !answers(cells[closest].get(kind), word, kind)).map(({ row }) => row))
   let above: RawRow | undefined
   return anchors.map(({ withoutClass }, k) => {
     const row = new RawRow('table')

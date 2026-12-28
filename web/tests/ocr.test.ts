@@ -1126,22 +1126,47 @@ describe('the tables of MyUCSC', () => {
     expect(readWith(-8, 388)).toEqual(whole)
   })
 
-  it('a time a little nearer to a class that has `TBA` or no time', () => {
+  it.each([
+    ['of their own', { time: 360, days: 620 }],
+    ['that is one', { days: 360, time: 460 }],
+  ])('days, a time or a room a little nearer to a class that has `TBA` or none (columns %s)', (_, { days, time }) => {
     const page = (first: Cells, between: Cells, second: Cells) =>
       read(
-        [60, { 40: 'Course', 160: 'Title', 360: 'Days', 460: 'Time', 760: 'Room' }],
-        [108, { 40: 'CSE 30', 160: 'Programming', 760: 'Oakes 222', ...first }],
+        [60, { 40: 'Course', 160: 'Title', [days]: 'Days', [time]: 'Time', 760: 'Room' }],
+        [108, { 40: 'CSE 30', 160: 'Programming', ...first }],
         [138, { 160: 'Abstractions' }],
-        [170, { 460: '1:20PM - 2:25PM', ...between }],
-        [228, { 40: 'HIS 10', 160: 'History', 760: 'Thimann 101', ...second }],
+        [170, between],
+        [228, { 40: 'HIS 10', 160: 'History', ...second }],
         [258, { 160: 'of Art' }],
         [288, { 160: 'in Europe' }],
       ).map((r) => [r[0], r[4]])
+    const first: Cells = { [days]: 'MoWe', [time]: '9:20AM - 10:25AM', 760: 'Oakes 222' }
+    const second: Cells = { [days]: 'TuTh', [time]: '1:20PM - 2:25PM', 760: 'Thimann 101' }
+    const only = (cells: Cells, ...places: number[]): Cells => Object.fromEntries(places.map((x) => [x, cells[x]]))
     const next = ['HIS 10 | 1,3 | 13:20-14:25 | Thimann 101', false]
-    expect(page({ 360: 'MoWe', 460: 'TBA' }, {}, { 360: 'TuTh' })).toEqual([['CSE 30 | 0,2 | null-null | Oakes 222', true], next])
-    expect(page({ 360: 'TBA', 460: 'TBA' }, { 360: 'TuTh' }, {})).toEqual([['CSE 30 |  | null-null | Oakes 222', true], next])
-    // with no word where the time was, it can be the time of either class
-    expect(page({ 360: 'MoWe' }, {}, { 360: 'TuTh' }).map((r) => r[1])).toEqual([true, true])
+    expect(page({ ...first, [time]: 'TBA' }, only(second, time), only(second, days, 760))).toEqual([
+      ['CSE 30 | 0,2 | null-null | Oakes 222', true],
+      next,
+    ])
+    expect(page({ ...first, [days]: 'TBA', [time]: 'TBA' }, only(second, days, time), only(second, 760))).toEqual([
+      ['CSE 30 |  | null-null | Oakes 222', true],
+      next,
+    ])
+    // with nothing where it was, it can belong to either class
+    expect(page(only(first, days, 760), only(second, time), only(second, days, 760))[0][1]).toBe(true)
+    expect(page(only(first, time, 760), only(second, days), only(second, time, 760))[0][1]).toBe(true)
+    expect(page(only(first, days, time), only(second, 760), only(second, days, time))[0][1]).toBe(true)
+    // not if the nearer class has its own or says that it has none, or the word says nothing
+    const mine = ['CSE 30 | 0,2 | 09:20-10:25 | Oakes 222', false]
+    expect(page(only(first, days, time), only(first, 760), second)[0]).toEqual(mine)
+    expect(page(only(first, days, 760), only(first, time), second)[0]).toEqual(mine)
+    expect(page(only(first, time, 760), only(first, days), second)[0]).toEqual(mine)
+    const later: Cells = { ...second, [days]: 'TBA', [time]: 'TBA' }
+    expect(page(only(first, days, 760), only(first, time), later)[0]).toEqual(mine)
+    expect(page(only(first, time, 760), only(first, days), later)[0]).toEqual(mine)
+    expect(page(first, { [time]: 'TBA' }, only(second, days, 760))[0]).toEqual(mine)
+    // a room can be on two lines
+    expect(page({ ...first, 760: 'Nat Sci 2' }, { 760: 'Annex 101' }, second)[0]).toEqual(['CSE 30 | 0,2 | 09:20-10:25 | Nat Sci 2 Annex 101', false])
   })
 
   it('the end of a time a little nearer to the next class', () => {
