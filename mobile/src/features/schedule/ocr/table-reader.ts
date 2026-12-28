@@ -431,6 +431,12 @@ function isDay(t: Token, table: Table): boolean {
   return typed?.kinds.has('days') === true && table.columns.some((c) => dayColumn(c.kind) && t.left - c.left <= typed.reach * table.h);
 }
 
+/** Whether a line without a class is nearer to the class above it than to the next line, which has a class of its own. */
+function belongsAbove(last: Meeting, next: Meeting, classes: readonly Token[], h: number): boolean {
+  const above = classes.filter((c) => c.centerY < last.top).at(-1);
+  return next.hasClass && !last.hasClass && above !== undefined && last.top - above.centerY < next.top - last.bottom + 0.2 * h;
+}
+
 /** The days and times of a table, which can each be on more than one line. */
 function meetingsOf(region: VisualLine[], table: Table, classes: readonly Token[], reach: number): Meeting[] {
   const meetings: Meeting[] = [];
@@ -446,7 +452,7 @@ function meetingsOf(region: VisualLine[], table: Table, classes: readonly Token[
     if (days.length === 0 && !hasClock(time)) continue;
     const next: Meeting = { top: centerY, bottom: centerY, time, days, hasClass: tokens.some((t) => classes.includes(t)) };
     const last = meetings.at(-1);
-    if (last === undefined || next.top - last.bottom > reach || !goesOn(last, next)) {
+    if (last === undefined || next.top - last.bottom > reach || !goesOn(last, next) || belongsAbove(last, next, classes, table.h)) {
       meetings.push(next);
       continue;
     }

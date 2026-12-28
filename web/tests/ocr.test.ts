@@ -368,6 +368,13 @@ describe('a table', () => {
       expect(rows.map(brief)).toEqual([`CSE 30 | ${read} | 09:20-10:25 | Thimann 101`, text.get(unread)])
     })
 
+    it('makes none of the last line of a class if a class above it has no days', () => {
+      const first: [number, Cells][] = [[108, { 40: 'CSE 30', 180: 'Ww', 560: 'Thimann' }], [150, { 300: '9:20 AM - 10:25 AM', 560: '101' }]]
+      const second: [number, Cells][] = [[204, { 40: 'ART 20', 180: 'MWF', 560: 'Science' }], [246, { 300: '5:20 PM - 6:55 PM', 560: '2' }]]
+      const { rows } = parseSchedule(readingAt([60, heads], ...first, ...second, [300, unread]))
+      expect(rows.map(brief)).toEqual(['CSE 30 |  | 09:20-10:25 | Thimann 101', text.get(evening), text.get(unread)])
+    })
+
     it('makes none of the letter that is left of a PM', () => {
       const { rows } = parseSchedule(
         reading(

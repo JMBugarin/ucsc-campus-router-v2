@@ -655,6 +655,12 @@ describe('a row of a table without a course that can be read', () => {
     expect(briefs(parse(page.cells(220, unread)))).toEqual([`CSE 30 |  | ${read} | 09:20-10:25 | Thimann 101`, text.get(unread)]);
   });
 
+  it('is not made of the last line of a class if a class above it has no days', () => {
+    const page = new OcrPage().cells(60, heads).cells(108, { 40: 'CSE 30', 180: 'Ww', 560: 'Thimann' }).cells(150, { 300: '9:20 AM - 10:25 AM', 560: '101' });
+    page.cells(204, { 40: 'ART 20', 180: 'MWF', 560: 'Science' }).cells(246, { 300: '5:20 PM - 6:55 PM', 560: '2' }).cells(300, unread);
+    expect(briefs(parse(page))).toEqual(['CSE 30 |  | [] | 09:20-10:25 | Thimann 101', text.get(evening), text.get(unread)]);
+  });
+
   it('is not made of the letter that is left of a PM', () => {
     const result = table(
       { 40: 'Course', 180: 'Days & Times', 560: 'Room', 800: 'Instructor' },
