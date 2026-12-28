@@ -3068,3 +3068,10 @@ it.each(['left', 'right'])('measures a Saturday-first week from the %s edges of 
   ]);
   expect(rows.map((r) => [r.course, r.days])).toEqual([['CSE 30', [5]], ['HIS 10', [0]], ['MATH 19A', [4]]]);
 });
+it('keeps a day-shaped surname with its initial across a narrow gap', () => {
+  const rows = positioned([
+    [38, 20, 'Course'], [146, 20, 'Days'], [228, 20, 'Professor'], [391, 20, 'Time'], [574, 20, 'Room'],
+    [42, 76, 'LIT 1'], [146, 76, 'Mon, Wed'], [228, 76, 'A Friday'], [355, 76, '13:30 - 15:05'], [514, 76, 'Crown Classroom 208'],
+  ]);
+  expect(rows[0]!.days).toEqual([0, 2]);
+});
