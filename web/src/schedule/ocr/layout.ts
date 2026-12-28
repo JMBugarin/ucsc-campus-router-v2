@@ -34,6 +34,57 @@ export class Token {
   }
 }
 
+/** Each pair closer than the tolerance contributes the remaining distance in that window. */
+function rowScore(tokens: Token[], slope: number, tolerance: number): number {
+  const y = tokens.map((t) => t.centerY - slope * t.box.centerX).sort((a, b) => a - b)
+  let score = 0
+  let first = 0
+  let sum = 0
+  for (let i = 0; i < y.length; i++) {
+    const center = y[i]
+    while (first < i && center - y[first] > tolerance) sum -= y[first++]
+    score += (i - first) * (tolerance - center) + sum
+    sum += center
+  }
+  return score
+}
+
+function straighten(tokens: Token[]): Token[] {
+  if (tokens.length < 16) return tokens
+  // Sample groups of neighbors so long pages still contribute whole rows.
+  const sample: Token[] = []
+  for (let i = 0; i < 8; i++) {
+    const start = Math.floor((tokens.length * i) / 8)
+    const end = Math.floor((tokens.length * (i + 1)) / 8)
+    sample.push(...tokens.slice(start, Math.min(start + 64, end)))
+  }
+  const height = typicalHeight(sample)
+  const x = sample.map((t) => t.box.centerX).sort((a, b) => a - b)
+  const span = x[x.length - 1] - x[0]
+  if (span < 15 * height || x.some((v, i) => i > 0 && v - x[i - 1] > span / 3)) return tokens
+
+  const tolerance = height * 0.35
+  let best = Math.max(sample.length * tolerance, rowScore(sample, 0, tolerance) * 1.15)
+  let slope = 0
+  for (let step = -30; step <= 30; step++) {
+    const score = rowScore(sample, step / 500, tolerance)
+    if (score > best) {
+      best = score
+      slope = step / 500
+    }
+  }
+  if (Math.abs(slope) < 0.004) return tokens
+  // Two unrelated blocks can line up by chance. Each side must improve on its own.
+  const middle = x[0] + span / 2
+  for (const half of [sample.filter((t) => t.box.centerX < middle), sample.filter((t) => t.box.centerX >= middle)]) {
+    if (rowScore(half, slope, tolerance) <= rowScore(half, 0, tolerance)) return tokens
+  }
+  return tokens.map((t) => {
+    const dy = slope * t.box.centerX
+    return new Token(t.text, new Box(t.left, t.top - dy, t.right, t.bottom - dy), t.confidence)
+  })
+}
+
 export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b)
   if (!sorted.length) return 0
@@ -64,7 +115,7 @@ export function tokensOf(reading: RecognizedText, limit = 6000): Token[] {
     }
     if (tokens.length > limit) break
   }
-  return withoutRepeats(tokens)
+  return withoutRepeats(straighten(tokens))
 }
 
 /** A picture of the same page taken twice over (a scroll that overlaps itself) reads the same words twice. */

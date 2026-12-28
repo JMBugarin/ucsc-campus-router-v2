@@ -28,6 +28,65 @@ const recognizedLine = (text: string, box: Box, rest: Partial<RecognizedLine> = 
   ...rest,
 });
 
+describe('leveling a schedule photo', () => {
+  function table(angle: number, teacher: string) {
+    const slope = Math.tan((angle * Math.PI) / 180);
+    const lines: RecognizedLine[] = [];
+    function cell(x: number, y: number, text: string) {
+      const words = text.split(' ').map((word) => {
+        const right = x + word.length * 9;
+        const top = y + slope * ((x + right) / 2);
+        const box = new Box(x, top, right, top + 22);
+        x = right + 9;
+        return { text: word, box };
+      });
+      const boxes = words.map((w) => w.box);
+      const box = new Box(boxes[0]!.left, Math.min(...boxes.map((b) => b.top)), boxes.at(-1)!.right, Math.max(...boxes.map((b) => b.bottom)));
+      lines.push({ text, box, confidence: 1, words });
+    }
+    const row = (y: number, ...cells: string[]) => cells.forEach((text, i) => cell([40, 148, 247, 373, 625, 814][i]!, y, text));
+    cell(60, 100, 'HIS 115A - Sample Title');
+    row(135.2, 'Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor');
+    row(170.4, '32692', '01', 'Lecture', 'MoWeFr 9:20AM - 10:25AM', 'Kresge Acad 3201', teacher);
+    row(195.7, '44075', '01', 'Lecture', 'Fr 5:20PM - 6:55PM', 'J Baskin Engr 156', 'Alex Example');
+    return new RecognizedText(1400, 3000, lines);
+  }
+
+  for (const teacher of ['Pat Day', 'Pat Doe']) {
+    it.each([1.06, -1.06])(`keeps both rooms with ${teacher} at %s degrees`, (angle) => {
+      const page = table(angle, teacher);
+      expect(parseSchedule(page).rows.map((r) => [r.start, r.location])).toEqual([
+        ['09:20', 'Kresge Acad 3201'],
+        ['17:20', 'J Baskin Engr 156'],
+      ]);
+    });
+  }
+
+  it('levels rows even when the words within each cell are level', () => {
+    const page = table(1.5, 'Pat Doe');
+    const lines = page.lines.map((line) => ({
+      ...line,
+      words: line.words.map(({ text, box }) => ({
+        text,
+        box: new Box(box.left, line.box.top, box.right, line.box.top + 22),
+      })),
+    }));
+    const header = tokensOf(new RecognizedText(page.width, page.height, lines)).filter((t) => ['Section', 'Instructor'].includes(t.text));
+    expect(Math.abs(header[0]!.centerY - header[1]!.centerY)).toBeLessThan(4);
+  });
+
+  it('leaves a straight table alone', () => {
+    const page = table(0, 'Pat Doe');
+    expect(tokensOf(page).map((t) => t.box)).toEqual(page.lines.flatMap((l) => l.words.map((w) => w.box)));
+  });
+
+  it('leaves a few words alone', () => {
+    const page = table(1.06, 'Pat Doe');
+    const lines = page.lines.slice(1, 7);
+    expect(tokensOf(new RecognizedText(page.width, page.height, lines)).map((t) => t.box)).toEqual(lines.flatMap((l) => l.words.map((w) => w.box)));
+  });
+});
+
 describe('recorded OCR readings', () => {
   const keys = ['course', 'title', 'section', 'component', 'days', 'start', 'end', 'location', 'startDate', 'endDate'] as const;
   it.each(ocrFixtures().map((f) => [`${f.name}: ${f.about}`, f] as const))('%s', (_, f) => {
