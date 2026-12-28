@@ -3047,3 +3047,12 @@ it('allows adjacent time ranges to fill a line wider than one day', () => {
   ]);
   expect(rows.map((r) => [r.course, r.days])).toEqual([['CSE 30', [0]], ['HIS 10', [1]]]);
 });
+it('checks a displaced time beside an empty time cell', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [180, 20, 'Days'], [510, 20, 'Time'], [810, 20, 'Room'],
+    [30, 100, 'MATH 19A'], [180, 100, 'MoWeFr'], [510, 130, '12:00 - 13:00'], [810, 100, 'Oakes 222'],
+    [30, 180, 'ECON 113'], [180, 180, 'TuTh'], [810, 180, 'Oakes 222'],
+  ]);
+  expect(rows.map((r) => [r.course, r.start])).toEqual([['MATH 19A', '12:00'], ['ECON 113', null]]);
+  expect(rows[0]!.issues.has('unsureText')).toBe(true);
+});
