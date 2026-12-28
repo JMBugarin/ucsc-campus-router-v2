@@ -1113,3 +1113,52 @@ describe('a letter or a 1 that can be a bar', () => {
     expect(beside(beforeTime, `${course} 9:20 AM - 10:25 AM MWF`, 'BE 152')).toEqual([course, [0, 2, 4], '09:20', 'BE 152', false])
   })
 })
+
+function positioned(cells: [number, number, string][], width = 8) {
+  const lines = cells.map(([left, y, text]) => {
+    let x = left
+    const words = text.split(' ').map((word) => {
+      const box = new Box(x, y, x + width * word.length, y + 20)
+      x = box.right + width
+      return { text: word, box }
+    })
+    return { text, words, box: new Box(left, y, x - width, y + 20), confidence: 1 }
+  })
+  return parseSchedule({ width: 2048, height: 1024, lines }).rows
+}
+
+describe('ownership of days and clocks', () => {
+  function spaced(name: string, heading = 250, first = 'M', second = 'W') {
+    return positioned([
+      [30, 20, 'Course'], [180, 20, 'Days'], [heading, 20, 'Instructor'], [490, 20, 'Time'], [750, 20, 'Room'],
+      [30, 80, 'CSE 30'], [180, 80, first], [215, 80, second], [250, 80, name], [490, 80, '8:00AM - 9:00AM'], [750, 80, 'Cowell Acad 113'],
+    ])[0]!
+  }
+  it.each(['F Smith', 'F. Smith', 'F M Smith', 'T Smith', 'S Smith', 'Sa Smith'])('keeps %s with the instructor', (name) => {
+    expect(spaced(name).days).toEqual([0, 2])
+  })
+  it('uses the gap to the surname when the heading is offset', () => {
+    expect(spaced('F Smith', 278).days).toEqual([0, 2])
+    expect(spaced("F Smith", 278).issues.has("guessedDays")).toBe(true)
+    expect(spaced('F Smith', 278, 'T', 'R').days).toEqual([1, 3])
+  })
+  it('keeps a final day with no surname', () => {
+    expect(spaced('F').days).toEqual([0, 2, 4])
+  })
+  it('questions a day from another column beside detached days', () => {
+    const rows = positioned([
+      [30, 20, 'Class'], [145, 20, 'Day'], [241, 20, 'Time'], [356, 20, 'Instructor'], [462, 20, 'Room'],
+      [30, 237, 'ECON 113'], [241, 237, '14:00 - 17:00'], [356, 237, 'A Friday'], [462, 237, 'Cowell Acad 113'], [145, 252, 'M W'],
+    ], 7.5)
+    expect(rows[0].issues.has('guessedDays') || rows[0].days.join('') === '02').toBe(true)
+  })
+  it('checks both shifted rows when the last days are left over', () => {
+    const rows = positioned([
+      [30, 20, 'Course'], [341, 20, 'Days'], [635, 20, 'Time'], [849, 20, 'Location'],
+      [30, 114, 'ECON 113'], [341, 166, 'Wed'], [635, 114, '1:00PM - 2:00PM'], [849, 140, 'Oakes 222'],
+      [30, 196, 'LIT 1'], [341, 248, 'Mon Wed Fri'], [635, 196, '1:20PM - 2:25PM'], [849, 222, 'Soc Sci 2 075'],
+      [30, 277, 'MATH 19A'], [341, 304, 'Wed'], [635, 277, '1:00PM - 2:00PM'], [849, 290, 'Kresge Acad 3201'],
+    ])
+    expect(rows.filter((r) => r.issues.has('guessedDays')).map((r) => r.course)).toEqual(['LIT 1', 'MATH 19A'])
+  })
+})
