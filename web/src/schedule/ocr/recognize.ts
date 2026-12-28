@@ -28,6 +28,18 @@ async function prepare(file: Blob): Promise<HTMLCanvasElement> {
   return canvas
 }
 
+/** Makes a dark picture light. The second reading loses light text on a dark page. */
+function invertIfDark(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d')!
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  let light = 0
+  for (let i = 0; i < data.length; i += 4 * 101) light += 0.3 * data[i] + 0.6 * data[i + 1] + 0.1 * data[i + 2] < 110 ? -1 : 1
+  if (light >= 0) return
+  ctx.globalCompositeOperation = 'difference'
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+}
+
 interface TBox {
   x0: number
   y0: number
@@ -74,6 +86,7 @@ export async function readPicture(file: Blob, onProgress: (p: number) => void = 
     if (first.rows.some((r) => !needsReview(r))) return first
     // text in the colored boxes of a calendar is lost without a threshold for each part of the picture
     await worker.setParameters({ thresholding_method: '2' })
+    invertIfDark(canvas)
     const second = await read()
     return fullRows(second) > fullRows(first) ? second : first
   } catch (e) {

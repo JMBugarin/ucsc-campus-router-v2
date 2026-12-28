@@ -152,10 +152,10 @@ test('a picture of the Class Schedule page is read in the browser and checked be
   expect(uploads).toEqual([])
 })
 
-test('a picture of a week with light text in dark boxes is read again', async ({ page, browser }) => {
+test('a picture of a calendar in dark mode is read again', async ({ page, browser }) => {
   test.setTimeout(120_000)
   const { WEEK_HTML } = await import('./fixtures-myucsc')
-  const shot = await browser.newPage({ viewport: { width: 1040, height: 560 } })
+  const shot = await browser.newPage({ viewport: { width: 1040, height: 560 }, deviceScaleFactor: 2 })
   await shot.setContent(WEEK_HTML)
   const png = await shot.screenshot()
   await shot.close()
