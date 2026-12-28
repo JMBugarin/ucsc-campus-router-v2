@@ -272,7 +272,8 @@ const endsCourse = (subject: string, number: string) => {
 }
 
 const isComplete: Partial<Record<ColumnKind, (cell: string) => boolean>> = {
-  course: (cell) => findCourse(cell) !== null,
+  // `POLI` alone is a guessed `POL 1`
+  course: (cell) => (findCourse(cell)?.certainty ?? 'guessed') !== 'guessed',
   days: (cell) => findDays(cell)?.to === cell.length,
   times: (cell) => findTimeRange(cell) !== null,
   daysTimes: (cell) => findTimeRange(cell) !== null,
