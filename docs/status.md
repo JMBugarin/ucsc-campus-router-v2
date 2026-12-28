@@ -1,8 +1,8 @@
 # Status
 
-As of December 26, 2026. The phone app is the Expo app in `mobile/`. That day it replaced a Flutter app, which is at the tag `baseline/flutter-app`. It has every screen of that app and adds bus stops, room feedback and photo import on Android. More than 1,200 automated tests cover it. Some of them replay outputs recorded from the Python code and the Flutter app it came from.
+As of December 27, 2026. The phone app is the Expo app in `mobile/`. On December 26 it replaced a Flutter app, which is at the tag `baseline/flutter-app`. It has every screen of that app and adds bus stops, room feedback and photo import on Android. More than 1,200 automated tests cover it. Some of them replay outputs recorded from the Python code and the Flutter app it came from.
 
-It has run on iPhone simulators and an Android emulator ([screen checks](screenshots/mobile/README.md)), not on a phone, and it isn't released. The Flutter app ran on one phone: on November 17 and 18 an iPhone Air passed every item on the [device checklist](iphone-beta.md#device-runs) except photo import, which read 4 of 6 classes. The cause is not known.
+It has run on iPhone simulators and an Android emulator ([screen checks](screenshots/mobile/README.md)). A signed Release build installed on an iPhone Air on December 27, but iOS denied launch. The app is unreleased. The Flutter app ran on one phone: on November 17 and 18 an iPhone Air passed every item on the [device checklist](iphone-beta.md#device-runs) except photo import, which read 4 of 6 classes. The cause is not known.
 
 | Area | State |
 |---|---|
