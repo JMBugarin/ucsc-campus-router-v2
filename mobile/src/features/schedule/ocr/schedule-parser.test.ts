@@ -183,6 +183,21 @@ describe('a MyUCSC page laid out like the real one', () => {
       expect(reviewed(result)).toEqual([]);
     });
 
+    it('a tilted heading that ends on the line of the first meeting still heads the next one', () => {
+      const xs = [40, 180, 300, 460, 720, 900, 1150];
+      const page = new OcrPage({ width: 1500, charWidth: 10 }).line(40, 100, 'CSE 30 - Sample Systems');
+      const row = (y: number, ...cells: string[]) => cells.forEach((text, i) => page.line(xs[i]!, y + 0.0175 * xs[i]!, text));
+      row(140, 'Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor', 'Start/End Date');
+      row(170, '20001', '01', 'Lecture', 'MoWeFr 8:00AM - 9:05AM', 'Thimann 101', 'Pat Kim', '09/24/2026 - 12/04/2026');
+      row(210, '20002', '01A', 'Discussion', 'Tu 2:40PM - 3:45PM', 'Oakes 222', 'Sam Rivera', '09/24/2026 - 12/04/2026');
+      const last = parse(page).rows.at(-1)!;
+      expect([brief(last), last.startDate, last.endDate]).toEqual([
+        'CSE 30 | Discussion | [1] | 14:40-15:45 | Oakes 222',
+        '2026-09-24',
+        '2026-12-04',
+      ]);
+    });
+
     it('a table laid out differently does not take columns from it', () => {
       const below = 1500.0;
       const page = myUcscPage(sampleCourses.slice(0, 1))

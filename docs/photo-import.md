@@ -123,8 +123,10 @@ the printout. In particular, check the space in Humanities 1 202.
 
 On December 27, macOS Vision read all six date ranges in the generated PNG.
 Both parsers could absorb a meeting row into the header when the instructor
-was named “A Instructor”. The table reader now treats rows containing clock
-times as data. The web parser recovered all six date ranges, flagged ART 20
+was named “A Instructor”. The table reader now treats a row with clock times
+as data if its heading words sit under the heading. In a tilted photo the last
+words of the heading can share a line with the first meeting. The reader still
+counts those as headings. The web parser recovered all six date ranges, flagged ART 20
 for day review and received “Humanities 1202” from Vision. Both test suites
 replay the MATH 30 row from that run. This check used the digital image on
 a Mac. The original four-of-six phone photo remains unavailable.

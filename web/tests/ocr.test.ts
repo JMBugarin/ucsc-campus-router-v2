@@ -137,6 +137,28 @@ describe('a table', () => {
     expect(table('Tu Th', who)).toEqual([[[1, 3], 'Kresge Acad 3201', false]])
   })
 
+  it('keeps the columns of a tilted heading that ends on the line of the first meeting', () => {
+    const xs = [40, 180, 300, 460, 720, 900, 1150]
+    const line = (left: number, top: number, text: string) => {
+      let at = left
+      const words = text.split(' ').map((w) => {
+        const word = { text: w, x: at / 1500, y: top / 1600, w: (w.length * 10) / 1500, h: 24 / 1600 }
+        at += (w.length + 1) * 10
+        return word
+      })
+      return { text, x: left / 1500, y: top / 1600, w: (at - 10 - left) / 1500, h: 24 / 1600, words }
+    }
+    const row = (y: number, ...cells: string[]) => cells.map((text, i) => line(xs[i], y + 0.0175 * xs[i], text))
+    const lines = [
+      line(40, 100, 'CSE 30 - Sample Systems'),
+      ...row(140, 'Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor', 'Start/End Date'),
+      ...row(170, '20001', '01', 'Lecture', 'MoWeFr 8:00AM - 9:05AM', 'Thimann 101', 'Pat Kim', '09/24/2026 - 12/04/2026'),
+      ...row(210, '20002', '01A', 'Discussion', 'Tu 2:40PM - 3:45PM', 'Oakes 222', 'Sam Rivera', '09/24/2026 - 12/04/2026'),
+    ]
+    const last = parseSchedule(readingFromJson({ width: 1500, height: 1600, lines })).rows.at(-1)!
+    expect([last.course, last.days, last.start, last.end, last.location, last.startDate, last.endDate]).toEqual(['CSE 30', [1], '14:40', '15:45', 'Oakes 222', '2026-09-24', '2026-12-04'])
+  })
+
   it('does not take a second reading of the same letter for a day', () => {
     const { rows } = parseSchedule(reading({ 40: 'Course', 360: 'Days', 600: 'Time' }, { 40: 'CSE 30', 356: 'TI', 360: 'F', 600: '9:20 AM - 10:25 AM' }))
     expect(rows.map((r) => r.days)).toEqual([[4]])

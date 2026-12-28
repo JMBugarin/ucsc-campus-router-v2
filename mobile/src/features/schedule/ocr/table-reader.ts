@@ -165,8 +165,16 @@ function leftmostHeading(line: VisualLine): number {
 }
 
 function findBands(lines: VisualLine[], h: number): Band[] {
-  // A tightly spaced meeting row can contain a heading word such as “Instructor”.
-  const marked = (l: VisualLine) => l.tokens.some((t) => isHeaderWord(wordOf(t))) && !hasClock(l.text);
+  const headings = (l: VisualLine) => l.tokens.filter((t) => isHeaderWord(wordOf(t)));
+  const marked = (l: VisualLine) => headings(l).length > 0;
+  // a meeting can hold a heading word, such as the teacher `A Instructor`; in a tilted photo it can also share its line
+  // with the last words of the heading, which are beyond the ends of the words above
+  const isMeeting = (l: VisualLine, above: Token[]) => {
+    if (!hasClock(l.text)) return false;
+    const left = above.map((t) => t.left).reduce((a, b) => Math.min(a, b));
+    const right = above.map((t) => t.right).reduce((a, b) => Math.max(a, b));
+    return headings(l).every((t) => t.right >= left && t.left <= right);
+  };
   const bands: Band[] = [];
   let i = 0;
   while (i < lines.length) {
@@ -179,6 +187,7 @@ function findBands(lines: VisualLine[], h: number): Band[] {
     // table (`Class Schedule`, `Edit a Class`), not part of the heading
     let left = leftmostHeading(lines[i]!);
     while (j + 1 < lines.length && marked(lines[j + 1]!) && lines[j + 1]!.top - lines[j]!.bottom <= 0.6 * h) {
+      if (isMeeting(lines[j + 1]!, lines.slice(i, j + 1).flatMap(headings))) break;
       if (leftmostHeading(lines[j + 1]!) < left - 2 * h) break;
       left = Math.min(left, leftmostHeading(lines[j + 1]!));
       j++;
