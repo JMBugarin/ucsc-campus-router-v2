@@ -66,7 +66,7 @@ function findWeek(lines: readonly VisualLine[], tokens: readonly Token[], h: num
     // A continuous course title wider than a day is a list, even when
     // a divider could pass through the space between two of its words.
     const tooWide = lines.some((l) => l.top > line.bottom && l.right - l.left > width &&
-      l.tokens.every((t, i) => !i || t.left - l.tokens[i - 1]!.right < h) && findCourse(l.text));
+      l.tokens.every((t, i) => !i || t.left - l.tokens[i - 1]!.right < h) && !hasClock(l.text) && findCourse(l.text));
     if (tooWide) continue;
     const cut = (left: number) => below.filter((t) => Math.floor((t.left - left) / width) !== Math.floor((t.right - left) / width)).length;
     const project = (x: number) => x - Math.floor((x - low) / width) * width;

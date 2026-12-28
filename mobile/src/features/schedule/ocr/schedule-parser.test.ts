@@ -3038,3 +3038,12 @@ it('does not move the instructor heading onto repeated day letters', () => {
   ]);
   expect(rows.map((r) => r.days)).toEqual([[0, 2], [1, 3]]);
 });
+
+it('allows adjacent time ranges to fill a line wider than one day', () => {
+  const rows = positioned([
+    [90, 20, 'Mon'], [245, 20, 'Tue'], [400, 20, 'Wed'],
+    [30, 90, 'CSE 30'], [30, 115, '8:00 AM - 10:00 AM'], [30, 140, 'Cowell Acad 113'],
+    [185, 90, 'HIS 10'], [185, 115, '8:00 AM - 10:00 AM'], [185, 140, 'Merrill Acad 102'],
+  ]);
+  expect(rows.map((r) => [r.course, r.days])).toEqual([['CSE 30', [0]], ['HIS 10', [1]]]);
+});
