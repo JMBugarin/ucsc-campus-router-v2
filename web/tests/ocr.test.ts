@@ -1247,6 +1247,14 @@ describe('a week view', () => {
     ])
   })
 
+  it('has classes without days if the names were not read', () => {
+    expect(at(HOURS, [0, 200, ...LAB], [1, 200, ...EVENING], [3, 200, ...EVENING], [4, 400, 'CSE 30', '6 - 8pm', 'Soc Sci 2 075'])).toEqual([
+      'ART 20 |  | 14:40-16:40 | Kresge Clrm 325 (No days were found.)',
+      'MATH 19A |  | 17:20-18:55 | Crown Clrm 208 (No days were found.)',
+      'CSE 30 |  | 18:00-20:00 | Soc Sci 2 075 (No days were found.)',
+    ])
+  })
+
   it('keeps a block together if one of its lines was not read', () => {
     expect(at(DAYS, [0, 200, LAB[0]], [0, 260, ...LAB.slice(2)], [1, 200, ...LAB])).toEqual(['ART 20 | 0,1 | 14:40-16:40 | Kresge Clrm 325'])
   })

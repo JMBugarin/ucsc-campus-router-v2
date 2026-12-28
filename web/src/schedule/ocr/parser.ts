@@ -214,13 +214,16 @@ function readClasses(tokens: Token[]): ParsedSchedule {
   if (merged.some((r) => !needsReview(r))) return { rows: merged, notes, problem: null }
   const week = readWeekClasses(tokens, h)
   const list: ParsedSchedule = { rows: merged, notes, problem: merged.length ? null : 'noClasses' }
-  if (fullRows(week) <= fullRows(list)) return list
+  const more = fullRows(week) - fullRows(list) || timedRows(week) - timedRows(list)
+  if (more <= 0) return list
   // a course outside the blocks stays
   return { ...week, rows: [...week.rows, ...merged.filter((r) => r.course && !week.rows.some((w) => w.course === r.course))] }
 }
 
+const timedRows = ({ rows }: Pick<ParsedSchedule, 'rows'>) => rows.filter((r) => r.course && r.start !== null && r.end !== null).length
+
 /** How many rows have a course, days and a time. */
-export const fullRows = ({ rows }: ParsedSchedule) => rows.filter((r) => r.course && r.days.length > 0 && r.start !== null && r.end !== null).length
+export const fullRows = ({ rows }: ParsedSchedule) => timedRows({ rows: rows.filter((r) => r.days.length > 0) })
 
 const minutes = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3))
 

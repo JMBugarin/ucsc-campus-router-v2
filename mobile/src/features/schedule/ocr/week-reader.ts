@@ -108,11 +108,31 @@ function blocksOf(lines: readonly VisualLine[], h: number): VisualLine[][] {
   return blocks;
 }
 
-/** Reads a week view: a column for each day, with a block for each class that has its course, time and room. */
+/** Reads blocks with the course, time and room of a class each. */
+function readBlocks(words: readonly Token[], h: number, notes: string[], readsFAsE: boolean): RawRow[] {
+  return blocksOf(visualLines(words, h), h).flatMap((block) => {
+    const lines = unwrap(withSeparators(block).map(withMinutes), h);
+    const read = readLines(lines, h, notes, readsFAsE);
+    const seen = new Set(read.flatMap((row) => row.tokens));
+    for (const line of lines) {
+      if (line.tokens.some((t) => seen.has(t)) || findCourse(line.text) === null) continue;
+      const row = new RawRow('lines');
+      row.cells.set('course', line.text);
+      row.tokens.push(...line.tokens);
+      read.push(row);
+    }
+    return read;
+  });
+}
+
+/**
+ * Reads a week view: a column for each day, with a block for each class. With only the hours at the left, the classes
+ * have no days.
+ */
 export function readWeek(all: readonly Token[], h: number, notes: string[], readsFAsE = false): RawRow[] {
   const tokens = withoutHours(all, h);
   const week = findWeek(visualLines(tokens, h), tokens, h);
-  if (week === null) return [];
+  if (week === null) return tokens.length < all.length ? readBlocks(tokens, h, notes, readsFAsE) : [];
   const rows: RawRow[] = [];
   const days = new Set<number>();
   for (let day = -1; day < 7; day++) {
@@ -120,23 +140,11 @@ export function readWeek(all: readonly Token[], h: number, notes: string[], read
     if (!week.named.has(day) && (day < 0 || day > 4)) continue;
     const left = week.left + day * week.width;
     const words = tokens.filter((t) => t.box.centerY > week.bottom && t.box.centerX >= left && t.box.centerX < left + week.width);
-    for (const block of blocksOf(visualLines(words, h), h)) {
-      const lines = unwrap(withSeparators(block).map(withMinutes), h);
-      const read = readLines(lines, h, notes, readsFAsE);
-      const seen = new Set(read.flatMap((row) => row.tokens));
-      for (const line of lines) {
-        if (line.tokens.some((t) => seen.has(t)) || findCourse(line.text) === null) continue;
-        const row = new RawRow('lines');
-        row.cells.set('course', line.text);
-        row.tokens.push(...line.tokens);
-        read.push(row);
-      }
-      for (const row of read) {
-        row.cells.set('days', dayCodes[(day + 7) % 7]!);
-        if (!week.named.has(day)) row.guessedRoom = true;
-        days.add(day);
-      }
-      rows.push(...read);
+    for (const row of readBlocks(words, h, notes, readsFAsE)) {
+      row.cells.set('days', dayCodes[(day + 7) % 7]!);
+      if (!week.named.has(day)) row.guessedRoom = true;
+      days.add(day);
+      rows.push(row);
     }
   }
   return days.size > 1 ? rows : [];
