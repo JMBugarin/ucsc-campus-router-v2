@@ -214,6 +214,15 @@ describe('a MyUCSC page laid out like the real one', () => {
 });
 
 describe('days, times and rooms in the forms schedules use', () => {
+  it.each(['9 A M - 10 A M', '9 AM - 10 AM', '9 a.m. - 10 a.m.', '9 A. M. - 10 A. M.'])('whole hours: %s', (time) => {
+    const page = new OcrPage().line(40, 100, 'CSE 30').line(40, 140, `MWF ${time}`).line(40, 180, 'Classroom Unit 2');
+    page.line(40, 260, 'MATH 19').line(40, 300, 'TuTh 1:20 PM - 2:55 PM').line(40, 340, 'Thimann 101');
+    expect(parse(page).rows.map((r) => [r.course, r.days, r.start, r.end, r.location])).toEqual([
+      ['CSE 30', [0, 2, 4], '09:00', '10:00', 'Classroom Unit 2'],
+      ['MATH 19', [1, 3], '13:20', '14:55', 'Thimann 101'],
+    ]);
+  });
+
   it.each([
     ['M', [0]],
     ['Tu', [1]],

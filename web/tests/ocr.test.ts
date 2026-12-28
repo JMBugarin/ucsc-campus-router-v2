@@ -175,6 +175,7 @@ describe('field readers', () => {
     expect(findTimeRange('MWF 1:20-2:25 PM')).toMatchObject({ start: '13:20', end: '14:25' })
     expect(findTimeRange('8:00AM - 9:05AM')).toMatchObject({ start: '08:00', end: '09:05', certainty: 'exact' })
     expect(findTimeRange('1:20 - 2:25')).toMatchObject({ start: '13:20', end: '14:25', certainty: 'guessed' })
+    for (const am of ['A M', 'AM', 'a.m.', 'A. M.']) expect(findTimeRange(`MWF 9 ${am} - 10 ${am}`)).toMatchObject({ start: '09:00', end: '10:00' })
     expect(findDays('TuTh')?.days).toEqual([1, 3])
     expect(findDays('Mon, Wea, Fri')?.days).toEqual([0, 2, 4])
     expect(findCourse('CSE 2O')?.code).toBe('CSE 20')

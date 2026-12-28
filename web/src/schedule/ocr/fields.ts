@@ -37,7 +37,7 @@ export interface TimeRange {
 export const HOUR = '(?:[0-9][0-9OolI|]?|[OolI|][0-9]|[lI|])'
 export const MINUTE = '[0-9OolI|SB]{2}'
 const CLOCK_WITH_COLON = new RegExp(`(?<![A-Za-z0-9])(${HOUR})\\s*([:.;])\\s*(${MINUTE})(?![0-9])(?:\\s*([AaPp])\\.?\\s*[Mm]\\b\\.?)?`, 'g')
-const CLOCK_WITHOUT_COLON = /(?<![A-Za-z0-9:.;])([0-9]{1,2})\s*([AaPp])(?:\.\s*)?[Mm]\b\.?/g
+const CLOCK_WITHOUT_COLON = /(?<![A-Za-z0-9:.;])([0-9]{1,2})\s*([AaPp])\.?\s*[Mm]\b\.?/g
 const RANGE_SEPARATOR = /^[\s~_.|,;‖]*(?:[-‐-―−]+|to|until|thru|through)?[\s~_.|,;‖]*$/i
 
 interface Clock {

@@ -60,7 +60,7 @@ const clockWithColon = new RegExp(
   `(?<![A-Za-z0-9])(${hourPattern})\\s*([:.;])\\s*(${minutePattern})(?![0-9])(?:\\s*([AaPp])\\.?\\s*[Mm]\\b\\.?)?`,
   'g',
 );
-const clockWithoutColon = /(?<![A-Za-z0-9:.;])([0-9]{1,2})\s*([AaPp])(?:\.\s*)?[Mm]\b\.?/g;
+const clockWithoutColon = /(?<![A-Za-z0-9:.;])([0-9]{1,2})\s*([AaPp])\.?\s*[Mm]\b\.?/g;
 const rangeSeparator = /^[\s~_.|,;‖]*(?:[-‐-―−]+|to|until|thru|through)?[\s~_.|,;‖]*$/i;
 
 class Clock {
