@@ -114,34 +114,36 @@ These are invented pictures in fonts and layouts the project chose, so they flat
 
 Before the reader groups words into rows, it checks whether the words line up better on sloped rows. On a rotated page, all rows have the same slope. On a page seen from the side, the slope changes evenly from the top to the bottom. The reader uses two slopes only if they fit clearly better than one. If the fit improves clearly, and on both halves of the page, the reader moves each word up or down to level its row. Otherwise it leaves the word positions alone. This helps keep a room number with the right meeting.
 
-Nobody photographed the pages in these checks. They are invented MyUCSC pages, drawn digitally. The counts are meetings with the correct course, days, times, room and dates that needed no review. The mobile and web readers gave the same counts.
+A straight page can look sloped too, for example a week whose classes start later each day. When the reader levels a page, it therefore reads the page two times, without leveling and with it. A meeting that is complete without leveling never disappears, and the app asks the student to check it if leveling changed it. A meeting that only leveling finds needs a check too, unless the words inside the lines show the same slope.
+
+Nobody photographed the pages in these checks. They are invented MyUCSC pages, drawn digitally. The counts are meetings with the correct course, days, times, room and dates that needed no review. The last column has meetings that are also correct, but that the app asks the student to check. The mobile and web readers gave the same counts.
 
 First, macOS Vision read pages rotated in both directions:
 
-| Tilt | Meetings | Before correction | After correction |
-|---|---:|---:|---:|
-| 0° | 567 | 543 | 543 |
-| 0.5° | 1,134 | 1,101 | 1,102 |
-| 0.75° | 1,134 | 1,036 | 1,092 |
-| 1° | 1,134 | 625 | 1,087 |
-| 1.5° | 1,134 | 239 | 1,060 |
+| Tilt | Meetings | Before correction | After correction | Correct, but to check |
+|---|---:|---:|---:|---:|
+| 0° | 567 | 543 | 543 | 14 |
+| 0.5° | 1,134 | 1,101 | 1,102 | 22 |
+| 0.75° | 1,134 | 1,036 | 1,088 | 36 |
+| 1° | 1,134 | 625 | 1,069 | 47 |
+| 1.5° | 1,134 | 239 | 749 | 350 |
 
-On a separate set at 2°, the count rose from 1 to 458 of 488 meetings.
+On a separate set at 2°, the count rose from 1 to 138 of 488 meetings, and 310 more are correct but need a check.
 
 Then a modelled camera, not a real one, viewed the drawn pages from the side. macOS Vision read these 960 pictures:
 
-| Camera angle to the side | Meetings | Before correction | After correction |
-|---|---:|---:|---:|
-| 0° | 382 | 367 | 367 |
-| 2° | 764 | 738 | 738 |
-| 3° | 764 | 742 | 743 |
-| 4° | 2,292 | 1,263 | 2,171 |
-| 6° | 764 | 392 | 730 |
-| 8° | 1,146 | 387 | 1,084 |
+| Camera angle to the side | Meetings | Before correction | After correction | Correct, but to check |
+|---|---:|---:|---:|---:|
+| 0° | 382 | 367 | 367 | 8 |
+| 2° | 764 | 738 | 738 | 15 |
+| 3° | 764 | 742 | 743 | 6 |
+| 4° | 2,292 | 1,263 | 2,040 | 167 |
+| 6° | 764 | 392 | 703 | 44 |
+| 8° | 1,146 | 387 | 954 | 148 |
 
-In some of the 4° and 8° pictures the camera is also tipped by 10° or rotated by 0.5°. Another 960 pictures have irregular camera positions, up to 11° to the side, 20° up or down and 2.3° rotated. Their count rose from 3,424 to 5,778 of 6,048 meetings. Tesseract also read 160 of them, and its count rose from 609 to 910 of 1,008. The modelled camera adds no blur, shadow or lens distortion, so a real photo can read worse.
+In some of the 4° and 8° pictures the camera is also tipped by 10° or rotated by 0.5°. Another 960 pictures have irregular camera positions, up to 11° to the side, 20° up or down and 2.3° rotated. Their count rose from 3,424 to 5,283 of 6,048 meetings, and 596 more need a check. Tesseract also read 160 of them. Its count rose from 609 to 787 of 1,008, and 171 more need a check. The modelled camera adds no blur, shadow or lens distortion, so a real photo can read worse.
 
-The correction also has a cost. In all these checks together, nine meetings that were right before are not right now. Three lost their dates without a mark, and six ask for a review. One more meeting, which had no dates before, is now missing without a mark. Check the dates, and compare the list with your schedule, even if no class is marked.
+The correction also has a cost. In all these checks together, four meetings that were right before are not right now. Three lost their dates and one has a wrong room. The app asks the student to check all four. Other meetings can still be wrong or missing without a mark, so compare the list with your schedule.
 
 ## Repeating the six-class check
 
