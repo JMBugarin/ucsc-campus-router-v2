@@ -202,7 +202,7 @@ function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | n
   if (text === '-') return { kinds: new Set(['daysTimes', 'times', 'start', 'end', 'dates']), reach: 15 }
   if (DATE_WORD.test(text)) return { kinds: new Set(['dates']), reach: 15 }
   if (CLOCK_WORD.test(text)) return { kinds: new Set(['daysTimes', 'times', 'start', 'end']), reach: 15 }
-  const word = withFriday(text)
+  const word = withFriday(text.replace(/(day),$/i, '$1'))
   const days = findDays(word)
   if (days && days.from === 0 && days.to === word.length && days.certainty !== 'guessed') {
     // a lone `R` is Thursday, and also an initial: only believed beside the times, like `M W F`

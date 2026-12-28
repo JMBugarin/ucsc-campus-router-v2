@@ -422,6 +422,12 @@ describe('a cell that does not start at its heading', () => {
       'COWL 1 |  | [1, 3] | 13:20-14:25 | Online',
     ],
     [
+      'a long name of a day far left of the first heading',
+      { 130: 'Days', 360: 'Time', 640: 'Course', 780: 'Room' },
+      { 40: 'Monday,', 160: 'Wednesday', 360: '1:20 PM - 2:25 PM', 640: 'CSE 30', 780: 'Thimann 101' },
+      'CSE 30 |  | [0, 2] | 13:20-14:25 | Thimann 101',
+    ],
+    [
       'the last of three days under the next heading',
       { 40: 'Time', 330: 'Days', 430: 'Course', 600: 'Room' },
       { 40: '1:20 PM - 2:25 PM', 330: 'M', 370: 'W', 410: 'F', 430: 'CSE 30', 600: 'Thimann 101' },
