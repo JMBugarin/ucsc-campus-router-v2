@@ -272,8 +272,7 @@ const endsCourse = (subject: string, number: string) => {
 }
 
 const isComplete: Partial<Record<ColumnKind, (cell: string) => boolean>> = {
-  // `POLI` alone is a guessed `POL 1`
-  course: (cell) => (findCourse(cell)?.certainty ?? 'guessed') !== 'guessed',
+  course: (cell) => findCourse(cell) !== null,
   days: (cell) => findDays(cell)?.to === cell.length,
   times: (cell) => findTimeRange(cell) !== null,
   daysTimes: (cell) => findTimeRange(cell) !== null,
@@ -296,7 +295,8 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
       const gap = t.left - last.right
       if (!TIME_SUFFIX.test(t.text)) {
         const cell = words.filter((_, k) => k < i && kinds[k] === before)
-        const space = cell.length > 1 ? last.left - cell[cell.length - 2].right : 0
+        // `CSE30` and `POLI` show no space, and the rest of the cell can come next
+        const space = cell.length > 1 ? last.left - cell[cell.length - 2].right : before === 'course' ? 0.75 * table.h : 0
         const ends = gap > 2 * Math.max(space, 0.3 * table.h) && isComplete[before]?.(cell.map((w) => w.text).join(' '))
         if (ends) first = indexOf(before) + 1
         if (indexOf(kind) < first) kind = table.columns[first]?.kind ?? kind

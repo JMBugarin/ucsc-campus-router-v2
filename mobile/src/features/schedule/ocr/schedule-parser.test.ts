@@ -446,6 +446,12 @@ describe('a cell that does not start at its heading', () => {
       'POLI 20 |  | [1, 3] | 13:20-14:25 | Thimann 101',
     ],
     [
+      'a room far left of its heading, after a time of one word',
+      { 40: 'Course', 180: 'Time', 500: 'Room', 760: 'Days' },
+      { 40: 'CSE 30', 180: '13:20-14:25', 340: 'Thimann 101', 760: 'TuTh' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
+    [
       'a room far left of its heading, beside a PM of its own',
       { 40: 'Course', 180: 'Days', 300: 'Time', 700: 'Room' },
       { 40: 'CSE 30', 180: 'TuTh', 300: '1:20 PM - 2:25', 500: 'PM', 600: 'Thimann 101' },
@@ -487,10 +493,10 @@ describe('a cell that does not start at its heading', () => {
     expect(issuesOf(result.rows[0]!)).toEqual(new Set());
   });
 
-  it('leaves the title of a course beside it', () => {
+  it.each<Cells>([{ 40: 'CSE', 106: '30', 170: 'Systems' }, { 40: 'CSE30', 126: 'Systems' }])('leaves the title of a course beside it: %j', (course) => {
     const result = table(
       { 40: 'Course', 260: 'Days', 380: 'Time', 720: 'Room' },
-      { 40: 'CSE', 96: '30', 140: 'Systems', 260: 'TuTh', 380: '1:20 PM - 2:25 PM', 620: 'Thimann 101' },
+      { ...course, 260: 'TuTh', 380: '1:20 PM - 2:25 PM', 620: 'Thimann 101' },
     );
     expect(result.rows.map((r) => [r.course, r.title, r.location])).toEqual([['CSE 30', 'Systems', 'Thimann 101']]);
   });
