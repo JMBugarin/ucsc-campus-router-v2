@@ -2712,3 +2712,12 @@ it('keeps a separate final day next to another initial', () => {
   ]);
   expect(rows[0]!.days).toEqual([0, 2, 4]);
 });
+
+it('does not move the instructor heading onto repeated day letters', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [180, 20, 'Days'], [300, 20, 'Instructor'], [490, 20, 'Time'], [750, 20, 'Room'],
+    [30, 80, 'CSE 30'], [180, 80, 'M'], [220, 80, 'W'], [280, 80, 'F M Lee'], [490, 80, '8:00AM - 9:00AM'], [750, 80, 'Cowell Acad 113'],
+    [30, 140, 'ECON 113'], [180, 140, 'T'], [220, 140, 'R'], [300, 140, 'T Smith'], [490, 140, '2:00PM - 3:00PM'], [750, 140, 'Oakes 222'],
+  ]);
+  expect(rows.map((r) => r.days)).toEqual([[0, 2], [1, 3]]);
+});
