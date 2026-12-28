@@ -1180,3 +1180,11 @@ it('checks a displaced time beside an empty time cell', () => {
   expect(rows.map((r) => [r.course, r.start])).toEqual([['MATH 19A', '12:00'], ['ECON 113', null]])
   expect(rows[0].issues.has('unsureText')).toBe(true)
 })
+
+it('keeps a day-shaped surname with its initial across a narrow gap', () => {
+  const rows = positioned([
+    [38, 20, 'Course'], [146, 20, 'Days'], [228, 20, 'Professor'], [391, 20, 'Time'], [574, 20, 'Room'],
+    [42, 76, 'LIT 1'], [146, 76, 'Mon, Wed'], [228, 76, 'A Friday'], [355, 76, '13:30 - 15:05'], [514, 76, 'Crown Classroom 208'],
+  ])
+  expect(rows[0].days).toEqual([0, 2])
+})

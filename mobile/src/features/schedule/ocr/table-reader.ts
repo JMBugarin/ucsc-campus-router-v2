@@ -393,6 +393,13 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
   for (const [i, t] of words.entries()) {
     const last = words[i - 1];
     const before = kinds[i - 1] ?? null;
+    if (last && /^[A-Z]\.?$/.test(last.text) && t.line === last.line && t.left - last.right < table.h &&
+      t.text.length >= 3 && typedKinds(t.text)?.kinds.has('days') &&
+      table.columns.some((c) => c.kind === 'instructor' && Math.abs(last.left - c.left) < 0.5 * table.h)) {
+      kinds[i - 1] = 'instructor';
+      kinds.push('instructor');
+      continue;
+    }
     if (dayColumn(before) && instructorInitial(words, i, table)) {
       kinds.push('instructor');
       continue;
