@@ -104,7 +104,7 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   const lowest = raw.tokens.reduce((m, t) => Math.min(m, t.confidence), 1)
   const isCutShort = raw.structure === 'table' && (NEEDS_NUMBER.test(room) || isMixed(timeText, range))
   // no class starts before seven in the morning
-  if (lowest < UNSURE_BELOW || raw.unsure || isCutShort || (range && range.start < '07:00')) issues.add('unsureText')
+  if (lowest < UNSURE_BELOW || raw.displacedTime || raw.unsure || isCutShort || (range && range.start < '07:00')) issues.add('unsureText')
 
   let confidence = STRUCTURE_CERTAINTY[raw.structure]
   for (const issue of issues) confidence *= issueFactor(issue)

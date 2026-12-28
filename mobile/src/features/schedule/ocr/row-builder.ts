@@ -120,7 +120,7 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   }
   const isCutShort = raw.structure === 'table' && (needsNumber.test(room) || isMixed(timeText, range));
   // no class starts before seven in the morning
-  if (lowest < unsureBelow || raw.unsure || isCutShort || (range !== null && range.start < '07:00')) issues.add('unsureText');
+  if (lowest < unsureBelow || raw.displacedTime || raw.unsure || isCutShort || (range !== null && range.start < '07:00')) issues.add('unsureText');
   let confidence = structureCertainty[raw.structure];
   for (const issue of issues) confidence *= severityFactor[rowIssues[issue].severity];
   return {

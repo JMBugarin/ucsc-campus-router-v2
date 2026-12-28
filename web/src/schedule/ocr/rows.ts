@@ -11,6 +11,7 @@ export const STRUCTURE_CERTAINTY: Record<Structure, number> = { table: 1.0, line
 export class RawRow {
   readonly cells = new Map<ColumnKind, string>()
   readonly tokens: Token[] = []
+  displacedTime = false
   /** the days can be those of the column beside it */
   guessedDays = false
   /** the course was taken from the class before, because this one has none of its own */
