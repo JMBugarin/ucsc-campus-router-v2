@@ -102,8 +102,7 @@ function ArriveBy({ plan, at, label, now }: { plan: Plan; at: number; label: str
 function Arrival({ room, end }: { room: Place; end: [number, number] }) {
   const info = room.room!
   const g = info.guide
-  const atDoor = !!info.door && Math.abs(info.door.lat - end[0]) < 1e-5 && Math.abs(info.door.lon - end[1]) < 1e-5
-  const ends = info.door?.checked && atDoor ? `The route ends at ${info.door.label ?? 'the checked door'}. ` : atDoor ? 'The route ends at the closest mapped door. ' : 'The route ends at a mapped door near the room. '
+  const ends = info.door && `The route ends at ${info.door.checked ? (info.door.label ?? 'the checked door') : 'the closest mapped door'}. `
   return (
     <section className="arrive" aria-label="Arriving at the room">
       <h2 className="arrive__title">

@@ -4,7 +4,6 @@
 export const ACCESS = ['outside', 'lobby', 'library']
 export const SOURCES = ['walk', 'student-tip', 'published']
 export const WHERE = ['entrance', 'upstairs', 'below']
-const MAX_DOOR_GAP_M = 15
 const MAX_ENTRANCE_FROM_ROOM_M = 120
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
 
@@ -146,19 +145,12 @@ export function buildRooms({ buildings, extraAliases = {}, classrooms = [], over
       const read = overrides[key] ? readGuide(key, overrides[key], at) : { guide: undefined, errors: [] }
       errors.push(...read.errors)
       const guide = read.guide
-      const ranked = doors
-        .map((d) => ({ lat: d.lat, lon: d.lon, meters: metres([d.lat, d.lon], at), main: d.kind === 'main' }))
-        .sort((x, y) => x.meters - y.meters)
-      let entrances
       let door
       if (guide?.entrance) {
         const e = guide.entrance
         door = { lat: e.lat, lon: e.lon, meters: metres([e.lat, e.lon], at), label: e.label, checked: true }
-        entrances = [[round(e.lat), round(e.lon)]]
-      } else if (ranked.length) {
-        const near = ranked.filter((d) => d.meters <= ranked[0].meters + MAX_DOOR_GAP_M).slice(0, 2)
-        door = { ...ranked[0] }
-        entrances = near.map((d) => [round(d.lat), round(d.lon)])
+      } else {
+        door = doors.map((d) => ({ lat: d.lat, lon: d.lon, meters: metres([d.lat, d.lon], at) })).sort((x, y) => x.meters - y.meters)[0]
       }
       if (door) {
         door = {
@@ -189,7 +181,7 @@ export function buildRooms({ buildings, extraAliases = {}, classrooms = [], over
         lon: round(p.lon),
         aliases: [...new Set(aliases)].filter((a) => a !== `${name} ${room}`),
         subtitle: name,
-        entrances,
+        entrances: door && [[door.lat, door.lon]],
         source: !guide ? 'ucsc-dataset' : guide.source === 'published' ? 'ucsc-dataset+published' : 'ucsc-dataset+walk',
         room: {
           building: b.id,

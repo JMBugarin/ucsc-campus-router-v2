@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { buildRooms, checkFloors, floorOf, readGuide } from '../scripts/rooms.mjs'
+import { buildRooms, checkFloors, floorOf, metres, readGuide } from '../scripts/rooms.mjs'
 import { checkedText, doorSentence, floorText, recentStore, relation, roomGroups } from '../src/data/rooms'
 import { SearchIndex } from '../src/data/search'
 import type { Place, PlacesFile } from '../src/data/types'
+import { buildGraph } from '../src/routing/graph'
+import { endpointOf, planRoute } from '../src/routing/plan'
 
 const read = (f: string) => JSON.parse(readFileSync(f, 'utf8'))
 const places = (read('public/data/places.json') as PlacesFile).places
@@ -28,12 +30,25 @@ describe('room places', () => {
     expect(rooms).toHaveLength(read('../data/classrooms.json').rooms.length)
     expect(rooms.every((r) => r.room?.door && r.entrances?.length)).toBe(true)
   })
-  it('route to the doors nearest the room, not the main entrance', () => {
-    const thimann = byId.get('thimann-labs-101')!
-    expect(thimann.room?.door?.meters).toBeLessThanOrEqual(6)
-    expect(thimann.entrances).toEqual([[thimann.room!.door!.lat, thimann.room!.door!.lon]])
+  it('have one way in: the door nearest the room, not the main entrance', () => {
+    expect(byId.get('thimann-labs-101')!.room?.door?.meters).toBeLessThanOrEqual(6)
     expect(byId.get('baskin-engineering-372')!.room?.door?.meters).toBeLessThanOrEqual(10)
-    for (const r of rooms) expect(r.entrances!.length).toBeLessThanOrEqual(2)
+    for (const r of rooms) {
+      const { door, building } = r.room!
+      expect(r.entrances, r.name).toEqual([[door!.lat, door!.lon]])
+      const doors = sources.buildings.find((b: { id: string }) => b.id === building).entrances.filter((e: { kind: string }) => e.kind !== 'approach')
+      const nearest = Math.min(...doors.map((e: { lat: number; lon: number }) => metres([e.lat, e.lon], [r.lat, r.lon])))
+      expect(metres([door!.lat, door!.lon], [r.lat, r.lon]), r.name).toBeCloseTo(nearest, 0)
+    }
+  })
+  it('are reached by that door from both sides of campus', () => {
+    const graph = buildGraph(read('public/data/graph.json'))
+    for (const from of ['college-nine', 'cowell-college']) {
+      for (const r of rooms) {
+        const plan = planRoute(graph, endpointOf(byId.get(from)!), endpointOf(r))
+        expect('error' in plan ? plan.error : plan.destPoint, `${from} to ${r.name}`).toEqual([r.room!.door!.lat, r.room!.door!.lon])
+      }
+    }
   })
   it('list their rooms on the building, lowest floor first', () => {
     expect(byId.get('baskin-engineering')!.roomIds).toEqual(['baskin-engineering-152', 'baskin-engineering-156', 'baskin-engineering-165', 'baskin-engineering-169', 'baskin-engineering-372'])
