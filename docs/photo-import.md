@@ -213,7 +213,7 @@ A week view has a column for each day and a block for each class. MyUCSC's `Week
 
 If a page gives no complete class, the app now looks for the names of days with the same distance between them. It reads each block under a name by itself, and equal blocks become one class on several days.
 
-- A name stands in the middle of its column or at its left edge. The app takes the edge that cuts fewer words. If both cut as few and a block would then be on another day, the app asks you to check its days. If more than one word in twenty lies over an edge, the page is not a week view.
+- Weekday names can sit anywhere in their columns. The app measures the spacing of their left edges, centers and right edges and uses the most consistent spacing. It compares grids that keep every name in its column and cut the fewest words. If a block changes days between those grids, check its days. If more than one word in twenty crosses a divider, the app skips that grid.
 - In a narrow column a time or a room can go on in the next lines. The app joins them.
 - Two events at the same time stand beside each other in one column. The app keeps their lines apart.
 - A block that the phone doesn't read leaves a day out. A class of about an hour is usually on three days, and one of an hour and a half on two. With fewer days the app asks you to check them.
