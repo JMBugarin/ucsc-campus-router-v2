@@ -163,7 +163,7 @@ describe('leveling a schedule photo', () => {
     row(135, 'Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor')
     row(170, '32692', '01', 'Lecture', 'MoWeFr 9:20AM - 10:25AM', 'Kresge Acad 3201', 'Pat Doe')
     row(198, '44075', '01A', 'Discussion', 'Tu 5:20PM - 6:55PM', 'Oakes 222', 'Alex Example')
-    expect(read(lines)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201 unsureText', 'HIS 115A 1 17:20-18:55 Oakes 222'])
+    expect(read(lines)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201', 'HIS 115A 1 17:20-18:55 Oakes 222'])
   })
 
   it('uses the words as they are if leveling loses a time', () => {
@@ -183,9 +183,9 @@ describe('leveling a schedule photo', () => {
   })
 
   it.each([
-    [1.06, 'Pat Doe', ' unsureText', ' unsureText'],
+    [1.06, 'Pat Doe', '', ' unsureText'],
     [3.5, 'Pat Doe', ' unsureText', ''],
-    [1.5, 'Pat Day', '', ' unsureText'],
+    [1.5, 'Pat Day', '', ''],
   ])('asks only about the rooms that leveling changes (%s degrees)', (angle, teacher, first, second) => {
     expect(read(table(angle, teacher).lines)).toEqual([
       `HIS 115A 024 09:20-10:25 Kresge Acad 3201${first}`,
@@ -587,6 +587,31 @@ describe('a table', () => {
   it('reads a cell that does not start at its heading, and leaves out words that are left of all headings', () => {
     const { rows } = parseSchedule(reading({ 330: 'Section', 430: 'Days & Times', 900: 'Room' }, { 20: 'CSE 30 - Systems', 330: '02', 430: 'TuTh 1:20 PM - 2:25 PM', 800: 'Thimann 101' }))
     expect(rows.map((r) => [r.section, r.location])).toEqual([['02', 'Thimann 101']])
+  })
+
+  it.each([
+    ['1:20 PM - 2:25 PM', 'Crown Classroom'],
+    ['1:20 PM - 2:25 PM', 'Soc Sci 2'],
+    ['1:20 PM - 2:25 PM 3:30 PM', 'Thimann 101'],
+    ['1:20 PM 2:25 PM -', 'Thimann 101'],
+  ])('asks about a cell that was cut or has words of another row: %s in %s', (time, room) => {
+    const { rows } = parseSchedule(reading({ 40: 'Course', 180: 'Days', 300: 'Time', 660: 'Room' }, { 40: 'CSE 30', 180: 'TuTh', 300: time, 660: room }))
+    expect(rows.map((r) => [r.start, r.end, r.location, [...r.issues]])).toEqual([['13:20', '14:25', room, ['noDates', 'unsureText']]])
+  })
+
+  it.each([['Mo,wWe', [0]], ['Monday, Wedresday', [0]], ['Tw/Th', [3]]])('asks about days with one that cannot be read: %s', (days, found) => {
+    const { rows } = parseSchedule(reading({ 40: 'Course', 180: 'Days', 420: 'Time', 660: 'Room' }, { 40: 'CSE 30', 180: days, 420: '1:20 PM - 2:25 PM', 660: 'Thimann 101' }))
+    expect(rows.map((r) => [r.days, [...r.issues]])).toEqual([[found, ['guessedDays', 'noDates']]])
+  })
+
+  it('does not ask about days after the time', () => {
+    const { rows } = parseSchedule(reading({ 40: 'Course', 180: 'Days & Times', 560: 'Room' }, { 40: 'CSE 30', 180: '9:20 AM - 10:25 AM, MWF', 560: 'Thimann 101' }))
+    expect(rows.map((r) => [r.days, [...r.issues]])).toEqual([[[0, 2, 4], ['noDates']]])
+  })
+
+  it.each(['1:20 PM - 2:25 PM -', '1:20 PM to 2:25 PM', '1:20 PM 2:25 PM'])('does not ask about a whole time under the heading of the starts: %s', (time) => {
+    const { rows } = parseSchedule(reading({ 40: 'Course', 180: 'Days', 300: 'Start', 560: 'End', 660: 'Room' }, { 40: 'CSE 30', 180: 'TuTh', 300: time, 660: 'Thimann 101' }))
+    expect(rows.map((r) => [r.start, r.end, [...r.issues]])).toEqual([['13:20', '14:25', ['noDates']]])
   })
 
   it('keeps a class if the number of its course is beside the PM of a time', () => {
