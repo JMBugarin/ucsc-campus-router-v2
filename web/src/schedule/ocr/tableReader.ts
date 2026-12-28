@@ -435,7 +435,7 @@ function moveToCells(columns: Column[], headings: Token[], region: VisualLine[],
       ...headings.filter((t) => t.left < c.left - 0.6 * h).map((t) => t.right),
       ...columns.filter((other) => other.left < c.left).map((other) => other.left + 1.5 * h),
     )
-    const lefts = starts.filter((t) => t.left > before && t.left < c.left + 0.7 * h).map((t) => t.left)
+    const lefts = starts.filter((t) => (c.kind !== 'instructor' || !typedKinds(t.text)?.kinds.has('days')) && t.left > before && t.left < c.left + 0.7 * h).map((t) => t.left)
     const at = (x: number) => lefts.filter((y) => Math.abs(y - x) < 0.4 * h).length
     const most = Math.max(...lefts.map(at))
     return most > Math.max(1, at(c.left)) ? { ...c, left: Math.min(...lefts.filter((x) => at(x) === most)) } : c
@@ -457,6 +457,12 @@ const endsCourse = (subject: string, number: string) => {
   return course !== null && course.to > subject.length
 }
 
+/** An initial and surname may arrive as two words or as one protected name. */
+function startsName(words: Token[], i: number): boolean {
+  const first = words[i]
+  return !!first && (first.line === words[i + 1]?.line || /^[A-Z]\. \w/.test(first.text))
+}
+
 /** Initials can have exactly the spacing of the preceding days. Look across the cell boundary too. */
 function instructorInitial(words: Token[], i: number, table: Table): boolean {
   const t = words[i]
@@ -466,10 +472,11 @@ function instructorInitial(words: Token[], i: number, table: Table): boolean {
   const instructor = table.columns.find((c) => c.kind === 'instructor')
   if (!instructor || Math.abs(t.left - instructor.left) > 2 * table.h || next.left - t.right > table.h) return false
   if (typedKinds(next.text)?.kinds.has('days') && next.text.length > 1) return false
+  if (next.line !== t.line && startsName(words, i + 1)) return false
   const aligned = Math.abs(t.left - instructor.left) <= 0.5 * table.h
   const closer = 2 * (next.left - t.right) < t.left - last.right
   if (!aligned && t.left < instructor.left && typedKinds(t.text)?.kinds.has('days') && next.left - t.right <= t.left - last.right) table.ambiguousDays.add(t)
-  return aligned || closer
+  return aligned || closer || (next.line === t.line && last.line !== t.line)
 }
 
 function endsDays(words: Token[], i: number, kinds: (ColumnKind | null)[], h: number): boolean {
@@ -501,6 +508,13 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
     const before = kinds[i - 1] ?? null
     if (dayColumn(before) && instructorInitial(words, i, table)) {
       kinds.push('instructor')
+      continue
+    }
+    // Keep a separately recognized day before an initial and surname.
+    const nextWord = words[i + 1]
+    if (dayColumn(before) && typedKinds(t.text)?.kinds.has('days') && nextWord && nextWord.line !== t.line &&
+      startsName(words, i + 1) && table.columns.some((c) => c.kind === 'instructor' && Math.abs(c.left - nextWord.left) <= 2 * table.h)) {
+      kinds.push(before)
       continue
     }
     const own = endsDays(words, i, kinds, table.h) ? before : table.columnOf(t, cellAround(words, i, table.h))
