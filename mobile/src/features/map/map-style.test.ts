@@ -24,6 +24,13 @@ describe('map style', () => {
     expect(parkingClusters).toEqual({ cluster: true, clusterRadius: 44, clusterMaxZoom: 16 });
   });
 
+  it('gives the padding of an icon as a list, because a number closes the app on Android', () => {
+    const paddings = ['parking', 'places'].flatMap((source) =>
+      layersOf('light', source).flatMap((l) => (l.type === 'symbol' && l.layout?.['icon-padding'] !== undefined ? [l.layout['icon-padding']] : [])),
+    );
+    expect(paddings).toEqual([[3], [4], [4], [2]]);
+  });
+
   it('credits the tiles, the map data and the terrain', () => {
     expect(mapCredits).toEqual([
       { label: 'OpenFreeMap', url: 'https://openfreemap.org' },

@@ -25,8 +25,15 @@ function baseStyle(theme: Theme): StyleSpecification {
 
 export const mapStyles = { light: baseStyle('light'), dark: baseStyle('dark') };
 
+/** A single number as the padding of an icon closes the app on Android, so it goes in a list. */
+function phoneLayer(l: WebLayer): WebLayer {
+  const padding = l.type === 'symbol' ? l.layout?.['icon-padding'] : undefined;
+  return l.type === 'symbol' && typeof padding === 'number' ? { ...l, layout: { ...l.layout, 'icon-padding': [padding] } } : l;
+}
+
 /** What the web map draws from one of its own sources, the lowest layer first. */
-export const layersOf = (theme: Theme, source: string): WebLayer[] => web[theme].layers.filter((l) => sourceOf(l) === source);
+export const layersOf = (theme: Theme, source: string): WebLayer[] =>
+  web[theme].layers.filter((l) => sourceOf(l) === source).map(phoneLayer);
 
 const parking = web.light.sources.parking;
 /** How the web map groups its parking lots. */

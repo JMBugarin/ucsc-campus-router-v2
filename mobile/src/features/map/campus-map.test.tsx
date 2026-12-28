@@ -84,10 +84,15 @@ describe('campus map', () => {
     expect(kinds('parking')).toEqual(['parking']);
   });
 
-  it("draws every layer that the web map has for its own data, with the dots apart from text that needs a font", async () => {
+  it("draws every layer that the web map has for its own data, in its order, with the dots apart from text that needs a font", async () => {
     await open();
     for (const source of ['parking', 'places', 'classes', 'selected'])
       for (const { id } of layersOf('light', source)) expect(screen.getByTestId(`layer-${id}`)).toBeOnTheScreen();
+    const above = (id: string) => screen.getByTestId(`layer-${id}`).props.afterId as string | undefined;
+    expect(above('selected-pin')).toBe('selected-ring');
+    expect(above('selected-ring')).toBe('class-label');
+    expect(above('place-pin')).toBe('parking-pin');
+    expect(above('parking-cluster')).toBeUndefined();
     expect(within(screen.getByTestId('source-classes')).queryByTestId('layer-class-label')).toBeNull();
     expect(within(screen.getByTestId('source-selected')).queryByTestId('layer-selected-pin')).toBeNull();
   });

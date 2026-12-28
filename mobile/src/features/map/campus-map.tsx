@@ -53,7 +53,8 @@ const sources = [
 ] as const;
 const drawn = (theme: Theme, { of, types }: (typeof sources)[number]) =>
   layersOf(theme, of).filter((l) => types.some((type) => type === l.type));
-const tappable = sources.flatMap((source) => drawn('light', source).map((l) => l.id));
+/** Every layer above, from the lowest. */
+const layerIds = sources.flatMap((source) => drawn('light', source).map((l) => l.id));
 
 /** How far a finger can miss a marker. */
 const reach = 22;
@@ -150,8 +151,8 @@ export function CampusMap({
     ];
     const at = new GeoPoint(lat, lon);
     const marker =
-      closest(at, (await map.current?.queryRenderedFeatures([x, y], { layers: tappable })) ?? []) ??
-      closest(at, (await map.current?.queryRenderedFeatures(around, { layers: tappable })) ?? []);
+      closest(at, (await map.current?.queryRenderedFeatures([x, y], { layers: layerIds })) ?? []) ??
+      closest(at, (await map.current?.queryRenderedFeatures(around, { layers: layerIds })) ?? []);
     if (marker === null) return;
     const { id, cluster_id: cluster } = marker.properties ?? {};
     if (typeof cluster === 'number') {
@@ -217,7 +218,8 @@ export function CampusMap({
             data={data[source.of]}
             {...(source.id === 'parking' && { ref: parking, ...parkingClusters })}>
             {drawn(theme, source).map((l) => (
-              <Layer key={l.id} {...l} minzoom={category === null ? l.minzoom : 0} />
+              // After a change of theme, Android adds the sources in any order.
+              <Layer key={l.id} {...l} minzoom={category === null ? l.minzoom : 0} afterId={layerIds[layerIds.indexOf(l.id) - 1]} />
             ))}
           </GeoJSONSource>
         ))}
