@@ -1874,6 +1874,11 @@ describe('rows that need a look', () => {
     expect(reasonsOf(row)).toEqual(['The days may be wrong.']);
   });
 
+  it('a class before seven in the morning is flagged', () => {
+    expect(needsReview(single(parse(oneRow('We', '3:00 AM - 10:00 AM'))))).toBe(true);
+    expect(needsReview(single(parse(oneRow('We', '7:00 AM - 10:00 AM'))))).toBe(false);
+  });
+
   it('AM and PM guessed from school hours is flagged', () => {
     const row = single(parse(oneRow('MWF', '1:20 - 2:25')));
     expect([row.start, row.end]).toEqual(['13:20', '14:25']);

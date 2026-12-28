@@ -102,7 +102,8 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   for (const t of raw.tokens) {
     if (t.confidence < lowest) lowest = t.confidence;
   }
-  if (lowest < unsureBelow || raw.guessedRoom) issues.add('unsureText');
+  // no class starts before seven in the morning
+  if (lowest < unsureBelow || raw.guessedRoom || (range !== null && range.start < '07:00')) issues.add('unsureText');
   let confidence = structureCertainty[raw.structure];
   for (const issue of issues) confidence *= severityFactor[rowIssues[issue].severity];
   return {

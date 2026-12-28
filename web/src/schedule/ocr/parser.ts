@@ -88,7 +88,8 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   if (dates.length < 2) issues.add('noDates')
 
   const lowest = raw.tokens.reduce((m, t) => Math.min(m, t.confidence), 1)
-  if (lowest < UNSURE_BELOW || raw.guessedRoom) issues.add('unsureText')
+  // no class starts before seven in the morning
+  if (lowest < UNSURE_BELOW || raw.guessedRoom || (range && range.start < '07:00')) issues.add('unsureText')
 
   let confidence = STRUCTURE_CERTAINTY[raw.structure]
   for (const issue of issues) confidence *= issueFactor(issue)

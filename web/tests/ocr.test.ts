@@ -337,6 +337,12 @@ const reading = (...rows: Cells[]) => readingAt(...rows.map((cells, row): [numbe
 const brief = (r: ParsedRow) => `${r.course} | ${r.days} | ${r.start}-${r.end} | ${r.location}`
 
 describe('rows', () => {
+  it('ask about a class before seven in the morning', () => {
+    const asks = (time: string) => parseSchedule(reading({ 40: 'ART 20', 250: 'We', 520: time, 900: 'BE 152' })).rows.map(needsReview)
+    expect(asks('3:00 AM - 10:00 AM')).toEqual([true])
+    expect(asks('7:00 AM - 10:00 AM')).toEqual([false])
+  })
+
   it('without days are kept beside the same class with days', () => {
     const rowsOf = (...cells: string[]) => parseSchedule(reading(...cells.map((d) => ({ 40: 'ART 20', 250: d, 520: '1:20 PM - 2:25 PM', 900: 'BE 152' })))).rows
     expect(rowsOf('MWF', '').map((r) => r.days)).toEqual([[0, 2, 4], []])
