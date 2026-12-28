@@ -158,7 +158,7 @@ A straight page can look sloped too, for example a week whose classes start late
 
 When the reader levels a page, it reads the page two times, without leveling and with it. No meeting of the first reading disappears. If a meeting is complete without leveling and leveling changes it, the app asks the student to check it. A meeting that only leveling finds needs a check too, unless the words inside the lines show at least 15% of the slope and too much of it to be chance.
 
-Nobody photographed the pages in these checks. They are invented MyUCSC pages, drawn digitally. The counts are meetings with the correct course, days, times, room and dates that needed no review. The last column has meetings that are also correct, but that the app asks the student to check. The mobile and web readers gave the same counts.
+Nobody photographed the pages in these checks. They are invented MyUCSC pages, drawn digitally. The counts are meetings with the correct course, days, times, room and dates that needed no review. The last column has meetings that are also correct, but that the app asks the student to check. The mobile and web readers gave the same counts. The counts after correction include the rules for tables with narrow columns.
 
 First, macOS Vision read pages rotated in both directions:
 
@@ -168,9 +168,9 @@ First, macOS Vision read pages rotated in both directions:
 | 0.5° | 1,134 | 1,101 | 1,102 | 22 |
 | 0.75° | 1,134 | 1,036 | 1,073 | 33 |
 | 1° | 1,134 | 625 | 942 | 162 |
-| 1.5° | 1,134 | 239 | 742 | 357 |
+| 1.5° | 1,134 | 239 | 743 | 356 |
 
-On a separate set at 2°, the count rose from 1 to 138 of 488 meetings, and 310 more are correct but need a check.
+On a separate set at 2°, the count rose from 1 to 144 of 488 meetings, and 313 more are correct but need a check.
 
 Then a modelled camera, not a real one, viewed the drawn pages from the side. macOS Vision read these 960 pictures:
 
@@ -179,11 +179,11 @@ Then a modelled camera, not a real one, viewed the drawn pages from the side. ma
 | 0° | 382 | 367 | 367 | 8 |
 | 2° | 764 | 738 | 738 | 15 |
 | 3° | 764 | 742 | 743 | 6 |
-| 4° | 2,292 | 1,263 | 1,788 | 343 |
-| 6° | 764 | 392 | 624 | 106 |
-| 8° | 1,146 | 387 | 870 | 228 |
+| 4° | 2,292 | 1,263 | 1,796 | 337 |
+| 6° | 764 | 392 | 628 | 103 |
+| 8° | 1,146 | 387 | 875 | 224 |
 
-In some of the 4° and 8° pictures the camera is also tipped by 10° or rotated by 0.5°. Another 960 pictures have irregular camera positions, up to 11° to the side, 20° up or down and 2.3° rotated. Their count rose from 3,424 to 5,007 of 6,048 meetings, and 790 more need a check. Tesseract also read 160 of them. Its count rose from 609 to 787 of 1,008, and 171 more need a check. The modelled camera adds no blur, shadow or lens distortion, so a real photo can read worse. macOS Vision often gives level words on a page with a small tilt. The reader does not level such a page.
+In some of the 4° and 8° pictures the camera is also tipped by 10° or rotated by 0.5°. Another 960 pictures have irregular camera positions, up to 11° to the side, 20° up or down and 2.3° rotated. Their count rose from 3,424 to 5,025 of 6,048 meetings, and 777 more need a check. Tesseract also read 160 of them. Its count rose from 609 to 798 of 1,008, and 158 more need a check. The modelled camera adds no blur, shadow or lens distortion, so a real photo can read worse. macOS Vision often gives level words on a page with a small tilt. The reader does not level such a page.
 
 The correction also has a cost. In all these checks together, three meetings that were right before are not right now. Two lost their dates and one has a wrong room. The app asks the student to check all three. Other meetings can still be wrong or missing without a mark, so compare the list with your schedule.
 
