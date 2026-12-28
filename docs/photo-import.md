@@ -90,6 +90,43 @@ I also tried a rotated JPEG made from a card, both system pickers, cancel, save,
 
 [ML Kit collects usage data](https://developers.google.com/ml-kit/android-data-disclosure). I found no ML Kit switch to disable collection. The Android manifest removes Google DataTransport's backend discovery service and both upload schedulers across the app. On the emulator, recognition worked with Wi-Fi and mobile data off. DataTransport logged that the CCT backend was unregistered and its database held zero events. ML Kit still stored a local instance ID and attempted to log metrics. Android's own counters showed that a release build sent and received 0 bytes during two readings. I didn't capture the traffic or check other SDK versions.
 
+## Tables with narrow columns
+
+When the columns of a table are close together, text recognition often reads neighboring cells as one line. The app estimates where each word of that line starts, so a word can land under the next heading. That used to lose classes. The `113` of `ECON 113` went to the next column, the row had no course, and the app didn't say so.
+
+Now the end of a cell stays with the word before it. A course number stays with its subject, and a room number with its building. The first word of a cell can be far left of a centered heading. The app moves it to its column if the cell before it is complete and the gap after that cell is wide.
+
+A row with days or a time whose course can't be read becomes a class to check. If only one of its days, time and room can be read, a note shows how the row starts. Its words no longer join the class above or below. A row without a course can also be a second meeting of the class above. The app fills in that course and asks you to check.
+
+A picture can start in the middle of a table. The app reads the rows above the first headings with the columns of the table below them and asks you to check the course.
+
+A sentence above a list can name columns too. `Room and time of each class can change before the start of the quarter` used to count as headings, and the classes below it were lost. It no longer does.
+
+These counts come from tables that I drew, not from photos. macOS Vision and Tesseract.js read them, and I didn't run them on either phone. The first set has 240 tables in six fonts. Seven more sets of 320 tables showed me other faults, and I fixed what I could. I drew the last set after that, in 16 fonts that no other set has. Its column orders are random, and its gaps, day formats and time formats are mostly new. The first run on it lost one class in the Tesseract text, and “now” includes the fix.
+
+| Tables | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |
+| --- | --- | --- | --- | --- | --- | --- |
+| First set, 240 with 1,200 classes | Vision | before | 1,143 | 36 | 1 | 20 |
+| | | now | 1,184 | 15 | 1 | 0 |
+| | Tesseract | before | 1,137 | 60 | 3 | 0 |
+| | | now | 1,141 | 56 | 3 | 0 |
+| Last set, 320 with 1,623 classes | Vision | before | 1,026 | 437 | 36 | 124 |
+| | | now | 1,223 | 375 | 25 | 0 |
+| | Tesseract | before | 1,029 | 452 | 32 | 110 |
+| | | now | 1,122 | 467 | 34 | 0 |
+
+A class is right if its course, days, times and room match the drawing. A room that the campus data doesn't know counts as a warning, because the review screen marks it.
+
+What still goes wrong in the last set:
+
+- 49 of the 320 tables have centered headings. With Vision, none of their 253 classes was right before and 56 are now. In most of the others the room loses its first word, and the review screen says that it doesn't know the room.
+- 10 of the 25 wrong classes that Vision's text gives without a warning have a room without its number, such as `Engineering 2` for `Engineering 2 280`.
+- Another 6 have a word behind the room that belongs to a column the app doesn't know, such as `Letter` under `Grading`.
+- 5 lost a day that Vision misread. `I,Th` for `T,Th` gives only Thursday.
+- 4 have a misread course.
+
+The other layouts read as before. I drew the 12 pictures from [draw.py](../mobile/scripts/test-pictures/draw.py) in 16 fonts, and all 384 classes came out the same with both versions.
+
 ## Earlier measurements on the iPhone
 
 These come from October 2026. The app was the Flutter app that this one replaced, and its reader ran on a Python server. The rules were ported twice since then, to Dart and to TypeScript, and give the same answers on the recorded readings.
