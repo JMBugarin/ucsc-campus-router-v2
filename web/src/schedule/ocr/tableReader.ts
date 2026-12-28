@@ -227,6 +227,9 @@ const SECTION_TOKEN = /^[0-9OolI|]{2}[A-Za-z]?$/
 const TIME_SUFFIX = /^[AP]\.?M\.?$/i
 const END_OF_ROOM = /^(?:[^0-9]+ [A-Za-z]?[0-9]{1,4}|[0-9] [0-9]{2,4})[A-Za-z]?$/
 
+/** Whether a word is the number of the room before it. A section and an hour (`9 AM`) can be a number too. */
+const endsRoom = (room: string, number: string, kind: ColumnKind | null, next = '') => kind !== 'section' && !TIME_SUFFIX.test(next) && END_OF_ROOM.test(`${room} ${number}`)
+
 const dayColumn = (kind: ColumnKind | null) => kind === 'days' || kind === 'daysTimes'
 const timeColumn = (kind: ColumnKind | null) => kind === 'times' || kind === 'daysTimes' || kind === 'start' || kind === 'end'
 
@@ -308,7 +311,7 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
       const stays =
         (before === 'start' && kind === 'end') ||
         (before === 'course' && startsCell && endsCourse(last.text, t.text)) ||
-        (before === 'room' && kind === 'instructor' && END_OF_ROOM.test(`${last.text} ${t.text}`))
+        (before === 'room' && endsRoom(last.text, t.text, kind, words[i + 1]?.text))
       if (stays && gap < 0.7 * table.h) kind = before
     }
     kinds.push(kind)

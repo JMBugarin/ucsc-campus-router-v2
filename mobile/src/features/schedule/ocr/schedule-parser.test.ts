@@ -390,12 +390,36 @@ describe('a cell that does not start at its heading', () => {
     expect(reviewed(result)).toEqual([]);
   });
 
+  it('leaves the hour of a time beside a room without a number', () => {
+    const result = table(
+      { 40: 'Course', 150: 'Room', 280: 'Time', 520: 'Days' },
+      { 40: 'CSE 30', 150: 'Science 2', 280: '1:20 PM - 2:25 PM', 520: 'TuTh' },
+      { 40: 'ART 20', 150: 'Music Room', 280: '9 AM - 10 AM', 520: 'MWF' },
+    );
+    expect(briefs(result)).toEqual([
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Science 2',
+      'ART 20 |  | [0, 2, 4] | 09:00-10:00 | Music Room',
+    ]);
+  });
+
   it.each<[string, Cells, Cells, string]>([
     [
       'the number of a room under the next heading',
       { 40: 'Course', 150: 'Days', 260: 'Time', 500: 'Room', 640: 'Instructor' },
       { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 500: 'Soc Sci 2 075', 680: 'Kim' },
       'CSE 30 |  | [1, 3] | 13:20-14:25 | Soc Sci 2 075',
+    ],
+    [
+      'the number of a room under the days',
+      { 40: 'Course', 150: 'Room', 280: 'Days', 400: 'Time' },
+      { 40: 'CSE 30', 150: 'Science 2', 280: 'TuTh', 400: '1:20 PM - 2:25 PM' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Science 2',
+    ],
+    [
+      'the number of a course, and a section beside a room without a number',
+      { 40: 'Course', 130: 'Room', 214: 'Section', 320: 'Days', 420: 'Time' },
+      { 40: 'COWL 1', 130: 'Online', 214: '01', 320: 'TuTh', 420: '1:20 PM - 2:25 PM' },
+      'COWL 1 |  | [1, 3] | 13:20-14:25 | Online',
     ],
     [
       'the last of three days under the next heading',

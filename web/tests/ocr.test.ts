@@ -233,6 +233,8 @@ describe('a table', () => {
 
   it.each<[string, Cells, Cells, string]>([
     ['the number of a room under the next heading', { 40: 'Course', 150: 'Days', 260: 'Time', 500: 'Room', 640: 'Instructor' }, { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 500: 'Soc Sci 2 075', 680: 'Kim' }, 'CSE 30 | 1,3 | 13:20-14:25 | Soc Sci 2 075'],
+    ['the number of a room under the days', { 40: 'Course', 150: 'Room', 280: 'Days', 400: 'Time' }, { 40: 'CSE 30', 150: 'Science 2', 280: 'TuTh', 400: '1:20 PM - 2:25 PM' }, 'CSE 30 | 1,3 | 13:20-14:25 | Science 2'],
+    ['the number of a course, and a section beside a room without a number', { 40: 'Course', 130: 'Room', 214: 'Section', 320: 'Days', 420: 'Time' }, { 40: 'COWL 1', 130: 'Online', 214: '01', 320: 'TuTh', 420: '1:20 PM - 2:25 PM' }, 'COWL 1 | 1,3 | 13:20-14:25 | Online'],
     ['the last of three days under the next heading', { 40: 'Time', 330: 'Days', 430: 'Course', 600: 'Room' }, { 40: '1:20 PM - 2:25 PM', 330: 'M', 370: 'W', 410: 'F', 430: 'CSE 30', 600: 'Thimann 101' }, 'CSE 30 | 0,2,4 | 13:20-14:25 | Thimann 101'],
     ['the PM of a start under the next heading', { 40: 'Course', 150: 'Days', 240: 'Start', 324: 'End', 430: 'Room', 590: 'Instructor' }, { 40: 'CSE 30', 150: 'TuTh', 240: '1:20 PM', 336: '2:25 PM', 446: 'Soc Sci 2 075', 640: 'Kim' }, 'CSE 30 | 1,3 | 13:20-14:25 | Soc Sci 2 075'],
     ['a room that starts beside the time', { 40: 'Course', 150: 'Days', 260: 'Time', 518: 'Room' }, { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 480: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
@@ -257,6 +259,17 @@ describe('a table', () => {
   it.each<Cells>([{ 40: 'CSE', 106: '30', 170: 'Systems' }, { 40: 'CSE30', 126: 'Systems' }])('reads a cell that does not start at its heading, and leaves the title of a course beside it: %j', (course) => {
     const { rows } = parseSchedule(reading({ 40: 'Course', 260: 'Days', 380: 'Time', 720: 'Room' }, { ...course, 260: 'TuTh', 380: '1:20 PM - 2:25 PM', 620: 'Thimann 101' }))
     expect(rows.map((r) => [r.course, r.title, r.location])).toEqual([['CSE 30', 'Systems', 'Thimann 101']])
+  })
+
+  it('reads a cell that does not start at its heading, and leaves the hour of a time beside a room without a number', () => {
+    const { rows } = parseSchedule(
+      reading(
+        { 40: 'Course', 150: 'Room', 280: 'Time', 520: 'Days' },
+        { 40: 'CSE 30', 150: 'Science 2', 280: '1:20 PM - 2:25 PM', 520: 'TuTh' },
+        { 40: 'ART 20', 150: 'Music Room', 280: '9 AM - 10 AM', 520: 'MWF' },
+      ),
+    )
+    expect(rows.map(brief)).toEqual(['CSE 30 | 1,3 | 13:20-14:25 | Science 2', 'ART 20 | 0,2,4 | 09:00-10:00 | Music Room'])
   })
 
   it('reads a cell that does not start at its heading, and leaves out words that are left of all headings', () => {
