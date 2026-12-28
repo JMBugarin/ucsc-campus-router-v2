@@ -233,6 +233,7 @@ describe('a table', () => {
 
   it.each<[string, Cells, Cells, string]>([
     ['the number of a room under the next heading', { 40: 'Course', 150: 'Days', 260: 'Time', 500: 'Room', 640: 'Instructor' }, { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 500: 'Soc Sci 2 075', 680: 'Kim' }, 'CSE 30 | 1,3 | 13:20-14:25 | Soc Sci 2 075'],
+    ['the last of three days under the next heading', { 40: 'Time', 330: 'Days', 430: 'Course', 600: 'Room' }, { 40: '1:20 PM - 2:25 PM', 330: 'M', 370: 'W', 410: 'F', 430: 'CSE 30', 600: 'Thimann 101' }, 'CSE 30 | 0,2,4 | 13:20-14:25 | Thimann 101'],
     ['the PM of a start under the next heading', { 40: 'Course', 150: 'Days', 240: 'Start', 324: 'End', 430: 'Room', 590: 'Instructor' }, { 40: 'CSE 30', 150: 'TuTh', 240: '1:20 PM', 336: '2:25 PM', 446: 'Soc Sci 2 075', 640: 'Kim' }, 'CSE 30 | 1,3 | 13:20-14:25 | Soc Sci 2 075'],
     ['a room that starts beside the time', { 40: 'Course', 150: 'Days', 260: 'Time', 518: 'Room' }, { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 480: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
     ['a teacher named like a day', { 40: 'Course', 180: 'Instructor', 330: 'Days', 420: 'Time', 700: 'Room' }, { 40: 'CSE 30', 180: 'Mo Salah', 330: 'TuTh', 420: '1:20 PM - 2:25 PM', 700: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],

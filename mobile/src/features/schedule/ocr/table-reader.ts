@@ -226,8 +226,8 @@ function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | n
   const word = withFriday(text);
   const days = findDays(word);
   if (days !== null && days.from === 0 && days.to === word.length && days.certainty !== 'guessed') {
-    // a lone `R` is Thursday, and also an initial: only believed beside the times, like `M W`
-    return { kinds: new Set(['daysTimes', 'days']), reach: /[A-Za-z]{2}|[/&]/.test(text) ? 15 : 3 };
+    // a lone `R` is Thursday, and also an initial: only believed beside the times, like `M W F`
+    return { kinds: new Set(['daysTimes', 'days']), reach: /[A-Za-z]{2}|[/&]/.test(text) ? 15 : 4 };
   }
   return null;
 }
