@@ -101,6 +101,19 @@ describe('the weekly count', () => {
     expect(stored.getStringList('activity_pending_weeks')).toEqual([]);
   });
 
+  it.each([
+    ['2026-09-28', '2026-09-21', utcMs(2026, 11, 2, 20)],
+    ['2027-02-08', '2027-02-01', utcMs(2027, 3, 15, 20)],
+  ])('still sends the week five back, %s, after the clocks changed, but not %s', async (week, older, now) => {
+    const { sender, stored, setNow, activity } = rig({
+      prefs: { activity_install: randomInstallId(), activity_pending_weeks: [older, week] },
+    });
+    setNow(now);
+    await activity.flush();
+    expect(sender.recorded.map(([, w]) => w)).toEqual([week]);
+    expect(stored.getStringList('activity_pending_weeks')).toEqual([]);
+  });
+
   it('turning counting off forgets the id and deletes what was sent', async () => {
     const { activity, sender } = rig();
     await activity.setOn(true);

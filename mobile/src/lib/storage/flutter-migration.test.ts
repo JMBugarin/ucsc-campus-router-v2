@@ -299,10 +299,11 @@ describe('reminder handoff', () => {
       });
       await s.reminders.settled();
       expect(scheduler.shown).toEqual([]);
-      expect(scheduler.scheduled.has(key)).toBe(false);
+      const planned = `${key}|XYZ 10 Lecture|Kresge Acad 3201`;
+      expect(scheduler.scheduled.has(planned)).toBe(false);
       await s.settings.setRemindLead(5);
       await s.reminders.settled();
-      expect(scheduler.scheduled.get(key)).toBe(due + 5 * 60_000);
+      expect(scheduler.scheduled.get(planned)).toBe(due + 5 * 60_000);
     },
   );
 

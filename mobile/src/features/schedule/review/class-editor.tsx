@@ -33,7 +33,7 @@ export function RoomFinder({ initial, close }: { initial: string; close: Close<P
     <BottomSheet onDismiss={() => close()}>
       <View style={[styles.finder, !isShort(height) && { maxHeight: 0.7 * height + space.md }, tight && styles.tight]}>
         {tight ? null : <Text accessibilityRole="header" variant="titleMedium">Find the room</Text>}
-        <OutlinedField label="Building and room" placeholder="Kresge 3201" value={text} onChangeText={setText} autoFocus inputProps={{ autoCorrect: false }} />
+        <OutlinedField label="Building and room" placeholder="Kresge 3201" value={text} onChangeText={setText} autoFocus />
         <SheetScrollView>
           {results.kind === 'empty' && <Text style={styles.message}>Type a building and a room number.</Text>}
           {results.kind === 'loading' && <View style={styles.message}><LinearProgress /></View>}

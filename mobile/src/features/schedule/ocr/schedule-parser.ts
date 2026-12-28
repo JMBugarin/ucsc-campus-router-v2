@@ -7,6 +7,7 @@ import { tokensOf, typicalHeight, visualLines } from './layout';
 import { ParsedRow, ParsedSchedule } from './parsed-row';
 import { RecognizedText } from './recognized-text';
 import { buildRow } from './row-builder';
+import { withSeparators } from './separators';
 import { readTables } from './table-reader';
 
 /** The classes in a picture of a schedule, from what the phone's text recognition read in it. */
@@ -14,7 +15,7 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   const tokens = tokensOf(reading);
   if (tokens.length === 0) return { rows: [], notes: [], problem: 'noText' };
   const h = typicalHeight(tokens);
-  const lines = visualLines(tokens, h);
+  const lines = withSeparators(visualLines(tokens, h));
   const notes: string[] = [];
   let raw = readTables(lines, h, notes, reading.readsFAsE);
   if (raw.length === 0) raw = readLines(lines, h, notes, reading.readsFAsE);
@@ -40,8 +41,9 @@ const loose = (text: string) => dartToLowerCase(text).replace(/[^a-z0-9]/g, '');
 
 const dartString = (v: string | null) => (v === null ? 'null' : v);
 
+// A row whose days were not read is not known to repeat one that has days, so both stay.
 const sameClass = (r: ParsedRow) =>
-  [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate].map(dartString).join('|');
+  [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate, `${r.days.length > 0}`].map(dartString).join('|');
 
 function mergeRepeats(rows: ParsedRow[], notes: string[], readsFAsE: boolean): ParsedRow[] {
   const merged: ParsedRow[] = [];

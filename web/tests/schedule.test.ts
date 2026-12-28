@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { Campus, type CampusFile } from '../src/schedule/campus'
 import { cleanMeeting, ScheduleError, skipping, meetingOn, type Meeting } from '../src/schedule/meeting'
 import { parsePasted } from '../src/schedule/paste'
-import { departure, planDay, transitions, type Walk } from '../src/schedule/dayPlan'
+import { daySummary, departure, planDay, transitions, type Walk } from '../src/schedule/dayPlan'
 import { planReminders } from '../src/schedule/reminders'
 import { holidaysOf, termFor, termsFromJson } from '../src/schedule/terms'
 import { isoWithOffset, pacificDate, pacificInstant } from '../src/schedule/time'
@@ -88,6 +88,16 @@ describe('parity with the phone app', () => {
   })
 })
 
+describe('the summary line', () => {
+  it('names a class a week or more away by its date', () => {
+    const m = cleanMeeting({ course: 'XYZ 10', component: 'Lecture', days: [0], start: '14:40', end: '15:45', start_date: '2027-01-04', end_date: '2027-03-12' })
+    const summary = (iso: string) => daySummary(planDay([m], ms(iso), new Set()), ms(iso))
+    expect(summary('2026-12-28T12:00:00-08:00')).toBe("The term hasn't started yet. Next class: Mon, Jan 4 at 2:40 PM, XYZ 10 Lecture.")
+    expect(summary('2026-12-29T12:00:00-08:00')).toBe("The term hasn't started yet. Next class: Mon 2:40 PM, XYZ 10 Lecture.")
+    expect(summary('2027-01-04T15:00:00-08:00')).toBe('In XYZ 10 Lecture until 3:45 PM (45 min left). Next: Mon, Jan 11 at 2:40 PM, XYZ 10 Lecture.')
+  })
+})
+
 describe('pacific time', () => {
   it('turns wall clock times into instants across clock changes', () => {
     expect(isoWithOffset(pacificInstant('2026-10-12', '14:40'))).toBe('2026-10-12T14:40:00-07:00')
@@ -128,6 +138,12 @@ describe('reminders', () => {
     expect(plan.map((r) => isoWithOffset(r.at))).toEqual(['2026-10-12T08:50:00-07:00', '2026-10-14T08:50:00-07:00'])
     expect(planReminders([m], now, new Set(), 10, new Set([plan[0].key]))).toHaveLength(1)
     expect(planReminders([m], ms('2026-10-12T08:55:00-07:00'), new Set(), 10)[0].key).toBe(plan[1].key)
+  })
+  it('are kept apart for classes at the same time', () => {
+    const [a, b] = ['CSE 130', 'ABC 20'].map((course) => cleanMeeting({ course, days: [0], start: '09:00', end: '10:00', start_date: '2026-10-12', end_date: '2026-10-12' }))
+    const plan = (sent: string[] = []) => planReminders([a, b], ms('2026-10-12T08:00:00-07:00'), new Set(), 10, new Set(sent))
+    expect(plan().map((r) => r.title)).toEqual(['CSE 130 in 10 min', 'ABC 20 in 10 min'])
+    expect(plan([plan()[0].key]).map((r) => r.title)).toEqual(['ABC 20 in 10 min'])
   })
 })
 

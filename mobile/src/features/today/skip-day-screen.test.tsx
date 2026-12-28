@@ -79,13 +79,13 @@ describe('skipping a day on Today', () => {
     const rig = rigFor({ remindersOn: true });
     const { reminders, schedule } = rig.services();
     await reminders.settled();
-    expect([...rig.scheduler.scheduled.keys()]).toContain('2026-10-14T14:40:00-07:00|class');
+    expect([...rig.scheduler.scheduled.keys()]).toContain('2026-10-14T14:40:00-07:00|class|XYZ 10 Lecture|Kresge Acad 3201');
 
     await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12');
     await reminders.settled();
-    expect([...rig.scheduler.scheduled.keys()]).not.toContain('2026-10-14T14:40:00-07:00|class');
-    expect(rig.scheduler.cancelled).toEqual(['2026-10-14T14:40:00-07:00|class']);
-    expect([...rig.scheduler.scheduled.keys()]).toContain('2026-10-12T14:40:00-07:00|class');
+    expect([...rig.scheduler.scheduled.keys()]).not.toContain('2026-10-14T14:40:00-07:00|class|XYZ 10 Lecture|Kresge Acad 3201');
+    expect(rig.scheduler.cancelled).toEqual(['2026-10-14T14:40:00-07:00|class|XYZ 10 Lecture|Kresge Acad 3201']);
+    expect([...rig.scheduler.scheduled.keys()]).toContain('2026-10-12T14:40:00-07:00|class|XYZ 10 Lecture|Kresge Acad 3201');
   });
 });
 

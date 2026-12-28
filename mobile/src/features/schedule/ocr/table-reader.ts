@@ -1,7 +1,7 @@
 import { compareNum, dartSort } from '@/lib/dart/sort';
 import { dartToLowerCase } from '@/lib/dart/string';
 
-import { courseStatus, editDistance, findCourse, findDays, hasClock, possibleFriday } from './fields';
+import { courseStatus, editDistance, findCourse, findDays, hasClock, possibleFriday, withFriday } from './fields';
 import { Token, VisualLine, visualLines } from './layout';
 import { ColumnKind, RawRow } from './raw-row';
 
@@ -165,7 +165,16 @@ function leftmostHeading(line: VisualLine): number {
 }
 
 function findBands(lines: VisualLine[], h: number): Band[] {
-  const marked = (l: VisualLine) => l.tokens.some((t) => isHeaderWord(wordOf(t)));
+  const headings = (l: VisualLine) => l.tokens.filter((t) => isHeaderWord(wordOf(t)));
+  const marked = (l: VisualLine) => headings(l).length > 0;
+  // a meeting can hold a heading word, such as the teacher `A Instructor`; in a tilted photo it can also share its line
+  // with the last words of the heading, which are beyond the ends of the words above
+  const isMeeting = (l: VisualLine, above: Token[]) => {
+    if (!hasClock(l.text)) return false;
+    const left = above.map((t) => t.left).reduce((a, b) => Math.min(a, b));
+    const right = above.map((t) => t.right).reduce((a, b) => Math.max(a, b));
+    return headings(l).every((t) => t.right >= left && t.left <= right);
+  };
   const bands: Band[] = [];
   let i = 0;
   while (i < lines.length) {
@@ -178,6 +187,7 @@ function findBands(lines: VisualLine[], h: number): Band[] {
     // table (`Class Schedule`, `Edit a Class`), not part of the heading
     let left = leftmostHeading(lines[i]!);
     while (j + 1 < lines.length && marked(lines[j + 1]!) && lines[j + 1]!.top - lines[j]!.bottom <= 0.6 * h) {
+      if (isMeeting(lines[j + 1]!, lines.slice(i, j + 1).flatMap(headings))) break;
       if (leftmostHeading(lines[j + 1]!) < left - 2 * h) break;
       left = Math.min(left, leftmostHeading(lines[j + 1]!));
       j++;
@@ -212,10 +222,11 @@ function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | n
   if (text === '-') return { kinds: new Set(['daysTimes', 'times', 'start', 'end', 'dates']), reach: 15 };
   if (dateWord.test(text)) return { kinds: new Set(['dates']), reach: 15 };
   if (clockWord.test(text)) return { kinds: new Set(['daysTimes', 'times', 'start', 'end']), reach: 15 };
-  const days = findDays(text);
-  if (days !== null && days.from === 0 && days.to === text.length && days.certainty !== 'guessed') {
-    // a lone `R` is Thursday, and also the first word of `R Carson Acad`: only believed beside the times
-    return { kinds: new Set(['daysTimes', 'days']), reach: text.length > 1 ? 15 : 3 };
+  const word = withFriday(text);
+  const days = findDays(word);
+  if (days !== null && days.from === 0 && days.to === word.length && days.certainty !== 'guessed') {
+    // a lone `R` is Thursday, and also an initial: only believed beside the times, like `M W`
+    return { kinds: new Set(['daysTimes', 'days']), reach: /[A-Za-z]{2}|[/&]/.test(text) ? 15 : 3 };
   }
   return null;
 }
@@ -246,12 +257,14 @@ class Table {
   kindOf(t: Token, text = t.text): ColumnKind | null {
     const typed = typedKinds(text);
     if (typed !== null) {
+      // a list of days is as far from a heading as the nearest of its days
+      const end = text.includes(' ') ? t.right : t.left;
+      const away = (c: Column) => Math.max(c.left - end, t.left - c.left, 0);
       let nearest: Column | null = null;
       for (const c of this.columns) {
-        const nearer = nearest === null || Math.abs(c.left - t.left) < Math.abs(nearest.left - t.left);
-        if (typed.kinds.has(c.kind) && nearer) nearest = c;
+        if (typed.kinds.has(c.kind) && (nearest === null || away(c) < away(nearest))) nearest = c;
       }
-      if (nearest !== null && Math.abs(nearest.left - t.left) <= typed.reach * this.h) return nearest.kind;
+      if (nearest !== null && away(nearest) <= typed.reach * this.h) return nearest.kind;
     }
     let found: ColumnKind | null = null;
     for (const c of this.columns) {
@@ -313,8 +326,8 @@ function fridayColumn(table: Table, words: readonly Token[], i: number): ColumnK
   if (!days || days.from !== 0 || days.to !== f.length) return null;
   const next = /^(?:[•·|@-]|lec|at)$/i.test(words[i + 1]?.text ?? '') ? i + 2 : i + 1;
   const separator = words[i - 1];
-  const joined = days.days.length > 1 && separator && t.left - separator.right < table.tolerance && listSeparator.test(separator.text);
-  if (joined || clockWord.test(words[next]?.text ?? '')) {
+  const joined = separator && t.left - separator.right < table.tolerance && listSeparator.test(separator.text);
+  if ((days.days.length > 1 && (joined || t.text.includes(' '))) || clockWord.test(words[next]?.text ?? '')) {
     const kind = table.kindOf(t, f);
     if (dayColumn(kind)) return kind;
   }

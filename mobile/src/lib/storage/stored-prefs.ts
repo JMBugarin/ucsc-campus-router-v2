@@ -27,16 +27,20 @@ export function decodePref(text: string): PrefValue | undefined {
 
 /**
  * Prefs kept in SQLite. Like SharedPreferences, every value is read into memory at start, reads come from memory,
- * and a write changes memory at once and returns when it is stored. Writes reach the database in the order made.
+ * and a write changes memory at once and returns when it is stored. Writes reach the database in the order made. A
+ * write that fails leaves the value that is stored, unless a later write has set another by then.
  */
 export class StoredPrefs extends MapPrefs {
   private queue: Promise<unknown> = Promise.resolve();
+  private readonly stored: Map<string, PrefValue>;
+  private readonly lastWrite = new Map<string, symbol>();
 
   private constructor(
     values: ReadonlyMap<string, PrefValue>,
     private readonly storage: KeyValueStorage,
   ) {
     super(values);
+    this.stored = new Map(values);
   }
 
   /** Reads every stored value. A value that cannot be read is left out, as if it was never saved. */
@@ -51,12 +55,21 @@ export class StoredPrefs extends MapPrefs {
   }
 
   protected override async write(key: string, value: PrefValue | null): Promise<void> {
+    const write = Symbol();
+    this.lastWrite.set(key, write);
     await super.write(key, value);
-    const stored = this.queue.then(async () => {
-      if (value === null) await this.storage.removeItemAsync(key);
-      else await this.storage.setItemAsync(key, encodePref(value));
+    const done = this.queue.then(async () => {
+      try {
+        if (value === null) await this.storage.removeItemAsync(key);
+        else await this.storage.setItemAsync(key, encodePref(value));
+      } catch (error) {
+        if (this.lastWrite.get(key) === write) await super.write(key, this.stored.get(key) ?? null);
+        throw error;
+      }
+      if (value === null) this.stored.delete(key);
+      else this.stored.set(key, value);
     });
-    this.queue = stored.catch(() => undefined);
-    await stored;
+    this.queue = done.catch(() => undefined);
+    await done;
   }
 }

@@ -186,10 +186,157 @@ describe('days', () => {
     expect(findDays(text)).toBeNull();
   });
 
+  it.each([
+    ['MWE', [0, 2, 4]],
+    ['MTWE', [0, 1, 2, 4]],
+    ['MTUWE', [0, 1, 2, 4]],
+    ['TWE.', [1, 2, 4]],
+    ['MOWER', [0, 2, 4]],
+    ['WER', [2, 4]],
+    ['TUWER', [1, 2, 4]],
+  ])('a word of letters or of pairs whose last one is another kind lost its Friday: %s', (text, expected) => {
+    expect(findDays(text)).toMatchObject({ days: expected, certainty: 'guessed' });
+  });
+
+  it.each([
+    ['WE', [2]],
+    ['MOWE', [0, 2]],
+    ['TUWE', [1, 2]],
+    ['MWe', [0, 2]],
+    ['MWR', [0, 2, 3]],
+    ['MTWR', [0, 1, 2, 3]],
+  ])('%s has no lost Friday', (text, expected) => {
+    expect(findDays(text)).toMatchObject({ days: expected, certainty: 'exact' });
+  });
+
   it('says where the days are in the text', () => {
     const text = 'ART 20 TuTh 9:50';
     const m = findDays(text)!;
     expect(text.substring(m.from, m.to)).toBe('TuTh');
+  });
+});
+
+describe('days beside a name or a room', () => {
+  const read = (text: string) => {
+    const m = findDays(text, findTimeRange(text)?.from);
+    return m && [m.days, m.certainty];
+  };
+  const time = '9:20 AM - 10:25 AM';
+
+  it.each([
+    [`FR. Smith MW ${time}`, [0, 2]],
+    [`MWF ${time} WE 120`, [0, 2, 4]],
+    [`RM 120 TuTh ${time}`, [1, 3]],
+  ])('%s', (text, expected) => {
+    expect(read(text)).toEqual([expected, 'exact']);
+  });
+
+  it.each([
+    [`SU, T. M ${time}`, [0]],
+    [`M SU, T. ${time}`, [0]],
+    [`Lee, J. M. TuTh ${time}`, [1, 3]],
+    [`Y. MO TuTh ${time}`, [1, 3]],
+    [`T. Su MWF ${time}`, [0, 2, 4]],
+    [`E&MS MW ${time}`, [0, 2]],
+    [`MW R Carson Acad 240 ${time}`, [0, 2]],
+    [`M WE 120 ${time}`, [0]],
+    [`MO TuTh ${time}`, [1, 3]],
+    [`MO WF ${time}`, [2, 4]],
+    [`MO MWF ${time}`, [0, 2, 4]],
+    [`WHO ARE WE TuTh ${time}`, [1, 3]],
+    [`FR. MW ${time}`, [0, 2]],
+    [`Su M ${time}`, [0]],
+    [`W - M ${time}`, [0]],
+  ])('%s is the days next to the time, to be checked', (text, expected) => {
+    expect(read(text)).toEqual([expected, 'guessed']);
+  });
+
+  it.each([
+    [`M WF ${time}`, [0, 2, 4]],
+    [`MW F ${time}`, [0, 2, 4]],
+    [`MO TUTH ${time}`, [0, 1, 3]],
+    [`M Tue ${time}`, [0, 1]],
+  ])('%s is written in two ways, so it is read whole, to be checked', (text, expected) => {
+    expect(read(text)).toEqual([expected, 'guessed']);
+  });
+
+  it.each([
+    [`M Su ${time}`, [0, 6]],
+    [`Fr Sa ${time}`, [4, 5]],
+  ])('%s has a weekend day that is more often a name, so it is to be checked', (text, expected) => {
+    expect(read(text)).toEqual([expected, 'guessed']);
+  });
+
+  it.each([
+    [`M - F ${time}`, [0, 1, 2, 3, 4]],
+    [`Tu -Th ${time}`, [1, 2, 3]],
+    [`Tue- Thu ${time}`, [1, 2, 3]],
+    [`Mon to Wed ${time}`, [0, 1, 2]],
+    [`MON THRU FRI ${time}`, [0, 1, 2, 3, 4]],
+  ])('%s is a range, to be checked', (text, expected) => {
+    expect(read(text)).toEqual([expected, 'guessed']);
+  });
+
+  it.each([
+    ['E&MS', [0, 5]],
+    ['TU, W.', [1, 2]],
+    ['Tu, F', [1, 4]],
+  ])('%s with no other days may be the days after all', (text, expected) => {
+    expect(read(text)).toEqual([expected, 'guessed']);
+  });
+
+  it.each([
+    ['M&W', [0, 2]],
+    ['Tu&Th', [1, 3]],
+    ['M, W.', [0, 2]],
+    ['T/Thu', [1, 3]],
+    ['Tues & Th', [1, 3]],
+    ['M/W/Fr', [0, 2, 4]],
+    ['M Tu W Th F', [0, 1, 2, 3, 4]],
+    ['T TH', [1, 3]],
+    ['M0 We Fr', [0, 2, 4]],
+    ['SuTuTh', [1, 3, 6]],
+    ['Sun, Tue, Thu', [1, 3, 6]],
+  ])('%s is a list', (text, expected) => {
+    expect(findDays(text)).toMatchObject({ days: expected });
+    expect(findDays(text)?.certainty).not.toBe('guessed');
+  });
+});
+
+describe('days with bars or bullets between them', () => {
+  const read = (text: string) => {
+    const m = findDays(text, text.length);
+    return m && [m.days, m.certainty];
+  };
+
+  it.each([
+    ['M | W | F |', [0, 2, 4]],
+    ['M • W • F •', [0, 2, 4]],
+    ['Tu | Th |', [1, 3]],
+    ['Mon | Wed | Fri', [0, 2, 4]],
+  ])('%s is one list', (text, expected) => {
+    expect(read(text)).toEqual([expected, 'exact']);
+  });
+
+  it.each([
+    ['MO | TU |', [0, 1]],
+    ['Mo | We | Fr', [0, 2, 4]],
+    ['MW | F', [0, 2, 4]],
+    ['Tue | Th', [1, 3]],
+    ['M | We', [0, 2]],
+    ['M | Su', [0, 6]],
+  ])('%s may be one list', (text, expected) => {
+    expect(read(text)).toEqual([expected, 'guessed']);
+  });
+
+  it.each([
+    ['MO | WF |', [2, 4]],
+    ['MO | W |', [2]],
+    ['MO | TUTH |', [1, 3]],
+    ['MW | TTh', [1, 3]],
+    ['S&E | M', [0]],
+  ])('%s is two columns', (text, expected) => {
+    expect(read(text)).toEqual([expected, 'exact']);
   });
 });
 
@@ -275,7 +422,7 @@ describe('days whose F may be read as an E', () => {
     ['WE', 'codes', [2], 'guessed'],
     ['WE', 'names', [2], 'guessed'],
     ['TUWE', 'codes', [1, 2], 'guessed'],
-    ['MO WE', null, [0, 2, 4], 'guessed'],
+    ['MO WE', null, [0, 2], 'guessed'],
     ['MO WE', 'codes', [0, 2], 'guessed'],
     ['MWE', 'codes', [0, 2, 4], 'guessed'],
     ['TWE', 'codes', [1, 2, 4], 'guessed'],
@@ -317,6 +464,10 @@ describe('courses, sections and components', () => {
     expect(findCourse('MATH 19A')?.certainty).toBe('exact');
     expect(findCourse('ART 20')?.certainty).toBe('exact');
     expect(findCourse('BME 160L')?.code).toBe('BME 160L');
+  });
+
+  it('the name of a day is no subject', () => {
+    expect(findCourse('FRI ')).toBeNull();
   });
 
   it('a trailing capital I read for a 1 is guessed', () => {

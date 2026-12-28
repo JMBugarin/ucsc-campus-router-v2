@@ -33,26 +33,15 @@ it.each([
   expect(needsReview(row)).toBe(false);
 });
 
-it('keeps each word where it was, and splits the box of a joined one', () => {
-  const at = (text: string, x: number, w: number) => ({ text, x, y: 0.5, w, h: 0.02 });
-  const line = { ...at('Lec MWF9:20 AM', 0.1, 0.3), confidence: 1, words: [at('Lec', 0.1, 0.06), at('MWF9:20', 0.2, 0.14), at('AM', 0.36, 0.04)] };
-  const { words } = repairMlKit({ ...readings.card, lines: [line] }).lines[0]!;
-  expect(words.map((word) => [word.text, word.x.toFixed(2), word.w.toFixed(2)])).toEqual([
-    ['Lec', '0.10', '0.06'],
-    ['MWF', '0.20', '0.06'],
-    ['9:20', '0.26', '0.08'],
-    ['AM', '0.36', '0.04'],
-  ]);
-  expect(words.every((word) => word.y === 0.5 && word.h === 0.02)).toBe(true);
+it('keeps each word where it was', () => {
+  const [course] = repairMlKit(readings.history).lines;
+  expect(course!.words.map((word) => word.text)).toEqual(['HIS', '110A']);
+  expect(course!.words.map(({ x, y, w, h }) => [x, y, w, h])).toEqual(readings.history.lines[0]!.words.map(({ x, y, w, h }) => [x, y, w, h]));
 });
 
 const fix = (text: string) => repairMlKit({ ...readings.card, lines: [{ ...readings.card.lines[0]!, text, words: [] }] }).lines[0]!.text;
 
 it.each([
-  ['MWE9:20 AM', 'MWE 9:20 AM'],
-  ['Lec Tu9:20 AM', 'Lec Tu 9:20 AM'],
-  ['MoWeFr1O:40AM', 'MoWeFr 1O:40AM'],
-  ['Ml0:4O AM', 'M l0:4O AM'],
   ['M 5:20OPM - 6:55OPM', 'M 5:20PM - 6:55PM'],
   ['M 5:20O pm', 'M 5:20 pm'],
   ['MATH 3OL Lecture', 'MATH 30L Lecture'],
@@ -61,7 +50,7 @@ it.each([
   expect(fix(read)).toBe(repaired);
 });
 
-it.each(['MWE 9:20 AM', 'WHO ARE WE?', 'MoWeFr 8:00AM', 'at9:20', 'MW|7:10 PM', 'Media Theater M110', 'HIS 19O', 'HIS 190O', 'M 9:2O AM'])(
+it.each(['MWE 9:20 AM', 'MWE9:20 AM', 'WHO ARE WE?', 'MoWeFr 8:00AM', 'at9:20', 'MW|7:10 PM', 'Media Theater M110', 'HIS 19O', 'HIS 190O', 'M 9:2O AM'])(
   'leaves %s alone',
   (text) => {
     expect(fix(text)).toBe(text);
@@ -81,9 +70,9 @@ it('leaves a correct reading alone', () => {
 it.each(['android', 'ios'] as const)('uses the platform reading on %s', async (os) => {
   const platform = jest.replaceProperty(Platform, 'OS', os);
   try {
-    const reader = new DevicePictureReader({ recognize: async () => readings.card });
+    const reader = new DevicePictureReader({ recognize: async () => readings.history });
     const reading = await reader.recognize('/cache/card.png');
-    expect([reading.readsFAsE, reading.lines[4]?.text]).toEqual(os === 'android' ? [true, 'F 2:40 PM - 3:45 PM'] : [false, 'F2:40 PM - 3:45 PM']);
+    expect([reading.readsFAsE, reading.lines[0]?.text]).toEqual(os === 'android' ? [true, 'HIS 110A'] : [false, 'HIS 11OA']);
   } finally {
     platform.restore();
   }

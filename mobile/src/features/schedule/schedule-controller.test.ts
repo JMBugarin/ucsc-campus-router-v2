@@ -8,6 +8,7 @@ import { TestRig } from '@/test/rig';
 
 import { ScheduleError } from './import/clean';
 import { isUnknownLocation, type Meeting } from './meeting';
+import type { ImportSummary, ScheduleController } from './schedule-controller';
 
 /** `container.read(scheduleProvider).value!`. */
 function saved(s: Services) {
@@ -72,7 +73,7 @@ describe('schedule', () => {
     const s = rig.services();
     await s.schedule.meetings();
 
-    await s.schedule.removeAt(0);
+    expect(await s.schedule.remove(meeting())).not.toBeNull();
     expect(saved(s).map((m) => m.course)).toEqual(['ABC 20']);
     await s.schedule.clear();
     expect(saved(s)).toEqual([]);
@@ -97,12 +98,64 @@ describe('schedule', () => {
     expect(infos.map(isUnknownLocation)).toEqual([false, true, false]);
   });
 
-  it('removing a class that is not there is a RangeError, and nothing is saved', async () => {
-    const rig = new TestRig({ stored: [meeting()] });
+  it('removing a class that is gone already takes no other', async () => {
+    const rig = new TestRig({ stored: [meeting(), meeting({ course: 'ABC 20' })] });
     const s = rig.services();
     await s.schedule.meetings();
-    await expect(s.schedule.removeAt(1)).rejects.toThrow(RangeError);
-    expect(rig.schedule.stored).toHaveLength(1);
+    expect(await Promise.all([s.schedule.remove(meeting()), s.schedule.remove(meeting())])).toEqual([expect.any(Function), null]);
+    expect(rig.schedule.stored.map((m) => m.course)).toEqual(['ABC 20']);
+  });
+
+  it('a removed class goes back where it was, with its skipped days, and only once', async () => {
+    const skipped = meeting({ course: 'ABC 20' }).copyWith({ skipDates: ['2026-10-21'] });
+    const rig = new TestRig({ stored: [meeting(), skipped, meeting({ course: 'DEF 30' })] });
+    const s = rig.services();
+    const before = await s.schedule.meetings();
+    const undo = await s.schedule.remove(before[1]!);
+    expect(saved(s).map((m) => m.course)).toEqual(['XYZ 10', 'DEF 30']);
+    await Promise.all([undo!(), undo!()]);
+    expect(saved(s)).toEqual(before);
+    expect(rig.schedule.stored).toEqual(before);
+  });
+
+  it.each([
+    ['another end', { endDate: '2026-10-30' }],
+    ['another skipped day', { skipDates: ['2026-10-21'] }],
+    ['no difference', {}],
+  ])('of one class saved twice with %s, the one chosen is removed and comes back', async (_, other) => {
+    const rig = new TestRig({ stored: [meeting().copyWith(other), meeting()] });
+    const s = rig.services();
+    const before = await s.schedule.meetings();
+    for (const [i, rest] of [[0, 1], [1, 0]] as const) {
+      const undo = await s.schedule.remove(before[i]!);
+      expect(saved(s)).toEqual([before[rest]]);
+      await undo!();
+      expect(saved(s)).toEqual(before);
+    }
+  });
+
+  it('a removed class that was added again does not come back a second time', async () => {
+    const rig = new TestRig({ stored: [meeting()] });
+    const s = rig.services();
+    const undo = await s.schedule.remove(meeting());
+    await s.schedule.addChecked([meeting().copyWith({ endDate: '2026-10-30' })]);
+    await undo!();
+    expect(saved(s).map((m) => m.endDate)).toEqual(['2026-10-30']);
+  });
+
+  it.each<[string, (schedule: ScheduleController) => Promise<ImportSummary>]>([
+    ['added', (schedule) => schedule.add(meeting({ course: 'DEF 30' }))],
+    ['pasted', (schedule) => schedule.importText('pasted')],
+    ['read from a calendar', (schedule) => schedule.importCalendar('ics')],
+  ])('a class %s just before everything is removed is removed too', async (_, change) => {
+    const rig = new TestRig({ stored: [meeting()] });
+    rig.schedule.nextImport = { meetings: [meeting({ course: 'DEF 30' })], notes: [], locations: [] };
+    const s = rig.services();
+    await s.schedule.meetings();
+    const [summary] = await Promise.all([change(s.schedule), s.schedule.clear()]);
+    expect(summary.added).toBe(1);
+    expect(saved(s)).toEqual([]);
+    expect(rig.schedule.stored).toEqual([]);
   });
 
   it('a failed save keeps the schedule as it was, and the error reaches the caller', async () => {
@@ -241,14 +294,55 @@ describe('schedule reads and what depends on them', () => {
     expect(rig.schedule.stored.map((m) => m.course)).toEqual(['XYZ 10', 'ABC 20']);
   });
 
-  it('a change saved during the first read answers whoever waits for the schedule', async () => {
+  it('a class added during the first read joins the saved ones', async () => {
     const { rig, s } = held();
-    const waiting = s.schedule.meetings();
+    const adding = s.schedule.addChecked([meeting({ course: 'ABC 20' })]);
+    rig.schedule.pendingLoads[0]!.resolve([meeting()]);
+    expect((await adding).added).toBe(1);
+    expect(saved(s).map((m) => m.course)).toEqual(['XYZ 10', 'ABC 20']);
+    expect(rig.schedule.stored.map((m) => m.course)).toEqual(['XYZ 10', 'ABC 20']);
+  });
+
+  it('two changes at the same time both stay', async () => {
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    const s = rig.services();
+    await s.schedule.meetings();
+    await Promise.all([
+      s.schedule.addChecked([meeting({ course: 'ABC 20' })]),
+      s.schedule.addChecked([meeting({ course: 'ABC 20' }), meeting({ course: 'DEF 30' })]),
+      s.schedule.skipDay(meeting(), '2026-10-21', '2026-10-19'),
+    ]);
+    expect(saved(s).map((m) => [m.course, m.skipDates])).toEqual([['XYZ 10', ['2026-10-21']], ['ABC 20', []], ['DEF 30', []]]);
+    expect(rig.schedule.stored).toEqual(saved(s));
+  });
+
+  it('a change that cannot be saved does not stop the next one', async () => {
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    const s = rig.services();
+    await s.schedule.meetings();
+    rig.schedule.saveFails = new Error('disk full');
+    const failed = s.schedule.clear();
+    await expect(failed).rejects.toThrow('disk full');
+    rig.schedule.saveFails = null;
     await s.schedule.addChecked([meeting({ course: 'ABC 20' })]);
-    expect((await waiting).map((m) => m.course)).toEqual(['ABC 20']);
-    rig.schedule.pendingLoads[0]!.resolve([]);
+    expect(saved(s).map((m) => m.course)).toEqual(['XYZ 10', 'ABC 20']);
+  });
+
+  it('a read that began before a change was saved does not undo it', async () => {
+    const { rig, s } = held();
+    rig.schedule.pendingLoads[0]!.resolve([meeting()]);
+    await s.schedule.meetings();
+    let save = () => {};
+    rig.schedule.saveHold = new Promise((go) => (save = go));
+    const adding = s.schedule.addChecked([meeting({ course: 'ABC 20' })]);
     await new Promise((go) => setTimeout(go, 0));
-    expect(saved(s)).toEqual([]);
+    const reread = s.schedule.reload();
+    save();
+    await adding;
+    await reread;
+    rig.schedule.pendingLoads[1]!.resolve([meeting()]);
+    await new Promise((go) => setTimeout(go, 0));
+    expect(saved(s).map((m) => m.course)).toEqual(['XYZ 10', 'ABC 20']);
   });
 
   it.each([true, false])(

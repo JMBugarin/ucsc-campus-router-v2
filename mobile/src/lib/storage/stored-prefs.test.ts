@@ -84,6 +84,30 @@ describe('stored prefs', () => {
     expect(storage.rows.get('home_place')).toBe('"porter-a"');
   });
 
+  it('keep the stored value when a write fails, unless a later one has set another', async () => {
+    const storage = new FakeStorage({ schedule_v1: '"[]"' });
+    const prefs = await StoredPrefs.load(storage);
+    storage.failing = true;
+    await expect(prefs.setString('schedule_v1', '[1]')).rejects.toThrow('disk full');
+    expect(prefs.getString('schedule_v1')).toBe('[]');
+    await expect(prefs.remove('schedule_v1')).rejects.toThrow('disk full');
+    expect(prefs.getString('schedule_v1')).toBe('[]');
+    await expect(prefs.setString('home_place', 'porter-a')).rejects.toThrow('disk full');
+    expect(prefs.getString('home_place')).toBeNull();
+    storage.failing = false;
+
+    storage.failNext.add('schedule_v1');
+    const first = prefs.setString('schedule_v1', '[2]');
+    const second = prefs.setString('schedule_v1', '[3]');
+    await expect(first).rejects.toThrow('could not write');
+    expect(prefs.getString('schedule_v1')).toBe('[3]');
+    await second;
+    storage.failNext.add('schedule_v1');
+    await expect(prefs.setString('schedule_v1', '[4]')).rejects.toThrow('could not write');
+    expect(prefs.getString('schedule_v1')).toBe('[3]');
+    expect((await StoredPrefs.load(storage)).getString('schedule_v1')).toBe('[3]');
+  });
+
   it('refuse a number that is not whole, as an int', async () => {
     const prefs = await StoredPrefs.load(new FakeStorage());
     expect(() => prefs.setInt('remind_lead_v2', 1.5)).toThrow(PrefTypeError);

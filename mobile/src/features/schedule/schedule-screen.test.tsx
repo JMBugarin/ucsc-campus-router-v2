@@ -1,5 +1,5 @@
-import { fireEvent, getDefaultNormalizer, screen } from 'expo-router/testing-library';
-import { StyleSheet, type ViewStyle } from 'react-native';
+import { fireEvent, getDefaultNormalizer, screen, within } from 'expo-router/testing-library';
+import { Keyboard, StyleSheet, type ViewStyle } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
 import { tabBarHeight } from '@/components/floating-bar';
@@ -95,12 +95,12 @@ describe('Schedule', () => {
 
   it('an import that is refused shows the reason', async () => {
     const rig = new TestRig();
-    rig.schedule.failWith = new ScheduleError("That doesn't look like a calendar (.ics) file.");
+    rig.schedule.failWith = new ScheduleError("that doesn't look like a calendar (.ics) file");
     await openApp(rig);
     await goToTab('Schedule');
 
     await paste('hello');
-    expect(screen.getAllByText(/doesn't look like a calendar/)).toHaveLength(1);
+    expect(screen.getByText("That doesn't look like a calendar (.ics) file.")).toBeOnTheScreen();
   });
 
   it('a class can be removed, and all of them after confirming', async () => {
@@ -117,6 +117,19 @@ describe('Schedule', () => {
     await tapText('Remove all');
     expect(screen.getAllByText(/No classes yet/)).toHaveLength(1);
     expect(rig.schedule.stored).toEqual([]);
+  });
+
+  it('a class removed by mistake can be put back', async () => {
+    const rig = new TestRig({ stored: [meeting(), meeting({ course: 'ABC 20' })] });
+    await openApp(rig);
+    await goToTab('Schedule');
+
+    await tapLabel('Remove XYZ 10 Lecture');
+    expect(screen.getByText('Removed XYZ 10 Lecture.')).toBeOnTheScreen();
+    await tapText('Undo');
+    expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
+    expect(screen.queryByText('Undo')).toBeNull();
+    expect(rig.schedule.stored.map((m) => m.course)).toEqual(['XYZ 10', 'ABC 20']);
   });
 
   it('the add-a-class form checks its fields before saving anything', async () => {
@@ -139,5 +152,30 @@ describe('Schedule', () => {
     await tapText('Add');
     expect(screen.getByText('Pick a start and end time.')).toBeOnTheScreen();
     expect(rig.schedule.calls).toEqual([]);
+  });
+
+  it('the course and the room are kept as typed, and text to paste is not touched', async () => {
+    await openApp(new TestRig());
+    await goToTab('Schedule');
+    await tapText('Add a class');
+    for (const label of ['Course', 'Room']) expect(screen.getByLabelText(label).props.autoCorrect).toBe(false);
+    await tapText('Cancel');
+    await tapText('Paste from MyUCSC');
+    expect(screen.getByLabelText('Paste here').props.autoCorrect).toBeUndefined();
+  });
+
+  it('what is wrong with the form stays in view beside Add', async () => {
+    await openApp(new TestRig());
+    await goToTab('Schedule');
+    await tapText('Add a class');
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    await tapText('Add');
+
+    const form = screen.container.queryAll((n) => n.props.accessibilityViewIsModal === true).at(-1)!;
+    const [scrolls] = form.queryAll((n) => n.type === 'RCTScrollView');
+    expect(within(scrolls!).getByLabelText('Course')).toBeOnTheScreen();
+    expect(within(scrolls!).queryByText(/Enter the course/)).toBeNull();
+    expect(within(form).getByText(/Enter the course/)).toBeOnTheScreen();
+    expect(dismiss).toHaveBeenCalled();
   });
 });

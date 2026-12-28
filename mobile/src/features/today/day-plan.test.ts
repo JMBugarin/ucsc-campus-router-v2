@@ -103,16 +103,27 @@ describe('the summary line', () => {
 
   it('in class', () => {
     expect(summary(utcMs(2026, 10, 12, 22))).toBe(
-      'In XYZ 10 Lecture until 3:45 PM (45 min left). Next: Mon 2:40 PM, XYZ 10 Lecture.',
+      'In XYZ 10 Lecture until 3:45 PM (45 min left). Next: Mon, Oct 19 at 2:40 PM, XYZ 10 Lecture.',
     );
   });
 
   it('after the last class', () => {
-    expect(summary(utcMs(2026, 10, 13, 2)).startsWith('Done for today. Next class: Mon 2:40 PM')).toBe(true);
+    expect(summary(utcMs(2026, 10, 13, 2))).toBe('Done for today. Next class: Mon, Oct 19 at 2:40 PM, XYZ 10 Lecture.');
   });
 
   it('a day with no class', () => {
     expect(summary(utcMs(2026, 10, 13, 19))).toBe('No classes today. Next class: Mon 2:40 PM, XYZ 10 Lecture.');
+  });
+
+  it('a class a week or more away is named by its date', () => {
+    const winter = lecture.copyWith({ startDate: '2027-01-04', endDate: '2027-03-12' });
+    const over = (day: number) => {
+      const now = utcMs(2026, 12, day, 20);
+      return daySummary(planDay({ meetings: [winter], now, holidays: new Set() }), now);
+    };
+    expect(over(26)).toBe("The term hasn't started yet. Next class: Mon, Jan 4 at 2:40 PM, XYZ 10 Lecture.");
+    expect(over(28)).toBe("The term hasn't started yet. Next class: Mon, Jan 4 at 2:40 PM, XYZ 10 Lecture.");
+    expect(over(29)).toBe("The term hasn't started yet. Next class: Mon 2:40 PM, XYZ 10 Lecture.");
   });
 
   it('another day', () => {

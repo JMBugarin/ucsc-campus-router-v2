@@ -25,6 +25,7 @@ export class RawRow {
   readonly tokens: Token[] = [];
   guessedDays = false;
   guessedCourse = false;
+  guessedRoom = false;
 
   constructor(readonly structure: Structure) {}
 }

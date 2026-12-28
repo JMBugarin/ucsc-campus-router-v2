@@ -50,7 +50,7 @@ export function ScheduleScreen() {
       message = (await action()).message;
     } catch (error) {
       if (!(error instanceof ScheduleError)) throw error;
-      message = error.message;
+      message = `${error.message.charAt(0).toUpperCase()}${error.message.slice(1)}.`;
     } finally {
       setBusy(null);
     }
@@ -136,6 +136,16 @@ export function ScheduleScreen() {
     if (ok === true) await s.schedule.clear();
   };
 
+  const remove = async (meeting: Meeting) => {
+    const undo = await s.schedule.remove(meeting);
+    if (undo === null) return;
+    snackbar.show({
+      message: `Removed ${meeting.label || 'the class'}.`,
+      inset,
+      action: { label: 'Undo', onPress: () => void undo() },
+    });
+  };
+
   const view = shown(schedule);
   const meetings = valueOf(schedule) ?? [];
   const idle = busy === null;
@@ -176,7 +186,7 @@ export function ScheduleScreen() {
               key={`${i}|${meeting.label}|${meeting.start}`}
               meeting={meeting}
               location={i < locations.length ? locations[i]! : null}
-              onDelete={() => void s.schedule.removeAt(i)}
+              onDelete={() => void remove(meeting)}
               onRestore={() => void s.schedule.restoreAllDays(meeting)}
             />
           ))

@@ -28,7 +28,7 @@ const recognizedLine = (text: string, box: Box, rest: Partial<RecognizedLine> = 
   ...rest,
 });
 
-describe('readings the phone really returned', () => {
+describe('recorded OCR readings', () => {
   const keys = ['course', 'title', 'section', 'component', 'days', 'start', 'end', 'location', 'startDate', 'endDate'] as const;
   it.each(ocrFixtures().map((f) => [`${f.name}: ${f.about}`, f] as const))('%s', (_, f) => {
     const result = parseSchedule(f.reading);
@@ -183,6 +183,21 @@ describe('a MyUCSC page laid out like the real one', () => {
       expect(reviewed(result)).toEqual([]);
     });
 
+    it('a tilted heading that ends on the line of the first meeting still heads the next one', () => {
+      const xs = [40, 180, 300, 460, 720, 900, 1150];
+      const page = new OcrPage({ width: 1500, charWidth: 10 }).line(40, 100, 'CSE 30 - Sample Systems');
+      const row = (y: number, ...cells: string[]) => cells.forEach((text, i) => page.line(xs[i]!, y + 0.0175 * xs[i]!, text));
+      row(140, 'Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor', 'Start/End Date');
+      row(170, '20001', '01', 'Lecture', 'MoWeFr 8:00AM - 9:05AM', 'Thimann 101', 'Pat Kim', '09/24/2026 - 12/04/2026');
+      row(210, '20002', '01A', 'Discussion', 'Tu 2:40PM - 3:45PM', 'Oakes 222', 'Sam Rivera', '09/24/2026 - 12/04/2026');
+      const last = parse(page).rows.at(-1)!;
+      expect([brief(last), last.startDate, last.endDate]).toEqual([
+        'CSE 30 | Discussion | [1] | 14:40-15:45 | Oakes 222',
+        '2026-09-24',
+        '2026-12-04',
+      ]);
+    });
+
     it('a table laid out differently does not take columns from it', () => {
       const below = 1500.0;
       const page = myUcscPage(sampleCourses.slice(0, 1))
@@ -199,6 +214,15 @@ describe('a MyUCSC page laid out like the real one', () => {
 });
 
 describe('days, times and rooms in the forms schedules use', () => {
+  it.each(['9 A M - 10 A M', '9 AM - 10 AM', '9 a.m. - 10 a.m.', '9 A. M. - 10 A. M.'])('whole hours: %s', (time) => {
+    const page = new OcrPage().line(40, 100, 'CSE 30').line(40, 140, `MWF ${time}`).line(40, 180, 'Classroom Unit 2');
+    page.line(40, 260, 'MATH 19').line(40, 300, 'TuTh 1:20 PM - 2:55 PM').line(40, 340, 'Thimann 101');
+    expect(parse(page).rows.map((r) => [r.course, r.days, r.start, r.end, r.location])).toEqual([
+      ['CSE 30', [0, 2, 4], '09:00', '10:00', 'Classroom Unit 2'],
+      ['MATH 19', [1, 3], '13:20', '14:55', 'Thimann 101'],
+    ]);
+  });
+
   it.each([
     ['M', [0]],
     ['Tu', [1]],
@@ -308,10 +332,27 @@ describe('cards and rows of text', () => {
     ]);
   });
 
-  it.each(['•', 'O', '|', '○'])('a pin or bullet drawn before the room is not part of it: %s', (glyph) => {
+  it.each(['•', 'O', '|', '○', '.', '-', '+', '«', 'e'])('a pin or bullet drawn before the room is not part of it: %s', (glyph) => {
     const result = parse(card(new OcrPage(), 100, { room: `${glyph} Kresge Acad 3201` }));
     expect(result.rows).toHaveLength(1);
     expect(result.rows[0]!.location).toBe('Kresge Acad 3201');
+  });
+
+  it.each([
+    ['- TBA', 'Kresge Acad 3201', 'Kresge Acad 3201'],
+    ['e TBA', 'Kresge Acad 3201', 'Kresge Acad 3201'],
+    ['- TBA', 'BE 152', 'BE 152'],
+    ['+ TBA', 'WE 120', 'WE 120'],
+    ['. TBA', 'Room list', 'TBA'],
+    ['- Online', 'Winter', 'Online'],
+  ])('with `%s` after the time and `%s` below it, the room is %s', (end, below, room) => {
+    const page = new OcrPage().line(60, 100, 'CSE 30').line(60, 160, `MWF - 9:20 AM - 10:25 AM ${end}`).line(60, 220, below);
+    expect(briefs(parse(page))).toEqual([`CSE 30 |  | [0, 2, 4] | 09:20-10:25 | ${room}`]);
+  });
+
+  it('a W read as the sign ₩ is a W', () => {
+    const page = new OcrPage().line(60, 100, 'CSE 30').line(60, 160, 'M₩F 9:20 AM - 10:25 AM').line(60, 220, 'Kresge Acad 3201');
+    expect(briefs(parse(page))).toEqual(['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Kresge Acad 3201']);
   });
 
   it('a time that wraps onto a second line is one time', () => {
@@ -402,6 +443,88 @@ describe('cards and rows of text', () => {
   });
 });
 
+describe('bars, joined words and names beside the days', () => {
+  const card = (when: string) => {
+    const page = new OcrPage().line(60, 100, 'CSE 30').line(60, 160, when).line(60, 220, 'Kresge Acad 3201');
+    return parse(page).rows.map((r) => [brief(r), ...(needsReview(r) ? reasonsOf(r) : [])]);
+  };
+
+  it.each([
+    ['MWF |8:00 AM - 9:05 AM', '[0, 2, 4] | 08:00-09:05'],
+    ['MW 1 9:20 AM - 10:25 AM', '[0, 2] | 09:20-10:25'],
+    ['F7:10 PM - 8:45 PM', '[4] | 19:10-20:45'],
+    ['M | W | F | 1:20 PM - 2:25 PM', '[0, 2, 4] | 13:20-14:25'],
+    ['M • W • F • 1:20 PM - 2:25 PM', '[0, 2, 4] | 13:20-14:25'],
+    ['MO | WF | 9:20 AM - 10:25 AM', '[2, 4] | 09:20-10:25'],
+    ['FRI 9:20 AM - 10:25 AM', '[4] | 09:20-10:25'],
+  ])('%s', (when, expected) => {
+    expect(card(when)).toEqual([[`CSE 30 |  | ${expected} | Kresge Acad 3201`]]);
+  });
+
+  it.each([
+    ['SU, T. M 9:20 AM - 10:25 AM', '[0] | 09:20-10:25', 'The days may be wrong.'],
+    ['MWE 9:20 AM - 10:25 AM', '[0, 2, 4] | 09:20-10:25', 'The days may be wrong.'],
+    ['MO TuTh 9:20 AM - 10:25 AM', '[1, 3] | 09:20-10:25', 'The days may be wrong.'],
+    ['MWF12:40 PM - 3:45 PM', '[0, 2, 4] | 12:40-15:45', 'Some of this was hard to read.'],
+    ['MW |2:40 PM - 3:45 PM', '[0, 2] | 14:40-15:45', 'Some of this was hard to read.'],
+  ])('%s is marked', (when, expected, reason) => {
+    expect(card(when)).toEqual([[`CSE 30 |  | ${expected} | Kresge Acad 3201`, reason]]);
+  });
+
+  it('a course, its days, its time and its room on one line with bars', () => {
+    const page = new OcrPage().line(60, 100, 'CSE 30 | MWF | 9:20 AM - 10:25 AM | R Carson Acad 240');
+    expect(briefs(parse(page))).toEqual(['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | R Carson Acad 240']);
+  });
+
+  it.each([
+    ['M, W, F', [0, 2, 4]],
+    ['Mon, Wed, and Fri', [0, 2, 4]],
+    ['Tu, Th', [1, 3]],
+    ['T, Th', [1, 3]],
+    ['M | W | F', [0, 2, 4]],
+    ['M/ W/ F', [0, 2, 4]],
+    ['Thursday, Tuesday', [1, 3]],
+  ])('the list %s stays whole in a table with centred headings', (days, expected) => {
+    const page = new OcrPage()
+      .cells(60, { 40: 'Course', 360: 'Days', 600: 'Time', 900: 'Room' })
+      .cells(130, { 40: 'CSE 30', 300: days, 600: '9:20 AM - 10:25 AM', 900: 'Kresge Acad 3201' });
+    expect(parse(page).rows.map((r) => [r.title, r.days, needsReview(r)])).toEqual([['', expected, false]]);
+  });
+
+  it.each([
+    ['M - F', [0, 1, 2, 3, 4]],
+    ['Mon - Fri', [0, 1, 2, 3, 4]],
+    ['MON- FRI', [0, 1, 2, 3, 4]],
+    ['Mon to Wed', [0, 1, 2]],
+    ['M thru F', [0, 1, 2, 3, 4]],
+    ['M-F', []],
+  ])('the range %s is to be checked', (days, expected) => {
+    const table = new OcrPage()
+      .cells(60, { 40: 'Course', 300: 'Days', 600: 'Time' })
+      .cells(130, { 40: 'CSE 30', 300: days, 600: '9:20 AM - 10:25 AM' });
+    const rows = [...parse(table).rows, ...parse(new OcrPage().line(60, 100, `CSE 30 ${days} 9:20 AM - 10:25 AM`)).rows];
+    expect(rows.map((r) => [r.days, needsReview(r)])).toEqual([[expected, true], [expected, true]]);
+  });
+
+  const instructors = ['SU, T.', 'Lee, M.', 'Lee, J. M.', 'M. Lee', 'T. Su', 'Y. MO', 'FR. Smith', 'Fr. Ito', 'Tu, F.', 'Tu, F'];
+  it.each(instructors.flatMap((name) => ['M', 'MWF', 'TuTh', 'Tu Th', 'MOWEFR'].map((days) => [name, days] as const)))(
+    'the instructor %s stays out of the days %s, on either side of them',
+    (name, days) => {
+      const rows: Record<number, string>[] = [
+        { 40: 'Course', 220: 'Instructor', 370: 'Days', 500: 'Time', 800: 'Room' },
+        { 40: 'CSE 30', 220: name, 370: days, 500: '9:20 AM - 10:25 AM', 800: 'Kresge Acad 3201' },
+        { 40: 'Course', 220: 'Days', 350: 'Instructor', 500: 'Time', 800: 'Room' },
+        { 40: 'CSE 30', 220: days, 350: name, 500: '9:20 AM - 10:25 AM', 800: 'Kresge Acad 3201' },
+      ];
+      const alone = parse(new OcrPage().cells(100, { 60: `${days} 9:20 AM - 10:25 AM` })).rows[0]!.days;
+      for (const [head, row] of [rows.slice(0, 2), rows.slice(2)]) {
+        const page = new OcrPage().cells(60, head!).cells(130, row!);
+        expect(parse(page).rows.map((r) => [r.days, r.location, needsReview(r)])).toEqual([[alone, 'Kresge Acad 3201', false]]);
+      }
+    },
+  );
+});
+
 describe('a reader that often takes the F of a day code for an E', () => {
   const card = (days: string, { course = 'CSE 30', instructor = '', y = 100, page = new OcrPage() } = {}) =>
     page.line(60, y, course).line(60, y + 40, `${days} 9:20 AM - 10:25 AM`).line(60, y + 80, 'Kresge Acad 3201').line(60, y + 120, instructor);
@@ -415,9 +538,9 @@ describe('a reader that often takes the F of a day code for an E', () => {
   const ask = 'The days may be wrong.';
 
   it('is only believed of a reading that says so', () => {
-    expect(daysOf(card('MWE'))).toEqual([[0, 2, 4, ask]]);
-    const { rows } = parse(card('MWE'));
-    expect(rows.map((r) => [r.days, needsReview(r)])).toEqual([[[0, 2], false]]);
+    expect(daysOf(card('WE'))).toEqual([[2, 4, ask]]);
+    const { rows } = parse(card('WE'));
+    expect(rows.map((r) => [r.days, needsReview(r)])).toEqual([[[2], false]]);
   });
 
   it('a surname that looks like a day hides no mark', () => {
@@ -427,7 +550,7 @@ describe('a reader that often takes the F of a day code for an E', () => {
       ['CSE 30', 'Staff', 'WE', '2:40 PM - 3:45 PM', 'Baskin Engr 152'],
     ];
     const people = table(rows, { head: ['Course', 'Instructor', 'Days', 'Time', 'Room'], xs: [40, 200, 420, 620, 900] });
-    expect(daysOf(people)[1]).toEqual([2, ask]);
+    expect(daysOf(people)[1]).toEqual([2, 4, ask]);
   });
 
   it('titles and rooms keep their words', () => {
@@ -506,18 +629,18 @@ describe('a reader that often takes the F of a day code for an E', () => {
   });
 
   it.each([
-    ['W, E • 11;40 AM - 1;15 PM', [2, 4]],
-    ['W, E at 11;40 AM - 1;15 PM', [2, 4]],
-    ['W E; Lec 7;10 PM - 8;45 PM', [2, 4]],
-    ['M / TU/W&E. Staff 9:20 AM - 10:25 AM', [1, 2, 4]],
-  ] as const)('places %s like the printed Friday under a centred heading', (when, expected) => {
+    ['W, E • 11;40 AM - 1;15 PM', [2, 4], 'Who Are'],
+    ['W, E at 11;40 AM - 1;15 PM', [2, 4], 'Who Are'],
+    ['W E; Lec 7;10 PM - 8;45 PM', [2, 4], 'Who Are W'],
+    ['M / TU/W&E. Staff 9:20 AM - 10:25 AM', [0, 1, 2, 4], 'History'],
+  ] as const)('places %s like the printed Friday under a centred heading', (when, expected, title) => {
     const page = (text: string) => new OcrPage()
       .cells(60, { 20: 'Course', 140: 'Title', 420: 'Days & Times', 820: 'Room' })
       .cells(130, { 20: 'HIS 10', 140: when.startsWith('W') ? 'Who Are We' : 'History' })
       .line(330, 130, text)
       .line(820, 130, room);
-    const printed = parse(page(when.replace('E', 'F'))).rows[0]!;
-    expect(details(page(when))).toEqual([[expected, [ask], printed.title, room]]);
+    expect(details(page(when))).toEqual([[expected, [ask], title, room]]);
+    expect(parse(page(when.replace('E', 'F'))).rows.map((r) => r.days)).toEqual([expected]);
   });
 
   it.each(['Title', 'Room'])('leaves the E after an instructor initial in %s', (column) => {
@@ -555,11 +678,13 @@ describe('a reader that often takes the F of a day code for an E', () => {
   });
 
   it('warns about a moved word even when the first day group wins', () => {
-    const page = table([['HIS 10', 'M | W E', 'Smith', time, room]], {
-      head: ['Course', 'Days', 'Instructor', 'Time', 'Room'],
-      xs: [20, 150, 245, 390, 660],
-    });
-    expect(details(page)).toEqual([[[0], [ask], '', room]]);
+    const page = (days: string) =>
+      table([['HIS 10', days, 'Smith', time, room]], {
+        head: ['Course', 'Days', 'Instructor', 'Time', 'Room'],
+        xs: [20, 150, 245, 390, 660],
+      });
+    expect(details(page('F | W E'))).toEqual([[[4], [ask], '', room]]);
+    expect(details(page('M | W E'))).toEqual([[[0, 2, 4], [ask], '', room]]);
   });
 
   it('keeps a room initial after AM in a joined line', () => {
@@ -690,6 +815,20 @@ describe('repeats and noise', () => {
     const result = parse(p);
     expect(result.rows).toHaveLength(2);
     expect(result.notes).toEqual(['Skipped a class that appeared more than once.']);
+  });
+
+  it.each([
+    [['MWF', ''], [[0, 2, 4], []]],
+    [['', 'MWF'], [[], [0, 2, 4]]],
+    [['Mo', '', 'We'], [[0, 2], []]],
+    [['', 'Mo', 'We'], [[], [0, 2]]],
+    [['', ''], [[]]],
+  ] as [string[], number[][]][])('a row whose days were not read is kept beside the same class with days: %j', (cells, days) => {
+    const p = new OcrPage();
+    cells.forEach((d, i) => p.cells(100 + 60 * i, { 40: 'ART 20', 250: d, 520: '1:20 PM - 2:25 PM', 900: 'BE 152' }));
+    const { rows } = parse(p);
+    expect(rows.map((r) => r.days)).toEqual(days);
+    expect(rows.map((r) => r.issues.has('noDays'))).toEqual(days.map((d) => d.length === 0));
   });
 
   it('the same line read twice at the same place is one line', () => {
@@ -844,5 +983,204 @@ describe('bad input', () => {
         if (row.start !== null && row.end !== null) expect(row.end > row.start).toBe(true);
       }
     }
+  });
+});
+
+describe('days beside an instructor or room', () => {
+  const time = '9:20 AM - 10:25 AM';
+  it.each([
+    [`${time} T R Carson, James`, [1], true],
+    [`T Th, J. Carson, ${time}`, [1, 3], false],
+    [`${time} TU TH 101 Thimann`, [1, 3], false],
+    [`Smith, J. T. Th. ${time}`, [3], true],
+    [`${time} T. R. Su, T.`, [1], true],
+    [`${time} MWF, M. Su`, [0, 2, 4], true],
+    [`Tu, W | ${time} | R. Carson`, [1, 2], true],
+    [`${time} W | S. Moon`, [2], false],
+    [`${time} Tu • F Garcia`, [1], false],
+    [`${time} T R Carson Acad 240`, [1], true],
+    [`${time} T, Th | S 12`, [1, 3], false],
+    [`Tu, W | ${time} | FR 12`, [1, 2], true],
+    [`${time} TH FR, F. R. Mohan`, [3, 4], true],
+    [`Hu, T. W. T. Th. ${time}`, [3], true],
+    [`${time} W · R. Patel`, [2], false],
+    [`Tu, W ; ${time} ; FR 12`, [1, 2], true],
+    [`Tu, W : ${time} : FR 12`, [1, 2], true],
+    [`Tu, W @ ${time} @ FR 12`, [1, 2], true],
+    [`Section M | W | ${time}`, [0, 2], true],
+    [`${time} TUE | Sat Prep`, [1, 5], true],
+    [`${time} Tue | Wed. Lab`, [1, 2], true],
+    [`${time} M | R for Data`, [0, 3], true],
+    [`The Sun ${time} MWF`, [6], true],
+    [`Mo, F | ${time} | Dr. R. Lee`, [3], true],
+    [`${time} We, W. Mo`, [0], true],
+    [`R. Smith, M., ${time}`, [3], true],
+    [`${time} Sa Su, J. Carson`, [5], true],
+    [`${time} W S. Moon`, [2, 5], false],
+    [`${time} T R Smith`, [1, 3], false],
+    [`T. R. Su, T. ${time}`, [1], true],
+    [`${time} Tu, W | Su Kim`, [6], true],
+    [`Mo, F | ${time} | Th. Becker`, [3], true],
+    [`TH 110; Th, F; ${time}`, [3], true],
+    [`TuTh | We the People | ${time}`, [2], true],
+    [`${time} We the People MWF`, [2], true],
+    [`MWF | The Sun | ${time}`, [6], true],
+    [`M 1/4/2027 - 3/12/2027 ${time}`, [0], false],
+    [`Lec M | W | F ${time}`, [0, 2, 4], false],
+    [`Reyes: M | W ${time}`, [0, 2], true],
+    [`W | S. Moon ${time}`, [2], true],
+    [`Fri Sat ${time}`, [4, 5], false],
+    [`Fri/Sun ${time}`, [4, 6], false],
+    [`Mon Thu Fri Sat ${time}`, [0, 3, 4, 5], false],
+    [`MWF, J. Smith, ${time}`, [0, 2, 4], false],
+    [`Mon Wed Fri, J. Smith, ${time}`, [0, 2, 4], false],
+    [`TuTh J. Wei ${time}`, [1, 3], false],
+    [`Section F1 ${time} TuTh`, [1, 3], false],
+    [`MWF Room WI ${time}`, [0, 2, 4], false],
+    [`MIT - ${time} - MWF`, [0, 2, 4], false],
+    [`TI MWF ${time}`, [0, 2, 4], false],
+    [`M RI ${time}`, [0], true],
+    [`MI W ${time}`, [2], true],
+    [`${time} TU TH SA 101A`, [1, 3], true],
+    [`M W F 3 Thimann ${time}`, [0, 2, 4], false],
+    [`${time}, M`, [0], false],
+    [`${time} • Lecture T80: 01/04/2027 | Fri`, [4], false],
+    ['TuTh Lab M1 10:20 AM - 11:25 AM', [1, 3], false],
+    ['TuTh Media Theater M110: 12:00 PM - 1:05 PM', [1, 3], false],
+    ['TuTh Media Theater M110;11 AM - 12:05 PM', [1, 3], true],
+    ['9AM - 10AM M | W | F', [0, 2, 4], false],
+    [`FRI, Kim, R., ${time}`, [4], true],
+    [`${time} M | Tu, F.I Kresge 321`, [0], false],
+    [`${time} MoI Fr`, [4], true],
+    [`lWE/FR | ${time}`, [4], true],
+    [`${time} Mo 1 We | Fr`, [0], true],
+  ] as const)('%s', (text, days, review) => {
+    const { rows } = parse(new OcrPage().line(60, 100, 'CSE 30').line(60, 160, text).line(60, 220, 'Classroom Unit 2'));
+    expect(rows.map((row) => [row.days, needsReview(row)])).toEqual([[days, review]]);
+  });
+
+  it.each([
+    ['TuTh | J. Wei| 11:40 AM - 1:15 PM', [1, 3], false],
+    ['TuTh | J. Wei 11:40 AM - 1:15 PM', [2], true],
+    ['Mori Wl 11:40 AM - 1:15 PM | TuTh', [2], true],
+  ] as const)('%s on a page with bars', (text, days, review) => {
+    const page = new OcrPage().line(60, 100, 'MATH 19A').line(60, 160, 'MWF | 9:20 AM - 10:25 AM').line(60, 220, 'Thimann Lecture 003');
+    const { rows } = parse(page.line(60, 340, 'CSE 30').line(60, 400, text).line(60, 460, 'Classroom Unit 2'));
+    expect(rows.map((row) => [row.days, needsReview(row)])).toEqual([[[0, 2, 4], false], [days, review]]);
+  });
+});
+
+describe('a letter or a 1 that can be a bar', () => {
+  const ask = 'Some of this was hard to read.';
+  const fields = (row: ParsedRow) => [row.course, row.days, row.start, row.location, ...(needsReview(row) ? reasonsOf(row) : [])];
+  // the first class on a page where the second one shows printed bars
+  const beside = (other: string, ...first: string[]) => {
+    const page = new OcrPage();
+    [...first, '', 'MATH 19A', other, 'Science 2'].forEach((text, i) => page.line(60, 100 + 50 * i, text));
+    const [row, last] = parse(page).rows;
+    expect(fields(last!)).toEqual(['MATH 19A', [1, 3], '13:00', 'Science 2']);
+    return fields(row!);
+  };
+  const beforeTime = 'TuTh | 1:00 PM - 2:30 PM';
+  const betweenDays = 'Tu | Th 1:00 PM - 2:30 PM';
+
+  it.each([
+    ['Mo Wei 9:20 AM - 10:25 AM', beforeTime, [0, 2], '09:20'],
+    ['Wei 9:20 AM - 10:25 AM', beforeTime, [2], '09:20'],
+    ['M W F1 9:20 AM - 10:25 AM', beforeTime, [0, 2, 4], '09:20'],
+    ['MWI9:20 AM - 10:25 AM', beforeTime, [0, 2], '09:20'],
+    ['MWF I2:40 PM - 3:45 PM', beforeTime, [0, 2, 4], '14:40'],
+    ['MIT 9:20 AM - 10:25 AM', betweenDays, [0, 1], '09:20'],
+    ['MI W 9:20 AM - 10:25 AM', betweenDays, [0, 2], '09:20'],
+    ['W.9:20 AM - 10:25 AM', beforeTime, [2], '09:20'],
+    ['MWF-2:40 PM - 3:45 PM', beforeTime, [0, 2, 4], '14:40'],
+    ['WeI2:40 PM - 3:45 PM', beforeTime, [2], '14:40'],
+    ['MO WE FRI2:40 PM - 1:45 PM', beforeTime, [0, 2, 4], '12:40'],
+    ['MWF]1:00 AM - 12:15 PM', beforeTime, [0, 2, 4], '01:00'],
+    ['TuTh Lab T10:40 AM - 11:45 AM', beforeTime, [1], '10:40'],
+    ['TuTh Lab T- 10:40 AM - 11:45 AM', beforeTime, [1], '10:40'],
+    ['MWF, Mel T.10:40 AM - 11:45 AM', beforeTime, [1], '10:40'],
+  ])('is marked in %s beside %s', (when, other, days, start) => {
+    expect(beside(other, 'CSE 101', when, 'BE 152')).toEqual(['CSE 101', days, start, 'BE 152', ask]);
+  });
+
+  it('is marked in a time that goes on in the next line', () => {
+    expect(beside(beforeTime, 'CSE 101', 'Mo Wei 9:20 AM -', '10:25 AM', 'BE 152')).toEqual(['CSE 101', [0, 2], '09:20', 'BE 152', ask]);
+    expect(beside(beforeTime, 'CSE 101', 'MWF I2:40 PM -', '3:45 PM', 'BE 152')).toEqual(['CSE 101', [0, 2, 4], '14:40', 'BE 152', ask]);
+    const corrected = 'Some characters were corrected.';
+    expect(beside(beforeTime, 'CSE 101', 'WF WWI2:40 PM -', '3:45 PM', 'BE 152')).toEqual(['CSE 101', [2, 4], '12:40', 'BE 152', ask, corrected]);
+    expect(beside(beforeTime, 'CSE 101', 'MWF |2:00 PM -', '1:05 PM', 'BE 152')).toEqual(['CSE 101', [0, 2, 4], '12:00', 'BE 152']);
+  });
+
+  it.each([
+    [' I House 12', 'House 12'],
+    [' 1 Main St 5', 'Main St 5'],
+    [' I 1 Main St 5', '1 Main St 5'],
+    [' ] TBA', 'TBA'],
+    ['I TBA', 'TBA'],
+  ])('is marked before the room:%s', (end, room) => {
+    expect(beside(beforeTime, 'CSE 101', `MWF 9:20 AM - 10:25 AM${end}`, 'BE 152')).toEqual(['CSE 101', [0, 2, 4], '09:20', room, ask]);
+  });
+
+  it('is marked in a table', () => {
+    const page = new OcrPage()
+      .cells(60, { 40: 'Course', 300: 'Days', 500: 'Time', 800: 'Room' })
+      .cells(130, { 40: 'CSE 101', 300: 'Mo Wei', 500: '9:20 AM - 10:25 AM', 800: 'Classroom Unit 2' })
+      .cells(200, { 40: 'MATH 19A', 300: 'TuTh |', 500: '1:00 PM - 2:30 PM', 800: 'Science 2' });
+    expect(parse(page).rows.map(fields)).toEqual([
+      ['CSE 101', [0, 2], '09:20', 'Classroom Unit 2', ask],
+      ['MATH 19A', [1, 3], '13:00', 'Science 2'],
+    ]);
+  });
+
+  it('keeps the street number joined to the time on a page without bars', () => {
+    const { rows } = parse(new OcrPage().line(60, 100, 'CSE 101').line(60, 150, 'MWF 13:20 - 14:251 Main St 5'));
+    expect(rows.map((row) => [row.end, row.location, needsReview(row)])).toEqual([['14:25', '1 Main St 5', true]]);
+  });
+
+  it('is marked right after a time without AM or PM', () => {
+    expect(beside(beforeTime, 'CSE 101', 'MWF 13:20 - 14:251 Main St 5')).toEqual(['CSE 101', [0, 2, 4], '13:20', 'Main St 5', ask]);
+  });
+
+  it.each([
+    ['WeI2:40 PM - 3:45 PM', [2], '14:40'],
+    ['MOWEFRI2:40 PM - 1:45 PM', [0, 2, 4], '12:40'],
+  ])('is marked on a page without bars: %s', (when, days, start) => {
+    const page = new OcrPage().line(60, 100, 'CSE 101').line(60, 150, when).line(60, 200, 'BE 152');
+    expect(parse(page).rows.map(fields)).toEqual([['CSE 101', days, start, 'BE 152', ask]]);
+  });
+
+  it('is no bar at the end of a column or in the next course', () => {
+    const page = new OcrPage()
+      .cells(60, { 40: 'Room', 300: 'Time', 640: 'Course', 900: 'Days' })
+      .cells(130, { 40: 'Bldg F 1', 300: '9:20 AM - 10:25 AM', 640: 'CSE 101', 900: 'MWF' })
+      .cells(200, { 40: 'Lab W I', 300: '12:40 PM - 3:45 PM', 640: 'CSE 102', 900: 'Tu |' })
+      .cells(270, { 40: 'Science 2', 300: '13:20 - 14:25', 640: 'AM 1', 900: 'TuTh |' });
+    expect(parse(page).rows.map(fields)).toEqual([
+      ['CSE 101', [0, 2, 4], '09:20', 'Bldg F 1'],
+      ['CSE 102', [1], '12:40', 'Lab W I'],
+      ['AM 1', [1, 3], '13:20', 'Science 2'],
+    ]);
+  });
+
+  it('is a bar if it is a bracket', () => {
+    expect(beside(betweenDays, 'CSE 101', 'FRI] 1:20PM-2:25PM ] Bldg T 1')).toEqual(['CSE 101', [4], '13:20', 'Bldg T 1']);
+    expect(beside(betweenDays, 'CSE 101', 'MWF 9:20 AM - 10:25 AM ] 1 Main St 5')).toEqual(['CSE 101', [0, 2, 4], '09:20', '1 Main St 5']);
+  });
+
+  it.each([
+    ['MWF9:20 AM - 10:25 AM', [0, 2, 4], '09:20'],
+    ['M]9:20 AM - 10:25 AM', [0], '09:20'],
+    ['MWF I 9:20 AM - 10:25 AM', [0, 2, 4], '09:20'],
+    ['MW 1 8:00 AM - 9:05 AM', [0, 2], '08:00'],
+    ['MO FR 1I:00 AM - 12:15 PM', [0, 4], '11:00'],
+    ['TuTh W12:11:O0 AM - 12:15 PM', [1, 3], '11:00'],
+    ['Mo Fr M2:12:40 PM - 3:45 PM', [0, 4], '12:40'],
+  ])('is not marked if it changes neither the days nor the time: %s', (when, days, start) => {
+    expect(beside(beforeTime, 'CSE 101', when, 'BE 152')).toEqual(['CSE 101', days, start, 'BE 152']);
+  });
+
+  it.each(['WRIT 1', 'MERR 1', 'TIM 1'])('is not the number of the course %s', (course) => {
+    expect(beside(beforeTime, `${course} 9:20 AM - 10:25 AM MWF`, 'BE 152')).toEqual([course, [0, 2, 4], '09:20', 'BE 152']);
   });
 });

@@ -18,7 +18,7 @@ export function planReminders(meetings: Meeting[], now: number, holidays: Set<st
   for (let offset = 0; offset < days; offset++) {
     for (const c of occurrences(meetings, addDays(today, offset), holidays)) {
       if (c.start <= now) continue
-      const key = `${isoWithOffset(c.start)}|class`
+      const key = `${isoWithOffset(c.start)}|class|${meetingLabel(c.meeting)}|${c.meeting.location}`
       const at = c.start - lead * 60000
       if (at < now || sent.has(key)) continue
       const when = clockAt(c.start)

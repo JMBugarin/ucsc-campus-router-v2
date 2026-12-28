@@ -11,6 +11,7 @@ import {
   findLoneTime,
   findTimeRange,
   hasClock,
+  isNoRoom,
   looksLikeRoom,
 } from './fields';
 import { cellBreak, VisualLine } from './layout';
@@ -42,6 +43,7 @@ class Page {
   readonly taken = new Set<number>();
   lastCourse: string | null = null;
   lastTimeLine = -100;
+  roomLine: VisualLine | null = null;
 
   constructor(
     readonly lines: VisualLine[],
@@ -94,9 +96,11 @@ class Page {
 
   roomFor(last: number, after: string, used: VisualLine[]): string {
     const lines = this.lines;
-    for (const cell of after.split(cellBreak)) {
-      if (looksLikeRoom(cell)) return cleanRoom(cell);
-    }
+    this.roomLine = null;
+    const cell = after.split(cellBreak).find(looksLikeRoom) ?? '';
+    const room = cleanRoom(cell);
+    // the end of `MWF - 9:20 AM - 10:25 AM - TBA` can be the teacher, with the room on the next line
+    if (room !== '' && !(isNoRoom(room) && /^\s*[-.+«»e]/.test(cell))) return room;
     for (let j = last + 1; j < lines.length && j <= last + 6; j++) {
       const next = lines[j]!;
       if (next.top - lines[j - 1]!.bottom > 3 * this.h || findTimeRange(next.text) !== null) break;
@@ -112,10 +116,11 @@ class Page {
       if (j === last + 1 && !this.taken.has(j) && next.top - lines[last]!.bottom <= 2.4 * this.h && looksLikeRoom(next.text)) {
         this.taken.add(j);
         used.push(next);
+        this.roomLine = next;
         return cleanRoom(next.text);
       }
     }
-    return '';
+    return room;
   }
 }
 
@@ -150,6 +155,9 @@ export function readLines(lines: VisualLine[], h: number, notes: string[], reads
     page.taken.add(i);
     page.taken.add(last);
     if (course.skipped || (range === null && findCourse(breaksToSpaces(course.text)) === null)) continue;
+    // the room line of the class above, as in `BE 152`, can be the course of this one if it has no other
+    const hasCourse = !course.inherited && findCourse(breaksToSpaces(course.text)) !== null;
+    if (!hasCourse && page.roomLine !== null && findCourse(page.roomLine.text) !== null) rows.at(-1)!.guessedRoom = true;
     const room = page.roomFor(last, text.substring(timeTo), used);
     const head = withoutTitle(breaksToSpaces(course.text));
     const hint = breaksToSpaces(`${head} ${course.between} ${before}`);

@@ -1,5 +1,4 @@
 import { asyncData, asyncError, asyncLoading, valueOf, type AsyncValue } from '@/lib/async-value';
-import { dartRemoveAt } from '@/lib/dart/list';
 import { Store } from '@/lib/store';
 
 import type { ImportResult, LocationInfo, Meeting } from './meeting';
@@ -28,11 +27,18 @@ function answer<T>(waiters: Waiter<T>[], result: AsyncValue<T>): void {
   }
 }
 
+/** Where [meeting] stands in [classes], or -1. Schedules saved by older versions can hold one class twice. */
+function placeIn(classes: readonly Meeting[], meeting: Meeting): number {
+  const i = classes.indexOf(meeting);
+  return i >= 0 ? i : classes.findIndex((m) => meeting.sameClassAs(m));
+}
+
 /** The saved classes. Each change is saved to the phone before it shows. */
 export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
   private generation = 0;
   private changes = 0;
   private waiters: Waiter<readonly Meeting[]>[] = [];
+  private last: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly repo: ScheduleRepository) {
     super(asyncLoading());
@@ -40,9 +46,9 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
   }
 
   /**
-   * Counts the times the schedule got a value nobody was waiting for (Riverpod's new `.future`): a saved change,
-   * reading it again, or a read that finishes after a change was already shown. What depends on the schedule works
-   * itself out again on each; the first read finishing is not one, since whatever waited has the answer.
+   * Counts the times the schedule got a value nobody was waiting for (Riverpod's new `.future`): a saved change, or
+   * reading it again. What depends on the schedule works itself out again on each; the first read finishing is not
+   * one, since whatever waited has the answer.
    */
   get revision(): number {
     return this.changes;
@@ -59,9 +65,7 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
   private load(): void {
     const generation = ++this.generation;
     const settle = (result: AsyncValue<readonly Meeting[]>) => {
-      if (generation !== this.generation) return;
-      if (this.state.kind !== 'loading') this.changes++;
-      this.publish(result);
+      if (generation === this.generation) this.publish(result);
     };
     this.repo.load().then(
       (meetings) => settle(asyncData(meetings)),
@@ -88,76 +92,96 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     return new Promise((resolve, reject) => this.waiters.push({ resolve, reject }));
   }
 
-  private get loaded(): readonly Meeting[] {
-    return valueOf(this.state) ?? [];
+  /** Runs [work] on the classes as the changes before it left them, once a read still running is done. */
+  private change<T>(work: (classes: readonly Meeting[]) => Promise<T>): Promise<T> {
+    const done = this.last.then(async () => {
+      await this.meetings().catch(() => undefined);
+      return work(valueOf(this.state) ?? []);
+    });
+    this.last = done.catch(() => undefined);
+    return done;
   }
 
-  async importText(text: string): Promise<ImportSummary> {
-    return this.merge(await this.repo.importText(text));
+  importText(text: string): Promise<ImportSummary> {
+    return this.merge(() => this.repo.importText(text));
   }
 
-  async importCalendar(text: string): Promise<ImportSummary> {
-    return this.merge(await this.repo.importCalendar(text));
+  importCalendar(text: string): Promise<ImportSummary> {
+    return this.merge(() => this.repo.importCalendar(text));
   }
 
   /** Adds classes the student has checked one by one, after reading them from a picture. */
   addChecked(meetings: readonly Meeting[], notes: readonly string[] = []): Promise<ImportSummary> {
-    return this.merge({ meetings, notes, locations: [] });
+    return this.merge(async () => ({ meetings, notes, locations: [] }));
   }
 
   /** Adds one hand-typed class after checking it. */
-  async add(meeting: Meeting): Promise<ImportSummary> {
-    return this.merge(await this.repo.clean([meeting]));
+  add(meeting: Meeting): Promise<ImportSummary> {
+    return this.merge(() => this.repo.clean([meeting]));
   }
 
   /**
    * Marks [iso] (`2026-10-21`) as a day [meeting] does not meet. False if there is no room for another skipped date,
    * or the class is no longer in the schedule.
    */
-  async skipDay(meeting: Meeting, iso: string, today: string): Promise<boolean> {
-    const current = this.loaded;
-    const i = current.findIndex((m) => meeting.sameClassAs(m));
-    const updated = i < 0 ? null : current[i]!.skipping(iso, today);
-    if (updated === null) return false;
-    await this.replace(current.map((m, k) => (k === i ? updated : m)));
-    return true;
+  skipDay(meeting: Meeting, iso: string, today: string): Promise<boolean> {
+    return this.update(meeting, (m) => m.skipping(iso, today));
   }
 
   /** Undoes [skipDay]: the class meets on [iso] again. */
   async restoreDay(meeting: Meeting, iso: string): Promise<void> {
-    const current = this.loaded;
-    const i = current.findIndex((m) => meeting.sameClassAs(m));
-    if (i < 0) return;
-    await this.replace(current.map((m, k) => (k === i ? m.meetingOn(iso) : m)));
+    await this.update(meeting, (m) => m.meetingOn(iso));
   }
 
   /** Every day skipped for [meeting] meets again. */
   async restoreAllDays(meeting: Meeting): Promise<void> {
-    const current = this.loaded;
-    const i = current.findIndex((m) => meeting.sameClassAs(m));
-    if (i < 0) return;
-    let updated = current[i]!;
-    for (const d of updated.skipDates) updated = updated.meetingOn(d);
-    await this.replace(current.map((m, k) => (k === i ? updated : m)));
+    await this.update(meeting, (m) => m.copyWith({ skipDates: [] }));
   }
 
-  async removeAt(index: number): Promise<void> {
-    await this.replace(dartRemoveAt(this.loaded, index));
+  private update(meeting: Meeting, edit: (saved: Meeting) => Meeting | null): Promise<boolean> {
+    return this.change(async (classes) => {
+      const i = placeIn(classes, meeting);
+      const updated = i < 0 ? null : edit(classes[i]!);
+      if (updated === null) return false;
+      await this.replace(classes.map((m, k) => (k === i ? updated : m)));
+      return true;
+    });
+  }
+
+  /**
+   * Takes [meeting] out. The answer puts it back where it was, unless the class was added again since. Null if it was
+   * gone already.
+   */
+  remove(meeting: Meeting): Promise<(() => Promise<void>) | null> {
+    return this.change(async (classes) => {
+      const i = placeIn(classes, meeting);
+      if (i < 0) return null;
+      const removed = classes[i]!;
+      const copies = (all: readonly Meeting[]) => all.filter((m) => removed.sameClassAs(m)).length;
+      await this.replace(classes.filter((_, k) => k !== i));
+      return () =>
+        this.change(async (now) => {
+          if (copies(now) < copies(classes)) await this.replace([...now.slice(0, i), removed, ...now.slice(i)]);
+        });
+    });
   }
 
   clear(): Promise<void> {
-    return this.replace([]);
+    return this.change(() => this.replace([]));
   }
 
-  private async merge(result: ImportResult): Promise<ImportSummary> {
-    const existing = this.loaded;
-    const fresh = result.meetings.filter((m) => !existing.some((e) => m.sameClassAs(e)));
-    await this.replace([...existing, ...fresh]);
-    return new ImportSummary(fresh.length, result.meetings.length - fresh.length, result.notes);
+  private merge(read: () => Promise<ImportResult>): Promise<ImportSummary> {
+    return this.change(async (existing) => {
+      const result = await read();
+      const fresh = result.meetings.filter((m) => !existing.some((e) => m.sameClassAs(e)));
+      await this.replace([...existing, ...fresh]);
+      return new ImportSummary(fresh.length, result.meetings.length - fresh.length, result.notes);
+    });
   }
 
   private async replace(meetings: readonly Meeting[]): Promise<void> {
     await this.repo.save(meetings);
+    this.generation++;
     this.changes++;
     this.publish(asyncData(meetings));
   }

@@ -2,6 +2,7 @@ import { closestComponent, cleanRoom, findComponent, findCourse, findDates, find
 import { CELL_BREAK, tokensOf, typicalHeight, visualLines } from './layout'
 import type { RecognizedText } from './recognized'
 import { readLines } from './blockReader'
+import { withSeparators } from './separators'
 import { readTables } from './tableReader'
 import { STRUCTURE_CERTAINTY, issueFactor, type ColumnKind, type ParsedRow, type ParsedSchedule, type RawRow, type RowIssue } from './rows'
 
@@ -73,7 +74,7 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   if (dates.length < 2) issues.add('noDates')
 
   const lowest = raw.tokens.reduce((m, t) => Math.min(m, t.confidence), 1)
-  if (lowest < UNSURE_BELOW) issues.add('unsureText')
+  if (lowest < UNSURE_BELOW || raw.guessedRoom) issues.add('unsureText')
 
   let confidence = STRUCTURE_CERTAINTY[raw.structure]
   for (const issue of issues) confidence *= issueFactor(issue)
@@ -94,7 +95,8 @@ export function buildRow(raw: RawRow): ParsedRow | null {
 }
 
 const loose = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
-const sameClass = (r: ParsedRow) => [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate].join('|')
+// A row whose days were not read is not known to repeat one that has days, so both stay.
+const sameClass = (r: ParsedRow) => [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate, r.days.length > 0].join('|')
 
 /** A class read twice is kept once, and a class listed with one row for each day is one class on several days. */
 function mergeRepeats(rows: ParsedRow[], notes: string[]): ParsedRow[] {
@@ -121,7 +123,7 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   const tokens = tokensOf(reading)
   if (!tokens.length) return { rows: [], notes: [], problem: 'noText' }
   const h = typicalHeight(tokens)
-  const lines = visualLines(tokens, h)
+  const lines = withSeparators(visualLines(tokens, h))
   const notes: string[] = []
   let raw = readTables(lines, h, notes)
   if (!raw.length) raw = readLines(lines, h, notes)

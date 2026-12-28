@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { planReminders } from './reminders'
+import { planReminders, type Reminder } from './reminders'
 import { schedule } from './store'
 import type { Meeting } from './meeting'
 
@@ -15,10 +15,10 @@ export async function askToNotify(): Promise<NotificationPermission | 'unsupport
   }
 }
 
-async function show(title: string, body: string) {
+async function show({ key, title, body }: Reminder) {
   try {
     const reg = await navigator.serviceWorker?.getRegistration()
-    if (reg) return void (await reg.showNotification(title, { body, tag: title, icon: `${import.meta.env.BASE_URL}icon-192.png` }))
+    if (reg) return void (await reg.showNotification(title, { body, tag: key, icon: `${import.meta.env.BASE_URL}icon-192.png` }))
   } catch {
     /* fall through to a page notification */
   }
@@ -29,20 +29,23 @@ async function show(title: string, body: string) {
   }
 }
 
-/** Fires class reminders while Classmap is open, one timer at a time. */
+/** Fires class reminders while Classmap is open, one timer at a time. Classes that start together are said together. */
 export function useClassReminders(meetings: Meeting[], holidays: Set<string> | null, lead: number | null, onShown: (text: string) => void) {
   useEffect(() => {
     if (lead === null || !holidays || !meetings.length) return
     let timer: number | undefined
     const arm = () => {
-      const next = planReminders(meetings, Date.now(), holidays, lead, new Set(schedule.reminders.sent))[0]
-      if (!next) return
+      const plan = planReminders(meetings, Date.now(), holidays, lead, new Set(schedule.reminders.sent))
+      const due = plan.filter((r) => r.at === plan[0].at)
+      if (!due.length) return
       timer = window.setTimeout(() => {
-        schedule.markSent(next.key)
-        if (notificationsSupported() && Notification.permission === 'granted') void show(next.title, next.body)
-        onShown(`${next.title}. ${next.body}`)
+        for (const r of due) {
+          schedule.markSent(r.key)
+          if (notificationsSupported() && Notification.permission === 'granted') void show(r)
+        }
+        onShown(due.map((r) => `${r.title}. ${r.body}`).join(' '))
         arm()
-      }, Math.max(0, next.at - Date.now()))
+      }, Math.max(0, due[0].at - Date.now()))
     }
     arm()
     return () => window.clearTimeout(timer)

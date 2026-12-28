@@ -31,32 +31,60 @@ I ran two invented PNGs per layout from [draw.py](../mobile/scripts/test-picture
 | Cards with field labels | 4/4 | 4/4 |
 | Total | 24/24 | 24/24 |
 
-The same four classes recur across layouts. The Android numbers include the repair below. Without it, ART 20 loses its Friday on one phone card.
+The same four classes recur across layouts.
 
-ML Kit often reads the F at the end of a day code as an E. On Android the app tries reading the days with an F in its place. For example, it fills in Monday, Wednesday and Friday for `MWE`.
+## Days, bars and names
+
+Text recognition often joins words that stand close together, and it reads a printed bar as an l, an I or a 1. The app first separates the days, the time, the room and the marks between them, so `MWI9:20 AM` becomes `MW | 9:20 AM`. A 1 stuck to the hour can be a bar or part of the time. The app takes the reading that gives a normal class time. If both do, as in `MWF12:40 PM - 3:45 PM`, it goes by the other bars in the picture and asks you to check. A 1 can also begin an address. If the picture says `14:251 Main St 5` and there are no other bars, the app keeps `14:25` and `1 Main St 5` and asks you to check. With other bars on the page, it may treat the 1 as a bar and ask you to check the room.
+
+The last letter of a short word before the time, as in `Wei` or `F1`, counts as a bar only if the picture shows bars in that place on other lines. The app compares the days and time on each line before and after separating the words. It asks you to check changes such as an extra Wednesday from the instructor’s name in `Mo Wei`.
+
+If `- TBA` follows a time, it can refer to the instructor. The app looks on the next line for a room such as `BE 152`. If the next class might need that line as its course code, check both classes.
+
+Day words beside each other are one list if they are in week order and written the same way, such as `M, W, F`, `Tu/Th` or `Mon • Wed`. The app also reads a list written in mixed ways, such as `Tues Th`, but asks you to check the days. For a range such as `M - F` it fills in the days between and asks too.
+
+A name or a room that looks like days is left out of them, such as `SU, T.`, `E&MS B206`, `WE 120` or `R Carson Acad 240`. If leaving it out changes the days, as in `SU, T. M`, the app asks you to check.
+
+An F at the end of a day code often comes back as an E. `MWE` can only be `MWF`, so the app fills in Monday, Wednesday and Friday and asks you to check. ML Kit makes this mistake the most, so on Android the app also tries an F for the E in other day codes.
 
 If the days stay the same and include Friday, the app skips the extra check. Otherwise it looks for a possible Friday in the days it chose and in words joined to them by spaces, commas, slashes, `&` or `and`. If it finds one, it shows “The days may be wrong.” This can flag correct text such as `WE TH`, `MOWE` or a title ending in `E` right beside the days. Day names are left alone except for `TUE`. It stays Tuesday, with a warning unless the picture shows another day name such as `WED`.
 
-For `WE` the app fills in Wednesday and Friday, or just Wednesday if the picture has days printed like `MO`, `FR` or `WED`. In a table it keeps a possible Friday with the preceding day in Days or Days & Times when the gap is less than one and a half line heights. A time after the word can also place it under the right heading. The app asks you to check any class where it moved a word into the day column. A room starting with a separate `E` can lose that letter if the columns are close together. If the preceding day code already includes Friday, as in `MWF E Baskin Woodshop 120`, the room keeps its `E`.
+For `WE` the app on Android fills in Wednesday and Friday, or just Wednesday if the picture has days printed like `MO`, `FR` or `WED`. In a table it keeps a possible Friday with the preceding day in Days or Days & Times when the gap is less than one and a half line heights. A time after the word can also place it under the right heading. The app asks you to check any class where it moved a word into the day column. A room starting with a separate `E` can lose that letter if the columns are close together. If the preceding day code already includes Friday, as in `MWF E Baskin Woodshop 120`, the room keeps its `E`.
 
-I also read three larger sets of invented screenshots with six classes each, in Arial, Helvetica, San Francisco, Helvetica Neue, Verdana and Roboto at 30, 36, 42 and 48 pixels. Seeds 7 and 31 are 60 pictures each, drawn as cards and tables. The third set is 112 pictures of classes that meet on Wednesday, 448 of 672 also on Friday. It adds cards with a class type before the days, with a bullet, a comma or a bar after them, with times like `9:20AM`, and with everything on one line. Each cell counts wrong classes, how many of those were marked for review, and missing classes.
+## Larger sets
 
-| Set | Classes | iOS | Android without the repair | Android |
+I also read larger sets of invented screenshots with six classes each, at 30 to 48 pixels in Arial, Helvetica, San Francisco, Helvetica Neue, Verdana and Roboto (the capitals set has four of these fonts). About a third have a dark background.
+
+- Seeds 7, 31 and 97 are 60 pictures each, drawn as cards and tables.
+- The next 112 pictures show classes that meet on Wednesday, 448 of 672 also on Friday. They add cards with a class type before the days, with a bullet, a comma or a bar after them, with times like `9:20AM`, and with everything on one line.
+- 24 pictures have day codes in capitals, such as `TUTH`.
+- 72 pictures have bars, bullets and slashes around and between the days, and teachers and rooms with names that look like days.
+
+Each cell counts wrong classes, how many of those were marked for review, and missing classes. The web column is the web map's reader. It has the same rules and gets its text from Tesseract.js, which I ran in Node with the model and settings the site uses.
+
+| Set | Classes | iOS | Android | Web |
 | --- | --- | --- | --- | --- |
-| Seed 7 | 360 | 4, 3, 1 | 22, 2, 9 | 9, 2, 1 |
-| Seed 31 | 360 | 0, 0, 0 | 25, 5, 4 | 15, 5, 0 |
-| Wednesdays and Fridays | 672 | 21, 4, 13 | 102, 11, 23 | 34, 15, 10 |
+| Seed 7 | 360 | 2, 1, 0 | 9, 2, 1 | 42, 36, 0 |
+| Seed 31 | 360 | 2, 2, 0 | 19, 1, 1 | 46, 39, 0 |
+| Seed 97 | 360 | 4, 2, 1 | 9, 0, 0 | 45, 40, 2 |
+| Wednesdays and Fridays | 672 | 3, 0, 0 | 15, 5, 0 | 17, 17, 1 |
+| Day codes in capitals | 144 | 0, 0, 0 | 7, 1, 0 | 11, 11, 0 |
+| Bars, bullets, slashes and names | 432 | 5, 4, 0 | 14, 6, 2 | 18, 16, 4 |
+| Total | 2,328 | 16, 9, 1 | 73, 15, 4 | 179, 159, 7 |
 
-Without the repair, a Friday was lost without a mark in 18 classes of the first two sets and in 68 of the third, 30 of those in Roboto. With it, all 86 have the right days and a mark.
+I wrote the rules for bars, lists and names against another set from the same script and used the last row only to score them. Before those rules, 350 of its 432 classes were right on iOS, 292 on Android and 319 on the web. Now 427, 416 and 410 are.
 
-What still goes wrong, mostly without a warning:
+The reader also asked for a check on 43 correct classes on iOS, 205 on Android and 151 on the web.
 
-- A bar before the time, as in `MWF | 9:20 AM`, fails on both phones. The reader can take the bar for a 1 or an I, which changes the time or the course, or drops the class. Of 84 such classes, 27 were wrong or missing on iOS and 20 on Android.
-- A course number can lose its end, as in `FILM 1` for `FILM 115A`. That happened to 3 classes of 1,392 on Android and to none on iOS. On iOS, 4 had a wrong or an extra character.
-- ML Kit can read a bullet as a dash or a dot, which stays in front of the room name.
-- A name or a room that looks like a day code is added to the days when it stands right beside them, such as an instructor called `MO` or a room `WE 120`. I found this with made-up text, not in the pictures. It happens on both phones.
+What still goes wrong without one of those marks:
 
-A room the campus data doesn't know does get a warning, so the review screen caught most misread rooms.
+- A misread room name is the most common mistake on Android, mostly one character or a space, as in `Soc Sci2 075`. It happened to 47 classes there, 1 on iOS and 8 on the web. The campus data doesn't know 54 of these 56 rooms, so the review screen warns about them. The other two still lead to the right room.
+- A course number can lose, gain or change a character, as in `FILM 1` for `FILM 115A`. That happened to 5 classes on iOS, 11 on Android and 5 on the web.
+- A class can be missing: 1 on iOS, 4 on Android and 7 on the web.
+- A teacher whose whole name is a day code, such as `SU`, can be taken for the days when it stands right beside them. That happened once on iOS and once on the web.
+- On the web, six classes that end at 9:05 came out as 9:06.
+
+In a table, Tesseract often misses a short day code altogether. The class then has no days and can't be saved until you pick them. That is 143 of the 179 wrong classes on the web.
 
 I also tried a rotated JPEG made from a card, both system pickers, cancel, save, a blank image and an oversized image. To check the unreadable file message, I replaced the picker's cached copy with invalid bytes. Both picker cache folders were empty afterward. I didn't try a physical phone, a camera photo, a cloud-only image or a real schedule.
 
@@ -80,4 +108,25 @@ I drew invented schedules in six layouts (MyUCSC's page at several sizes, phone-
 
 Set 1's mistakes led to the first repairs and set 2's to the rest; set 3 was read once, on the final code. Every wrong class was marked for review except two in set 1, where a course number read with a letter O split one class in two. The mistakes were mostly letters misread in room names (`Clrm` read as `CIrm`), an end time the phone did not read, and table headings it misread. In set 3, 24 of the 141 right classes were marked anyway, 17 of them because the campus data did not know the way the picture wrote a room (`BE 156` where it expects `J Baskin Engr 156`); the room search finds those.
 
-These are invented pictures in fonts and layouts the project chose, so they flatter real use: they say nothing about glare, a tilted photo of a screen, heavy compression, another app's layout or any language but English. They did not exercise the system photo picker, a photo kept only in iCloud or a HEIC photo from the camera. The one try on a real phone did worse: it read 4 of the 6 classes on a photographed synthetic schedule ([device runs](iphone-beta.md#device-runs)). It has not been tried on a real schedule. The pictures and the scripts that drew and scored them are not in the repository; the readings recorded from 22 pictures like them are, in `mobile/src/test/fixtures/ocr`, and run in CI. Reading takes about a second in the Simulator on a Mac.
+These are invented pictures in fonts and layouts the project chose, so they flatter real use: they say nothing about glare, a tilted photo of a screen, heavy compression, another app's layout or any language but English. They did not exercise the system photo picker, a photo kept only in iCloud or a HEIC photo from the camera. The one try on a real phone did worse: it read 4 of the 6 classes on a photographed synthetic schedule ([device runs](iphone-beta.md#device-runs)). It has not been tried on a real schedule. The pictures and the scripts that drew and scored them are not in the repository; the readings recorded from 25 pictures like them are, in `mobile/src/test/fixtures/ocr`, and run in CI. Reading takes about a second in the Simulator on a Mac.
+
+## Repeating the six-class check
+
+From the repository root on macOS, run
+`swift scripts/make_sample_schedule.swift /tmp/six.png --six`. Print the
+page, photograph it and keep the photo with the device and build notes.
+The sample uses fall 2026 dates. Check the review screen before saving.
+
+Expect ART 20, MATH 30, BME 160, HIS 10, CSE 101 and WRIT 2, each running
+September 24 through December 4. Compare the days, times and rooms against
+the printout. In particular, check the space in Humanities 1 202.
+
+On December 27, macOS Vision read all six date ranges in the generated PNG.
+Both parsers could absorb a meeting row into the header when the instructor
+was named “A Instructor”. The table reader now treats a row with clock times
+as data if its heading words sit under the heading. In a tilted photo the last
+words of the heading can share a line with the first meeting. The reader still
+counts those as headings. The web parser recovered all six date ranges, flagged ART 20
+for day review and received “Humanities 1202” from Vision. Both test suites
+replay the MATH 30 row from that run. This check used the digital image on
+a Mac. The original four-of-six phone photo remains unavailable.

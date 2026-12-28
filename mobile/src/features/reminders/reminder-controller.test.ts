@@ -11,14 +11,14 @@ describe('reminders kept in step with the schedule', () => {
     await reminders.settled();
 
     expect(reminders.state).toEqual({ kind: 'data', value: null });
-    expect([...rig.scheduler.scheduled.keys()][0]).toBe('2026-10-12T14:40:00-07:00|class');
-    expect(rig.scheduler.scheduled.get('2026-10-12T14:40:00-07:00|class')).toBe(utcMs(2026, 10, 12, 21, 30));
+    expect([...rig.scheduler.scheduled.keys()][0]).toBe('2026-10-12T14:40:00-07:00|class|XYZ 10 Lecture|Kresge Acad 3201');
+    expect(rig.scheduler.scheduled.get('2026-10-12T14:40:00-07:00|class|XYZ 10 Lecture|Kresge Acad 3201')).toBe(utcMs(2026, 10, 12, 21, 30));
   });
 
   it('the lead time in the settings is used', async () => {
     const rig = new TestRig({ stored: [meeting()], remindersOn: true, now: mondayNoon, prefs: { remind_lead_v2: 30 } });
     await rig.services().reminders.settled();
-    expect(rig.scheduler.scheduled.get('2026-10-12T14:40:00-07:00|class')).toBe(utcMs(2026, 10, 12, 21, 10));
+    expect(rig.scheduler.scheduled.get('2026-10-12T14:40:00-07:00|class|XYZ 10 Lecture|Kresge Acad 3201')).toBe(utcMs(2026, 10, 12, 21, 10));
   });
 
   it('with reminders off nothing is scheduled', async () => {
@@ -63,7 +63,7 @@ describe('reminders kept in step with the schedule', () => {
     rig.scheduler.scheduleFails = true;
     const { reminders } = rig.services();
     await reminders.settled();
-    expect(rig.scheduler.shown).toEqual(['2026-10-12T12:10:00-07:00|class']);
+    expect(rig.scheduler.shown).toEqual(['2026-10-12T12:10:00-07:00|class|XYZ 10 Lecture|Kresge Acad 3201']);
     expect(rig.scheduler.scheduleAttempts).toBe(1);
     expect(reminders.state).toEqual({ kind: 'data', value: reminderProblem });
   });
@@ -82,11 +82,13 @@ describe('reminders kept in step with the schedule', () => {
       void schedule.reload();
       rig.schedule.pendingLoads[1]!.resolve(classes);
     } else {
-      await schedule.addChecked(classes);
+      const adding = schedule.addChecked(classes);
+      rig.schedule.pendingLoads[0]!.resolve([]);
+      await adding;
     }
 
     await reminders.settled();
-    expect(rig.scheduler.shown).toEqual(['2026-10-12T12:10:00-07:00|class']);
+    expect(rig.scheduler.shown).toEqual(['2026-10-12T12:10:00-07:00|class|XYZ 10 Lecture|Kresge Acad 3201']);
     expect(rig.scheduler.scheduleAttempts).toBe(1);
     expect(reminders.state).toEqual({ kind: 'data', value: reminderProblem });
   });
@@ -132,6 +134,6 @@ describe('reminders kept in step with the schedule', () => {
     void settings.setRemindLead(20);
     await first;
     await reminders.settled();
-    expect(rig.scheduler.scheduled.get('2026-10-12T14:40:00-07:00|class')).toBe(utcMs(2026, 10, 12, 21, 20));
+    expect(rig.scheduler.scheduled.get('2026-10-12T14:40:00-07:00|class|XYZ 10 Lecture|Kresge Acad 3201')).toBe(utcMs(2026, 10, 12, 21, 20));
   });
 });
