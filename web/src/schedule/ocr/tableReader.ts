@@ -276,11 +276,12 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
     const kind = table.kindOf(t)
     const last = words[i - 1]
     const before = kinds[i - 1] ?? null
+    const isSubject = before === 'course' && (i < 2 || (kinds[i - 2] !== null && kinds[i - 2] !== 'course'))
     const stays =
       i > 0 &&
       t.left - last.right < 0.7 * table.h &&
       ((before === 'start' && kind === 'end' && typedKinds(t.text) === null) ||
-        (before === 'course' && endsCourse(last.text, t.text)) ||
+        (isSubject && endsCourse(last.text, t.text)) ||
         (before === 'room' && kind === 'instructor' && END_OF_ROOM.test(`${last.text} ${t.text}`)))
     kinds.push(stays ? before : kind)
   }

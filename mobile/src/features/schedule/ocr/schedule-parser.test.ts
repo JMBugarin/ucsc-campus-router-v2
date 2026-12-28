@@ -516,6 +516,24 @@ describe('a row of a table without a course that can be read', () => {
     expect(briefs(result)).toEqual(['PHYS 183 |  | [1, 3] | 17:20-18:55 | Kresge Acad 3201', text.get(unread)]);
   });
 
+  it('takes no title and section for its course', () => {
+    const result = table(
+      { 40: 'Course', 226: 'Section', 330: 'Days', 450: 'Time', 760: 'Room' },
+      { 40: '1b Calculus II', 220: '01', 330: 'TuTh', 450: '1:20 PM - 2:25 PM', 760: 'Oakes 222' },
+      { 40: 'CSE 30', 220: '02', 330: 'MWF', 450: '9:20 AM - 10:25 AM', 760: 'Thimann 101' },
+    );
+    expect(briefs(result)).toEqual([text.get(unread), text.get(morning)]);
+  });
+
+  it('is left to the line reader if only a title and a section are under the headings', () => {
+    const result = table(
+      { 150: 'Course', 264: 'Section', 380: 'Days', 500: 'Time', 800: 'Room' },
+      { 20: 'CSE 30 Calculus II', 250: '01', 380: 'MWF', 500: '9:20 AM - 10:25 AM', 800: 'Thimann 101' },
+      { 20: 'ART 20 Drawing', 250: '02', 380: 'TuTh', 500: '10:40 AM - | 1:45 AM', 800: 'Oakes 222' },
+    );
+    expect(briefs(result)).toEqual([text.get(morning), ' |  | [1, 3] | null-null | Oakes 222']);
+  });
+
   it('takes no section for the number of its course', () => {
     const result = table(
       { 40: 'Course', 150: 'Section', 290: 'Days', 420: 'Time', 700: 'Room' },
