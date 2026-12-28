@@ -7,9 +7,9 @@ Two install routes for the five observed sessions. No sessions have been held. R
 | Date | Build and route | Device | Result |
 |---|---|---|---|
 | Nov 17–18, 2026 | Flutter app, `978d95d`, installed with `flutter run` | iPhone Air, iOS 26.7.1 | Every item passed except photo import, which read 4 of the 6 classes on a printed synthetic schedule. The photo and per-item notes were not kept, so the two misses have not been reproduced or fixed. The Bus item was added to the checklist after this run. |
-| Dec 27, 2026 | Expo Release, `82b2a05`, Xcode direct install with the transit URL | iPhone Air | Signed and installed over the existing app. iOS denied launch (FBSOpenApplicationErrorDomain 3). The signature, device, certificate and entitlements checked out locally. Verify developer trust on the phone and retry before starting the checklist. |
+| Dec 27, 2026 | Expo Release, `82b2a05`, Xcode direct install with the transit URL | iPhone Air | Signed and installed over the existing app. iOS initially denied launch. Xcode later listed the running Classmap process from the new installation. Startup confirmed only. No checklist items or student sessions counted. |
 
-The Expo app in `mobile/` replaced the Flutter app on December 26, 2026. It has run on simulators ([screen checks](screenshots/mobile/README.md)), and a signed build installed on an iPhone Air. The first launch is still pending. The raw output of the Flutter app's checks is in `docs/evidence/iphone-beta/`.
+The Expo app in `mobile/` replaced the Flutter app on December 26, 2026. It has run on simulators ([screen checks](screenshots/mobile/README.md)), and a signed build launched on an iPhone Air. The checklist below is still pending. The raw output of the Flutter app's checks is in `docs/evidence/iphone-beta/`.
 
 ## Route A — direct install from the Mac (free Apple ID, for the tester sessions on your own phone)
 
