@@ -1,7 +1,7 @@
 import { compareNum, dartSort } from '@/lib/dart/sort';
 import { dartToLowerCase } from '@/lib/dart/string';
 
-import { courseStatus, editDistance, findCourse, findDays, hasClock, possibleFriday, withFriday } from './fields';
+import { courseStatus, editDistance, findCourse, findDays, findTimeRange, hasClock, possibleFriday, withFriday } from './fields';
 import { Token, VisualLine, visualLines } from './layout';
 import { ColumnKind, RawRow } from './raw-row';
 
@@ -316,6 +316,27 @@ function rowAnchors(region: VisualLine[], table: Table): Token[] {
 
 const dayColumn = (kind: ColumnKind | null) => kind === 'days' || kind === 'daysTimes';
 
+// Check the assembled row so a nearby clock from a different row cannot supply the start.
+function moveTimeSuffix(row: RawRow, cells: Map<ColumnKind, Token[]>, previous: Map<Token, Token>): void {
+  const suffix = cells.get('room')?.[0];
+  const room = row.cells.get('room');
+  if (!suffix || !room?.startsWith(suffix.text + ' ')) return;
+  const time = previous.get(suffix);
+  if (!time) return;
+  const kind = row.cells.has('daysTimes') ? 'daysTimes' : row.cells.has('times') ? 'times' : 'end';
+  if (cells.get(kind)?.at(-1) !== time) return;
+  const end = row.cells.get(kind) ?? '';
+  const text = kind === 'end' ? `${row.cells.get('start') ?? ''} - ${end}` : end;
+  const before = findTimeRange(text);
+  if (!before || before.to !== text.length || !/[AP]\.?\s*M\b/i.test(text.slice(before.from))) return;
+  const extended = `${text} ${suffix.text}`;
+  const after = findTimeRange(extended);
+  if (!after || after.to !== extended.length || before.start !== after.start || before.end !== after.end) return;
+
+  row.cells.set(kind, `${end} ${suffix.text}`);
+  row.cells.set('room', room.slice(suffix.text.length + 1));
+}
+
 const listSeparator = /^(?:[,/&]|and)$/i;
 
 function fridayColumn(table: Table, words: readonly Token[], i: number): ColumnKind | null {
@@ -373,6 +394,8 @@ function readBand(
   const reach = 2.6 * h;
   const cells = anchors.map(() => new Map<ColumnKind, Token[]>());
   const uncertain = new Set<number>();
+  const previous = new Map<Token, Token>();
+  const roomLeft = columns.find((c) => c.kind === 'room')?.left;
   const used = anchors.map(() => [] as Token[]);
   for (const line of region) {
     for (const [i, t] of line.tokens.entries()) {
@@ -380,6 +403,10 @@ function readBand(
       const friday = readsFAsE && !dayColumn(original) ? fridayColumn(table, line.tokens, i) : null;
       const kind = friday ?? original;
       if (kind === null) continue;
+      const prev = line.tokens[i - 1];
+      if (kind === 'room' && roomLeft !== undefined && t.left < roomLeft && /^[AP]\.?M\.?$/i.test(t.text) && prev && t.left - prev.right < h) {
+        previous.set(t, prev);
+      }
       let nearest = 0;
       for (let k = 1; k < anchors.length; k++) {
         if (Math.abs(anchors[k]!.centerY - t.centerY) < Math.abs(anchors[nearest]!.centerY - t.centerY)) nearest = k;
@@ -405,6 +432,7 @@ function readBand(
       );
     }
     if (title !== null) row.cells.set('course', title.text);
+    moveTimeSuffix(row, cells[k]!, previous);
     moveRoomNumber(row);
     return row;
   });
