@@ -341,11 +341,17 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
         // `CSE30` and `POLI` show no space, and the rest of the cell can come next
         const least = before === 'course' || unnamed > 0 ? 0.75 * table.h : 0;
         const space = cell.length > 1 ? last.left - cell.at(-2)!.right : least;
-        const starts = gap > 2 * Math.max(space, 0.3 * table.h);
+        const wide = 2 * Math.max(space, 0.3 * table.h);
+        const starts = gap > wide;
         if (starts && isComplete[before]?.(cell.map((w) => w.text).join(' '))) first = indexOf(before) + 1;
         const next = table.columns[first];
         if (next !== undefined && indexOf(kind) < first && (starts || indexOf(before) >= first)) {
-          if (table.isUnnamed(t, next)) unnamed = i;
+          // another cell starts right at the heading of that column
+          const isTaken = words.some((w, k) => {
+            const after = k + 1 < words.length ? words[k + 1]!.left - w.right : 0.75 * table.h;
+            return k > i && Math.abs(w.left - next.left) < 0.5 * table.h && w.left - words[k - 1]!.right > Math.max(wide, 1.5 * after);
+          });
+          if (isTaken || table.isUnnamed(t, next)) unnamed = i;
           else kind = next.kind;
         }
       }
