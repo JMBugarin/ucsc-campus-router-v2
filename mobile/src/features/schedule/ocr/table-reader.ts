@@ -283,6 +283,12 @@ function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | n
   return null;
 }
 
+/** What a cell says about the time: a time, something else such as `TBA`, or nothing. */
+function timeIn(cell: readonly Token[] = []): 'time' | 'other' | 'nothing' {
+  if (hasClock(cell.map((t) => t.text).join(' '))) return 'time';
+  return cell.every((t) => typedKinds(t.text) !== null) ? 'nothing' : 'other';
+}
+
 /** The lines of a cell. Lines can be so close that they look like one, but a clock above another one is the start of the time. */
 function linesOf(tokens: Token[], h: number): VisualLine[] {
   return visualLines(tokens, h).flatMap((line) => {
@@ -715,6 +721,7 @@ function readBand(
   }
   const cells = anchors.map(() => new Map<ColumnKind, Token[]>());
   const uncertain = new Set<number>();
+  const contested: { kind: ColumnKind; row: number; closest: number }[] = [];
   const previous = new Map<Token, Token>();
   const roomLeft = columns.find((c) => c.kind === 'room')?.left;
   const used = anchors.map(() => [] as Token[]);
@@ -735,11 +742,19 @@ function readBand(
       const away = (k: number) =>
         Math.max(anchors[k]!.y - t.centerY, Math.min(t.centerY - anchors[k]!.y, t.centerY - anchors[k]!.end + 0.45 * reach));
       let nearest = 0;
+      let closest = 0;
       for (let k = 1; k < anchors.length; k++) {
         // halfway between a class and a row without one, a word belongs to the row above
         const least = anchors[k]!.withoutClass || anchors[nearest]!.withoutClass ? 0.2 * h : 0;
         const end = ends[k - 1]!;
         if (end !== null ? t.centerY > end : away(k) < away(nearest) - least) nearest = k;
+        if (Math.abs(anchors[k]!.y - t.centerY) < Math.abs(anchors[closest]!.y - t.centerY) - least) closest = k;
+      }
+      if (closest !== nearest && (dayColumn(kind) || timeColumn(kind))) {
+        // the space between two rows can be wrong: a row that already says `TBA` does not take the time of the next one
+        const above = cells[nearest]!.get(kind)?.filter((w) => !line.tokens.includes(w));
+        if (timeIn(above) === 'other') nearest = closest;
+        else if (timeIn(line.tokens.filter((_, j) => kinds[j] === kind)) === 'time') contested.push({ kind, row: nearest, closest });
       }
       if (timeColumn(kind) && roomLeft === undefined) {
         // without a column for it, the room is on the lines after the time
@@ -755,11 +770,13 @@ function readBand(
     }
   }
   cells.forEach((cell, k) => moveRoomNumberUp(cells[k - 1]?.get('room'), cell, h));
+  const unsure = new Set(contested.filter(({ kind, closest }) => timeIn(cells[closest]!.get(kind)) === 'nothing').map(({ row }) => row));
   let above: RawRow | undefined;
   return anchors.map(({ withoutClass }, k) => {
     const row = new RawRow('table');
     row.withoutClass = withoutClass;
     row.guessedDays = uncertain.has(k);
+    row.unsure = unsure.has(k);
     row.tokens.push(...used[k]!);
     const textOf = (tokens: Token[]) =>
       linesOf(tokens, h)

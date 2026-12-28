@@ -1355,6 +1355,24 @@ describe('the tables of MyUCSC', () => {
     expect(all(result)).toEqual([['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Oakes 222', '', '', false]]);
   });
 
+  it('a time a little nearer to a class that has `TBA` or no time', () => {
+    const page = (first: Cells, between: Cells, second: Cells) =>
+      read(
+        [60, { 40: 'Course', 160: 'Title', 360: 'Days', 460: 'Time', 760: 'Room' }],
+        [108, { 40: 'CSE 30', 160: 'Programming', 760: 'Oakes 222', ...first }],
+        [138, { 160: 'Abstractions' }],
+        [170, { 460: '1:20PM - 2:25PM', ...between }],
+        [228, { 40: 'HIS 10', 160: 'History', 760: 'Thimann 101', ...second }],
+        [258, { 160: 'of Art' }],
+        [288, { 160: 'in Europe' }],
+      ).rows.map((r) => [brief(r), needsReview(r)]);
+    const next = ['HIS 10 |  | [1, 3] | 13:20-14:25 | Thimann 101', false];
+    expect(page({ 360: 'MoWe', 460: 'TBA' }, {}, { 360: 'TuTh' })).toEqual([['CSE 30 |  | [0, 2] | null-null | Oakes 222', true], next]);
+    expect(page({ 360: 'TBA', 460: 'TBA' }, { 360: 'TuTh' }, {})).toEqual([['CSE 30 |  | [] | null-null | Oakes 222', true], next]);
+    // with no word where the time was, it can be the time of either class
+    expect(page({ 360: 'MoWe' }, {}, { 360: 'TuTh' }).map((r) => r[1])).toEqual([true, true]);
+  });
+
   const headings = { 400: 'Class Nbr', 550: 'Section', 670: 'Days & Times', 1000: 'Room' };
   const twoTables = (above: Cells, first: Cells, second: Cells) =>
     all(
