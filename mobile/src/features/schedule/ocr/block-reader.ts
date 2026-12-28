@@ -157,7 +157,7 @@ export function readLines(lines: VisualLine[], h: number, notes: string[], reads
     if (course.skipped || (range === null && findCourse(breaksToSpaces(course.text)) === null)) continue;
     // the room line of the class above, as in `BE 152`, can be the course of this one if it has no other
     const hasCourse = !course.inherited && findCourse(breaksToSpaces(course.text)) !== null;
-    if (!hasCourse && page.roomLine !== null && findCourse(page.roomLine.text) !== null) rows.at(-1)!.guessedRoom = true;
+    if (!hasCourse && page.roomLine !== null && findCourse(page.roomLine.text) !== null) rows.at(-1)!.unsure = true;
     const room = page.roomFor(last, text.substring(timeTo), used);
     const head = withoutTitle(breaksToSpaces(course.text));
     const hint = breaksToSpaces(`${head} ${course.between} ${before}`);

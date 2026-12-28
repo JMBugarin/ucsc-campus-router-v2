@@ -142,7 +142,7 @@ export function readLines(lines: VisualLine[], h: number, notes: string[]): RawR
     if (course.skipped || (!range && !findCourse(unbreak(course.text)))) continue
     // the room line of the class above, as in `BE 152`, can be the course of this one if it has no other
     const hasCourse = !course.inherited && findCourse(unbreak(course.text)) !== null
-    if (!hasCourse && page.roomLine && findCourse(page.roomLine.text)) rows.at(-1)!.guessedRoom = true
+    if (!hasCourse && page.roomLine && findCourse(page.roomLine.text)) rows.at(-1)!.unsure = true
     const room = page.roomFor(last, text.slice(timeTo), used)
 
     const head = withoutTitle(unbreak(course.text))
