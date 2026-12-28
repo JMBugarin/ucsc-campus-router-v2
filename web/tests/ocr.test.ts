@@ -32,12 +32,15 @@ describe('recorded OCR readings, read the way the app reads them', () => {
   }
 })
 
-/** A reading of rows of cells: the text that starts at each x. */
-const reading = (...rows: Record<number, string>[]) =>
+/** The text of a line that starts at each x. */
+type Cells = Record<number, string>
+
+/** A reading of rows of cells. */
+const reading = (...rows: Cells[]) =>
   readingFromJson({
     width: 1200,
     height: 1600,
-    lines: rows.map((cells, row) => {
+    lines: rows.flatMap((cells, row) => {
       const words = Object.entries(cells).flatMap(([x, text]) => {
         let at = Number(x)
         return text.split(' ').filter(Boolean).map((w) => {
@@ -46,10 +49,12 @@ const reading = (...rows: Record<number, string>[]) =>
           return word
         })
       })
-      const last = words[words.length - 1]
-      return { text: words.map((w) => w.text).join(' '), x: words[0].x, y: words[0].y, w: last.x + last.w - words[0].x, h: 24 / 1600, words }
+      const last = words.at(-1)
+      return last ? [{ text: words.map((w) => w.text).join(' '), x: words[0].x, y: words[0].y, w: last.x + last.w - words[0].x, h: 24 / 1600, words }] : []
     }),
   })
+
+const brief = (r: ParsedRow) => `${r.course} | ${r.days} | ${r.start}-${r.end} | ${r.location}`
 
 describe('rows', () => {
   it('without days are kept beside the same class with days', () => {
@@ -209,6 +214,31 @@ describe('a table', () => {
   ])('ends a time before %s close beside it', (_, heads, cells, expected) => {
     const { rows } = parseSchedule(reading(heads, cells))
     expect(rows.map((r) => [r.course, r.start, r.end, r.days, r.location, needsReview(r)])).toEqual([[...expected, [1, 3], 'Thimann 101', false]])
+  })
+
+  it('keeps a class if the number of its course is under the next heading', () => {
+    const { rows } = parseSchedule(
+      reading(
+        { 40: 'Course', 130: 'Days', 300: 'Time', 560: 'Room' },
+        { 40: 'WRIT 113', 160: 'TuTh', 300: '1:20 PM - 2:25 PM', 560: 'Thimann 101' },
+        { 40: 'CSE 30', 160: 'MWF', 300: '9:20 AM - 10:25 AM', 560: 'Oakes 222' },
+      ),
+    )
+    expect(rows.map(brief)).toEqual(['WRIT 113 | 1,3 | 13:20-14:25 | Thimann 101', 'CSE 30 | 0,2,4 | 09:20-10:25 | Oakes 222'])
+    expect(rows.map(needsReview)).toEqual([false, false])
+  })
+
+  it.each<[string, Cells, Cells, string]>([
+    ['the number of a room under the next heading', { 40: 'Course', 150: 'Days', 260: 'Time', 500: 'Room', 640: 'Instructor' }, { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 500: 'Soc Sci 2 075', 680: 'Kim' }, 'CSE 30 | 1,3 | 13:20-14:25 | Soc Sci 2 075'],
+    ['the PM of a start under the next heading', { 40: 'Course', 150: 'Days', 240: 'Start', 324: 'End', 430: 'Room', 590: 'Instructor' }, { 40: 'CSE 30', 150: 'TuTh', 240: '1:20 PM', 336: '2:25 PM', 446: 'Soc Sci 2 075', 640: 'Kim' }, 'CSE 30 | 1,3 | 13:20-14:25 | Soc Sci 2 075'],
+    ['a room that starts beside the time', { 40: 'Course', 150: 'Days', 260: 'Time', 560: 'Room' }, { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 522: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+    ['a teacher named like a day', { 40: 'Course', 180: 'Instructor', 330: 'Days', 420: 'Time', 700: 'Room' }, { 40: 'CSE 30', 180: 'Mo Salah', 330: 'TuTh', 420: '1:20 PM - 2:25 PM', 700: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+    ['a teacher named like the end of a time', { 40: 'Course', 122: 'Days', 180: 'Time', 346: 'Instructor', 476: 'Room' }, { 40: 'CSE 30', 122: 'TuTh', 180: '09:20 - 10:25', 346: 'PM Smith', 476: 'Thimann 101' }, 'CSE 30 | 1,3 | 09:20-10:25 | Thimann 101'],
+    ['a teacher named like the end of an afternoon time', { 40: 'Course', 122: 'Days', 180: 'Time', 346: 'Instructor', 476: 'Room' }, { 40: 'CSE 30', 122: 'TuTh', 180: '13:20 - 14:25', 346: 'PM Smith', 476: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
+  ])('reads a cell that does not start at its heading: %s', (_, heads, cells, expected) => {
+    const { rows } = parseSchedule(reading(heads, cells))
+    expect(rows.map(brief)).toEqual([expected])
+    expect([...rows[0].issues]).toEqual(['noDates'])
   })
 
   it('does not take a second reading of the same letter for a day', () => {

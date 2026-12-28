@@ -20,6 +20,12 @@ const issuesOf = (r: ParsedRow) => new Set([...r.issues].filter((i) => i !== 'no
 const oneRow = (days: string, times: string, { room = 'BE 152', course = 'ART 20' } = {}) =>
   new OcrPage().cells(100, { 40: course, 250: days, 520: times, 900: room });
 
+/** The text of a line that starts at each x. */
+type Cells = Record<number, string>;
+
+/** A table: its headings, then its rows. */
+const table = (...rows: Cells[]) => parse(rows.reduce((page, cells, i) => page.cells(60 + 48 * i, cells), new OcrPage()));
+
 const recognizedLine = (text: string, box: Box, rest: Partial<RecognizedLine> = {}): RecognizedLine => ({
   text,
   box,
@@ -367,6 +373,64 @@ describe('days, times and rooms in the forms schedules use', () => {
     expect(result.rows[0]!.location).toBe('');
     expect(result.rows[0]!.issues.has('noRoom')).toBe(true);
     expect(needsReview(result.rows[0]!)).toBe(false);
+  });
+});
+
+describe('a cell that does not start at its heading', () => {
+  it('keeps its class if the number of the course is under the next heading', () => {
+    const result = table(
+      { 40: 'Course', 130: 'Days', 300: 'Time', 560: 'Room' },
+      { 40: 'WRIT 113', 160: 'TuTh', 300: '1:20 PM - 2:25 PM', 560: 'Thimann 101' },
+      { 40: 'CSE 30', 160: 'MWF', 300: '9:20 AM - 10:25 AM', 560: 'Oakes 222' },
+    );
+    expect(briefs(result)).toEqual([
+      'WRIT 113 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+      'CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Oakes 222',
+    ]);
+    expect(reviewed(result)).toEqual([]);
+  });
+
+  it.each<[string, Cells, Cells, string]>([
+    [
+      'the number of a room under the next heading',
+      { 40: 'Course', 150: 'Days', 260: 'Time', 500: 'Room', 640: 'Instructor' },
+      { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 500: 'Soc Sci 2 075', 680: 'Kim' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Soc Sci 2 075',
+    ],
+    [
+      'the PM of a start under the next heading',
+      { 40: 'Course', 150: 'Days', 240: 'Start', 324: 'End', 430: 'Room', 590: 'Instructor' },
+      { 40: 'CSE 30', 150: 'TuTh', 240: '1:20 PM', 336: '2:25 PM', 446: 'Soc Sci 2 075', 640: 'Kim' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Soc Sci 2 075',
+    ],
+    [
+      'a room that starts beside the time',
+      { 40: 'Course', 150: 'Days', 260: 'Time', 560: 'Room' },
+      { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 522: 'Thimann 101' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
+    [
+      'a teacher named like a day',
+      { 40: 'Course', 180: 'Instructor', 330: 'Days', 420: 'Time', 700: 'Room' },
+      { 40: 'CSE 30', 180: 'Mo Salah', 330: 'TuTh', 420: '1:20 PM - 2:25 PM', 700: 'Thimann 101' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
+    [
+      'a teacher named like the end of a time',
+      { 40: 'Course', 122: 'Days', 180: 'Time', 346: 'Instructor', 476: 'Room' },
+      { 40: 'CSE 30', 122: 'TuTh', 180: '09:20 - 10:25', 346: 'PM Smith', 476: 'Thimann 101' },
+      'CSE 30 |  | [1, 3] | 09:20-10:25 | Thimann 101',
+    ],
+    [
+      'a teacher named like the end of an afternoon time',
+      { 40: 'Course', 122: 'Days', 180: 'Time', 346: 'Instructor', 476: 'Room' },
+      { 40: 'CSE 30', 122: 'TuTh', 180: '13:20 - 14:25', 346: 'PM Smith', 476: 'Thimann 101' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
+  ])('is read whole: %s', (_, heads, cells, expected) => {
+    const result = table(heads, cells);
+    expect(briefs(result)).toEqual([expected]);
+    expect(issuesOf(result.rows[0]!)).toEqual(new Set());
   });
 });
 

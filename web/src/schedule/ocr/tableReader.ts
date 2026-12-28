@@ -220,6 +220,9 @@ function moveRoomNumber(row: RawRow) {
 
 const ID_TOKEN = /^[0-9OolI|]{4,9}[A-Za-z]?$/
 const SECTION_TOKEN = /^[0-9OolI|]{2}[A-Za-z]?$/
+const END_OF_ROOM = /^(?:[^0-9]+ [A-Za-z]?[0-9]{1,4}|[0-9] [0-9]{2,4})[A-Za-z]?$/
+
+const timeColumn = (kind: ColumnKind | null) => kind === 'times' || kind === 'daysTimes' || kind === 'start' || kind === 'end'
 
 /** The columns of one table, and which of them a word belongs to. */
 class Table {
@@ -239,10 +242,13 @@ class Table {
       const away = (c: Column) => Math.max(c.left - end, t.left - c.left, 0)
       let nearest: Column | null = null
       for (const c of this.columns) if (typed.kinds.has(c.kind) && (nearest === null || away(c) < away(nearest))) nearest = c
-      if (nearest && away(nearest) <= typed.reach * this.h) return nearest.kind
+      // a teacher can be called `Mo` or `Su`
+      const named = typed.kinds.has('days') && this.columns.some((c) => !typed.kinds.has(c.kind) && Math.abs(t.left - c.left) <= 0.5 * this.h)
+      if (nearest && away(nearest) <= (named ? 3 : typed.reach) * this.h) return nearest.kind
     }
     let found: ColumnKind | null = null
-    for (const c of this.columns) if (t.left >= c.left - this.tolerance) found = c.kind
+    // a room beside a time can start further left than that, but most of it is under its heading
+    for (const c of this.columns) if (t.left >= c.left - this.tolerance || (timeColumn(found) && (t.left + t.right) / 2 >= c.left)) found = c.kind
     return found
   }
 }
@@ -257,13 +263,37 @@ function addClassNumbers(columns: Column[], region: VisualLine[], h: number) {
   columns.sort((a, b) => a.left - b.left)
 }
 
+const endsCourse = (subject: string, number: string) => {
+  const course = findCourse(`${subject} ${number}`)
+  return course !== null && course.to > subject.length
+}
+
+/** The column of each word. The end of a cell can reach under the next heading, and there it stays with the word before it. */
+function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
+  const kinds: (ColumnKind | null)[] = []
+  for (const [i, t] of words.entries()) {
+    const kind = table.kindOf(t)
+    const last = words[i - 1]
+    const before = kinds[i - 1] ?? null
+    const stays =
+      i > 0 &&
+      t.left - last.right < 0.7 * table.h &&
+      ((before === 'start' && kind === 'end' && typedKinds(t.text) === null) ||
+        (before === 'course' && endsCourse(last.text, t.text)) ||
+        (before === 'room' && kind === 'instructor' && END_OF_ROOM.test(`${last.text} ${t.text}`)))
+    kinds.push(stays ? before : kind)
+  }
+  return kinds
+}
+
 /** One word for each class: its class number or section, or, for a table with a course column, its course. */
 function rowAnchors(region: VisualLine[], table: Table): Token[] {
   const byCourse = table.columns.some((c) => c.kind === 'course') && !table.columns.some((c) => c.kind === 'nbr')
   const anchors: Token[] = []
   for (const line of region) {
     if (byCourse) {
-      const cell = line.tokens.filter((t) => table.kindOf(t) === 'course')
+      const kinds = columnsIn(line.tokens, table)
+      const cell = line.tokens.filter((_, i) => kinds[i] === 'course')
       if (cell.length && findCourse(cell.map((t) => t.text).join(' '))) anchors.push(cell[0])
       continue
     }
@@ -332,8 +362,9 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
   const roomLeft = columns.find((c) => c.kind === 'room')?.left
   const used = anchors.map(() => [] as Token[])
   for (const line of region) {
+    const kinds = columnsIn(line.tokens, table)
     for (const [i, t] of line.tokens.entries()) {
-      const kind = table.kindOf(t)
+      const kind = kinds[i]
       if (kind === null) continue
       const prev = line.tokens[i - 1]
       if (kind === 'room' && roomLeft !== undefined && t.left < roomLeft && /^[AP]\.?M\.?$/i.test(t.text) && prev && t.left - prev.right < h) {

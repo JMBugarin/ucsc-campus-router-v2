@@ -243,6 +243,7 @@ function moveRoomNumber(row: RawRow): void {
 
 const idToken = /^[0-9OolI|]{4,9}[A-Za-z]?$/;
 const sectionToken = /^[0-9OolI|]{2}[A-Za-z]?$/;
+const endOfRoom = /^(?:[^0-9]+ [A-Za-z]?[0-9]{1,4}|[0-9] [0-9]{2,4})[A-Za-z]?$/;
 
 class Table {
   constructor(
@@ -264,11 +265,14 @@ class Table {
       for (const c of this.columns) {
         if (typed.kinds.has(c.kind) && (nearest === null || away(c) < away(nearest))) nearest = c;
       }
-      if (nearest !== null && away(nearest) <= typed.reach * this.h) return nearest.kind;
+      // a teacher can be called `Mo` or `Su`
+      const named = typed.kinds.has('days') && this.columns.some((c) => !typed.kinds.has(c.kind) && Math.abs(t.left - c.left) <= 0.5 * this.h);
+      if (nearest !== null && away(nearest) <= (named ? 3 : typed.reach) * this.h) return nearest.kind;
     }
     let found: ColumnKind | null = null;
     for (const c of this.columns) {
-      if (t.left >= c.left - this.tolerance) found = c.kind;
+      // a room beside a time can start further left than that, but most of it is under its heading
+      if (t.left >= c.left - this.tolerance || (timeColumn(found) && (t.left + t.right) / 2 >= c.left)) found = c.kind;
     }
     return found;
   }
@@ -287,12 +291,36 @@ function addClassNumbers(columns: Column[], region: VisualLine[], h: number): vo
   dartSort(columns, byLeft);
 }
 
+const endsCourse = (subject: string, number: string) => {
+  const course = findCourse(`${subject} ${number}`);
+  return course !== null && course.to > subject.length;
+};
+
+/** The column of each word. The end of a cell can reach under the next heading, and there it stays with the word before it. */
+function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[] {
+  const kinds: (ColumnKind | null)[] = [];
+  for (const [i, t] of words.entries()) {
+    const kind = table.kindOf(t);
+    const last = words[i - 1];
+    const before = kinds[i - 1] ?? null;
+    const stays =
+      last !== undefined &&
+      t.left - last.right < 0.7 * table.h &&
+      ((before === 'start' && kind === 'end' && typedKinds(t.text) === null) ||
+        (before === 'course' && endsCourse(last.text, t.text)) ||
+        (before === 'room' && kind === 'instructor' && endOfRoom.test(`${last.text} ${t.text}`)));
+    kinds.push(stays ? before : kind);
+  }
+  return kinds;
+}
+
 function rowAnchors(region: VisualLine[], table: Table): Token[] {
   const byCourse = table.columns.some((c) => c.kind === 'course') && !table.columns.some((c) => c.kind === 'nbr');
   const anchors: Token[] = [];
   for (const line of region) {
     if (byCourse) {
-      const cell = line.tokens.filter((t) => table.kindOf(t) === 'course');
+      const kinds = columnsIn(line.tokens, table);
+      const cell = line.tokens.filter((_, i) => kinds[i] === 'course');
       if (cell.length > 0 && findCourse(cell.map((t) => t.text).join(' ')) !== null) anchors.push(cell[0]!);
       continue;
     }
@@ -315,6 +343,8 @@ function rowAnchors(region: VisualLine[], table: Table): Token[] {
 }
 
 const dayColumn = (kind: ColumnKind | null) => kind === 'days' || kind === 'daysTimes';
+
+const timeColumn = (kind: ColumnKind | null) => kind === 'times' || kind === 'daysTimes' || kind === 'start' || kind === 'end';
 
 // Check the assembled row so a nearby clock from a different row cannot supply the start.
 function moveTimeSuffix(row: RawRow, cells: Map<ColumnKind, Token[]>, previous: Map<Token, Token>): void {
@@ -398,8 +428,9 @@ function readBand(
   const roomLeft = columns.find((c) => c.kind === 'room')?.left;
   const used = anchors.map(() => [] as Token[]);
   for (const line of region) {
+    const kinds = columnsIn(line.tokens, table);
     for (const [i, t] of line.tokens.entries()) {
-      const original = table.kindOf(t);
+      const original = kinds[i]!;
       const friday = readsFAsE && !dayColumn(original) ? fridayColumn(table, line.tokens, i) : null;
       const kind = friday ?? original;
       if (kind === null) continue;
