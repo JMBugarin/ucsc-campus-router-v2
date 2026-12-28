@@ -26,6 +26,7 @@ export class RawRow {
   guessedDays = false;
   guessedCourse = false;
   guessedRoom = false;
+  withoutClass = false;
 
   constructor(readonly structure: Structure) {}
 }

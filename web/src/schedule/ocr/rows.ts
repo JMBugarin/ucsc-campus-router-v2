@@ -15,6 +15,8 @@ export class RawRow {
   guessedCourse = false
   /** the room can be the course line of the class below, which has none */
   guessedRoom = false
+  /** a row of a table that has days or a time, but no course or class number that could be read */
+  withoutClass = false
   constructor(readonly structure: Structure) {}
 }
 

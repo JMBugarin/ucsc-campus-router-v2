@@ -35,16 +35,16 @@ describe('recorded OCR readings, read the way the app reads them', () => {
 /** The text of a line that starts at each x. */
 type Cells = Record<number, string>
 
-/** A reading of rows of cells. */
-const reading = (...rows: Cells[]) =>
+/** A reading of rows of cells, each at its height on the page. */
+const readingAt = (...rows: [number, Cells][]) =>
   readingFromJson({
     width: 1200,
     height: 1600,
-    lines: rows.flatMap((cells, row) => {
+    lines: rows.flatMap(([y, cells]) => {
       const words = Object.entries(cells).flatMap(([x, text]) => {
         let at = Number(x)
         return text.split(' ').filter(Boolean).map((w) => {
-          const word = { text: w, x: at / 1200, y: (100 + 60 * row) / 1600, w: (w.length * 12) / 1200, h: 24 / 1600 }
+          const word = { text: w, x: at / 1200, y: y / 1600, w: (w.length * 12) / 1200, h: 24 / 1600 }
           at += (w.length + 1) * 12
           return word
         })
@@ -53,6 +53,9 @@ const reading = (...rows: Cells[]) =>
       return last ? [{ text: words.map((w) => w.text).join(' '), x: words[0].x, y: words[0].y, w: last.x + last.w - words[0].x, h: 24 / 1600, words }] : []
     }),
   })
+
+/** A reading of rows of cells. */
+const reading = (...rows: Cells[]) => readingAt(...rows.map((cells, row): [number, Cells] => [100 + 60 * row, cells]))
 
 const brief = (r: ParsedRow) => `${r.course} | ${r.days} | ${r.start}-${r.end} | ${r.location}`
 
@@ -239,6 +242,145 @@ describe('a table', () => {
     const { rows } = parseSchedule(reading(heads, cells))
     expect(rows.map(brief)).toEqual([expected])
     expect([...rows[0].issues]).toEqual(['noDates'])
+  })
+
+  describe('with a row whose course cannot be read', () => {
+    const heads = { 40: 'Course', 180: 'Days', 300: 'Time', 560: 'Room', 800: 'Instructor' }
+    const morning = { 40: 'CSE 30', 180: 'MWF', 300: '9:20 AM - 10:25 AM', 560: 'Thimann 101', 800: 'Staff' }
+    const evening = { 40: 'ART 20', 180: 'MWF', 300: '5:20 PM - 6:55 PM', 560: 'Science 2', 800: 'Li' }
+    const online = { 40: 'CSE 12', 180: 'TBA', 300: 'TBA', 560: 'Online', 800: 'Staff' }
+    const unread = { 40: '1b', 180: 'TuTh', 300: '1:20 PM - 2:25 PM', 560: 'Oakes 222', 800: 'Kim' }
+    const unread2 = { 40: 'CHEM', 180: 'Fri', 300: '8:00 AM - 9:05 AM', 560: 'Kresge Acad 3201', 800: 'Ng' }
+    const text = new Map<Cells, string>([
+      [morning, 'CSE 30 | 0,2,4 | 09:20-10:25 | Thimann 101'],
+      [evening, 'ART 20 | 0,2,4 | 17:20-18:55 | Science 2'],
+      [online, 'CSE 12 |  | null-null | Online'],
+      [unread, ' | 1,3 | 13:20-14:25 | Oakes 222'],
+      [unread2, ' | 4 | 08:00-09:05 | Kresge Acad 3201'],
+    ])
+
+    it.each<[string, Cells[]]>([
+      ['above the others', [unread, morning, evening]],
+      ['between two others', [morning, unread, evening]],
+      ['below the others', [morning, evening, unread]],
+      ['beside another one', [morning, unread, unread2, evening]],
+      ['below a class without a time', [online, unread, evening]],
+    ])('shows it as a class to check, and changes no other: %s', (_, cells) => {
+      const { rows, notes } = parseSchedule(reading(heads, ...cells))
+      expect(rows.map(brief)).toEqual(cells.map((r) => text.get(r)))
+      expect(rows.map((r) => r.issues.has('noCourse'))).toEqual(cells.map((r) => r === unread || r === unread2))
+      expect(notes).toEqual([])
+    })
+
+    it.each<[string, Cells[], string[]]>([
+      ['the days between two clocks', [{}, { 300: '1:20 PM -' }, { 40: '1b', 180: 'TuTh', 560: 'Oakes 222' }, { 300: '2:25 PM' }], [' | 1,3 | null-null | Oakes 222']],
+      ['the end above the start', [{ 420: '2:25 PM', 560: 'Oakes 222' }, { 40: '1b', 180: 'TuTh', 300: '1:20 PM -' }], [' | 1,3 | null-null | Oakes 222']],
+      ['a part of another row far below it', [{ 180: 'TuTh', 560: 'Oakes 222' }, {}, {}, { 300: '1:20 PM - 2:25 PM', 560: 'Science 2' }], ['CSE 30 | 1,3 | null-null | Oakes 222', 'CSE 30 |  | 13:20-14:25 | Science 2']],
+    ])('finds it on more than one line, with %s', (_, lines, expected) => {
+      const { rows } = parseSchedule(reading(heads, morning, ...lines))
+      expect(rows.map(brief)).toEqual([text.get(morning), ...expected])
+      expect(rows.slice(1).every(needsReview)).toBe(true)
+    })
+
+    it('leaves the page to the line reader if that finds a course', () => {
+      const read = (...cells: Cells[]) => parseSchedule(reading(...cells)).rows.map(brief)
+      const wrapped: Cells[] = [{ 40: '1b', 180: 'TuTh', 300: '1:20 PM -', 560: 'Oakes' }, { 300: '2:25 PM', 560: '222' }]
+      const wrapped2: Cells[] = [{ 40: 'CHEM', 180: 'Fri', 300: '8:00 AM -', 560: 'Kresge Acad' }, { 300: '9:05 AM', 560: '3201' }]
+      expect(read(heads, ...wrapped, ...wrapped2)).toEqual([text.get(unread), text.get(unread2)])
+      expect(read({ ...heads, 40: 'Kurs' }, morning, evening)).toEqual([text.get(morning), text.get(evening)])
+    })
+
+    it('keeps it if the line reader leaves it out', () => {
+      const { rows } = parseSchedule(
+        reading(
+          { 100: 'Course', 240: 'Days', 360: 'Time', 640: 'Room' },
+          { 20: 'CSE 30', 240: 'MWF', 360: '9:20 AM - 10:25 AM', 640: 'Thimann 101' },
+          { 20: 'ART 20', 240: 'TuTh', 360: '10:40 AM - | 1:45 AM', 640: 'Oakes 222' },
+        ),
+      )
+      expect(rows.map(brief)).toEqual([text.get(morning), ' | 1,3 | null-null | Oakes 222'])
+      expect(rows.map(needsReview)).toEqual([false, true])
+    })
+
+    it('does not join it to a class with its time on the next line', () => {
+      const { rows } = parseSchedule(reading(heads, unread, { 40: 'CSE 30', 180: 'Fri', 560: 'Thimann 101' }, { 300: '9:20 AM - 10:25 AM' }))
+      expect(rows.map(brief)).toEqual([text.get(unread), 'CSE 30 | 4 | 09:20-10:25 | Thimann 101'])
+    })
+
+    it('gives it no word from the class above', () => {
+      const { rows } = parseSchedule(readingAt([100, heads], [160, { ...morning, 560: 'Thimann' }], [222, { 560: '101' }], [280, { ...unread, 560: 'Oakes' }], [340, { 560: '222' }]))
+      expect(rows.map(brief)).toEqual([text.get(morning), text.get(unread)])
+    })
+
+    it('makes none of the letter that is left of a PM', () => {
+      const { rows } = parseSchedule(
+        reading(
+          { 40: 'Course', 180: 'Days & Times', 560: 'Room', 800: 'Instructor' },
+          { 290: '5:20 PM - 6:55', 560: 'Kresge Acad' },
+          { 40: 'PHYS 183', 180: 'TuTh', 800: 'Ng' },
+          { 290: 'M', 560: '3201' },
+          {},
+          { 40: '1b', 180: 'TuTh 1:20 PM - 2:25 PM', 560: 'Oakes 222', 800: 'Kim' },
+        ),
+      )
+      expect(rows.map(brief)).toEqual(['PHYS 183 | 1,3 | 17:20-18:55 | Kresge Acad 3201', text.get(unread)])
+    })
+
+    it('takes no section for the number of its course', () => {
+      const { rows } = parseSchedule(
+        reading(
+          { 40: 'Course', 150: 'Section', 290: 'Days', 420: 'Time', 700: 'Room' },
+          { 40: 'CSE 30', 150: '01', 290: 'MWF', 420: '9:20 AM - 10:25 AM', 700: 'Thimann 101' },
+          { 40: 'CHEM', 150: '01A', 290: 'TuTh', 420: '1:20 PM - 2:25 PM', 700: 'Oakes 222' },
+        ),
+      )
+      expect(rows.map(brief)).toEqual([text.get(morning), text.get(unread)])
+    })
+
+    it.each<[string, Cells[]]>([
+      ['on one line', [{ 180: 'Th', 300: '1:20 PM - 2:25 PM', 560: 'Oakes 222' }]],
+      ['on two lines', [{ 180: 'Th', 300: '1:20 PM -', 560: 'Oakes' }, { 300: '2:25 PM', 560: '222' }]],
+    ])('shows a second time of the class above, to be checked: %s', (_, second) => {
+      const { rows } = parseSchedule(reading(heads, morning, ...second, evening))
+      expect(rows.map(brief)).toEqual([text.get(morning), 'CSE 30 | 3 | 13:20-14:25 | Oakes 222', text.get(evening)])
+      expect(rows.map((r) => r.issues.has('guessedCourse'))).toEqual([false, true, false])
+    })
+
+    it.each<[string, Cells]>([
+      ['one time', { 40: 'Last updated 12/27/2026 9:41 PM' }],
+      ['a day and one time', { 100: 'Last updated Sun, Dec 27, 2026, 9:41 PM' }],
+      ['days', { 40: '1b', 180: 'TuTh', 800: 'Kim' }],
+    ])('names it in a note if it has only %s', (_, cells) => {
+      const { rows, notes } = parseSchedule(reading(heads, morning, cells))
+      expect(rows.map(brief)).toEqual([text.get(morning)])
+      expect(notes).toEqual([`Couldn't read a row starting "${Object.values(cells).join(' ')}".`])
+    })
+
+    it('names it in a note if only its class number and room can be read', () => {
+      const cells = { 40: '20002', 200: '1b', 340: 'WwW', 460: '10:40 AM - | 1:45 AM', 760: 'Oakes 222' }
+      const { rows, notes } = parseSchedule(
+        reading({ 40: 'Class Nbr', 200: 'Course', 340: 'Days', 460: 'Time', 760: 'Room' }, { 40: '20001', 200: 'CSE 30', 340: 'MWF', 460: '9:20 AM - 10:25 AM', 760: 'Thimann 101' }, cells),
+      )
+      expect(rows.map(brief)).toEqual([text.get(morning)])
+      expect(notes).toEqual([`Couldn't read a row starting "${Object.values(cells).join(' ')}".`])
+    })
+
+    describe('under a course', () => {
+      const numbers = { 40: 'Class Nbr', 180: 'Section', 290: 'Component', 430: 'Days & Times', 720: 'Room', 940: 'Instructor' }
+      const lecture = { 40: '20001', 180: '01', 290: 'Lecture', 430: 'MoWeFr 9:20AM - 10:25AM', 720: 'Thimann 101', 940: 'Pat Kim' }
+
+      it('shows a class of that course', () => {
+        const { rows } = parseSchedule(reading({ 40: 'CSE 30 - Sample Systems' }, numbers, lecture, { 430: 'Th 1:20PM - 2:25PM', 720: 'Oakes 222', 940: 'Pat Kim' }, { 40: '2026 Fall' }))
+        expect(rows.map(brief)).toEqual([text.get(morning), 'CSE 30 | 3 | 13:20-14:25 | Oakes 222'])
+        expect(rows.map(needsReview)).toEqual([false, false])
+      })
+
+      it('shows a class to check if it has no room', () => {
+        const { rows } = parseSchedule(reading({ 40: 'CSE 30 - Sample Systems' }, numbers, lecture, { 40: 'Advising hours', 430: 'MoWeFr 1:00PM - 5:00PM' }))
+        expect(rows.map(brief)).toEqual([text.get(morning), 'CSE 30 | 0,2,4 | 13:00-17:00 | '])
+        expect(rows.map(needsReview)).toEqual([false, true])
+      })
+    })
   })
 
   it('does not take a second reading of the same letter for a day', () => {

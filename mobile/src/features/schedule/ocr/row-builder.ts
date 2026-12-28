@@ -76,6 +76,8 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
     section = /^\s*-\s*(\d{2}[A-Z]?)(?![0-9:])/.exec(courseText.substring(course.to))?.[1] ?? '';
   }
   const room = cleanRoom(cell('room'));
+  // a footer can have one of these too
+  if (raw.withoutClass && [daysMatch !== null, range !== null, room.length > 2].filter(Boolean).length < 2) return null;
   if (room === '') issues.add('noRoom');
   const dates = findDates(cell('dates'));
   if (dates.length < 2) issues.add('noDates');

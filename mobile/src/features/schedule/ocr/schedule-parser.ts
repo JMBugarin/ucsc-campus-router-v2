@@ -2,13 +2,16 @@ import { compareNum, dartSort } from '@/lib/dart/sort';
 import { dartToLowerCase } from '@/lib/dart/string';
 
 import { readLines } from './block-reader';
-import { findDays, findDaysWithLostF, type ReadDays } from './fields';
+import { findCourse, findDays, findDaysWithLostF, hasClock, type ReadDays } from './fields';
 import { tokensOf, typicalHeight, visualLines } from './layout';
 import { ParsedRow, ParsedSchedule } from './parsed-row';
+import { RawRow } from './raw-row';
 import { RecognizedText } from './recognized-text';
 import { buildRow } from './row-builder';
 import { withSeparators } from './separators';
 import { readTables } from './table-reader';
+
+const hasCourse = (row: RawRow) => findCourse(row.cells.get('course') ?? '') !== null;
 
 /** The classes in a picture of a schedule, from what the phone's text recognition read in it. */
 export function parseSchedule(reading: RecognizedText): ParsedSchedule {
@@ -18,9 +21,20 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   const lines = withSeparators(visualLines(tokens, h));
   const notes: string[] = [];
   let raw = readTables(lines, h, notes, reading.readsFAsE);
-  if (raw.length === 0) raw = readLines(lines, h, notes, reading.readsFAsE);
+  if (raw.every((row) => row.withoutClass)) {
+    const read = readLines(lines, h, notes, reading.readsFAsE);
+    if (read.some(hasCourse) || raw.every((row) => buildRow(row) === null)) {
+      const seen = new Set(read.flatMap((row) => row.tokens));
+      raw = [...read, ...raw.filter((row) => !row.tokens.some((t) => seen.has(t)))];
+    }
+  }
   const rowsWith = (readDays: ReadDays) => raw.map((r) => buildRow(r, readDays)).filter((r): r is ParsedRow => r !== null);
-  const rows = rowsWith(reading.readsFAsE ? withLostF(rowsWith) : findDays);
+  const readDays = reading.readsFAsE ? withLostF(rowsWith) : findDays;
+  const rows = rowsWith(readDays);
+  for (const row of raw.filter((r) => buildRow(r, readDays) === null)) {
+    const text = row.tokens.map((t) => t.text).join(' ');
+    if (row.withoutClass || hasClock(text)) notes.push(`Couldn't read a row starting "${text.substring(0, 50)}".`);
+  }
   const merged = mergeRepeats(rows, notes, reading.readsFAsE);
   return { rows: merged, notes, problem: merged.length === 0 ? 'noClasses' : null };
 }

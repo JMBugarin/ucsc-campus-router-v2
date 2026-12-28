@@ -218,10 +218,11 @@ function moveRoomNumber(row: RawRow) {
   row.cells.set('instructor', m[2] ?? '')
 }
 
-const ID_TOKEN = /^[0-9OolI|]{4,9}[A-Za-z]?$/
+const ID_TOKEN = /^(?!20\d\d$)[0-9OolI|]{4,9}[A-Za-z]?$/
 const SECTION_TOKEN = /^[0-9OolI|]{2}[A-Za-z]?$/
 const END_OF_ROOM = /^(?:[^0-9]+ [A-Za-z]?[0-9]{1,4}|[0-9] [0-9]{2,4})[A-Za-z]?$/
 
+const dayColumn = (kind: ColumnKind | null) => kind === 'days' || kind === 'daysTimes'
 const timeColumn = (kind: ColumnKind | null) => kind === 'times' || kind === 'daysTimes' || kind === 'start' || kind === 'end'
 
 /** The columns of one table, and which of them a word belongs to. */
@@ -336,9 +337,85 @@ function moveTimeSuffix(row: RawRow, cells: Map<ColumnKind, Token[]>, previous: 
   row.cells.set('room', room.slice(suffix.text.length + 1))
 }
 
+interface Meeting {
+  readonly top: number
+  bottom: number
+  time: string
+  days: number[]
+  readonly hasClass: boolean
+}
+
+/** Whether the next line can go on with a meeting: one meeting has one time, and its days are in the order of the week. */
+function goesOn(last: Meeting, next: Meeting): boolean {
+  if (next.hasClass && last.days.length && findTimeRange(last.time)) return false
+  if (last.days.length && next.days.length && next.days[0] <= last.days[last.days.length - 1]) return false
+  if (!hasClock(last.time) || !hasClock(next.time)) return true
+  if (findTimeRange(last.time) || findTimeRange(next.time)) return false
+  return findTimeRange(`${last.time} ${next.time}`) !== null || findTimeRange(`${next.time} ${last.time}`) !== null
+}
+
+/** Whether a word is a day. One letter far from the heading can be what is left of a `PM`. */
+function isDay(t: Token, table: Table): boolean {
+  const typed = typedKinds(t.text)
+  return typed?.kinds.has('days') === true && table.columns.some((c) => dayColumn(c.kind) && t.left - c.left <= typed.reach * table.h)
+}
+
+/** The days and times of a table, which can each be on more than one line. */
+function meetingsOf(region: VisualLine[], table: Table, classes: Token[], reach: number): Meeting[] {
+  const meetings: Meeting[] = []
+  for (const { tokens, centerY } of region) {
+    const kinds = columnsIn(tokens, table)
+    const textOf = (fits: (kind: ColumnKind | null, t: Token) => boolean) =>
+      tokens
+        .filter((t, i) => fits(kinds[i], t))
+        .map((t) => t.text)
+        .join(' ')
+    const days = findDays(textOf((kind, t) => dayColumn(kind) && isDay(t, table)))?.days ?? []
+    const time = textOf((kind, t) => timeColumn(kind) && !isDay(t, table))
+    if (!days.length && !hasClock(time)) continue
+    const next: Meeting = { top: centerY, bottom: centerY, time, days, hasClass: tokens.some((t) => classes.includes(t)) }
+    const last = meetings.at(-1)
+    if (!last || next.top - last.bottom > reach || !goesOn(last, next)) {
+      meetings.push(next)
+      continue
+    }
+    last.bottom = next.bottom
+    last.time += ` ${next.time}`
+    last.days = [...last.days, ...next.days]
+  }
+  return meetings
+}
+
+interface Match {
+  away: number
+  left: Meeting[]
+}
+
+/**
+ * The meetings that belong to no class that was read. The classes and their meetings are in the same order, and each
+ * class has the nearest one.
+ */
+function meetingsWithoutClass(region: VisualLine[], table: Table, classes: Token[], reach: number): Meeting[] {
+  const meetings = meetingsOf(region, table, classes, reach)
+  const rooms = region.filter((l) => columnsIn(l.tokens, table).includes('room')).map((l) => l.centerY)
+  const hasRoom = (top: number, bottom = top) => rooms.some((y) => y > top - 0.9 * table.h && y < bottom + 0.9 * table.h)
+  const without = ({ away, left }: Match, m: Meeting): Match => ({ away: away + reach, left: [...left, m] })
+  let best: Match[] = [{ away: 0, left: [] }]
+  for (const m of meetings) best.push(without(best[best.length - 1], m))
+  for (const { centerY } of classes) {
+    const next = [best[0]]
+    for (const [i, m] of meetings.entries()) {
+      const away = Math.max(m.top - centerY, centerY - m.bottom, 0)
+      const options = [best[i + 1], without(next[i], m)]
+      if (away <= (hasRoom(centerY) && hasRoom(m.top, m.bottom) ? 1.2 * table.h : reach)) options.push({ away: best[i].away + away, left: best[i].left })
+      next.push(options.reduce((a, b) => (b.away < a.away ? b : a)))
+    }
+    best = next
+  }
+  return best[best.length - 1].left
+}
+
 function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, limit: number, h: number, notes: string[]): RawRow[] {
-  const hasRowKey = band.columns.some((c) => c.kind === 'nbr' || c.kind === 'section' || c.kind === 'course')
-  if (!hasRowKey) return []
   const top = bandTop(band)
   if (title) {
     const status = courseStatus(lines.filter((l) => l.top >= title.bottom - 1 && l.bottom <= top + 1).flatMap((l) => l.tokens.map((t) => t.text)))
@@ -352,11 +429,16 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
   const columns = [...band.columns]
   addClassNumbers(columns, region, h)
   const table = new Table(columns, h)
-  const anchors = rowAnchors(region, table)
-  if (!anchors.length) return []
-
   // the words of a wrapping cell are above and below the class number, so each word goes to the nearest row
   const reach = 2.6 * h
+  const classes = rowAnchors(region, table)
+  const others = meetingsWithoutClass(region, table, classes, reach)
+  const anchors = [
+    ...classes.map((t) => ({ y: t.centerY, withoutClass: false })),
+    ...others.map((m) => ({ y: (m.top + m.bottom) / 2, withoutClass: true })),
+  ].sort((a, b) => a.y - b.y)
+  if (!anchors.length) return []
+
   const cells = anchors.map(() => new Map<ColumnKind, Token[]>())
   const previous = new Map<Token, Token>()
   const roomLeft = columns.find((c) => c.kind === 'room')?.left
@@ -370,17 +452,24 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
       if (kind === 'room' && roomLeft !== undefined && t.left < roomLeft && /^[AP]\.?M\.?$/i.test(t.text) && prev && t.left - prev.right < h) {
         previous.set(t, prev)
       }
+      const away = (k: number) => Math.abs(anchors[k].y - t.centerY)
       let nearest = 0
-      for (let k = 1; k < anchors.length; k++) if (Math.abs(anchors[k].centerY - t.centerY) < Math.abs(anchors[nearest].centerY - t.centerY)) nearest = k
-      if (Math.abs(anchors[nearest].centerY - t.centerY) > reach) continue
+      for (let k = 1; k < anchors.length; k++) {
+        // halfway between a class and a row without one, a word belongs to the row above
+        const least = anchors[k].withoutClass || anchors[nearest].withoutClass ? 0.2 * h : 0
+        if (away(k) < away(nearest) - least) nearest = k
+      }
+      if (away(nearest) > reach) continue
       const list = cells[nearest].get(kind) ?? []
       cells[nearest].set(kind, list)
       list.push(t)
       used[nearest].push(t)
     }
   }
-  return anchors.map((_, k) => {
+  let above: string | undefined
+  return anchors.map(({ withoutClass }, k) => {
     const row = new RawRow('table')
+    row.withoutClass = withoutClass
     row.tokens.push(...used[k])
     for (const [kind, toks] of cells[k])
       row.cells.set(
@@ -389,7 +478,16 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
           .map((l) => l.text)
           .join(' '),
       )
-    if (title) row.cells.set('course', title.text)
+    if (title) {
+      row.cells.set('course', title.text)
+      // office hours under the table have days and a time too
+      row.guessedCourse = withoutClass && !row.cells.has('room')
+    } else if (withoutClass && !row.cells.has('course') && above !== undefined) {
+      // a second time of the class above has no course of its own
+      row.cells.set('course', above)
+      row.guessedCourse = true
+    }
+    above = row.cells.get('course')
     moveTimeSuffix(row, cells[k], previous)
     moveRoomNumber(row)
     return row

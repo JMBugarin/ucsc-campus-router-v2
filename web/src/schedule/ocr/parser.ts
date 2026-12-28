@@ -1,4 +1,4 @@
-import { closestComponent, cleanRoom, findComponent, findCourse, findDates, findDays, findLoneTime, findSection, findSectionAndComponent, findTimeRange, sectionOfCell } from './fields'
+import { closestComponent, cleanRoom, findComponent, findCourse, findDates, findDays, findLoneTime, findSection, findSectionAndComponent, findTimeRange, hasClock, sectionOfCell } from './fields'
 import { CELL_BREAK, tokensOf, typicalHeight, visualLines } from './layout'
 import type { RecognizedText } from './recognized'
 import { readLines } from './blockReader'
@@ -68,6 +68,8 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   if (!section && course) section = /^\s*-\s*(\d{2}[A-Z]?)(?![0-9:])/.exec(courseText.slice(course.to))?.[1] ?? ''
 
   const room = cleanRoom(cell('room'))
+  // a footer can have one of these too
+  if (raw.withoutClass && [daysMatch, range, room.length > 2].filter(Boolean).length < 2) return null
   if (!room) issues.add('noRoom')
 
   const dates = findDates(cell('dates'))
@@ -118,6 +120,8 @@ function mergeRepeats(rows: ParsedRow[], notes: string[]): ParsedRow[] {
   return merged
 }
 
+const hasCourse = (row: RawRow) => findCourse(row.cells.get('course') ?? '') !== null
+
 /** Turns text recognized in a picture of a class schedule into the classes it shows, each with how sure the reading is. */
 export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   const tokens = tokensOf(reading)
@@ -126,8 +130,18 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   const lines = withSeparators(visualLines(tokens, h))
   const notes: string[] = []
   let raw = readTables(lines, h, notes)
-  if (!raw.length) raw = readLines(lines, h, notes)
+  if (raw.every((row) => row.withoutClass)) {
+    const read = readLines(lines, h, notes)
+    if (read.some(hasCourse) || !raw.some(buildRow)) {
+      const seen = new Set(read.flatMap((row) => row.tokens))
+      raw = [...read, ...raw.filter((row) => !row.tokens.some((t) => seen.has(t)))]
+    }
+  }
   const rows = raw.map(buildRow).filter((r): r is ParsedRow => r !== null)
+  for (const row of raw.filter((r) => !buildRow(r))) {
+    const text = row.tokens.map((t) => t.text).join(' ')
+    if (row.withoutClass || hasClock(text)) notes.push(`Couldn't read a row starting "${text.slice(0, 50)}".`)
+  }
   const merged = mergeRepeats(rows, notes)
   return { rows: merged, notes, problem: merged.length ? null : 'noClasses' }
 }
