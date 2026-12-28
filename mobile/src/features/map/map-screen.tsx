@@ -1,7 +1,6 @@
-import { Camera, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState, type ComponentRef } from 'react';
-import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useServices, useStore } from '@/app-services';
@@ -27,14 +26,13 @@ import type { RoomGuide } from '@/lib/campus/campus';
 import type { GeoPoint } from '@/lib/campus/geo';
 import { dartDateTimeTryParse } from '@/lib/dart/date';
 import { dartRound } from '@/lib/dart/num';
-import { withAlpha } from '@/theme/colors';
+import { clock12 } from '@/lib/format';
 import { elevation, radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
-import { DestinationPin } from './destination-pin';
+import { CampusMap, type ClassPin } from './campus-map';
 import { MapCredit } from './map-credit';
-import { campusCenter, campusZoom, lngLatOf, mapStyleUrl, placeZoom } from './map-style';
 
 type Results = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; places: readonly Place[] };
 
@@ -72,38 +70,28 @@ function useResults(query: string): { results: Results; retry: () => void } {
  */
 export function MapScreen() {
   const s = useServices();
-  const { colors: c } = useTheme();
   const safe = useSafeAreaInsets();
   const sides = { paddingLeft: safe.left + space.md, paddingRight: safe.right + space.md };
   const inset = useFloatingBarInset();
   const keyboardOpen = useKeyboardHeight() > 0;
   const { width, height, fontScale } = useWindowDimensions();
-  const camera = useRef<CameraRef>(null);
-  const mapLoaded = useRef(false);
-  const selectedPoint = useRef<GeoPoint | null>(null);
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Place | null>(null);
   const [fieldHeight, setFieldHeight] = useState(0);
+  const [cardCovers, setCardCovers] = useState(0);
   const schedule = useStore(s.schedule);
   const viewDay = useStore(s.viewedDay);
   const now = useStore(s.now);
 
-  // The place card takes up to 60% of the height, so the pin goes above it, between the search field and the credit.
-  const showOnMap = (point: GeoPoint) =>
-    camera.current?.easeTo({ center: lngLatOf(point), zoom: placeZoom, padding: { bottom: height * 0.6 }, duration: 400 });
-
+  const campus = s.campus();
   const choose = (place: Place) => {
     Keyboard.dismiss();
-    // The map can finish loading before React commits this selection.
-    selectedPoint.current = place.point;
     setSelected(place);
     setQuery('');
     setText(place.label);
-    // MapLibre drops camera moves made before the map has loaded. Loading shows the place selected by then.
-    if (place.point !== null && mapLoaded.current) showOnMap(place.point);
     // The weekly count is of students who found a room or opened a class, as Settings says.
-    if (place.stops === undefined) void s.activity.meaningfulAction();
+    if (place.isHousing || campus.buildings.has(place.buildingId)) void s.activity.meaningfulAction();
   };
 
   const takeFocused = useEffectEvent(() => {
@@ -119,69 +107,56 @@ export function MapScreen() {
     return s.focusedPlace.subscribe(takeFocused);
   }, [s.focusedPlace]);
 
-  const campus = s.campus();
-  const classes = valueOf(dayPlanOf(schedule, s.terms, viewDay, now))?.classes ?? [];
-  const classPlaces = new globalThis.Map<string, Place>();
-  for (const occurrence of classes) {
-    const place = placeFor(campus, occurrence.meeting.location);
-    if (place !== null) classPlaces.set(place.label, place);
+  const day = valueOf(dayPlanOf(schedule, s.terms, viewDay, now));
+  const classPins = new Map<string, ClassPin>();
+  for (const o of day?.classes ?? []) {
+    const place = placeFor(campus, o.meeting.location);
+    if (place === null) continue;
+    const before = classPins.get(place.label);
+    const label = `${clock12(o.start.hour, o.start.minute)} ${o.label}`;
+    classPins.set(place.label, {
+      place,
+      label: before === undefined ? label : `${before.label}\n${label}`,
+      next: before?.next === true || day?.next === o,
+    });
   }
   // Below the search field, which grows with the text.
-  const cardRoom = height - inset - space.sm - (safe.top + space.md + fieldHeight + space.xs);
-  const pins = (selected === null ? [...classPlaces.values()] : [selected]).filter((p) => p.point !== null);
+  const top = safe.top + space.md + fieldHeight;
+  const cardHeight = Math.min(height * 0.6, height - inset - space.sm - (top + space.xs));
 
   return (
     <View style={styles.screen}>
-      <View style={StyleSheet.absoluteFill} accessible={false} accessibilityLabel="Campus map">
-        {/* With Android's default surface view, the strip behind the gesture bar turns black on the other tabs. */}
-        <Map style={StyleSheet.absoluteFill} mapStyle={mapStyleUrl} logo={false} compass={false} attribution={false} androidView="texture"
-          onDidFinishLoadingMap={() => {
-            if (mapLoaded.current) return;
-            mapLoaded.current = true;
-            if (selectedPoint.current !== null) showOnMap(selectedPoint.current);
-          }}>
-          <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} />
-          {pins.map((place) => (
-            <Marker
-              key={`${place.label}|${place.point!.toString()}`}
-              lngLat={lngLatOf(place.point!)}
-              anchor="bottom"
-              // Android's markers pass no touches to their children (maplibre-react-native#1617).
-              onPress={Platform.OS === 'android' ? () => choose(place) : undefined}>
-              <Pressable accessibilityRole="button" onPress={() => choose(place)}>
-                <DestinationPin label={place.label} />
-              </Pressable>
-            </Marker>
-          ))}
-        </Map>
-      </View>
-      {/* The clock and battery are white in dark mode and the map is always light, so they get a veil. */}
-      <View testID="status-bar-veil" style={[styles.veil, { height: safe.top, backgroundColor: withAlpha(c.bgCanvas, 0.85) }]} />
+      <CampusMap
+        selected={selected}
+        classPins={selected === null ? [...classPins.values()] : []}
+        cover={{ top, bottom: selected === null ? inset : inset + cardCovers }}
+        onSelect={choose}
+      />
       <View style={[styles.bottom, sides, { bottom: inset }]} pointerEvents="box-none">
-        {/* The results would cut its text in half. */}
-        {query === '' ? <MapCredit /> : null}
         {/* While the student types, the card would cover the field and its results. */}
         {selected !== null && query === '' && !keyboardOpen ? (
-          <View style={styles.card}>
-            <PlaceCard key={`${selected.label}:${width}:${fontScale}`} place={selected} maxHeight={Math.min(height * 0.6, cardRoom)} />
+          <View testID="place-card" style={styles.card} onLayout={(e) => setCardCovers(e.nativeEvent.layout.height)}>
+            <PlaceCard key={`${selected.label}:${width}:${fontScale}`} place={selected} maxHeight={cardHeight} />
           </View>
         ) : null}
       </View>
       <View style={[styles.top, sides, { paddingTop: safe.top + space.md, bottom: inset }]} pointerEvents="box-none">
-        <View onLayout={(e) => setFieldHeight(e.nativeEvent.layout.height)}>
-          <GlassSearchField
-            value={text}
-            onChangeText={(t) => {
-              setText(t);
-              setQuery(t.trim());
-            }}
-            onClear={() => {
-              selectedPoint.current = null;
-              setSelected(null);
-              setQuery('');
-              setText('');
-            }}
-          />
+        <View style={styles.search} onLayout={(e) => setFieldHeight(e.nativeEvent.layout.height)}>
+          <View style={styles.field}>
+            <GlassSearchField
+              value={text}
+              onChangeText={(t) => {
+                setText(t);
+                setQuery(t.trim());
+              }}
+              onClear={() => {
+                setSelected(null);
+                setQuery('');
+                setText('');
+              }}
+            />
+          </View>
+          <MapCredit />
         </View>
         {query !== '' ? (
           <SearchResults query={query} onChoose={choose} />
@@ -292,7 +267,7 @@ function PlaceCard({ place, maxHeight }: { place: Place; maxHeight: number }) {
   const focused = useIsFocused();
   const home = useStore(s.home);
   const campus = s.campus();
-  const whole = place.isHousing || place.stops !== undefined;
+  const whole = !campus.buildings.has(place.buildingId);
   const target: WalkTarget | null = whole
     ? place.point === null
       ? null
@@ -419,8 +394,9 @@ function HomeChip({ onChoose }: { onChoose: (p: Place) => void }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  veil: { position: 'absolute', top: 0, left: 0, right: 0 },
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingBottom: space.md },
+  search: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  field: { flex: 1 },
   results: { marginTop: space.xs, borderRadius: radii.xl, borderWidth: 1, overflow: 'hidden', boxShadow: elevation.raised, flexShrink: 1 },
   message: { padding: space.md },
   start: { alignSelf: 'flex-start' },
