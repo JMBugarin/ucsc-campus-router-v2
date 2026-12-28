@@ -285,6 +285,17 @@ function rowAnchors(region: VisualLine[], table: Table): Token[] {
   return rows
 }
 
+const timeColumn = (kind: ColumnKind | null) => kind === 'times' || kind === 'daysTimes' || kind === 'start' || kind === 'end'
+
+/** The column of the time that an `AM` or `PM` ends. The end of a long time can reach under the next heading. */
+function columnOfTime(table: Table, words: readonly Token[], i: number): ColumnKind | null {
+  const t = words[i]
+  const time = words[i - 1]
+  if (!time || !/^[AP]\.?M\b/i.test(t.text) || !/[0-9OolI|SB]$/.test(time.text) || t.left - time.right >= table.h) return null
+  const kind = table.kindOf(time)
+  return timeColumn(kind) ? kind : null
+}
+
 function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, limit: number, h: number, notes: string[]): RawRow[] {
   const hasRowKey = band.columns.some((c) => c.kind === 'nbr' || c.kind === 'section' || c.kind === 'course')
   if (!hasRowKey) return []
@@ -309,8 +320,8 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
   const cells = anchors.map(() => new Map<ColumnKind, Token[]>())
   const used = anchors.map(() => [] as Token[])
   for (const line of region) {
-    for (const t of line.tokens) {
-      const kind = table.kindOf(t)
+    for (const [i, t] of line.tokens.entries()) {
+      const kind = columnOfTime(table, line.tokens, i) ?? table.kindOf(t)
       if (kind === null) continue
       let nearest = 0
       for (let k = 1; k < anchors.length; k++) if (Math.abs(anchors[k].centerY - t.centerY) < Math.abs(anchors[nearest].centerY - t.centerY)) nearest = k

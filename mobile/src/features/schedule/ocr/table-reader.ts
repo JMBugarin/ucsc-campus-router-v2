@@ -316,6 +316,17 @@ function rowAnchors(region: VisualLine[], table: Table): Token[] {
 
 const dayColumn = (kind: ColumnKind | null) => kind === 'days' || kind === 'daysTimes';
 
+const timeColumn = (kind: ColumnKind | null) => kind === 'times' || kind === 'daysTimes' || kind === 'start' || kind === 'end';
+
+/** The column of the time that an `AM` or `PM` ends. The end of a long time can reach under the next heading. */
+function columnOfTime(table: Table, words: readonly Token[], i: number): ColumnKind | null {
+  const t = words[i]!;
+  const time = words[i - 1];
+  if (!time || !/^[AP]\.?M\b/i.test(t.text) || !/[0-9OolI|SB]$/.test(time.text) || t.left - time.right >= table.h) return null;
+  const kind = table.kindOf(time);
+  return timeColumn(kind) ? kind : null;
+}
+
 const listSeparator = /^(?:[,/&]|and)$/i;
 
 function fridayColumn(table: Table, words: readonly Token[], i: number): ColumnKind | null {
@@ -376,7 +387,7 @@ function readBand(
   const used = anchors.map(() => [] as Token[]);
   for (const line of region) {
     for (const [i, t] of line.tokens.entries()) {
-      const original = table.kindOf(t);
+      const original = columnOfTime(table, line.tokens, i) ?? table.kindOf(t);
       const friday = readsFAsE && !dayColumn(original) ? fridayColumn(table, line.tokens, i) : null;
       const kind = friday ?? original;
       if (kind === null) continue;

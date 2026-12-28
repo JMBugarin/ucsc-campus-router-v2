@@ -283,6 +283,28 @@ describe('days, times and rooms in the forms schedules use', () => {
     expect(result.rows[0]!.issues.has('noRoom')).toBe(false);
   });
 
+  it.each([
+    ['11:40 AM - 1:15 PM', '11:40-13:15'],
+    ['11:40 am - 1:15 pm', '11:40-13:15'],
+    ['9 AM - 10 AM', '09:00-10:00'],
+  ])('%s ends before a room close beside it', (time, expected) => {
+    const room = 310 + time.length * 12;
+    const result = parse(
+      new OcrPage()
+        .cells(60, { 40: 'Class', 180: 'Days', 300: 'Times', [room]: 'Location', [room + 200]: 'Instructor' })
+        .cells(100, { 40: 'CSE 30', 180: 'TuTh', 300: time, [room]: 'Thimann 101', [room + 200]: 'Staff' }),
+    );
+    expect(briefs(result)).toEqual([`CSE 30 |  | [1, 3] | ${expected} | Thimann 101`]);
+    expect(issuesOf(result.rows[0]!)).toEqual(new Set());
+  });
+
+  it('the AM of an Applied Math class is no part of the time before it', () => {
+    const page = new OcrPage()
+      .cells(60, { 40: 'Time', 240: 'Course', 400: 'Days', 500: 'Room' })
+      .cells(100, { 40: '13:20 - 14:25', 240: 'AM 10', 400: 'TuTh', 500: 'Thimann 101' });
+    expect(briefs(parse(page))).toEqual(['AM 10 |  | [1, 3] | 13:20-14:25 | Thimann 101']);
+  });
+
   it.each(['Online', 'TBA', 'Remote Instruction', 'Zoom'])(
     'online and to-be-announced classes keep what the page says and need no room: %s',
     (room) => {

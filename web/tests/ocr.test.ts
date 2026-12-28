@@ -159,6 +159,21 @@ describe('a table', () => {
     expect([last.course, last.days, last.start, last.end, last.location, last.startDate, last.endDate]).toEqual(['CSE 30', [1], '14:40', '15:45', 'Oakes 222', '2026-09-24', '2026-12-04'])
   })
 
+  it.each([
+    ['11:40 AM - 1:15 PM', '11:40', '13:15'],
+    ['11:40 am - 1:15 pm', '11:40', '13:15'],
+    ['9 AM - 10 AM', '09:00', '10:00'],
+  ])('keeps the end of %s out of a room close beside it', (time, start, end) => {
+    const room = 310 + time.length * 12
+    const { rows } = parseSchedule(reading({ 40: 'Class', 180: 'Days', 300: 'Times', [room]: 'Location', [room + 200]: 'Instructor' }, { 40: 'CSE 30', 180: 'TuTh', 300: time, [room]: 'Thimann 101', [room + 200]: 'Staff' }))
+    expect(rows.map((r) => [r.course, r.days, r.start, r.end, r.location, [...r.issues]])).toEqual([['CSE 30', [1, 3], start, end, 'Thimann 101', ['noDates']]])
+  })
+
+  it('keeps the AM of an Applied Math class out of the time before it', () => {
+    const { rows } = parseSchedule(reading({ 40: 'Time', 240: 'Course', 400: 'Days', 500: 'Room' }, { 40: '13:20 - 14:25', 240: 'AM 10', 400: 'TuTh', 500: 'Thimann 101' }))
+    expect(rows.map((r) => [r.course, r.start, r.end, r.location])).toEqual([['AM 10', '13:20', '14:25', 'Thimann 101']])
+  })
+
   it('does not take a second reading of the same letter for a day', () => {
     const { rows } = parseSchedule(reading({ 40: 'Course', 360: 'Days', 600: 'Time' }, { 40: 'CSE 30', 356: 'TI', 360: 'F', 600: '9:20 AM - 10:25 AM' }))
     expect(rows.map((r) => r.days)).toEqual([[4]])
