@@ -293,6 +293,18 @@ function moveRoomNumber(row: RawRow): void {
   row.cells.set('instructor', m[2] ?? '');
 }
 
+/** A number alone above the name of a room is the last line of the room above, when that one has no number yet. */
+function moveRoomNumberUp(above: Token[] | undefined, cell: Map<ColumnKind, Token[]>, h: number): void {
+  const [first, ...name] = visualLines(cell.get('room') ?? [], h);
+  if (!above?.length || first === undefined || name.length === 0 || !roomNumber.test(first.text)) return;
+  if (Math.abs(first.tokens[0]!.left - name[0]!.tokens[0]!.left) > h || /[0-9]{2}/.test(visualLines(above, h).at(-1)!.tokens.at(-1)!.text)) return;
+  above.push(first.tokens[0]!);
+  cell.set(
+    'room',
+    name.flatMap((l) => l.tokens),
+  );
+}
+
 const idToken = /^(?!20\d\d$)[0-9OolI|]{4,9}[A-Za-z]?$/;
 const sectionToken = /^[0-9OolI|]{2}[A-Za-z]?$/;
 const roomNumber = /^[A-Za-z]?[0-9]{1,4}[A-Za-z]?$/;
@@ -723,6 +735,7 @@ function readBand(
       used[nearest]!.push(t);
     }
   }
+  cells.forEach((cell, k) => moveRoomNumberUp(cells[k - 1]?.get('room'), cell, h));
   let above: RawRow | undefined;
   return anchors.map(({ withoutClass }, k) => {
     const row = new RawRow('table');

@@ -1110,6 +1110,23 @@ describe('the tables of MyUCSC', () => {
     )
     expect(dates.rows.map((r) => `${r.startDate} ${r.endDate}`)).toEqual(['2027-09-25 2027-12-04'])
   })
+
+  it('a room number halfway to the next row', () => {
+    const roomsOf = (first: Cells, number: Cells, second: Cells = { 600: 'Oakes 105' }) =>
+      read(
+        [60, { 40: 'CSE 30 - Prog Abs: Python' }],
+        [120, { 40: 'Section', 180: 'Days & Times', 600: 'Room' }],
+        [160, { 40: '01', 180: 'TuTh 9:50AM - 11:25AM', ...first }],
+        [185, number],
+        [208, { 40: '01A', 180: 'Mo 3:30PM - 4:40PM', ...second }],
+      ).map((r) => String(r[0]).split(' | ')[3])
+    expect(roomsOf({ 600: 'Crown Clrm' }, { 600: '202' })).toEqual(['Crown Clrm 202', 'Oakes 105'])
+    expect(roomsOf({ 600: 'Humanities 1' }, { 600: '202' })).toEqual(['Humanities 1 202', 'Oakes 105'])
+    // the room above has its number, the number is not where a line of the cell starts, or there is no name
+    expect(roomsOf({ 600: 'Crown Clrm 208' }, { 600: '202' })[0]).toBe('Crown Clrm 208')
+    expect(roomsOf({ 600: 'Crown Clrm' }, { 720: '202' })[0]).toBe('Crown Clrm')
+    expect(roomsOf({ 600: 'Crown Clrm' }, { 600: '202' }, {})).toEqual(['Crown Clrm', '202'])
+  })
 })
 
 describe('field readers', () => {
