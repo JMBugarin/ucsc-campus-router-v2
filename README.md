@@ -70,7 +70,7 @@ The search, schedule reader and calendar reader were ported from Python. `mobile
 
 ## Data and credit
 
-Room names and positions come from UCSC's public classroom directory and campus map; building outlines and doors are © OpenStreetMap contributors ([ODbL](https://opendatacommons.org/licenses/odbl/)). Map tiles come from [OpenFreeMap](https://openfreemap.org), which sees the area you look at. This project is not affiliated with or endorsed by UC Santa Cruz. See [data sources](docs/data-sources.md) for terms and what has and has not been checked.
+Room names and positions come from UCSC's public classroom directory and campus map; building outlines and doors are © OpenStreetMap contributors ([ODbL](https://opendatacommons.org/licenses/odbl/)). In both apps the map tiles come from [OpenFreeMap](https://openfreemap.org) and the hill shading from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on Amazon, and both see the area you look at. This project is not affiliated with or endorsed by UC Santa Cruz. See [data sources](docs/data-sources.md) for terms and what has and has not been checked.
 
 ## License
 

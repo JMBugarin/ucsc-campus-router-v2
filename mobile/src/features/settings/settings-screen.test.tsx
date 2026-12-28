@@ -17,6 +17,11 @@ describe('Settings', () => {
     expect(screen.getAllByText(/Not affiliated with or endorsed by UC Santa Cruz/)).toHaveLength(1);
   });
 
+  it('names the two hosts that the map asks', async () => {
+    await openApp(new TestRig(), 'settings');
+    expect(screen.getByText(/tiles\.openfreemap\.org.*s3\.amazonaws\.com.*Both see the area you look at and your network address/)).toBeOnTheScreen();
+  });
+
   it('says what the bus service sees, and credits METRO, only in a build with it', async () => {
     await openApp(new TestRig({ transit: new FakeTransit() }), 'settings');
     expect(screen.queryByText(/no server/)).toBeNull();

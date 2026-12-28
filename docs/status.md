@@ -13,5 +13,5 @@ It has run on iPhone simulators and an Android emulator ([screen checks](screens
 | Reminders | Planned from the schedule when the app opens. Delivered on time on both, on Android also after a restart |
 | Bus stops, room feedback | Bus times match the live service's own answers. Feedback was tried against a stand-in server. A build without the service's address hides both, and no build profile sets it yet |
 | Data | 32 buildings and the 87 general-assignment classrooms. Any other room resolves to its building's main door. Term dates run through Spring 2027 and must be extended by hand each year in `data/holidays.json` |
-| Map tiles | OpenFreeMap, free and without a key |
+| Map | The web app's campus map: same style, markers and places, light and dark. Tiles from OpenFreeMap (`tiles.openfreemap.org`) and hill shading from Terrain Tiles (`s3.amazonaws.com`), both free and without a key |
 | Not built | Saved places, indoor floor guidance, a map overlay of buildings |
