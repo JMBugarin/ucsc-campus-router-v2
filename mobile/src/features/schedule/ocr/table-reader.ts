@@ -708,13 +708,16 @@ function readBand(
     row.withoutClass = withoutClass;
     row.guessedDays = uncertain.has(k);
     row.tokens.push(...used[k]!);
+    const textOf = (tokens: Token[]) =>
+      visualLines(tokens, h)
+        .map((l) => l.text)
+        .join(' ');
     for (const [kind, tokens] of cells[k]!) {
-      row.cells.set(
-        kind,
-        visualLines(tokens, h)
-          .map((l) => l.text)
-          .join(' '),
-      );
+      const text = textOf(tokens);
+      // days beside a time on two lines are between its two parts
+      const isBetween = kind === 'daysTimes' && findTimeRange(text) === null;
+      const isDay = (t: Token) => isBetween && typedKinds(t.text)?.kinds.has('days') === true;
+      row.cells.set(kind, isBetween ? `${textOf(tokens.filter(isDay))} ${textOf(tokens.filter((t) => !isDay(t)))}` : text);
     }
     const own = row.cells.get('course');
     if (title !== null) {

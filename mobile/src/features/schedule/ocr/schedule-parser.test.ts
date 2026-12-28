@@ -921,7 +921,7 @@ describe('a row of a table without a course that can be read', () => {
   });
 
   it.each<[string, Cells[], string[]]>([
-    ['the days between two clocks', [{}, { 300: '1:20 PM -' }, { 40: '1b', 180: 'TuTh', 560: 'Oakes 222' }, { 300: '2:25 PM' }], [' |  | [1, 3] | null-null | Oakes 222']],
+    ['the days between two clocks', [{}, { 300: '1:20 PM -' }, { 40: '1b', 180: 'TuTh', 560: 'Oakes 222' }, { 300: '2:25 PM' }], [' |  | [1, 3] | 13:20-14:25 | Oakes 222']],
     ['the end above the start', [{ 420: '2:25 PM', 560: 'Oakes 222' }, { 40: '1b', 180: 'TuTh', 300: '1:20 PM -' }], [' |  | [1, 3] | null-null | Oakes 222']],
     [
       'a part of another row far below it',
@@ -1291,6 +1291,22 @@ describe('the tables of MyUCSC', () => {
       [108, { 40: '20018', 190: '01', 310: 'Lecture', 470: 'TuTh 5:20PM - 6:55PM', 800: 'Oakes 222' }],
     );
     expect(all(list).map((r) => [r[0], r[3]])).toEqual([['ECE 101 | Lecture | [1, 3] | 17:20-18:55 | Oakes 222', false]]);
+  });
+
+  it('a time on two lines beside the days', () => {
+    const result = read(
+      [60, { 40: 'Course', 240: 'Days', 340: 'Time', 560: 'Room' }],
+      [105, { 340: '9:20 AM -', 560: 'Crown Clrm' }],
+      [120, { 40: 'CSE 30', 240: 'MWF' }],
+      [135, { 340: '10:25 AM', 560: '202' }],
+      [195, { 340: '5:20 PM -', 560: 'Oakes 222' }],
+      [210, { 40: 'ART 20', 240: 'TuTh' }],
+      [225, { 340: '6:55 PM' }],
+    );
+    expect(all(result)).toEqual([
+      ['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Crown Clrm 202', '', '', false],
+      ['ART 20 |  | [1, 3] | 17:20-18:55 | Oakes 222', '', '', false],
+    ]);
   });
 });
 

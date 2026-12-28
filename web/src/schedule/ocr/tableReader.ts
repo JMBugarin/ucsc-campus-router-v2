@@ -639,13 +639,17 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
     const row = new RawRow('table')
     row.withoutClass = withoutClass
     row.tokens.push(...used[k])
-    for (const [kind, toks] of cells[k])
-      row.cells.set(
-        kind,
-        visualLines(toks, h)
-          .map((l) => l.text)
-          .join(' '),
-      )
+    const textOf = (tokens: Token[]) =>
+      visualLines(tokens, h)
+        .map((l) => l.text)
+        .join(' ')
+    for (const [kind, tokens] of cells[k]) {
+      const text = textOf(tokens)
+      // days beside a time on two lines are between its two parts
+      const isBetween = kind === 'daysTimes' && !findTimeRange(text)
+      const isDay = (t: Token) => isBetween && !!typedKinds(t.text)?.kinds.has('days')
+      row.cells.set(kind, isBetween ? `${textOf(tokens.filter(isDay))} ${textOf(tokens.filter((t) => !isDay(t)))}` : text)
+    }
     const own = row.cells.get('course')
     if (title) {
       row.cells.set('course', title.text)
