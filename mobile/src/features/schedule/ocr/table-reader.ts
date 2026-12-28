@@ -163,8 +163,10 @@ function borrowColumns(bands: Band[], h: number): void {
     }
   }
   for (let b = 0; b < bands.length; b++) {
-    bands[b]!.columns.push(...borrowed[b]!);
-    dartSort(bands[b]!.columns, byLeft);
+    const columns = dartSort([...bands[b]!.columns, ...borrowed[b]!], byLeft);
+    // `Days & Times` can be read as `Times`, or as two headings
+    const isJoined = columns.some((c) => c.kind === 'daysTimes');
+    bands[b]!.columns = columns.filter((c) => !isJoined || c.kind !== 'times');
   }
 }
 

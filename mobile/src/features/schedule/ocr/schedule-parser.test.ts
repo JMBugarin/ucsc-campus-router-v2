@@ -1351,6 +1351,13 @@ describe('the tables of MyUCSC', () => {
     expect(twoTables({}, headings, { 20: 'Browse Course Catalog', ...headings })).toEqual(twoClasses);
   });
 
+  it('one heading of the days and times that is read as two, or as one of them', () => {
+    for (const text of ['Days 8 Times', 'Davs & Times', 'Days & Tirnes']) {
+      expect(twoTables({}, { ...headings, 670: text }, headings)).toEqual(twoClasses);
+      expect(twoTables({}, headings, { ...headings, 670: text })).toEqual(twoClasses);
+    }
+  });
+
   it('a line about another course above a table, which is not its title', () => {
     const line = { 200: 'CSE 101 students meet in Oakes 222' };
     const days = read(

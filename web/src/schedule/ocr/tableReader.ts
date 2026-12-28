@@ -135,8 +135,10 @@ function borrowColumns(bands: Band[], h: number) {
     }
   }
   for (let b = 0; b < bands.length; b++) {
-    bands[b].columns.push(...borrowed[b])
-    bands[b].columns.sort((a, c) => a.left - c.left)
+    const columns = [...bands[b].columns, ...borrowed[b]].sort((a, c) => a.left - c.left)
+    // `Days & Times` can be read as `Times`, or as two headings
+    const isJoined = columns.some((c) => c.kind === 'daysTimes')
+    bands[b].columns = columns.filter((c) => !isJoined || c.kind !== 'times')
   }
 }
 
