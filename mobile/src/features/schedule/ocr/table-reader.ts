@@ -213,7 +213,9 @@ const titleStart = /^[A-Z][A-Z&]{1,4}\s?\d{1,3}[A-Z]{0,2}\b/;
 function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined, h: number): VisualLine | null {
   for (const line of [...lines].reverse()) {
     if (line.bottom > band.top + 0.2 * h) continue;
-    if (band.top - line.bottom > 14 * h || (previous !== undefined && line.centerY < previous.bottom)) return null;
+    // a title with a word like `Time` can be the last line of the headings above it
+    const isAbove = previous !== undefined && line.centerY < previous.bottom && line !== previous.lines.at(-1);
+    if (band.top - line.bottom > 14 * h || isAbove) return null;
     if (titleStart.test(line.text)) return line;
   }
   return null;

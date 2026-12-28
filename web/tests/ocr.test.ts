@@ -481,6 +481,12 @@ describe('a table', () => {
         expect(rows.map((r) => r.issues.has('noCourse'))).toEqual([false, true])
       })
 
+      it('takes the title between its headings and those above, also with a word like `Time`', () => {
+        const top: [number, Cells][] = [[60, numbers], [90, { 40: 'PHYS 5 - Time and Place' }], [150, numbers], [200, lecture]]
+        const { rows } = parseSchedule(readingAt(...top, [250, { 40: 'PHYS SC - Sample Physics' }], [300, numbers], [350, second]))
+        expect(rows.map(brief)).toEqual(['PHYS 5 | 0,2,4 | 09:20-10:25 | Thimann 101', text.get(unread)])
+      })
+
       it.each<[string, Cells[]]>([
         ['with a class number and a time on two lines', [{ ...lecture, 430: 'MoWeFr 9:20AM -' }, { 430: '10:25AM' }]],
         ['without a class number', [{ 290: 'Lecture', 430: 'MoWeFr 9:20AM - 10:25AM', 720: 'Thimann 101' }]],

@@ -190,7 +190,9 @@ function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined,
   for (let k = lines.length - 1; k >= 0; k--) {
     const line = lines[k]
     if (line.bottom > top + 0.2 * h) continue
-    if (top - line.bottom > 14 * h || (previous && line.centerY < Math.max(...previous.lines.map((l) => l.bottom)))) return null
+    // a title with a word like `Time` can be the last line of the headings above it
+    const isAbove = previous && line.centerY < Math.max(...previous.lines.map((l) => l.bottom)) && line !== previous.lines.at(-1)
+    if (top - line.bottom > 14 * h || isAbove) return null
     if (TITLE_START.test(line.text)) return line
   }
   return null

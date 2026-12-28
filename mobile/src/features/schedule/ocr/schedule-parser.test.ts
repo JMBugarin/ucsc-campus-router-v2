@@ -762,6 +762,12 @@ describe('a row of a table without a course that can be read', () => {
       expect(result.rows.map((r) => r.issues.has('noCourse'))).toEqual([false, true]);
     });
 
+    it('has the title between its headings and those above, also with a word like `Time`', () => {
+      const page = new OcrPage().cells(60, numbers).cells(90, { 40: 'PHYS 5 - Time and Place' }).cells(150, numbers).cells(200, lecture);
+      const result = parse(page.cells(250, { 40: 'PHYS SC - Sample Physics' }).cells(300, numbers).cells(350, second));
+      expect(briefs(result)).toEqual(['PHYS 5 | Lecture | [0, 2, 4] | 09:20-10:25 | Thimann 101', ' | Lecture | [1, 3] | 13:20-14:25 | Oakes 222']);
+    });
+
     it.each<[string, Cells[]]>([
       ['with a class number and a time on two lines', [{ ...lecture, 430: 'MoWeFr 9:20AM -' }, { 430: '10:25AM' }]],
       ['without a class number', [{ 290: 'Lecture', 430: 'MoWeFr 9:20AM - 10:25AM', 720: 'Thimann 101' }]],
