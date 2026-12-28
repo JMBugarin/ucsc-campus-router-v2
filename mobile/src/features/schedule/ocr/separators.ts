@@ -166,7 +166,7 @@ function wordsOver(text: string, tokens: readonly Token[], unsure: boolean): Tok
       const [last, j] = own.at(-1)!;
       const box = new Box(edge(first, i), Math.min(first.top, last.top), edge(last, j + 1), Math.max(first.bottom, last.bottom));
       const confidence = unsure ? 0 : Math.min(...own.map(([t]) => t.confidence));
-      return new Token(word.replaceAll(inName, ' '), box, confidence, first.source);
+      return new Token(word.replaceAll(inName, ' '), box, confidence, first.source, first.line);
     });
 }
 

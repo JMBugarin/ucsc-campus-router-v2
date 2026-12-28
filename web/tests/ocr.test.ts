@@ -1162,3 +1162,11 @@ describe('ownership of days and clocks', () => {
     expect(rows.filter((r) => r.issues.has('guessedDays')).map((r) => r.course)).toEqual(['LIT 1', 'MATH 19A'])
   })
 })
+
+it('keeps a separate final day next to another initial', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [180, 20, 'Days'], [245, 20, 'Instructor'], [490, 20, 'Time'], [750, 20, 'Room'],
+    [30, 80, 'CSE 30'], [180, 80, 'M'], [208, 80, 'W'], [236, 80, 'F'], [253, 80, 'W Smith'], [490, 80, '8:00AM - 9:00AM'], [750, 80, 'Cowell Acad 113'],
+  ])
+  expect(rows[0].days).toEqual([0, 2, 4])
+})
