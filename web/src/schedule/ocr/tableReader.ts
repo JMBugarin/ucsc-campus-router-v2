@@ -1,4 +1,4 @@
-import { courseStatus, editDistance, findCourse, findDays, hasClock, withFriday } from './fields'
+import { courseStatus, editDistance, findCourse, findDays, findTimeRange, hasClock, withFriday } from './fields'
 import { visualLines, type Token, type VisualLine } from './layout'
 import { RawRow, type ColumnKind } from './rows'
 
@@ -285,16 +285,25 @@ function rowAnchors(region: VisualLine[], table: Table): Token[] {
   return rows
 }
 
-const timeColumn = (kind: ColumnKind | null) => kind === 'times' || kind === 'daysTimes' || kind === 'start' || kind === 'end'
+// Check the assembled row so a nearby clock from a different row cannot supply the start.
+function moveTimeSuffix(row: RawRow, cells: Map<ColumnKind, Token[]>, previous: Map<Token, Token>): void {
+  const suffix = cells.get('room')?.[0]
+  const room = row.cells.get('room')
+  if (!suffix || !room?.startsWith(suffix.text + ' ')) return
+  const time = previous.get(suffix)
+  if (!time) return
+  const kind = row.cells.has('daysTimes') ? 'daysTimes' : row.cells.has('times') ? 'times' : 'end'
+  if (cells.get(kind)?.at(-1) !== time) return
+  const end = row.cells.get(kind) ?? ''
+  const text = kind === 'end' ? `${row.cells.get('start') ?? ''} - ${end}` : end
+  const before = findTimeRange(text)
+  if (!before || before.to !== text.length || !/[AP]\.?\s*M\b/i.test(text.slice(before.from))) return
+  const extended = `${text} ${suffix.text}`
+  const after = findTimeRange(extended)
+  if (!after || after.to !== extended.length || before.start !== after.start || before.end !== after.end) return
 
-/** The column of the time that an `AM` or `PM` ends, when the end of a long time reaches under the heading of the room. */
-function columnOfTime(table: Table, words: readonly Token[], i: number): ColumnKind | null {
-  const t = words[i]
-  const time = words[i - 1]
-  if (!time || !/^[AP]\.?M\b/i.test(t.text) || !/[0-9OolI|SB]$/.test(time.text) || t.left - time.right >= table.h) return null
-  if (table.kindOf(t) !== 'room') return null
-  const kind = table.kindOf(time)
-  return timeColumn(kind) ? kind : null
+  row.cells.set(kind, `${end} ${suffix.text}`)
+  row.cells.set('room', room.slice(suffix.text.length + 1))
 }
 
 function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, limit: number, h: number, notes: string[]): RawRow[] {
@@ -319,11 +328,17 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
   // the words of a wrapping cell are above and below the class number, so each word goes to the nearest row
   const reach = 2.6 * h
   const cells = anchors.map(() => new Map<ColumnKind, Token[]>())
+  const previous = new Map<Token, Token>()
+  const roomLeft = columns.find((c) => c.kind === 'room')?.left
   const used = anchors.map(() => [] as Token[])
   for (const line of region) {
     for (const [i, t] of line.tokens.entries()) {
-      const kind = columnOfTime(table, line.tokens, i) ?? table.kindOf(t)
+      const kind = table.kindOf(t)
       if (kind === null) continue
+      const prev = line.tokens[i - 1]
+      if (kind === 'room' && roomLeft !== undefined && t.left < roomLeft && /^[AP]\.?M\.?$/i.test(t.text) && prev && t.left - prev.right < h) {
+        previous.set(t, prev)
+      }
       let nearest = 0
       for (let k = 1; k < anchors.length; k++) if (Math.abs(anchors[k].centerY - t.centerY) < Math.abs(anchors[nearest].centerY - t.centerY)) nearest = k
       if (Math.abs(anchors[nearest].centerY - t.centerY) > reach) continue
@@ -344,6 +359,7 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
           .join(' '),
       )
     if (title) row.cells.set('course', title.text)
+    moveTimeSuffix(row, cells[k], previous)
     moveRoomNumber(row)
     return row
   })

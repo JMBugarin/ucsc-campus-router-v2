@@ -159,12 +159,46 @@ describe('a table', () => {
     expect([last.course, last.days, last.start, last.end, last.location, last.startDate, last.endDate]).toEqual(['CSE 30', [1], '14:40', '15:45', 'Oakes 222', '2026-09-24', '2026-12-04'])
   })
 
+  it('keeps instructor initials out of the time on a dated table', () => {
+    const heads = { 40: 'Course', 122: 'Days', 180: 'Time', 346: 'Instructor', 476: 'Room', 690: 'Start/End Date' }
+    const cells = { 40: 'AM 10', 122: 'TuTh', 180: '09:20 - 10:25', 346: 'PM Smith', 476: 'J Baskin Engr 156', 690: '09/24/2026 - 12/04/2026' }
+    const { rows } = parseSchedule(reading(heads, cells))
+    expect(rows.map((r) => [r.course, r.days, r.start, r.end, r.location, r.startDate, r.endDate, needsReview(r)])).toEqual([
+      ['AM 10', [1, 3], '09:20', '10:25', 'J Baskin Engr 156', '2026-09-24', '2026-12-04', false],
+    ])
+  })
+
+  it.each(['09:20 - 10:25', '9:20 - 10:25'])('keeps TA initials after %s out of the time', (time) => {
+    const heads = { 40: 'Course', 122: 'Days', 180: 'Time', 346: 'TA', 380: 'Room', 690: 'Start/End Date' }
+    const cells = { 40: 'AM 10', 122: 'TuTh', 180: time, 346: 'PM', 380: 'J Baskin Engr 156', 690: '09/24/2026 - 12/04/2026' }
+    const { rows } = parseSchedule(reading(heads, cells))
+    expect(rows.map((r) => [r.course, r.days, r.start, r.end, r.location, r.startDate, r.endDate])).toEqual([
+      ['AM 10', [1, 3], '09:20', '10:25', 'PM J Baskin Engr 156', '2026-09-24', '2026-12-04'],
+    ])
+    expect(rows[0].issues.has('guessedTime')).toBe(time.startsWith('9'))
+  })
+
+  it.each([
+    ['9:20 - 10:25 AM', '09:20', '10:25', 'AM Thimann 101', 'guessedTime'],
+    ['9:20 AM - 10:25 PM', '09:20', '10:25', 'PM Thimann 101', 'correctedText'],
+    ['9 AM - 10 AM', '09:00', null, 'AM Thimann 101', 'noTime'],
+  ] as const)('leaves the room prefix when %s lacks a marked start or changes the range', (time, start, end, location, issue) => {
+    const room = 310 + time.length * 12
+    const heads = { 40: 'Class', 180: 'Days', 300: 'Times', [room]: 'Location', [room + 200]: 'Instructor' }
+    const cells = { 40: 'CSE 30', 180: 'TuTh', 300: time, [room]: 'Thimann 101', [room + 200]: 'Staff' }
+    const { rows } = parseSchedule(reading(heads, cells))
+    expect(rows.map((r) => [r.start, r.end, r.location])).toEqual([[start, end, location]])
+    expect(rows[0].issues.has(issue)).toBe(true)
+  })
+
   it.each([
     ['11:40 AM - 1:15 PM', '11:40', '13:15'],
     ['11:40 am - 1:15 pm', '11:40', '13:15'],
     ['9 AM - 10 AM', '09:00', '10:00'],
   ])('keeps the end of %s out of a room close beside it', (time, start, end) => {
-    const room = 310 + time.length * 12
+    // An hour without minutes needs its AM inside the time column to be read as a clock.
+    const gap = time === '9 AM - 10 AM' ? 20 : 10
+    const room = 300 + time.length * 12 + gap
     const { rows } = parseSchedule(reading({ 40: 'Class', 180: 'Days', 300: 'Times', [room]: 'Location', [room + 200]: 'Instructor' }, { 40: 'CSE 30', 180: 'TuTh', 300: time, [room]: 'Thimann 101', [room + 200]: 'Staff' }))
     expect(rows.map((r) => [r.course, r.days, r.start, r.end, r.location, [...r.issues]])).toEqual([['CSE 30', [1, 3], start, end, 'Thimann 101', ['noDates']]])
   })
