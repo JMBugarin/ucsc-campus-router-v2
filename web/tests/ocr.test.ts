@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { parseSchedule } from '../src/schedule/ocr/parser'
-import { tokensOf } from '../src/schedule/ocr/layout'
+import { straighten, tokensOf } from '../src/schedule/ocr/layout'
 import { Box, readingFromJson, type RecognizedLine } from '../src/schedule/ocr/recognized'
 import { needsReview, type ParsedRow } from '../src/schedule/ocr/rows'
 import { findDays, findTimeRange, findCourse, cleanRoom, sectionOfCell } from '../src/schedule/ocr/fields'
@@ -13,26 +13,33 @@ const fixtures = readdirSync(DIR)
   .map((f) => ({ name: f.replace('.json', ''), ...(JSON.parse(readFileSync(`${DIR}/${f}`, 'utf8')) as { about: string; reading: unknown; expected: { problem: string | null; notes: string[]; rows: Record<string, unknown>[] } }) }))
 
 describe('leveling a schedule photo', () => {
-  function draw(slope: (y: number) => number) {
+  function draw(slope: (y: number) => number, wide = 9, high = 22) {
     const lines: RecognizedLine[] = []
     function cell(x: number, y: number, text: string) {
       const words = text.split(' ').map((word) => {
-        const right = x + word.length * 9
+        const right = x + word.length * wide
         const top = y + slope(y) * ((x + right) / 2)
-        const box = new Box(x, top, right, top + 22)
-        x = right + 9
+        const box = new Box(x, top, right, top + high)
+        x = right + wide
         return { text: word, box }
       })
       const boxes = words.map((w) => w.box)
       const box = new Box(boxes[0].left, Math.min(...boxes.map((b) => b.top)), boxes.at(-1)!.right, Math.max(...boxes.map((b) => b.bottom)))
       lines.push({ text, box, confidence: 1, words })
     }
-    const row = (y: number, ...cells: string[]) => cells.forEach((text, i) => cell([40, 148, 247, 373, 625, 814][i], y, text))
-    return { lines, cell, row }
+    const rowAt = (columns: number[]) => (y: number, ...cells: string[]) => cells.forEach((text, i) => cell(columns[i], y, text))
+    return { lines, cell, rowAt, row: rowAt([40, 148, 247, 373, 625, 814]) }
   }
+  const turned = (angle: number) => draw(() => Math.tan((angle * Math.PI) / 180))
+
+  /** Each class of a page. One that the student must check ends with the reasons. */
+  const read = (lines: RecognizedLine[]) =>
+    parseSchedule({ width: 1400, height: 3000, lines }).rows.map((r) =>
+      [r.course, r.days.join(''), `${r.start}-${r.end}`, r.location, r.startDate, ...(needsReview(r) ? [...r.issues] : [])].filter((v) => v !== null && v !== 'noDates').join(' '),
+    )
 
   function table(angle: number, teacher: string) {
-    const { lines, cell, row } = draw(() => Math.tan((angle * Math.PI) / 180))
+    const { lines, cell, row } = turned(angle)
     cell(60, 100, 'HIS 115A - Sample Title')
     row(135.2, 'Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor')
     row(170.4, '32692', '01', 'Lecture', 'MoWeFr 9:20AM - 10:25AM', 'Kresge Acad 3201', teacher)
@@ -68,23 +75,29 @@ describe('leveling a schedule photo', () => {
     )
   })
 
-  it('levels rows even when the words within each cell are level', () => {
-    const page = table(1.5, 'Pat Doe')
-    const lines = page.lines.map((line) => ({
+  const withLevelWords = (lines: RecognizedLine[]) =>
+    lines.map((line) => ({
       ...line,
       words: line.words.map(({ text, box }) => ({
         text,
         box: new Box(box.left, line.box.top, box.right, line.box.top + 22),
       })),
     }))
-    const header = tokensOf({ ...page, lines }).filter((t) => ['Section', 'Instructor'].includes(t.text))
+
+  it('levels rows even when the words within each cell are level', () => {
+    const page = table(1.5, 'Pat Doe')
+    const words = tokensOf({ ...page, lines: withLevelWords(page.lines) })
+    const header = straighten(words)!.words.filter((t) => ['Section', 'Instructor'].includes(t.text))
     expect(Math.abs(header[0].centerY - header[1].centerY)).toBeLessThan(4)
   })
 
-  it('leaves a straight table alone', () => {
-    const page = table(0, 'Pat Doe')
-    expect(tokensOf(page).map((t) => t.box)).toEqual(page.lines.flatMap((l) => l.words.map((w) => w.box)))
-  })
+  function expectAlone(lines: RecognizedLine[]) {
+    const words = tokensOf({ width: 1400, height: 3000, lines })
+    expect(words.map((t) => t.box)).toEqual(lines.flatMap((l) => (l.words.length > 0 ? l.words : [l]).map((w) => w.box)))
+    expect(straighten(words)).toBeNull()
+  }
+
+  it('leaves a straight table alone', () => expectAlone(table(0, 'Pat Doe').lines))
 
   it('leaves two lists side by side alone', () => {
     const { lines, cell } = draw(() => 0)
@@ -92,14 +105,10 @@ describe('leveling a schedule photo', () => {
       cell(40, y, 'CSE 30 TuTh 9:50AM - 11:25AM')
       cell(400, y + 12, 'Kresge Acad 3201 Alex Example')
     }
-    expect(tokensOf({ width: 1400, height: 3000, lines }).map((t) => t.box)).toEqual(lines.flatMap((l) => l.words.map((w) => w.box)))
+    expectAlone(lines)
   })
 
-  it('leaves a few words alone', () => {
-    const page = table(1.06, 'Pat Doe')
-    const lines = page.lines.slice(1, 7)
-    expect(tokensOf({ ...page, lines }).map((t) => t.box)).toEqual(lines.flatMap((l) => l.words.map((w) => w.box)))
-  })
+  it('leaves a few words alone', () => expectAlone(table(1.06, 'Pat Doe').lines.slice(1, 7)))
 
   it('leaves a long page alone if leveling would resize a word outside the sample', () => {
     const lines: RecognizedLine[] = []
@@ -109,10 +118,108 @@ describe('leveling a schedule photo', () => {
       for (let x = 100; x <= 820; x += 48) put(x, y + (0.06 - (0.12 * r) / 31) * (x - 460))
       if (r % 4 === 3) put(r === 3 ? 5399.0625 : 5000, y)
     }
-    const boxes = (of: RecognizedLine[]) => tokensOf({ width: 1400, height: 3000, lines: of }).map((t) => t.box)
-    expect(boxes(lines)).toEqual(lines.map((l) => l.box))
+    expectAlone(lines)
     const near = lines.filter((l) => l.box.right < 1000)
-    expect(boxes(near)).not.toEqual(near.map((l) => l.box))
+    expect(straighten(tokensOf({ width: 1400, height: 3000, lines: near }))).not.toBeNull()
+  })
+
+  it('keeps every class of a week whose classes start later each day', () => {
+    const { lines, cell } = draw(() => 0, 8, 20)
+    const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+    const x = (day: number) => 32 + 380 * day
+    names.forEach((name, day) => cell(x(day), 30, name))
+    cell(x(0), 96, 'CSE 30 Mo 8:00AM - 9:00AM Oakes 222')
+    cell(x(1), 111, 'HIS 10 Tu 8:15AM - 9:15AM Thimann 101')
+    cell(x(2), 126, 'ECON 113 We 8:30AM - 9:30AM Kresge Acad 3201')
+    cell(x(3), 141, 'MATH 19A Th 8:45AM - 9:45AM Merrill Acad 102')
+    cell(x(4), 156, 'BME 160 Fr 9:00AM - 10:00AM Cowell Acad 113')
+    expect(read(lines)).toEqual([
+      'CSE 30 0 08:00-09:00 Oakes 222',
+      'HIS 10 1 08:15-09:15 Thimann 101',
+      'ECON 113 2 08:30-09:30 Kresge Acad 3201',
+      'MATH 19A 3 08:45-09:45 Merrill Acad 102',
+      'BME 160 4 09:00-10:00 Cowell Acad 113',
+    ])
+  })
+
+  it('uses the words as they are if leveling finds fewer classes', () => {
+    const { lines, cell } = turned(-1.5)
+    cell(40, 100, 'MATH 19A 8:00AM - 9:05AM Oakes 222')
+    cell(510, 89, 'BME 160 TuTh 9:50AM - 11:25AM Cowell Acad 113')
+    expect(read(lines)).toEqual(['BME 160 13 09:50-11:25 Cowell Acad 113', 'MATH 19A  08:00-09:05 Oakes 222 noDays'])
+  })
+
+  it('uses the words as they are if leveling loses a time', () => {
+    const { lines, cell } = turned(0.8)
+    const x = { Course: 40, Days: 160, Time: 230, Room: 380 }
+    Object.entries(x).forEach(([name, left]) => cell(left, 100, name))
+    const row = (y: number, course: string, days: string, start: string, end: string, room: string) => {
+      cell(x.Course, y, course)
+      cell(x.Days, y, days)
+      cell(x.Time, y - 11, start)
+      cell(x.Time, y + 11, end)
+      cell(x.Room, y, room)
+    }
+    row(148, 'CSE 30', 'Fr', '9:20 AM -', '10:25 AM', 'Oakes 222')
+    row(196, 'HIS 10', 'TuTh', '1:20 PM -', '2:55 PM', 'Thimann 101')
+    expect(read(lines)).toEqual(['CSE 30 4 09:20-10:25 Oakes 222', 'HIS 10 13 13:20-14:55 Thimann 101'])
+  })
+
+  it.each([
+    [1.06, 'Pat Doe', ' unsureText', ' unsureText'],
+    [3.5, 'Pat Doe', ' unsureText', ''],
+    [1.5, 'Pat Day', '', ' unsureText'],
+  ])('asks only about the rooms that leveling changes (%s degrees)', (angle, teacher, first, second) => {
+    expect(read(table(angle, teacher).lines)).toEqual([
+      `HIS 115A 024 09:20-10:25 Kresge Acad 3201${first}`,
+      `HIS 115A 4 17:20-18:55 J Baskin Engr 156${second}`,
+    ])
+  })
+
+  it('keeps a class that leveling loses, to be checked', () => {
+    const { lines, cell } = turned(1.5)
+    cell(40, 100, 'CHEM 1B TuTh 9:50AM - 11:25AM Cowell Acad 113')
+    cell(40, 126, 'CSE 30 MoWeFr 2:40PM - 3:45PM Merrill Acad 102')
+    cell(510, 115, 'HIS 10 We 5:20PM - 6:55PM Merrill Acad 102')
+    cell(510, 141, 'ECON 113 TuTh 9:50AM - 11:25AM Cowell Acad 113')
+    expect(read(lines)).toEqual([
+      'CHEM 1B 13 09:50-11:25 Cowell Acad 113',
+      'HIS 10 2 17:20-18:55 Merrill Acad 102',
+      'CSE 30 024 14:40-15:45 Merrill Acad 102',
+      'ECON 113 13 09:50-11:25 Cowell Acad 113 unsureText',
+    ])
+  })
+
+  it('asks about dates that leveling changes', () => {
+    const { lines, rowAt } = turned(-1.5)
+    const row = rowAt([40, 170, 400, 590])
+    row(100, 'Course', 'Days & Times', 'Room', 'Start/End Date')
+    row(135, 'CSE 30', 'MoWeFr 9:20AM - 10:25AM', 'Oakes 222', '09/24/2026 - 10/30/2026')
+    row(163, 'HIS 10', 'TuTh 1:20PM - 2:55PM', 'Thimann 101', '11/02/2026 - 12/04/2026')
+    row(191, 'ECON 113', 'Fr 5:20PM - 6:55PM', 'Oakes 105', '09/24/2026 - 12/04/2026')
+    for (const page of [lines, withLevelWords(lines)]) {
+      expect(read(page)).toEqual([
+        'CSE 30 024 09:20-10:25 Oakes 222 2026-09-24',
+        'HIS 10 13 13:20-14:55 Thimann 101 2026-11-02 unsureText',
+        'ECON 113 4 17:20-18:55 Oakes 105 2026-09-24',
+      ])
+    }
+  })
+
+  it('asks about a class that only leveling finds, unless the words inside its lines show the slope', () => {
+    const { lines, cell, rowAt } = turned(-1.5)
+    const row = rowAt([40, 139, 220, 319, 544, 706])
+    cell(60, 100, 'HIS 115A - Sample Title')
+    row(128, 'Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor')
+    row(156, '32692', '01', 'Lecture', 'MoWeFr 9:20AM - 10:25AM', 'Kresge Acad 3201', 'Pat Doe')
+    expect(read(lines)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201'])
+
+    const level = withLevelWords(lines)
+    const [section, component] = [level[8], level[9]]
+    const joined = { ...section, text: '01 Lecture', words: [...section.words, ...component.words] }
+    for (const page of [level, [...level.slice(0, 8), joined, ...level.slice(10)]]) {
+      expect(read(page)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201 unsureText'])
+    }
   })
 })
 

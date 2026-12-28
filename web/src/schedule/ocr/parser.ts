@@ -1,10 +1,10 @@
 import { closestComponent, cleanRoom, findComponent, findCourse, findDates, findDays, findLoneTime, findSection, findSectionAndComponent, findTimeRange, sectionOfCell } from './fields'
-import { CELL_BREAK, tokensOf, typicalHeight, visualLines } from './layout'
+import { CELL_BREAK, straighten, tokensOf, typicalHeight, visualLines, type Token } from './layout'
 import type { RecognizedText } from './recognized'
 import { readLines } from './blockReader'
 import { withSeparators } from './separators'
 import { readTables } from './tableReader'
-import { STRUCTURE_CERTAINTY, issueFactor, type ColumnKind, type ParsedRow, type ParsedSchedule, type RawRow, type RowIssue } from './rows'
+import { STRUCTURE_CERTAINTY, issueFactor, needsReview, type ColumnKind, type ParsedRow, type ParsedSchedule, type RawRow, type RowIssue } from './rows'
 
 /** A recognition confidence below this is the reader saying it wasn't sure of the words. */
 const UNSURE_BELOW = 0.45
@@ -118,10 +118,57 @@ function mergeRepeats(rows: ParsedRow[], notes: string[]): ParsedRow[] {
   return merged
 }
 
+const ask = (r: ParsedRow): ParsedRow => (needsReview(r) ? r : { ...r, confidence: r.confidence * issueFactor('unsureText'), issues: new Set([...r.issues, 'unsureText']) })
+
+/** How many of the days, the start, the end, the room and the dates of `was` are the same in `r`. */
+const shared = (r: ParsedRow, was: ParsedRow) =>
+  [
+    r.days.join() === was.days.join(),
+    r.start === was.start,
+    r.end === was.end,
+    loose(r.location) === loose(was.location),
+    was.startDate === null || (r.startDate === was.startDate && r.endDate === was.endDate),
+  ].filter(Boolean).length
+
+/**
+ * Uses the reading of the level words if it finds as many classes. A class that is complete without leveling never disappears
+ * or changes without a mark. If the lines do not show the slope, a class that only leveling gives has a mark too.
+ */
+function settle(plain: ParsedSchedule, level: ParsedSchedule, clear: boolean): ParsedSchedule {
+  const complete = plain.rows.filter((r) => !needsReview(r))
+  if (level.rows.length < plain.rows.length || level.rows.filter((r) => !needsReview(r)).length < complete.length) return plain
+
+  const rows = [...level.rows]
+  const open = new Set(rows.keys())
+  const take = (was: ParsedRow, least: number) => {
+    let found: number | undefined
+    for (const i of open) {
+      if (rows[i].course !== was.course || shared(rows[i], was) < least) continue
+      found = i
+      least = shared(rows[i], was) + 1
+    }
+    if (found !== undefined) open.delete(found)
+    return found
+  }
+  const changed = complete.filter((was) => take(was, 5) === undefined)
+  if (!clear) for (const i of open) rows[i] = ask(rows[i])
+  for (const was of changed) {
+    const i = take(was, 0) ?? rows.length
+    rows[i] = ask(rows[i] ?? was)
+  }
+  return { ...level, rows }
+}
+
 /** Turns text recognized in a picture of a class schedule into the classes it shows, each with how sure the reading is. */
 export function parseSchedule(reading: RecognizedText): ParsedSchedule {
-  const tokens = tokensOf(reading)
-  if (!tokens.length) return { rows: [], notes: [], problem: 'noText' }
+  const words = tokensOf(reading)
+  if (!words.length) return { rows: [], notes: [], problem: 'noText' }
+  const plain = readClasses(words)
+  const level = straighten(words)
+  return level ? settle(plain, readClasses(level.words), level.clear) : plain
+}
+
+function readClasses(tokens: Token[]): ParsedSchedule {
   const h = typicalHeight(tokens)
   const lines = withSeparators(visualLines(tokens, h))
   const notes: string[] = []

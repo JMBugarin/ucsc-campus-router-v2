@@ -7,6 +7,7 @@ export class Token {
     readonly text: string,
     readonly box: Box,
     readonly confidence: number,
+    readonly line = 0,
   ) {}
   get left() {
     return this.box.left
@@ -52,8 +53,12 @@ function rowScores(centers: Float64Array, tolerance: number, tall: number): numb
   return scores
 }
 
-function straighten(tokens: Token[]): Token[] {
-  if (tokens.length < 16) return tokens
+/**
+ * The words with their rows level, or null if the rows are level already. In a photo the words inside a line follow the slope
+ * too (`clear`). On a straight page, blocks at different heights can look like a slope, but their lines stay level.
+ */
+export function straighten(tokens: Token[]): { words: Token[]; clear: boolean } | null {
+  if (tokens.length < 16) return null
   // Sample groups of neighbors so long pages still contribute whole rows.
   const sample: Token[] = []
   for (let i = 0; i < 8; i++) {
@@ -64,7 +69,7 @@ function straighten(tokens: Token[]): Token[] {
   const height = typicalHeight(sample)
   const x = sample.map((t) => t.box.centerX).sort((a, b) => a - b)
   const span = x[x.length - 1] - x[0]
-  if (span < 15 * height || x.some((v, i) => i > 0 && v - x[i - 1] > span / 3)) return tokens
+  if (span < 15 * height || x.some((v, i) => i > 0 && v - x[i - 1] > span / 3)) return null
 
   // Seen from the side, the rows of a page point at one spot: their slope changes evenly from top to bottom.
   const tolerance = height * 0.35
@@ -97,11 +102,11 @@ function straighten(tokens: Token[]): Token[] {
       bottom = slopes[j]
     }
   }
-  if (Math.max(Math.abs(top), Math.abs(bottom)) < 0.004) return tokens
+  if (Math.max(Math.abs(top), Math.abs(bottom)) < 0.004) return null
 
   const turn = (bottom - top) / tall
   // A long page can have words beyond the ones in the sample.
-  if (tokens.some((t) => Math.abs(turn * (t.box.centerX - middle)) > 0.2)) return tokens
+  if (tokens.some((t) => Math.abs(turn * (t.box.centerX - middle)) > 0.2)) return null
   const level = (t: Token) => {
     const fromMiddle = t.box.centerX - middle
     return start + (t.centerY - start - top * fromMiddle) / (1 + turn * fromMiddle)
@@ -110,12 +115,23 @@ function straighten(tokens: Token[]): Token[] {
   const total = (words: Token[], center: (t: Token) => number) =>
     rowScores(Float64Array.from(words, center), tolerance, tall).reduce((a, b) => a + b)
   for (const half of [sample.filter((t) => t.box.centerX < middle), sample.filter((t) => t.box.centerX >= middle)]) {
-    if (total(half, level) <= total(half, (t) => t.centerY)) return tokens
+    if (total(half, level) <= total(half, (t) => t.centerY)) return null
   }
-  return tokens.map((t) => {
+  const words = tokens.map((t) => {
     const dy = t.centerY - level(t)
-    return new Token(t.text, new Box(t.left, t.top - dy, t.right, t.bottom - dy), t.confidence)
+    return new Token(t.text, new Box(t.left, t.top - dy, t.right, t.bottom - dy), t.confidence, t.line)
   })
+
+  let shown = 0
+  let removed = 0
+  for (let first = 0, last = 0; first < tokens.length; first = ++last) {
+    while (tokens[last + 1]?.line === tokens[first].line && Math.abs(tokens[last + 1].left - tokens[last].right) < height) last++
+    const rise = tokens[last].centerY - tokens[first].centerY
+    const change = rise - (words[last].centerY - words[first].centerY)
+    shown += rise * change
+    removed += change * change
+  }
+  return { words, clear: shown > removed * 0.05 }
 }
 
 export function median(values: number[]): number {
@@ -130,25 +146,25 @@ const finite = (b: Box) => Number.isFinite(b.left) && Number.isFinite(b.top) && 
 /** The reading's words. A line given without its words is spread over its box by length. */
 export function tokensOf(reading: RecognizedText, limit = 6000): Token[] {
   const tokens: Token[] = []
-  for (const line of reading.lines) {
+  for (const [n, line] of reading.lines.entries()) {
     const text = normalizeText(line.text)
     if (!text || !finite(line.box)) continue
     const pieces = text.split(' ')
     const words = line.words.map((w) => [normalizeText(w.text), w.box] as const).filter(([t]) => t)
     if (words.length === pieces.length && words.map(([t]) => t).join(' ') === text) {
-      for (const [word, box] of words) if (finite(box)) tokens.push(new Token(word, box, line.confidence))
+      for (const [word, box] of words) if (finite(box)) tokens.push(new Token(word, box, line.confidence, n))
     } else {
       let at = 0
       for (const piece of pieces) {
         const from = line.box.left + (line.box.width * at) / text.length
         const to = line.box.left + (line.box.width * (at + piece.length)) / text.length
-        tokens.push(new Token(piece, new Box(from, line.box.top, to, line.box.bottom), line.confidence))
+        tokens.push(new Token(piece, new Box(from, line.box.top, to, line.box.bottom), line.confidence, n))
         at += piece.length + 1
       }
     }
     if (tokens.length > limit) break
   }
-  return withoutRepeats(straighten(tokens))
+  return withoutRepeats(tokens)
 }
 
 /** A picture of the same page taken twice over (a scroll that overlaps itself) reads the same words twice. */
