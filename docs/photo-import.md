@@ -51,6 +51,12 @@ If the days stay the same and include Friday, the app skips the extra check. Oth
 
 For `WE` the app on Android fills in Wednesday and Friday, or just Wednesday if the picture has days printed like `MO`, `FR` or `WED`. In a table it keeps a possible Friday with the preceding day in Days or Days & Times when the gap is less than one and a half line heights. A time after the word can also place it under the right heading. The app asks you to check any class where it moved a word into the day column. A room starting with a separate `E` can lose that letter if the columns are close together. If the preceding day code already includes Friday, as in `MWF E Baskin Woodshop 120`, the room keeps its `E`.
 
+## Subjects and early hours
+
+The app knows the 89 subjects in UCSC's [catalog](https://catalog.ucsc.edu) and in the [class search](https://pisa.ucsc.edu/class_search/) from fall 2025 to winter 2027. A course with any other subject is usually a misread one, such as `HAUC 10D` for `HAVC 10D`, so the app says `The course may be wrong`. You can still save it. A subject that UCSC adds later gets this question until it is in the list. So does one that UCSC dropped, such as `AMST`, which its how-to guides still show.
+
+A class that starts before 7 AM gets a question too. The start is usually misread, as in `3:00 AM` for `8:00 AM`.
+
 ## Larger sets
 
 I also read larger sets of invented screenshots with six classes each, at 30 to 48 pixels in Arial, Helvetica, San Francisco, Helvetica Neue, Verdana and Roboto (the capitals set has four of these fonts). About a third have a dark background.
@@ -113,9 +119,9 @@ These counts come from tables that I drew, not from photos. macOS Vision and Tes
 | | Tesseract | before | 1,137 | 60 | 3 | 0 |
 | | | now | 1,141 | 56 | 3 | 0 |
 | Last set, 320 with 1,629 classes | Vision | before | 686 | 704 | 62 | 177 |
-| | | now | 981 | 617 | 31 | 0 |
+| | | now | 981 | 634 | 14 | 0 |
 | | Tesseract | before | 660 | 787 | 52 | 130 |
-| | | now | 793 | 784 | 49 | 3 |
+| | | now | 793 | 796 | 37 | 3 |
 
 A class is right if its course, days, times and room match the drawing. A room that the campus data doesn't know counts as a warning, because the review screen marks it. A class without a room counts as no warning. Its card only says `No room`.
 
@@ -124,8 +130,7 @@ What still goes wrong in the last set:
 - The app doesn't know two of its six day formats, `M-W-F` and `Mondays & Wednesdays`. With Vision's text, all 496 classes with them have a warning.
 - 47 of the 320 tables have centered headings. With Vision, none of their 236 classes was right before and 130 are now. Most of the others have one of those two day formats.
 - 5 tables have `Class`, `Section` and `Type`. The app takes `Class` for the class numbers there, as on a MyUCSC page, so you have to type all 27 courses.
-- 17 of the 31 wrong classes that Vision's text gives without a warning have a misread course, such as `HAUC 10D` for `HAVC 10D`. 3 have a misread time.
-- Another 8 have a word behind the room that belongs to a column the app doesn't know, such as `Main` under `Campus`. The last 3 have a room without its number.
+- 8 of the 14 wrong classes that Vision's text gives without a warning have a word behind the room that belongs to a column the app doesn't know, such as `Main` under `Campus`. 3 have a misread time, and 3 have a room without its number. Another 17 have a misread subject, which the app asks about.
 - Tesseract misread the heading, the days and the time of one row, and the app still skips that row without a word. The other 2 missing classes are on the review screen with a warning. So much of them is misread that I couldn't match them to the drawing.
 
 The other layouts read as before. I drew the 12 pictures from [draw.py](../mobile/scripts/test-pictures/draw.py) in 16 fonts, and all 384 classes came out the same with both versions.
@@ -154,11 +159,11 @@ I wrote the first rules with ten pictures from the guides, which show 30 classes
 | Guides, 30 classes at four sizes | Vision | before | 12 | 74 | 0 | 34 |
 | | | now | 106 | 12 | 0 | 2 |
 | | Tesseract | before | 8 | 64 | 0 | 48 |
-| | | now | 29 | 66 | 2 | 23 |
+| | | now | 29 | 67 | 1 | 23 |
 | Drawn, 400 pages with 2,127 classes | Vision | before | 438 | 1,506 | 13 | 170 |
-| | | now | 2,024 | 84 | 18 | 1 |
+| | | now | 2,024 | 88 | 14 | 1 |
 | Drawn, 100 pages with 549 classes | Tesseract | before | 108 | 391 | 1 | 49 |
-| | | now | 477 | 67 | 1 | 4 |
+| | | now | 477 | 68 | 0 | 4 |
 
 The drawn classes that are right now, by page:
 
@@ -185,7 +190,7 @@ The rules for the menu and for a time on two lines came after that, from other p
 
 What still goes wrong:
 
-- In the 400 pages, 18 classes from Vision's text are wrong without a warning. 9 have `J Baskin Engr 152` with a misread or missing `J`, which still leads to the right room. 5 have a room without its number, and 4 have a misread course, such as `STATI 131`.
+- In the 400 pages, 14 classes from Vision's text are wrong without a warning. 9 have `J Baskin Engr 152` with a misread or missing `J`, which still leads to the right room. 5 have a room without its number.
 - On a very narrow page a teacher's name can join the room. The review screen says that it doesn't know the room.
 - Tesseract, which the web map uses, reads only a quarter of the classes in the small, compressed pictures of the guides. It is weak on MyScheduler too.
 
@@ -215,15 +220,15 @@ I drew 260 week views with 1,102 classes: a table like MyUCSC's, a calendar app,
 | Calendar app, 255 classes | Vision | before | 0 | 152 | 0 | 103 |
 | | | now | 234 | 20 | 0 | 1 |
 | Narrow columns, 263 classes | Vision | before | 0 | 221 | 0 | 42 |
-| | | now | 201 | 37 | 2 | 23 |
+| | | now | 201 | 38 | 1 | 23 |
 | With other events, 328 classes | Vision | before | 0 | 212 | 0 | 116 |
 | | | now | 223 | 85 | 1 | 19 |
 | Table, 256 classes | Tesseract | before | 0 | 0 | 0 | 256 |
-| | | now | 172 | 23 | 5 | 56 |
+| | | now | 172 | 24 | 4 | 56 |
 | Calendar app, 255 classes | Tesseract | before | 0 | 0 | 0 | 255 |
-| | | now | 140 | 23 | 3 | 89 |
+| | | now | 140 | 25 | 1 | 89 |
 | Narrow columns, 263 classes | Tesseract | before | 0 | 112 | 0 | 151 |
-| | | now | 164 | 27 | 2 | 70 |
+| | | now | 164 | 29 | 0 | 70 |
 | With other events, 328 classes | Tesseract | before | 0 | 28 | 0 | 300 |
 | | | now | 186 | 34 | 0 | 108 |
 
