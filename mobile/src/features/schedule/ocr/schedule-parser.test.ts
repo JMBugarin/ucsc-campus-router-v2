@@ -215,6 +215,53 @@ describe('leveling a schedule photo', () => {
     ]);
   });
 
+  it('keeps a class with a mark that leveling loses', () => {
+    const { lines, cell } = draw(() => 0.003, 8, 20);
+    const card = (x: number, y: number, ...text: string[]) => text.forEach((line, i) => cell(x, y + 30 * i, line));
+    card(40, 155, 'CSE 30', 'Mo 9:50AM - 11:25AM', 'Merrill Acad 102');
+    card(310, 165, 'CHEM 1B', 'Tu 8:00AM - 9:05AM', 'Kresge Acad 3201');
+    card(580, 115, 'BME 160', 'We 8:00AM - 9:05AM', 'Kresge Acad 3201');
+    card(850, 150, 'MATH 19A', 'Tu 1:20PM - 2:55PM', 'Kresge Acad 3201');
+    expect(read(lines)).toContain('CHEM 1B 1 08:00-09:05 Merrill Acad 102 Kresge Acad 3201 guessedCourse');
+  });
+
+  it('keeps a class without a time that leveling loses', () => {
+    const { lines, cell } = draw((y) => (y === 537 ? -0.0175 : y === 330 || y === 440 ? -0.025 : 0), 8, 25);
+    const headings = 'Class Nbr Section Component Days & Times';
+    cell(50, 110, 'My Class Schedule');
+    cell(340, 330, headings);
+    cell(640, 365, 'Tu 11:40AM - 1:15PM');
+    cell(345, 440, 'MATH 19A - Sample Title');
+    cell(50, 443, 'Drop Classes');
+    cell(340, 537, headings);
+    cell(345, 560, '15244');
+    expect(read(lines)).toEqual([' 1 11:40-13:15  noCourse noRoom', 'MATH 19A  null-null  noTime noDays noRoom']);
+  });
+
+  it('shows a class without a time once', () => {
+    const { lines, cell, row } = turned(1.5);
+    const headings = ['Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor'];
+    cell(60, 100, 'HIS 115A - Sample Title');
+    row(135, ...headings);
+    row(170, '32692', '01', 'Lecture', 'MoWeFr 9:20AM - 10:25AM', 'Kresge Acad 3201', 'Pat Doe');
+    cell(60, 240, 'MATH 19A - Sample Title');
+    row(275, ...headings);
+    row(310, '15244', '02', 'Lecture', 'TBA', 'TBA', 'Staff');
+    expect(read(lines)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201', 'MATH 19A  null-null TBA noTime noDays']);
+  });
+
+  it('keeps a class in place of which leveling finds another one of the same course', () => {
+    const { lines, cell } = draw(() => 0.02);
+    cell(40, 80, 'CHEM 1B - Sample Title');
+    cell(40, 205, 'Class Nbr Section Component Days & Times');
+    cell(1020, 215, 'Start/End Date');
+    cell(370, 225, 'Tu 8:00AM - 9:05AM');
+    cell(650, 235, 'Thimann 101');
+    cell(150, 260, '01A');
+    cell(240, 262, 'Discussion We 2:40PM - 3:45PM');
+    expect(read(lines)).toEqual(['CHEM 1B 1 08:00-09:05  noRoom unsureText', 'CHEM 1B 2 14:40-15:45 ']);
+  });
+
   it('asks about dates that leveling changes', () => {
     const { lines, rowAt } = turned(-1.5);
     const row = rowAt([40, 170, 400, 590]);
@@ -242,7 +289,8 @@ describe('leveling a schedule photo', () => {
     const little = withWordSlope(0.1, lines);
     const [section, component] = [little[8]!, little[9]!];
     const joined = { ...section, text: '01 Lecture', words: [...section.words, ...component.words] };
-    for (const page of [little, [...little.slice(0, 8), joined, ...little.slice(10)]]) {
+    const oneLine = withWordSlope(0, lines).map((line, i) => (i === 10 ? lines[i]! : line));
+    for (const page of [little, [...little.slice(0, 8), joined, ...little.slice(10)], oneLine]) {
       expect(read(page)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201 unsureText']);
     }
   });

@@ -124,15 +124,21 @@ export function straighten(tokens: Token[]): { words: Token[]; clear: boolean } 
 
   let shown = 0
   let removed = 0
+  let rises = 0
+  let lines = 0
   for (let first = 0, last = 0; first < tokens.length; first = ++last) {
     while (tokens[last + 1]?.line === tokens[first].line && Math.abs(tokens[last + 1].left - tokens[last].right) < height) last++
     const rise = tokens[last].centerY - tokens[first].centerY
     const change = rise - (words[last].centerY - words[first].centerY)
     shown += rise * change
     removed += change * change
+    rises += rise * rise
+    if (last > first) lines++
   }
   if (shown <= removed * 0.05) return null
-  return { words, clear: shown > removed * 0.15 }
+  // Boxes that are not quite level follow a slope by chance. Three standard errors tell a real one.
+  const fit = (shown * shown) / removed
+  return { words, clear: shown > removed * 0.15 && fit * (lines - 1) > 9 * (rises - fit) }
 }
 
 export function median(values: number[]): number {

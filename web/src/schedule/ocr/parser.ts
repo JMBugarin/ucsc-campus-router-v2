@@ -131,8 +131,9 @@ const shared = (r: ParsedRow, was: ParsedRow) =>
   ].filter(Boolean).length
 
 /**
- * Uses the reading of the level words if it finds as many classes. A class that is complete without leveling never disappears
- * or changes without a mark. If the lines show little of the slope, a class that only leveling gives has a mark too.
+ * Uses the reading of the level words if it finds as many classes. No class of the other reading disappears, and one that is
+ * complete there does not change without a mark. If the lines do not clearly show the slope, a class that only leveling
+ * gives has a mark too.
  */
 function settle(plain: ParsedSchedule, level: ParsedSchedule, clear: boolean): ParsedSchedule {
   const complete = plain.rows.filter((r) => !needsReview(r))
@@ -156,7 +157,8 @@ function settle(plain: ParsedSchedule, level: ParsedSchedule, clear: boolean): P
     const i = take(was, 0) ?? rows.length
     rows[i] = ask(rows[i] ?? was)
   }
-  return { ...level, rows }
+  const found = (was: ParsedRow) => rows.some((r) => (was.start ? r.start === was.start && r.days.join() === was.days.join() : r.course === was.course))
+  return { ...level, rows: [...rows, ...plain.rows.filter((was) => !found(was))] }
 }
 
 /** Turns text recognized in a picture of a class schedule into the classes it shows, each with how sure the reading is. */
