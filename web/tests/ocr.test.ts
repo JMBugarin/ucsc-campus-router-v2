@@ -903,9 +903,9 @@ describe('the tables of MyUCSC', () => {
       [168, { 300: 'ClassroomUnit 002' }],
       [216, { 100: 'CLNI 80A-04', 300: 'TuTh 3:20PM -' }],
       [246, { 100: 'SEM (20006)', 300: '4:55PM' }],
-      [276, { 300: 'Soc Sci 2 171' }],
-      [306, { 300: 'Tu 7:10PM - 9:10PM' }],
-      [336, { 300: 'Oakes 222' }],
+      [275, { 300: 'Soc Sci 2 171' }],
+      [304, { 300: 'Tu 7:10PM - 9:10PM' }],
+      [334, { 300: 'Oakes 222' }],
     )
     expect(rows).toEqual([
       ['CHEM 1A | 0,2,4 | 12:00-13:05 | ClassroomUnit 002', '01', 'Lecture', '', false],
