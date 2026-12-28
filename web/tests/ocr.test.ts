@@ -1113,12 +1113,17 @@ describe('the tables of MyUCSC', () => {
       [60, { 40: 'Course', 240: 'Days', 340: 'Time', 640: 'Room' }],
       [108, { 40: 'CSE 30', 240: 'MWF', 340: '9:20 AM - 10:25 AM', 640: 'Oakes 222' }],
     )
-    const words = page.lines[1].words.map(({ text, box: b }) => {
-      const low = ['AM', '-', '10:25'].includes(text) && b.left < 500 ? 4 : 0
-      return { text, box: new Box(b.left, b.top + low, text === '9:20' ? 556 : b.right, b.bottom + low) }
-    })
-    const { rows } = parseSchedule({ ...page, lines: [page.lines[0], { ...page.lines[1], words }] })
-    expect(rows.map((r) => [brief(r), needsReview(r)])).toEqual([['CSE 30 | 0,2,4 | 09:20-10:25 | Oakes 222', false]])
+    const readWith = (low: number, right: number) => {
+      const words = page.lines[1].words.map(({ text, box: b }) => {
+        const down = ['AM', '-', '10:25'].includes(text) && b.left < 500 ? low : 0
+        return { text, box: new Box(b.left, b.top + down, text === '9:20' ? right : b.right, b.bottom + down) }
+      })
+      return parseSchedule({ ...page, lines: [page.lines[0], { ...page.lines[1], words }] }).rows.map((r) => [brief(r), needsReview(r)])
+    }
+    const whole = [['CSE 30 | 0,2,4 | 09:20-10:25 | Oakes 222', false]]
+    expect(readWith(4, 556)).toEqual(whole)
+    // the end can be higher than the start on a line that is not level
+    expect(readWith(-8, 388)).toEqual(whole)
   })
 
   it('a time a little nearer to a class that has `TBA` or no time', () => {
@@ -1137,6 +1142,45 @@ describe('the tables of MyUCSC', () => {
     expect(page({ 360: 'TBA', 460: 'TBA' }, { 360: 'TuTh' }, {})).toEqual([['CSE 30 |  | null-null | Oakes 222', true], next])
     // with no word where the time was, it can be the time of either class
     expect(page({ 360: 'MoWe' }, {}, { 360: 'TuTh' }).map((r) => r[1])).toEqual([true, true])
+  })
+
+  it('the end of a time a little nearer to the next class', () => {
+    const rowsOf = (...lines: [number, Cells][]) => read(...lines).map((r) => [r[0], r[4]])
+    const page = (start: string, end: string, next: string, left = 240) =>
+      rowsOf(
+        [60, { 40: 'Class', 240: 'Days/Times', 560: 'Room' }],
+        [103, { 240: 'MoWeFr' }],
+        [115, { 40: 'LIT 1-01' }],
+        [127, { 240: start, 560: 'Oakes 222' }],
+        [139, { 40: '(36871)' }],
+        [151, { [left]: end }],
+        [177, { 40: 'LIT 1-01C', 240: next, 560: 'Thimann 101' }],
+        [201, { 40: '(21415)', 240: '3:20PM' }],
+      )
+    const both = [
+      ['LIT 1 | 0,2,4 | 14:40-15:45 | Oakes 222', false],
+      ['LIT 1 | 4 | 13:20-15:20 | Thimann 101', false],
+    ]
+    expect(page('2:40PM -', '3:45PM', 'Fr 1:20PM -')).toEqual(both)
+    expect(page('2:40 PM -', '3:45 PM', 'Fr 1:20 PM -')).toEqual(both)
+    const apart = rowsOf(
+      [60, { 40: 'Class', 240: 'Time', 420: 'Days', 560: 'Room' }],
+      [115, { 40: 'LIT 1-01', 420: 'MoWeFr' }],
+      [127, { 240: '2:40PM -', 560: 'Oakes 222' }],
+      [139, { 40: '(36871)' }],
+      [151, { 240: '3:45PM' }],
+      [177, { 40: 'LIT 1-01C', 240: '1:20PM -', 420: 'Fr', 560: 'Thimann 101' }],
+      [201, { 40: '(21415)', 240: '3:20PM' }],
+    )
+    expect(apart).toEqual(both)
+    // it stays where it is if the class above has a whole time or no start, the class below has no whole time without it,
+    // or it is after the start, as in a line that is not level
+    const asked = (...cells: Parameters<typeof page>) => page(...cells).map((r) => r[1])
+    expect(asked('2:40PM - 3:45PM', '4:45PM', 'Fr 1:20PM -')).toEqual([false, true])
+    expect(asked('TBA', '3:45PM', 'Fr 1:20PM -')).toEqual([true, true])
+    expect(asked('2:40PM -', '3:45PM', 'Fr')).toEqual([true, true])
+    expect(asked('2:40PM -', 'Mo 3:45PM', 'Fr 1:20PM -')).toEqual([true, true])
+    expect(asked('2:40PM -', '3:45PM', 'Fr 1:20PM -', 348)).toEqual([true, true])
   })
 
   const HEADINGS = { 400: 'Class Nbr', 550: 'Section', 670: 'Days & Times', 1000: 'Room' }

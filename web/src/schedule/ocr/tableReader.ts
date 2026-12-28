@@ -301,10 +301,29 @@ function moveRoomNumberUp(above: Token[] | undefined, cell: Map<ColumnKind, Toke
   )
 }
 
+/** The end of a time alone above a whole time is the last line of the class above, when that one has only a start. */
+function moveEndUp(above: Map<ColumnKind, Token[]> | undefined, cell: Map<ColumnKind, Token[]>, h: number) {
+  const textOf = (lines: VisualLine[]) => lines.map((l) => l.text).join(' ')
+  for (const kind of ['times', 'daysTimes'] as const) {
+    const start = linesOf(above?.get(kind) ?? [], h)
+    const [end, ...time] = linesOf(cell.get(kind) ?? [], h)
+    if (!start.length || !end || !END_OF_TIME.test(end.text) || !findTimeRange(textOf(time))) continue
+    if (findTimeRange(textOf(start)) || !findTimeRange(textOf([...start, end]))) continue
+    // beyond the start, it is the end of a line that is not level
+    if (end.tokens[0].left > start.at(-1)!.tokens.at(-1)!.right) continue
+    above!.get(kind)!.push(...end.tokens)
+    cell.set(
+      kind,
+      time.flatMap((l) => l.tokens),
+    )
+  }
+}
+
 const ID_TOKEN = /^(?!20\d\d$)[0-9OolI|]{4,9}[A-Za-z]?$/
 const SECTION_TOKEN = /^[0-9OolI|]{2}[A-Za-z]?$/
 const ROOM_NUMBER = /^[A-Za-z]?[0-9]{1,4}[A-Za-z]?$/
 const TIME_SUFFIX = /^[AP]\.?M\.?$/i
+const END_OF_TIME = new RegExp(`^(?:- ?)?${CLOCK}(?: [AP]\\.?M\\.?)?$`, 'i')
 const END_OF_ROOM = /^(?:[^0-9]+ [A-Za-z]?[0-9]{1,4}|[0-9] [0-9]{2,4})[A-Za-z]?$/
 
 /** Whether a word is the number of the room before it. A section and an hour (`9 AM`) can be a number too. */
@@ -731,7 +750,10 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
       used[nearest].push(t)
     }
   }
-  for (const [k, cell] of cells.entries()) moveRoomNumberUp(cells[k - 1]?.get('room'), cell, h)
+  for (const [k, cell] of cells.entries()) {
+    moveRoomNumberUp(cells[k - 1]?.get('room'), cell, h)
+    moveEndUp(cells[k - 1], cell, h)
+  }
   const unsure = new Set(contested.filter(({ kind, closest }) => timeIn(cells[closest].get(kind)) === 'nothing').map(({ row }) => row))
   let above: RawRow | undefined
   return anchors.map(({ withoutClass }, k) => {
