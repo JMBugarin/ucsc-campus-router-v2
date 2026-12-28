@@ -1459,10 +1459,16 @@ describe('a week view', () => {
     ])
     // the same day in both, or a word on two columns in one of them
     expect(at(LEFT_DAYS, [0, 200, ...first], [1, 400, ...second])).toEqual(['CSE 12 | 0 | 14:40-16:40 | Physical Sciences 110', 'HIS 10 | 1 | 18:00-20:00 | Oakes 105'])
-    expect(at(LEFT_DAYS, [0.58, 200, ...first], [1.58, 400, ...second], [2.2, 600, ...LAB])).toEqual([
+    expect(at(LEFT_DAYS, [0.58, 200, ...first], [1.58, 400, ...second], [2.1, 600, ...LAB])).toEqual([
       'CSE 12 | 0 | 14:40-16:40 | Physical Sciences 110',
       'HIS 10 | 1 | 18:00-20:00 | Oakes 105',
       'ART 20 | 2 | 14:40-16:40 | Kresge Clrm 325',
+    ])
+    // At 2.2 a right-aligned grid also fits between the names and the blocks.
+    expect(at(LEFT_DAYS, [0.58, 200, ...first], [1.58, 400, ...second], [2.2, 600, ...LAB])).toEqual([
+      'CSE 12 | 0 | 14:40-16:40 | Physical Sciences 110 (The days may be wrong.)',
+      'HIS 10 | 1 | 18:00-20:00 | Oakes 105 (The days may be wrong.)',
+      'ART 20 | 2 | 14:40-16:40 | Kresge Clrm 325 (The days may be wrong.)',
     ])
   })
 
@@ -1894,4 +1900,15 @@ it('asks for the course when two titles align with the same table', () => {
     [40, 160, 'LEC 01'], [310, 160, 'MoWe 5:20PM - 6:55PM'], [640, 160, 'Cowell Acad 113'],
   ])
   expect(rows[0].issues.has('guessedCourse')).toBe(true)
+})
+
+it('checks all blocks that change days with inset weekday names', () => {
+  const rows = positioned([
+    [60, 20, 'Mon'], [460, 20, 'Tue'], [860, 20, 'Wed'], [1260, 20, 'Thu'], [1660, 20, 'Fri'],
+    [270, 90, 'CSE 30'], [270, 115, '8:00AM - 10:00AM'], [270, 140, 'Cowell Acad 113'],
+    [670, 240, 'HIS 10'], [670, 265, '1:00PM - 3:00PM'], [670, 290, 'Merrill Acad 102'],
+    [828, 400, 'MATH 19A'], [828, 425, '3:00PM - 5:00PM'], [828, 450, 'Merrill Acad 102'],
+  ])
+  expect(rows.filter((r) => r.issues.has('guessedDays')).map((r) => r.course)).toEqual(expect.arrayContaining(['CSE 30', 'HIS 10']))
+  expect(rows).toHaveLength(3)
 })

@@ -34,19 +34,45 @@ function findWeek(lines: VisualLine[], tokens: Token[], h: number): Week | null 
   for (const line of lines) {
     const names = line.tokens.flatMap((t) => {
       const days = findDays(t.text)?.days ?? []
-      return days.length === 1 ? [{ day: days[0], center: t.box.centerX, left: t.left }] : []
+      return days.length === 1 ? [{ day: days[0], center: t.box.centerX, left: t.left, right: t.right }] : []
     })
+    if (names[0]?.day === 5 && names.some((n) => n.day < 5)) {
+      names[0].day = -2
+      if (names[1]?.day === 6) names[1].day = -1
+    }
     if (names[0]?.day === 6) names[0].day = -1
     if (names.length < 2) continue
     const [first, last] = [names[0], names[names.length - 1]]
-    const width = (last.center - first.center) / (last.day - first.day)
+    const span = last.day - first.day
+    if (span <= 0) continue
+    // Left, centered and right aligned names have different widths. Use the
+    // alignment whose corresponding edges are most evenly spaced.
+    const alignments = ['center', 'left', 'right'] as const
+    const fit = alignments.map((key) => {
+      const width = (last[key] - first[key]) / span
+      const error = Math.max(...names.map((n) => Math.abs(n[key] - first[key] - (n.day - first.day) * width)))
+      return { width, error }
+    })
+    const { width } = fit.reduce((a, b) => b.error < a.error ? b : a)
     if (names.some((n) => Math.abs(n.center - first.center - (n.day - first.day) * width) > width / 4)) continue
 
-    // a name is in the middle of its column or at the left edge, and few words are on two columns
+    // Project every column onto Monday. Between consecutive word edges the
+    // cut count is constant. Include exact contacts and both sides of a center.
+    const low = Math.max(...names.map((n) => n.right - (n.day + 1) * width))
+    const high = Math.min(...names.map((n) => n.left - n.day * width))
+    if (low > high) continue
     const below = tokens.filter((t) => t.top > line.bottom)
+    // A continuous course title wider than a day is a list, even when
+    // a divider could pass through the space between two of its words.
+    const tooWide = lines.some((l) => l.top > line.bottom && l.right - l.left > width &&
+      l.tokens.every((t, i) => !i || t.left - l.tokens[i - 1].right < h) && findCourse(l.text))
+    if (tooWide) continue
     const cut = (left: number) => below.filter((t) => Math.floor((t.left - left) / width) !== Math.floor((t.right - left) / width)).length
+    const project = (x: number) => x - Math.floor((x - low) / width) * width
+    const points = [...new Set([low, high, ...below.flatMap((t) => [t.left, t.right, t.box.centerX].map(project).filter((x) => x <= high))])].sort((a, b) => a - b)
     const steps = [0, -1, 1, -2, 2]
-    const edges = [first.center - width / 2, first.left - h / 2].flatMap((edge) => steps.map((step) => edge - first.day * width + (step * h) / 4))
+    const preferred = [first.center - width / 2, first.left - h / 2].flatMap((edge) => steps.map((step) => edge - first.day * width + (step * h) / 4))
+    const edges = [...preferred.filter((x) => x >= low && x <= high), ...points, ...points.slice(1).map((x, i) => (x + points[i]) / 2)]
     const left = edges.reduce((best, edge) => (cut(edge) < cut(best) ? edge : best))
     const places = edges.filter((edge) => cut(edge) === cut(left))
     if (cut(left) <= below.length / 20) return { bottom: line.bottom, left, places, width, named: new Set(names.map((n) => n.day)) }
@@ -138,7 +164,7 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
   if (!week) return tokens.length < all.length ? readBlocks(tokens, h, notes) : []
   const rows: RawRow[] = []
   const days = new Set<number>()
-  for (let day = -1; day < 7; day++) {
+  for (let day = -2; day < 7; day++) {
     // a weekday whose name was not read has a column too
     if (!week.named.has(day) && (day < 0 || day > 4)) continue
     const left = week.left + day * week.width
