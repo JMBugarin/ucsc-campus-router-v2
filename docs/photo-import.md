@@ -138,6 +138,8 @@ The other layouts read as before. I drew the 12 pictures from [draw.py](../mobil
 
 ## The class pages of MyUCSC
 
+The course aligned with the table takes precedence over courses in a menu to its left. The app asks you to check the course if two titles fit. A section label such as `DIS 01A - Discussion` stays in the table even when its time is on the next line. A clock in the timing column also keeps a row from becoming a title.
+
 The Class Schedule list is only one of the pages that a student can take a screenshot of. UCSC's [how-to guides](https://welcome.ucsc.edu/advising-enrollment/enroll/) for MyUCSC also show the shopping cart, the add, drop and swap pages, the week on the first page, and MyScheduler. Before this change the app read almost none of them.
 
 These pages differ from the list in a few ways:
