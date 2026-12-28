@@ -1,0 +1,44 @@
+import { nearestDetent, nextDetent, panelLayout } from './panel-layout';
+
+const none = { top: 0, right: 0, bottom: 0, left: 0 };
+const upright = { width: 402, height: 874, fontScale: 1 };
+const notch = { top: 59, right: 0, bottom: 34, left: 0 };
+
+it('is a sheet with three heights on an upright phone, 8 points from its edges', () => {
+  const { side, left, width, bottom, heights } = panelLayout(upright, notch, 0);
+  expect({ side, left, width, bottom }).toEqual({ side: false, left: 8, width: 386, bottom: 8 });
+  expect(heights).toEqual({ bar: 82, peek: 156, half: 402, full: 787 });
+});
+
+it('is 150 points high at least, 46 and 90 percent', () => {
+  expect(panelLayout({ width: 375, height: 667, fontScale: 1 }, { ...none, top: 20 }, 0).heights).toEqual({ bar: 60, peek: 150, half: 307, full: 600 });
+});
+
+it('shows a title in the largest text at its lowest height', () => {
+  const { heights } = panelLayout({ width: 320, height: 568, fontScale: 3 }, { ...none, bottom: 34 }, 0);
+  expect(heights.peek).toBe(22 + 56 + 8 + 82);
+  expect(heights.half).toBeGreaterThanOrEqual(heights.peek);
+});
+
+it.each([
+  ['a phone on its side', { width: 874, height: 402, fontScale: 1 }, { top: 0, right: 59, bottom: 21, left: 59 }, { left: 59, width: 392, bottom: 8, high: 386 }],
+  ['a small phone on its side', { width: 568, height: 320, fontScale: 1 }, none, { left: 8, width: 340.8, bottom: 8, high: 304 }],
+  ['a tablet', { width: 820, height: 1180, fontScale: 1 }, { ...none, top: 24, bottom: 20 }, { left: 16, width: 392, bottom: 16, high: 1140 }],
+  ['a low window of a narrow phone', { width: 360, height: 400, fontScale: 1 }, none, { left: 8, width: 344, bottom: 8, high: 384 }],
+])('is a side panel with one height on %s', (_, window, safe, { left, width, bottom, high }) => {
+  const layout = panelLayout(window, safe, 0);
+  expect(layout).toMatchObject({ side: true, left, width, bottom });
+  expect([layout.heights.peek, layout.heights.half, layout.heights.full]).toEqual([high, high, high]);
+});
+
+it('goes above the keyboard with its tab bar, but stays behind one on a phone on its side', () => {
+  expect(panelLayout(upright, notch, 0)).toMatchObject({ covered: 82, clear: 102 });
+  expect(panelLayout(upright, notch, 336)).toMatchObject({ bottom: 344, heights: { full: 463 }, covered: 60, clear: 416 });
+  expect(panelLayout({ width: 874, height: 402, fontScale: 1 }, { ...none, bottom: 21 }, 224)).toMatchObject({ bottom: 8, covered: 216, clear: 236 });
+});
+
+it('goes from one height to the next, and from a drag to the nearest', () => {
+  expect([nextDetent('peek'), nextDetent('half'), nextDetent('full')]).toEqual(['half', 'full', 'peek']);
+  const { heights } = panelLayout(upright, notch, 0);
+  expect([100, 270, 290, 590, 600, 900].map((at) => nearestDetent(heights, at))).toEqual(['peek', 'peek', 'half', 'half', 'full', 'full']);
+});

@@ -32,12 +32,13 @@ export const FieldRoom = createContext(Infinity);
 
 /**
  * Keeps the field in use in view: [view] goes to the scroll view around it and [room] to [FieldRoom]. Android does that
- * by itself, and an iPhone does only for a field of one line.
+ * by itself, and an iPhone does only for a field of one line. [covered] is the height of what lies over the view's end.
  */
-export function useShownField(keyboard: number) {
+export function useShownField(keyboard: number, covered = 0) {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const shownHeight = useRef(0);
-  const [room, setRoom] = useState(Infinity);
+  const [seen, setSeen] = useState(Infinity);
+  const room = seen - covered;
   const show = useCallback(
     (onlyIfGrown: boolean) => {
       const content = ref.current?.getInnerViewRef();
@@ -57,6 +58,6 @@ export function useShownField(keyboard: number) {
     const shown = Keyboard.addListener('keyboardDidShow', () => show(false));
     return () => shown.remove();
   }, [keyboard, room, show]);
-  const onLayout = (e: LayoutChangeEvent) => setRoom(e.nativeEvent.layout.height);
+  const onLayout = (e: LayoutChangeEvent) => setSeen(e.nativeEvent.layout.height);
   return { room, view: Platform.OS === 'ios' ? { ref, onLayout, onContentSizeChange: () => show(true) } : { onLayout } };
 }
