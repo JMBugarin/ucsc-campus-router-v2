@@ -1293,6 +1293,23 @@ describe('the tables of MyUCSC', () => {
     expect(all(list).map((r) => [r[0], r[3]])).toEqual([['ECE 101 | Lecture | [1, 3] | 17:20-18:55 | Oakes 222', false]]);
   });
 
+  it('a list with the menu of the page on its left', () => {
+    const list = (above: Cells) =>
+      all(
+        read(
+          [60, above],
+          [120, { 20: 'Drop Classes', 400: 'Class Nbr', 550: 'Section', 670: 'Days & Times', 1000: 'Room' }],
+          [170, { 400: '20019', 550: '01', 670: 'TuTh 9:50AM - 11:25AM', 1000: 'Oakes 222' }],
+        ),
+      );
+    expect(list({ 20: 'Class Schedule', 280: '>', 400: 'CSE 30 - Prog Abs: Python' })).toEqual([
+      ['CSE 30 |  | [1, 3] | 09:50-11:25 | Oakes 222', '01', 'Prog Abs: Python', false],
+    ]);
+    expect(list({ 40: 'Two of the next classes from CSE 101 moved to another room' })).toEqual([
+      [' |  | [1, 3] | 09:50-11:25 | Oakes 222', '01', '', true],
+    ]);
+  });
+
   it('a time on two lines beside the days', () => {
     const result = read(
       [60, { 40: 'Course', 240: 'Days', 340: 'Time', 560: 'Room' }],
@@ -1307,6 +1324,53 @@ describe('the tables of MyUCSC', () => {
       ['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Crown Clrm 202', '', '', false],
       ['ART 20 |  | [1, 3] | 17:20-18:55 | Oakes 222', '', '', false],
     ]);
+  });
+
+  const headings = { 400: 'Class Nbr', 550: 'Section', 670: 'Days & Times', 1000: 'Room' };
+  const twoTables = (above: Cells, first: Cells, second: Cells) =>
+    all(
+      read(
+        [10, { 20: '09/25/2027' }],
+        [60, { 400: 'CSE 30 - Prog Abs: Python' }],
+        [100, { 400: 'Enrolled 5.00', 722: 'Graded', ...above }],
+        [135, first],
+        [180, { 400: '20019', 550: '01', 670: 'TuTh 9:50AM - 11:25AM', 1000: 'Oakes 222' }],
+        [300, { 400: 'ART 20 - Intro Drawing' }],
+        [360, second],
+        [405, { 400: '20020', 550: '01', 670: 'MWF 1:20PM - 2:25PM', 1000: 'Oakes 105' }],
+      ),
+    );
+  const twoClasses = [
+    ['CSE 30 |  | [1, 3] | 09:50-11:25 | Oakes 222', '01', 'Prog Abs: Python', false],
+    ['ART 20 |  | [0, 2, 4] | 13:20-14:25 | Oakes 105', '01', 'Intro Drawing', false],
+  ];
+
+  it('a menu on the left whose words are headings too', () => {
+    expect(twoTables({ 20: 'Enrollment Dates' }, headings, headings)).toEqual(twoClasses);
+    expect(twoTables({ 20: 'Enrollment Dates', 400: 'Dropped 5.00' }, headings, headings)).toEqual(twoClasses.slice(1));
+    expect(twoTables({}, headings, { 20: 'Browse Course Catalog', ...headings })).toEqual(twoClasses);
+  });
+
+  it('a line about another course above a table, which is not its title', () => {
+    const line = { 200: 'CSE 101 students meet in Oakes 222' };
+    const days = read(
+      [60, line],
+      [120, { 40: 'Days', 240: 'Time', 560: 'Section', 760: 'Room' }],
+      [170, { 40: 'TuTh', 240: '9:50 AM - 11:25 AM', 560: '01', 760: 'Oakes 105' }],
+    );
+    expect(days.rows.map((r) => [brief(r), r.section])).toEqual([['CSE 101 |  | [1, 3] | 09:50-11:25 | Oakes 105', '01']]);
+    const course = read(
+      [60, line],
+      [120, { 20: 'Course', 240: 'Days', 340: 'Time', 660: 'Room' }],
+      [170, { 20: 'ART 20', 240: 'TuTh', 340: '9:50 AM - 11:25 AM', 660: 'Oakes 105' }],
+    );
+    expect(course.rows.map(brief)).toEqual(['ART 20 |  | [1, 3] | 09:50-11:25 | Oakes 105']);
+    const dates = read(
+      [60, { 340: 'CSE 30 - Prog Abs: Python' }],
+      [120, { 20: 'Dates', 340: 'Section', 460: 'Days & Times', 900: 'Room' }],
+      [170, { 20: '09/25/2027 - 12/04/2027', 340: '01', 460: 'TuTh 9:50AM - 11:25AM', 900: 'Oakes 105' }],
+    );
+    expect(dates.rows.map((r) => `${r.startDate} ${r.endDate}`)).toEqual(['2027-09-25 2027-12-04']);
   });
 });
 

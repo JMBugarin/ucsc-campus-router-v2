@@ -16,7 +16,7 @@ const column = (kind: ColumnKind, left: number, more: { weak?: boolean; right?: 
 
 class Band {
   constructor(
-    readonly lines: VisualLine[],
+    public lines: VisualLine[],
     public columns: Column[],
   ) {}
 
@@ -240,9 +240,28 @@ function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined,
     // a title with a word like `Time` can be the last line of the headings above it
     const isAbove = previous !== undefined && line.centerY < previous.bottom && line !== previous.lines.at(-1);
     if (band.top - line.bottom > 14 * h || isAbove) return null;
-    if (titleStart.test(line.text)) return line;
+    // a menu can be on the left of the table
+    const at = line.tokens.findIndex((t, i) => i > 0 && t.left > band.columns[0]!.left - 1.5 * h && t.left - line.tokens[i - 1]!.right > h);
+    const title = [line, new VisualLine(line.tokens.slice(Math.max(at, 0)))].find((l) => titleStart.test(l.text));
+    if (title !== undefined) return title;
   }
   return null;
+}
+
+/** Takes the words of a menu on the left of a table out of its headings, such as `Browse Course Catalog` or `Enrollment Dates`. */
+function leaveMenu(lines: VisualLine[], band: Band, previous: Band | undefined, h: number): void {
+  const title = titleAbove(lines, band, previous, h);
+  if (title === null) return;
+  const isBeside = ({ left }: { left: number }) => left < title.left - h;
+  const beside = band.columns.filter(isBeside);
+  const isCell = (l: VisualLine) => {
+    const words = l.tokens.filter(isBeside).map((t) => t.text);
+    return l.top > title.bottom && (titleStart.test(words.join(' ')) || words.some((w) => dateWord.test(w)));
+  };
+  if (beside.length === 0 || !beside.every((c) => c.kind === 'course' || c.kind === 'dates') || lines.some(isCell)) return;
+  const own = band.lines.map((l) => l.tokens.filter((t) => !isBeside(t))).filter((tokens) => tokens.some((t) => isHeaderWord(wordOf(t))));
+  band.lines = own.map((tokens) => new VisualLine(tokens));
+  band.columns = columnsOf(own.flat(), h);
 }
 
 const dateWord = /^[0-9OolI|]{1,2}\/[0-9OolI|]{1,2}\/[0-9OolIsB]{4}-?$/;
@@ -750,6 +769,7 @@ const isClass = (row: RawRow, h: number) =>
 /** The rows of every table with a heading row in the picture, as MyUCSC and most portals show a schedule. */
 export function readTables(lines: VisualLine[], h: number, notes: string[], readsFAsE = false): RawRow[] {
   const bands = findBands(lines, h);
+  bands.forEach((band, b) => leaveMenu(lines, band, bands[b - 1], h));
   borrowColumns(bands, h);
   // without a heading for the times, they are in the cell of the days
   for (const band of bands) {
