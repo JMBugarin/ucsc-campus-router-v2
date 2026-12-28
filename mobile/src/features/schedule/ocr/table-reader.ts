@@ -237,21 +237,33 @@ const titleStart = /^[A-Z][A-Z&]{1,4}\s?\d{1,3}[A-Z]{0,2}\b/;
 
 /** The title in a line, which can have a menu on its left. */
 function titleIn(line: VisualLine, { columns }: Band, h: number): VisualLine | undefined {
-  const at = line.tokens.findIndex((t, i) => i > 0 && t.left > columns[0]!.left - 1.5 * h && t.left - line.tokens[i - 1]!.right > h);
-  return [line, new VisualLine(line.tokens.slice(Math.max(at, 0)))].find((l) => titleStart.test(l.text));
+  const edge = columns[0]!.left;
+  const timing = columns.find((c) => timeColumn(c.kind));
+  const room = columns.find((c) => c.kind === 'room' && timing && c.left > timing.left);
+  if (timing && line.tokens.some((t) => t.left >= timing.left - 1.5 * h && t.left < (room?.left ?? Infinity) && hasClock(t.text))) return undefined;
+  const candidates = line.tokens.flatMap((t, i) => {
+    if (i && t.left - line.tokens[i - 1]!.right <= h) return [];
+    const part = i ? new VisualLine(line.tokens.slice(i)) : line;
+    if (!titleStart.test(part.text) || /^(?:LEC|LECT|DIS|DISC|LAB|SEM|STU|TUT|REC|FLD|IND|PRC|PRA|CLN|WRK|ACT|RES|INT|SUP)(?=\s?\d)/i.test(part.text)) return [];
+    return [part];
+  });
+  return candidates.sort((a, b) => Math.abs(a.left - edge) - Math.abs(b.left - edge))[0];
 }
 
 /** The title of a table. If it cannot be read, the title of the table above does not take its place. */
 function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined, h: number): VisualLine | null {
+  let fallback: VisualLine | null = null;
   for (const line of [...lines].reverse()) {
     if (line.bottom > band.top + 0.2 * h) continue;
     // a title with a word like `Time` can be the last line of the headings above it
     const isAbove = previous !== undefined && line.centerY < previous.bottom && line !== previous.lines.at(-1);
-    if (band.top - line.bottom > 14 * h || isAbove) return null;
+    if (band.top - line.bottom > 14 * h || isAbove) break;
     const title = titleIn(line, band, h);
-    if (title !== undefined) return title;
+    if (!title) continue;
+    if (title.left >= band.columns[0]!.left - h) return title;
+    fallback ??= title;
   }
-  return null;
+  return fallback;
 }
 
 /** Takes the words of a menu on the left of a table out of its headings, such as `Browse Course Catalog` or `Enrollment Dates`. */
@@ -778,6 +790,8 @@ function readBand(
   const end = Math.min(...headings.filter((t) => t.left > last && otherHeadings.has(wordOf(t))).map((t) => t.left));
   // the course can be under a heading that the reader does not know, so the title may not be its course
   const time = columns.find((c) => timeColumn(c.kind));
+  const uncertainTitle = title && (title.left < columns[0]!.left - h ||
+    lines.some((l) => l.bottom <= title.top && title.top - l.bottom < 2 * h && Math.abs(l.left - title.left) < h && titleIn(l, band, h)));
   const hidesCourse = time !== undefined && unnamed.some((x) => x.left > columns[1]!.left && x.left < time.left);
   const table = new Table(columns, h, unnamed, end);
   const classes = rowAnchors(region, table);
@@ -907,7 +921,7 @@ function readBand(
     if (title !== null) {
       row.cells.set('course', title.text);
       // office hours under the table have days and a time too
-      row.guessedCourse = hidesCourse || (withoutClass && !row.cells.has('room'));
+      row.guessedCourse = hidesCourse || !!uncertainTitle || (withoutClass && !row.cells.has('room'));
     } else if (withoutClass && above?.cells.has('course') && (own === undefined || secondLine.test(own))) {
       // a second time of the class above has no course of its own
       if (own !== undefined) above.cells.set('course', `${above.cells.get('course')} ${own}`);

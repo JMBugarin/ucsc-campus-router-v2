@@ -2673,3 +2673,35 @@ describe('ownership of days and clocks', () => {
     expect(rows.filter((r) => r.issues.has('guessedDays')).map((r) => r.course)).toEqual(['LIT 1', 'MATH 19A']);
   });
 });
+
+describe('titles beside meetings and menus', () => {
+  it.each(['DIS', 'LAB', 'LEC', 'SEM', 'STU', 'XYZ'])('keeps a timed %s section inside its table', (code) => {
+    const rows = positioned([
+      [40, 60, 'CSE 30 - Programming'], [40, 140, 'Section'], [310, 140, 'Days & Times'], [640, 140, 'Room'],
+      [40, 180, 'LEC 01'], [310, 180, 'MoWe 5:20PM - 6:55PM'], [640, 180, 'Cowell Acad 113'],
+      [40, 220, code + ' 01A - Discussion'], [310, 220, 'Fr 8:00AM - 9:05AM'], [640, 220, 'Merrill Acad 102'],
+      [40, 260, 'LAB 01B - Laboratory'], [310, 285, 'Tu 8:00AM - 9:05AM'], [640, 285, 'Cowell Acad 113'],
+    ]);
+    expect(rows.map((r) => [r.course, r.days, r.start])).toEqual([['CSE 30', [0, 2], '17:20'], ['CSE 30', [4], '08:00'], ['CSE 30', [1], '08:00']]);
+  });
+  it.each([100, 60])('chooses aligned courses with a menu at y=%s', (y) => {
+    const rows = positioned([
+      [20, y, 'ART 20 - Drawing'], [400, 60, 'CSE 30 - Programming'], [400, 100, 'Enrolled'],
+      [400, 140, 'Class Nbr'], [550, 140, 'Section'], [670, 140, 'Days & Times'], [1000, 140, 'Room'],
+      [400, 170, '20021'], [550, 170, '01'], [670, 170, 'MoWe 5:20PM - 6:55PM'], [1000, 170, 'Cowell Acad 113'],
+      [20, y + 200, 'HIS 10 - History'], [400, 260, 'ECON 113 - Econometrics'], [400, 300, 'Enrolled'],
+      [400, 340, 'Cass Nor'], [550, 340, 'Section'], [670, 340, 'Dover'], [1000, 340, 'Room'],
+      [400, 370, '20022'], [550, 370, '01'], [670, 370, 'TuTh 9:50AM - 11:25AM'], [1000, 370, 'Merrill Acad 102'],
+    ]);
+    expect(rows.map((r) => [r.course, r.days])).toEqual([['CSE 30', [0, 2]], ['ECON 113', [1, 3]]]);
+  });
+});
+
+it('asks for the course when two titles align with the same table', () => {
+  const rows = positioned([
+    [40, 35, 'ART 20 - Drawing'], [40, 60, 'CSE 30 - Programming'],
+    [40, 110, 'Section'], [310, 110, 'Days & Times'], [640, 110, 'Room'],
+    [40, 160, 'LEC 01'], [310, 160, 'MoWe 5:20PM - 6:55PM'], [640, 160, 'Cowell Acad 113'],
+  ]);
+  expect(rows[0]!.issues.has('guessedCourse')).toBe(true);
+});
