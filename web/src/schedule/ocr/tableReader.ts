@@ -301,6 +301,7 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
   const kinds: (ColumnKind | null)[] = []
   const indexOf = (kind: ColumnKind | null) => table.columns.findIndex((c) => c.kind === kind)
   let first = -1
+  let unnamed = 0
   for (const [i, t] of words.entries()) {
     let kind = table.kindOf(t)
     const last = words[i - 1]
@@ -308,13 +309,17 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
     if (i > 0 && before !== null && typedKinds(t.text) === null) {
       const gap = t.left - last.right
       if (!TIME_SUFFIX.test(t.text)) {
-        const cell = words.filter((_, k) => k < i && kinds[k] === before)
+        const cell = words.filter((_, k) => k >= unnamed && k < i && kinds[k] === before)
         // `CSE30` and `POLI` show no space, and the rest of the cell can come next
-        const space = cell.length > 1 ? last.left - cell[cell.length - 2].right : before === 'course' ? 0.75 * table.h : 0
-        const ends = gap > 2 * Math.max(space, 0.3 * table.h) && isComplete[before]?.(cell.map((w) => w.text).join(' '))
-        if (ends) first = indexOf(before) + 1
+        const least = before === 'course' || unnamed > 0 ? 0.75 * table.h : 0
+        const space = cell.length > 1 ? last.left - cell[cell.length - 2].right : least
+        const starts = gap > 2 * Math.max(space, 0.3 * table.h)
+        if (starts && isComplete[before]?.(cell.map((w) => w.text).join(' '))) first = indexOf(before) + 1
         const next = table.columns[first]
-        if (next && indexOf(kind) < first && !table.isUnnamed(t, next)) kind = next.kind
+        if (next && indexOf(kind) < first && (starts || indexOf(before) >= first)) {
+          if (table.isUnnamed(t, next)) unnamed = i
+          else kind = next.kind
+        }
       }
       const startsCell = kinds[i - 2] !== null && (kinds[i - 2] !== 'course' || TIME_SUFFIX.test(words[i - 2].text))
       const stays =
