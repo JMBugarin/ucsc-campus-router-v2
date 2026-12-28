@@ -187,7 +187,7 @@ describe('leveling a schedule photo', () => {
     row(135, 'Class Nbr', 'Section', 'Component', 'Days & Times', 'Room', 'Instructor');
     row(170, '32692', '01', 'Lecture', 'MoWeFr 9:20AM - 10:25AM', 'Kresge Acad 3201', 'Pat Doe');
     row(198, '44075', '01A', 'Discussion', 'Tu 5:20PM - 6:55PM', 'Oakes 222', 'Alex Example');
-    expect(read(lines)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201 unsureText', 'HIS 115A 1 17:20-18:55 Oakes 222']);
+    expect(read(lines)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201', 'HIS 115A 1 17:20-18:55 Oakes 222']);
   });
 
   it('uses the words as they are if leveling loses a time', () => {
@@ -207,9 +207,9 @@ describe('leveling a schedule photo', () => {
   });
 
   it.each([
-    [1.06, 'Pat Doe', ' unsureText', ' unsureText'],
+    [1.06, 'Pat Doe', '', ' unsureText'],
     [3.5, 'Pat Doe', ' unsureText', ''],
-    [1.5, 'Pat Day', '', ' unsureText'],
+    [1.5, 'Pat Day', '', ''],
   ])('asks only about the rooms that leveling changes (%s degrees)', (angle, teacher, first, second) => {
     expect(read(table(angle, teacher).lines)).toEqual([
       `HIS 115A 024 09:20-10:25 Kresge Acad 3201${first}`,
@@ -757,6 +757,54 @@ describe('a cell that does not start at its heading', () => {
       'CSE 30 |  | [0, 2, 4] | 13:20-14:25 | Thimann 101',
     ],
     [
+      'a teacher after two days, with an initial like a third one',
+      { 40: 'Course', 180: 'Days', 246: 'Instructor', 440: 'Time', 700: 'Room' },
+      { 40: 'CSE 30', 180: 'M W', 264: 'F Smith', 440: '1:20 PM - 2:25 PM', 700: 'Thimann 101' },
+      'CSE 30 |  | [0, 2] | 13:20-14:25 | Thimann 101',
+    ],
+    [
+      'a teacher after the days, with an initial like a day',
+      { 40: 'Course', 200: 'Days', 420: 'Instructor', 640: 'Time', 900: 'Room' },
+      { 40: 'CSE 30', 200: 'Tue', 420: 'A Friday', 640: '1:00 PM - 2:00 PM', 900: 'Thimann 101' },
+      'CSE 30 |  | [1] | 13:00-14:00 | Thimann 101',
+    ],
+    [
+      'a room left of a centred heading, with an initial first',
+      { 80: 'Location', 300: 'Days', 400: 'Course', 560: 'Time' },
+      { 40: 'J Baskin Engr 156', 300: 'TuTh', 400: 'CSE 30', 560: '1:20 PM - 2:25 PM' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | J Baskin Engr 156',
+    ],
+    [
+      'a teacher close beside two days, with an initial like a third one',
+      { 40: 'Course', 180: 'Days', 280: 'Instructor', 460: 'Time', 700: 'Room' },
+      { 40: 'CSE 30', 180: 'Mon Wed', 280: 'F Smith', 460: '1:20 PM - 2:25 PM', 700: 'Thimann 101' },
+      'CSE 30 |  | [0, 2] | 13:20-14:25 | Thimann 101',
+    ],
+    [
+      'a teacher right at the next heading, with an initial like a third day',
+      { 40: 'Course', 180: 'Days', 234: 'Instructor', 440: 'Time', 700: 'Room' },
+      { 40: 'CSE 30', 180: 'M W', 234: 'F Smith', 440: '1:20 PM - 2:25 PM', 700: 'Thimann 101' },
+      'CSE 30 |  | [0, 2] | 13:20-14:25 | Thimann 101',
+    ],
+    [
+      'days with wide spaces, close beside a section',
+      { 40: 'Course', 150: 'Room', 330: 'Time', 590: 'Days', 725: 'Section' },
+      { 40: 'CSE 30', 150: 'Thimann 101', 330: '1:20 PM - 2:25 PM', 590: 'Tue', 645: '&', 676: 'Thu', 725: '01' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
+    [
+      'a room close beside a campus',
+      { 40: 'Course', 150: 'Days', 260: 'Time', 500: 'Campus', 690: 'Room' },
+      { 40: 'CSE 30', 150: 'TuTh', 260: '1:20 PM - 2:25 PM', 500: 'Silicon Valley', 690: 'Thimann 101' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
+    [
+      'the number of a course under a heading of its own',
+      { 40: 'Class #', 170: 'Section', 300: 'Subject', 430: 'Course', 560: 'Days', 680: 'Time', 940: 'Room' },
+      { 40: '21248', 170: '01', 300: 'CSE', 442: '30', 560: 'TuTh', 680: '1:20 PM - 2:25 PM', 940: 'Thimann 101' },
+      'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
+    ],
+    [
       'the PM of a start under the next heading',
       { 40: 'Course', 150: 'Days', 240: 'Start', 324: 'End', 430: 'Room', 590: 'Instructor' },
       { 40: 'CSE 30', 150: 'TuTh', 240: '1:20 PM', 336: '2:25 PM', 446: 'Soc Sci 2 075', 640: 'Kim' },
@@ -870,6 +918,14 @@ describe('a cell that does not start at its heading', () => {
       { ...course, 260: 'TuTh', 380: '1:20 PM - 2:25 PM', 620: 'Thimann 101' },
     );
     expect(result.rows.map((r) => [r.course, r.title, r.location])).toEqual([['CSE 30', 'Systems', 'Thimann 101']]);
+  });
+
+  it.each<[string, Cells, Cells]>([
+    ['title', { 40: 'Course', 160: 'Title', 330: 'Units', 420: 'Days', 540: 'Time', 800: 'Room' }, { 160: 'Calculus', 366: '5' }],
+    ['course', { 40: 'Course Title', 330: 'Units', 420: 'Days', 540: 'Time', 800: 'Room' }, { 142: 'Calculus', 366: '5' }],
+  ])('leaves the units out of the %s', (_, heads, cells) => {
+    const result = table(heads, { 40: 'CSE 30', ...cells, 420: 'MWF', 540: '9:20 AM - 10:25 AM', 800: 'Thimann 101' });
+    expect(result.rows.map((r) => [r.course, r.title])).toEqual([['CSE 30', 'Calculus']]);
   });
 
   it('leaves out words that are left of all headings', () => {
@@ -1023,8 +1079,8 @@ describe('a row of a table without a course that can be read', () => {
   it('is left to the line reader if only a title and a section are under the headings', () => {
     const result = table(
       { 150: 'Course', 264: 'Section', 380: 'Days', 500: 'Time', 800: 'Room' },
-      { 4: 'CSE 30 Calculus II', 250: '01', 380: 'MWF', 500: '9:20 AM - 10:25 AM', 800: 'Thimann 101' },
-      { 20: 'ART 20 Drawing', 250: '02', 380: 'TuTh', 500: '10:40 AM - | 1:45 AM', 800: 'Oakes 222' },
+      { 4: 'CSE 30', 122: 'Calculus', 264: '01', 380: 'MWF', 500: '9:20 AM - 10:25 AM', 800: 'Thimann 101' },
+      { 44: 'ART 20', 142: 'Drawing', 264: '02', 380: 'TuTh', 500: '10:40 AM - | 1:45 AM', 800: 'Oakes 222' },
     );
     expect(briefs(result)).toEqual([text.get(morning), ' |  | [1, 3] | null-null | Oakes 222']);
   });
@@ -1334,6 +1390,106 @@ describe('the tables of MyUCSC', () => {
       [116, { 340: '10:25 AM' }],
     );
     expect(all(result)).toEqual([['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Crown Clrm 202', '', '', false]]);
+  });
+
+  it('a time whose first clock has a box over all of it', () => {
+    const page = new OcrPage()
+      .cells(60, { 40: 'Course', 240: 'Days', 340: 'Time', 640: 'Room' })
+      .cells(108, { 40: 'CSE 30', 240: 'MWF', 340: '9:20 AM - 10:25 AM', 640: 'Oakes 222' })
+      .build();
+    const readWith = (low: number, right: number) => {
+      const words = page.lines[1]!.words.map(({ text, box: b }) => {
+        const down = ['AM', '-', '10:25'].includes(text) && b.left < 500 ? low : 0;
+        return { text, box: new Box(b.left, b.top + down, text === '9:20' ? right : b.right, b.bottom + down) };
+      });
+      return all(parseSchedule(new RecognizedText(page.width, page.height, [page.lines[0]!, { ...page.lines[1]!, words }])));
+    };
+    const whole = [['CSE 30 |  | [0, 2, 4] | 09:20-10:25 | Oakes 222', '', '', false]];
+    expect(readWith(4, 556)).toEqual(whole);
+    // the end can be higher than the start on a line that is not level
+    expect(readWith(-8, 388)).toEqual(whole);
+  });
+
+  it.each([
+    ['of their own', { time: 360, days: 620 }],
+    ['that is one', { days: 360, time: 460 }],
+  ])('days, a time or a room a little nearer to a class that has `TBA` or none (columns %s)', (_, { days, time }) => {
+    const page = (first: Cells, between: Cells, second: Cells) =>
+      read(
+        [60, { 40: 'Course', 160: 'Title', [days]: 'Days', [time]: 'Time', 760: 'Room' }],
+        [108, { 40: 'CSE 30', 160: 'Programming', ...first }],
+        [138, { 160: 'Abstractions' }],
+        [170, between],
+        [228, { 40: 'HIS 10', 160: 'History', ...second }],
+        [258, { 160: 'of Art' }],
+        [288, { 160: 'in Europe' }],
+      ).rows.map((r) => [brief(r), needsReview(r)]);
+    const first: Cells = { [days]: 'MoWe', [time]: '9:20AM - 10:25AM', 760: 'Oakes 222' };
+    const second: Cells = { [days]: 'TuTh', [time]: '1:20PM - 2:25PM', 760: 'Thimann 101' };
+    const only = (cells: Cells, ...places: number[]): Cells => Object.fromEntries(places.map((x) => [x, cells[x]!]));
+    const next = ['HIS 10 |  | [1, 3] | 13:20-14:25 | Thimann 101', false];
+    expect(page({ ...first, [time]: 'TBA' }, only(second, time), only(second, days, 760))).toEqual([
+      ['CSE 30 |  | [0, 2] | null-null | Oakes 222', true],
+      next,
+    ]);
+    expect(page({ ...first, [days]: 'TBA', [time]: 'TBA' }, only(second, days, time), only(second, 760))).toEqual([
+      ['CSE 30 |  | [] | null-null | Oakes 222', true],
+      next,
+    ]);
+    // with nothing where it was, it can belong to either class
+    expect(page(only(first, days, 760), only(second, time), only(second, days, 760))[0]![1]).toBe(true);
+    expect(page(only(first, time, 760), only(second, days), only(second, time, 760))[0]![1]).toBe(true);
+    expect(page(only(first, days, time), only(second, 760), only(second, days, time))[0]![1]).toBe(true);
+    // not if the nearer class has its own or says that it has none, or the word says nothing
+    const mine = ['CSE 30 |  | [0, 2] | 09:20-10:25 | Oakes 222', false];
+    expect(page(only(first, days, time), only(first, 760), second)[0]).toEqual(mine);
+    expect(page(only(first, days, 760), only(first, time), second)[0]).toEqual(mine);
+    expect(page(only(first, time, 760), only(first, days), second)[0]).toEqual(mine);
+    const later: Cells = { ...second, [days]: 'TBA', [time]: 'TBA' };
+    expect(page(only(first, days, 760), only(first, time), later)[0]).toEqual(mine);
+    expect(page(only(first, time, 760), only(first, days), later)[0]).toEqual(mine);
+    expect(page(first, { [time]: 'TBA' }, only(second, days, 760))[0]).toEqual(mine);
+    // a room can be on two lines
+    expect(page({ ...first, 760: 'Nat Sci 2' }, { 760: 'Annex 101' }, second)[0]).toEqual(['CSE 30 |  | [0, 2] | 09:20-10:25 | Nat Sci 2 Annex 101', false]);
+  });
+
+  it('the end of a time a little nearer to the next class', () => {
+    const rowsOf = (...lines: [number, Cells][]) => read(...lines).rows.map((r) => [brief(r), needsReview(r)]);
+    const page = (start: string, end: string, next: string, left = 240) =>
+      rowsOf(
+        [60, { 40: 'Class', 240: 'Days/Times', 560: 'Room' }],
+        [103, { 240: 'MoWeFr' }],
+        [115, { 40: 'LIT 1-01' }],
+        [127, { 240: start, 560: 'Oakes 222' }],
+        [139, { 40: '(36871)' }],
+        [151, { [left]: end }],
+        [177, { 40: 'LIT 1-01C', 240: next, 560: 'Thimann 101' }],
+        [201, { 40: '(21415)', 240: '3:20PM' }],
+      );
+    const both = [
+      ['LIT 1 |  | [0, 2, 4] | 14:40-15:45 | Oakes 222', false],
+      ['LIT 1 |  | [4] | 13:20-15:20 | Thimann 101', false],
+    ];
+    expect(page('2:40PM -', '3:45PM', 'Fr 1:20PM -')).toEqual(both);
+    expect(page('2:40 PM -', '3:45 PM', 'Fr 1:20 PM -')).toEqual(both);
+    const apart = rowsOf(
+      [60, { 40: 'Class', 240: 'Time', 420: 'Days', 560: 'Room' }],
+      [115, { 40: 'LIT 1-01', 420: 'MoWeFr' }],
+      [127, { 240: '2:40PM -', 560: 'Oakes 222' }],
+      [139, { 40: '(36871)' }],
+      [151, { 240: '3:45PM' }],
+      [177, { 40: 'LIT 1-01C', 240: '1:20PM -', 420: 'Fr', 560: 'Thimann 101' }],
+      [201, { 40: '(21415)', 240: '3:20PM' }],
+    );
+    expect(apart).toEqual(both);
+    // it stays where it is if the class above has a whole time or no start, the class below has no whole time without it,
+    // or it is after the start, as in a line that is not level
+    const asked = (...cells: Parameters<typeof page>) => page(...cells).map((r) => r[1]);
+    expect(asked('2:40PM - 3:45PM', '4:45PM', 'Fr 1:20PM -')).toEqual([false, true]);
+    expect(asked('TBA', '3:45PM', 'Fr 1:20PM -')).toEqual([true, true]);
+    expect(asked('2:40PM -', '3:45PM', 'Fr')).toEqual([true, true]);
+    expect(asked('2:40PM -', 'Mo 3:45PM', 'Fr 1:20PM -')).toEqual([true, true]);
+    expect(asked('2:40PM -', '3:45PM', 'Fr 1:20PM -', 348)).toEqual([true, true]);
   });
 
   const headings = { 400: 'Class Nbr', 550: 'Section', 670: 'Days & Times', 1000: 'Room' };
@@ -1992,9 +2148,9 @@ describe('a reader that often takes the F of a day code for an E', () => {
   });
 
   it.each([
-    ['W, E • 11;40 AM - 1;15 PM', [2, 4], 'Who Are'],
-    ['W, E at 11;40 AM - 1;15 PM', [2, 4], 'Who Are'],
-    ['W E; Lec 7;10 PM - 8;45 PM', [2, 4], 'Who Are W'],
+    ['W, E • 11;40 AM - 1;15 PM', [2, 4], 'Who Are We'],
+    ['W, E at 11;40 AM - 1;15 PM', [2, 4], 'Who Are We'],
+    ['W E; Lec 7;10 PM - 8;45 PM', [2, 4], 'Who Are We'],
     ['M / TU/W&E. Staff 9:20 AM - 10:25 AM', [0, 1, 2, 4], 'History'],
   ] as const)('places %s like the printed Friday under a centred heading', (when, expected, title) => {
     const page = (text: string) => new OcrPage()
@@ -2147,6 +2303,18 @@ describe('rows that need a look', () => {
     ]);
   });
 
+  it.each([['Mo,wWe', [0]], ['Monday, Wedresday', [0]], ['Tw/Th', [3]]] as const)('days of a table with one that cannot be read are flagged: %s', (days, found) => {
+    const row = single(table({ 40: 'Course', 180: 'Days', 420: 'Time', 660: 'Room' }, { 40: 'CSE 30', 180: days, 420: '1:20 PM - 2:25 PM', 660: 'Thimann 101' }));
+    expect(row.days).toEqual(found);
+    expect(issuesOf(row)).toEqual(new Set<RowIssue>(['guessedDays']));
+  });
+
+  it('days after the time of a table are not', () => {
+    const row = single(table({ 40: 'Course', 180: 'Days & Times', 560: 'Room' }, { 40: 'CSE 30', 180: '9:20 AM - 10:25 AM, MWF', 560: 'Thimann 101' }));
+    expect(row.days).toEqual([0, 2, 4]);
+    expect(issuesOf(row)).toEqual(new Set());
+  });
+
   it('AM and PM guessed from school hours is flagged', () => {
     const row = single(parse(oneRow('MWF', '1:20 - 2:25')));
     expect([row.start, row.end]).toEqual(['13:20', '14:25']);
@@ -2167,6 +2335,23 @@ describe('rows that need a look', () => {
     const row = single(parse(p));
     expect(row.issues.has('unsureText')).toBe(true);
     expect(needsReview(row)).toBe(true);
+  });
+
+  it.each([
+    ['1:20 PM - 2:25 PM', 'Crown Classroom'],
+    ['1:20 PM - 2:25 PM', 'Soc Sci 2'],
+    ['1:20 PM - 2:25 PM 3:30 PM', 'Thimann 101'],
+    ['1:20 PM 2:25 PM -', 'Thimann 101'],
+  ])('a cell of a table that was cut or has words of another row is flagged: %s in %s', (time, room) => {
+    const row = single(table({ 40: 'Course', 180: 'Days', 300: 'Time', 660: 'Room' }, { 40: 'CSE 30', 180: 'TuTh', 300: time, 660: room }));
+    expect([row.start, row.end, row.location]).toEqual(['13:20', '14:25', room]);
+    expect(issuesOf(row)).toEqual(new Set<RowIssue>(['unsureText']));
+  });
+
+  it.each(['1:20 PM - 2:25 PM -', '1:20 PM to 2:25 PM', '1:20 PM 2:25 PM'])('a whole time under the heading of the starts is not: %s', (time) => {
+    const row = single(table({ 40: 'Course', 180: 'Days', 300: 'Start', 560: 'End', 660: 'Room' }, { 40: 'CSE 30', 180: 'TuTh', 300: time, 660: 'Thimann 101' }));
+    expect([row.start, row.end]).toEqual(['13:20', '14:25']);
+    expect(issuesOf(row)).toEqual(new Set());
   });
 
   it('a course read with a guess in it is flagged', () => {

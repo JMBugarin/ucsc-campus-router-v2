@@ -96,7 +96,7 @@ function columnsOf(tokens: Token[], h: number): Column[] {
         kind = 'nbr';
         consumed = 1;
       } else if (!hasNbr) {
-        columns.push(column('course', sorted[i]!.left, { weak: true }));
+        columns.push(column('course', sorted[i]!.left, { weak: true, right: sorted[i]!.right }));
       }
     } else if (w.startsWith('start') && w.includes('/')) {
       kind = 'dates';
@@ -124,7 +124,7 @@ function columnsOf(tokens: Token[], h: number): Column[] {
     // `Class` far left of `Section` can be a word of a menu beside the table
     if (isFar(c) && isNamed) continue;
     // Just before `Section` and `Component` it heads the class numbers, as it does on MyUCSC
-    const col = c.weak && section !== null && named.has('component') ? column('nbr', c.left) : c;
+    const col = c.weak && section !== null && named.has('component') ? column('nbr', c.left, { right: c.right }) : c;
     if (!seen.has(col.kind)) {
       seen.add(col.kind);
       result.push(col);
@@ -142,7 +142,7 @@ function addMisreadRoom(columns: Column[], headings: Token[], h: number): void {
   const after = timing.map((c) => c.right ?? c.left).reduce((a, b) => Math.max(a, b));
   const between = headings.filter((t) => t.left > after + 0.5 * h && t.right < instructor.left && wordOf(t).length >= 3);
   if (between.length === 1) {
-    columns.push(column('room', between[0]!.left));
+    columns.push(column('room', between[0]!.left, { right: between[0]!.right }));
     dartSort(columns, byLeft);
   }
 }
@@ -277,10 +277,24 @@ function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | n
   const word = withFriday(text.replace(/(day),$/i, '$1'));
   const days = findDays(word);
   if (days !== null && days.from === 0 && days.to === word.length && days.certainty !== 'guessed') {
-    // a lone `R` is Thursday, and also an initial: only believed beside the times, like `M W F`
-    return { kinds: new Set(['daysTimes', 'days']), reach: /[A-Za-z]{2}|[/&]/.test(text) ? 15 : 4 };
+    // a lone `R` is Thursday, and also an initial: only believed beside the times, like `M W`
+    return { kinds: new Set(['daysTimes', 'days']), reach: /[A-Za-z]{2}|[/&]/.test(text) ? 15 : 3 };
   }
   return null;
+}
+
+/** What a cell says about the time: a time, something else such as `TBA`, or nothing. */
+function timeIn(cell: readonly Token[] = []): 'time' | 'other' | 'nothing' {
+  if (hasClock(cell.map((t) => t.text).join(' '))) return 'time';
+  return cell.every((t) => typedKinds(t.text) !== null) ? 'nothing' : 'other';
+}
+
+/** Whether a cell says what this word of another row says: a room, days or a time. */
+function answers(cell: readonly Token[] = [], word: Token, kind: ColumnKind): boolean {
+  if (kind === 'room') return cell.length > 0;
+  const isDay = (t: Token) => typedKinds(t.text)?.kinds.has('days') === true;
+  const said = timeIn(cell);
+  return typedKinds(word.text) === null || said === 'other' || (isDay(word) ? cell.some(isDay) : said === 'time');
 }
 
 /** The lines of a cell. Lines can be so close that they look like one, but a clock above another one is the start of the time. */
@@ -290,7 +304,8 @@ function linesOf(tokens: Token[], h: number): VisualLine[] {
       line.tokens.filter((t) => clockWord.test(t.text)),
       (a, b) => compareNum(a.centerY, b.centerY),
     );
-    if (first === undefined || second === undefined || Math.min(first.right, second.right) - Math.max(first.left, second.left) < h) return [line];
+    if (first === undefined || second === undefined || second.centerY - first.centerY < 0.3 * h) return [line];
+    if (Math.min(first.right, second.right) - Math.max(first.left, second.left) < h) return [line];
     const isFirst = (t: Token) => Math.abs(t.centerY - first.centerY) < Math.abs(t.centerY - second.centerY);
     return [line.tokens.filter(isFirst), line.tokens.filter((t) => !isFirst(t))].filter((l) => l.length > 0).map((l) => new VisualLine(l));
   });
@@ -318,22 +333,54 @@ function moveRoomNumberUp(above: Token[] | undefined, cell: Map<ColumnKind, Toke
   );
 }
 
+/** The end of a time alone above a whole time is the last line of the class above, when that one has only a start. */
+function moveEndUp(above: Map<ColumnKind, Token[]> | undefined, cell: Map<ColumnKind, Token[]>, h: number): void {
+  const textOf = (lines: VisualLine[]) => lines.map((l) => l.text).join(' ');
+  for (const kind of ['times', 'daysTimes'] as const) {
+    const start = linesOf(above?.get(kind) ?? [], h);
+    const [end, ...time] = linesOf(cell.get(kind) ?? [], h);
+    if (start.length === 0 || end === undefined || !endOfTime.test(end.text) || findTimeRange(textOf(time)) === null) continue;
+    if (findTimeRange(textOf(start)) !== null || findTimeRange(textOf([...start, end])) === null) continue;
+    // beyond the start, it is the end of a line that is not level
+    if (end.tokens[0]!.left > start.at(-1)!.tokens.at(-1)!.right) continue;
+    above!.get(kind)!.push(...end.tokens);
+    cell.set(
+      kind,
+      time.flatMap((l) => l.tokens),
+    );
+  }
+}
+
 const idToken = /^(?!20\d\d$)[0-9OolI|]{4,9}[A-Za-z]?$/;
 const sectionToken = /^[0-9OolI|]{2}[A-Za-z]?$/;
 const roomNumber = /^[A-Za-z]?[0-9]{1,4}[A-Za-z]?$/;
 const timeSuffix = /^[AP]\.?M\.?$/i;
+const endOfTime = new RegExp(`^(?:- ?)?${clock}(?: [AP]\\.?M\\.?)?$`, 'i');
 const endOfRoom = /^(?:[^0-9]+ [A-Za-z]?[0-9]{1,4}|[0-9] [0-9]{2,4})[A-Za-z]?$/;
 
 /** Whether a word is the number of the room before it. A section and an hour (`9 AM`) can be a number too. */
 const endsRoom = (room: string, number: string, kind: ColumnKind | null, next = '') =>
   kind !== 'section' && !(number.length < 3 && timeSuffix.test(next)) && endOfRoom.test(`${room} ${number}`);
 
+/** A number under a heading such as `Units`. */
+const units = /^[0-9]{1,2}(?:[.,][0-9]{1,2})?$/;
+
+/** The words around this one with no wide gap between them: a cell, or more than one when they are close together. */
+function cellAround(words: readonly Token[], i: number, h: number): Token[] {
+  const isNext = (k: number) => k > 0 && k < words.length && words[k]!.left - words[k - 1]!.right <= h;
+  let from = i;
+  let to = i;
+  while (isNext(from)) from--;
+  while (isNext(to + 1)) to++;
+  return words.slice(from, to + 1);
+}
+
 class Table {
   constructor(
     readonly columns: Column[],
     readonly h: number,
-    /** Where the headings start that name no column, such as `Units`. */
-    readonly unnamed: readonly number[],
+    /** Where the headings are that name no column, such as `Units`. */
+    readonly unnamed: readonly Token[],
     /** Where the first column after these starts, such as `Credits`. */
     readonly end: number,
   ) {}
@@ -344,7 +391,22 @@ class Table {
 
   /** Whether a word is nearer to a heading that names no column than to the next column. */
   isUnnamed(t: Token, next: Column): boolean {
-    return this.unnamed.some((x) => Math.abs(t.left - x) < Math.abs(t.left - next.left));
+    return this.unnamed.some((x) => Math.abs(t.left - x.left) < Math.abs(t.left - next.left));
+  }
+
+  /** The column of a word whose cell is under one heading only, or undefined if the heading and the word do not tell it. */
+  columnOf(t: Token, cell: readonly Token[]): ColumnKind | null | undefined {
+    const [left, right] = [cell[0]!.left, cell.at(-1)!.right];
+    const isOver = (x: { left: number; right: number | null }) =>
+      x.right === null ? Math.abs(x.left - left) < this.h : x.left < right && x.right > left;
+    const over = this.columns.filter(isOver);
+    const others = this.unnamed.filter(isOver);
+    if (over.length === 0 && others.some((x) => !isHeaderWord(wordOf(x))) && cell.length === 1 && units.test(t.text)) return null;
+    if (over.length !== 1 || others.length > 0) return undefined;
+    const { kind } = over[0]!;
+    const isText = (w: Token) => typedKinds(w.text) === null && !timeSuffix.test(w.text);
+    const fits = dayColumn(kind) || timeColumn(kind) ? cell.every(isText) || typedKinds(t.text)?.kinds.has(kind) : cell.some(isText);
+    return fits ? kind : undefined;
   }
 
   kindOf(t: Token, text = t.text): ColumnKind | null {
@@ -357,11 +419,9 @@ class Table {
       for (const c of this.columns) {
         if (typed.kinds.has(c.kind) && (nearest === null || away(c) < away(nearest))) nearest = c;
       }
-      // a teacher can be called `Mo` or `Su`
+      // a teacher can be called `Mo` or `Su`, or `F Smith`
       const named = typed.kinds.has('days') && this.columns.some((c) => !typed.kinds.has(c.kind) && Math.abs(t.left - c.left) <= 0.5 * this.h);
-      // and the `R.` of `Kim, R.` can be left of the days
-      const initial = nearest !== null && t.left < nearest.left && typed.reach < 15;
-      if (nearest !== null && away(nearest) <= (named || initial ? 3 : typed.reach) * this.h) return nearest.kind;
+      if (nearest !== null && away(nearest) <= (named ? (t.text.length > 1 ? 3 : 0) : typed.reach) * this.h) return nearest.kind;
     }
     if (t.right > this.end) return null;
     let found: ColumnKind | null = null;
@@ -412,6 +472,14 @@ const endsCourse = (subject: string, number: string) => {
   return course !== null && course.to > subject.length;
 };
 
+/** Whether a word goes on with a list of days, such as the `F` of `M W F` under the next heading, and is no initial. */
+function endsDays(words: readonly Token[], i: number, kinds: readonly (ColumnKind | null)[], h: number): boolean {
+  const [a, b, c] = words.slice(Math.max(0, i - 2), i + 1);
+  if (c === undefined || !kinds.slice(-2).every(dayColumn) || ![a!, b!, c].every((t) => typedKinds(t.text)?.kinds.has('days'))) return false;
+  const more = c.left - b!.right - (b!.left - a!.right);
+  return more < 0.5 * h && (more < 0.1 * h || c.left - b!.right <= (words[i + 1]?.left ?? Infinity) - c.right);
+}
+
 const isComplete: Partial<Record<ColumnKind, (cell: string) => boolean>> = {
   course: (cell) => findCourse(cell) !== null,
   days: (cell) => findDays(cell)?.to === cell.length,
@@ -430,9 +498,15 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
   let first = -1;
   let unnamed = 0;
   for (const [i, t] of words.entries()) {
-    let kind = table.kindOf(t);
     const last = words[i - 1];
     const before = kinds[i - 1] ?? null;
+    const own = endsDays(words, i, kinds, table.h) ? before : table.columnOf(t, cellAround(words, i, table.h));
+    if (own !== undefined) {
+      if (own === null) unnamed = i;
+      kinds.push(own);
+      continue;
+    }
+    let kind = table.kindOf(t);
     if (last !== undefined && before !== null && typedKinds(t.text) === null) {
       const gap = t.left - last.right;
       if (!timeSuffix.test(t.text)) {
@@ -676,14 +750,12 @@ function readBand(
   addClassNumbers(named, region, h);
   const headings = band.lines.flatMap((l) => l.tokens);
   const columns = headings.length > 0 ? moveToCells(named, headings, region, h) : named;
-  const unnamed = headings
-    .map((t) => t.left)
-    .filter((x) => !columns.some((c) => x > c.left - 1.5 * h && x < (c.right ?? c.left + 1.5 * h)));
+  const unnamed = headings.filter(({ left }) => !columns.some((c) => left > c.left - 1.5 * h && left < (c.right ?? c.left + 1.5 * h)));
   const last = Math.max(...columns.map((c) => c.left));
   const end = Math.min(...headings.filter((t) => t.left > last && otherHeadings.has(wordOf(t))).map((t) => t.left));
   // the course can be under a heading that the reader does not know, so the title may not be its course
   const time = columns.find((c) => timeColumn(c.kind));
-  const hidesCourse = time !== undefined && unnamed.some((x) => x > columns[1]!.left && x < time.left);
+  const hidesCourse = time !== undefined && unnamed.some((x) => x.left > columns[1]!.left && x.left < time.left);
   const table = new Table(columns, h, unnamed, end);
   const classes = rowAnchors(region, table);
   // the words of a cell that wraps are on lines above and below the class number, so each word goes to the nearest
@@ -709,6 +781,7 @@ function readBand(
   }
   const cells = anchors.map(() => new Map<ColumnKind, Token[]>());
   const uncertain = new Set<number>();
+  const contested: { word: Token; kind: ColumnKind; row: number; closest: number }[] = [];
   const previous = new Map<Token, Token>();
   const roomLeft = columns.find((c) => c.kind === 'room')?.left;
   const used = anchors.map(() => [] as Token[]);
@@ -729,11 +802,19 @@ function readBand(
       const away = (k: number) =>
         Math.max(anchors[k]!.y - t.centerY, Math.min(t.centerY - anchors[k]!.y, t.centerY - anchors[k]!.end + 0.45 * reach));
       let nearest = 0;
+      let closest = 0;
       for (let k = 1; k < anchors.length; k++) {
         // halfway between a class and a row without one, a word belongs to the row above
         const least = anchors[k]!.withoutClass || anchors[nearest]!.withoutClass ? 0.2 * h : 0;
         const end = ends[k - 1]!;
         if (end !== null ? t.centerY > end : away(k) < away(nearest) - least) nearest = k;
+        if (Math.abs(anchors[k]!.y - t.centerY) < Math.abs(anchors[closest]!.y - t.centerY) - least) closest = k;
+      }
+      if (closest !== nearest && (kind === 'room' || dayColumn(kind) || timeColumn(kind))) {
+        // the space between two rows can be wrong: a row that already says `TBA` does not take the time of the next one
+        const above = cells[nearest]!.get(kind)?.filter((w) => !line.tokens.includes(w));
+        if (kind !== 'room' && timeIn(above) === 'other') nearest = closest;
+        else contested.push({ word: t, kind, row: nearest, closest });
       }
       if (timeColumn(kind) && roomLeft === undefined) {
         // without a column for it, the room is on the lines after the time
@@ -748,12 +829,17 @@ function readBand(
       used[nearest]!.push(t);
     }
   }
-  cells.forEach((cell, k) => moveRoomNumberUp(cells[k - 1]?.get('room'), cell, h));
+  cells.forEach((cell, k) => {
+    moveRoomNumberUp(cells[k - 1]?.get('room'), cell, h);
+    moveEndUp(cells[k - 1], cell, h);
+  });
+  const unsure = new Set(contested.filter(({ word, kind, closest }) => !answers(cells[closest]!.get(kind), word, kind)).map(({ row }) => row));
   let above: RawRow | undefined;
   return anchors.map(({ withoutClass }, k) => {
     const row = new RawRow('table');
     row.withoutClass = withoutClass;
     row.guessedDays = uncertain.has(k);
+    row.unsure = unsure.has(k);
     row.tokens.push(...used[k]!);
     const textOf = (tokens: Token[]) =>
       linesOf(tokens, h)

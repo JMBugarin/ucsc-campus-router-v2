@@ -135,7 +135,7 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
     const words = tokens.filter((t) => t.box.centerY > week.bottom && t.box.centerX >= left && t.box.centerX < left + week.width)
     for (const row of readBlocks(words, h, notes)) {
       row.cells.set('days', DAY_CODES[(day + 7) % 7])
-      if (!week.named.has(day)) row.guessedRoom = true
+      if (!week.named.has(day)) row.unsure = true
       days.add(day)
       rows.push(row)
     }

@@ -11,6 +11,7 @@ import {
   findSection,
   findSectionAndComponent,
   findTimeRange,
+  hasClock,
   isSubject,
   type ReadDays,
   sectionOfCell,
@@ -27,13 +28,27 @@ const details = /^[\s-]*(?:[0-9OolI|]{1,3}[A-Za-z]?)?\s*([A-Z]{3})?\s*(?:[([]?[0
 /** A title with the kind of class after it: `Intro Sociology (Lecture)`. */
 const titleAndKind = /^(.*\S)\s*\(([A-Za-z]{5,})\)?$/;
 
+/** A room that has a number after this name, such as `Crown Classroom 208` or `Soc Sci 2 075`. */
+const needsNumber = /(?:\b(?:classroom|clrm|acad|engr|unit|annex)|\b(?:sci|engineering) [0-9])$/i;
+
+/** Whether the time of a row has words of another row: a clock is left over, or a dash that is not between the two clocks. */
+function isMixed(text: string, range: { from: number; to: number } | null): boolean {
+  if (range === null) return false;
+  const rest = `${text.slice(0, range.from)} ${text.slice(range.to)}`;
+  return hasClock(rest) || (/[-‐-―−]/.test(rest) && /^[0-9\s:.apm]+$/i.test(text.slice(range.from, range.to)));
+}
+
+/** Whether the days of a table go on with a word that is no day, such as `Mo,wWe`. An `AM,` can be before them. */
+const isCut = (text: string, days: { from: number; to: number }) =>
+  /[a-ln-z]\s?[,/&]\s?$/i.test(text.slice(0, days.from)) || /^\s?[,/&]\s?[a-z]/i.test(text.slice(days.to));
+
 /** A class from the cells of one row, with how sure the reading is, or null when the row has nothing of a class. */
 export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow | null {
   const cell = (kind: ColumnKind) => dartTrim((raw.cells.get(kind) ?? '').replaceAll(cellBreak, ' ').replace(/\s+/g, ' '));
   const issues = new Set<RowIssue>();
   let timeText = raw.cells.get('daysTimes') ?? '';
   if (timeText === '') timeText = raw.cells.get('times') ?? '';
-  if (timeText === '' && (cell('start') !== '' || cell('end') !== '')) timeText = `${cell('start')} - ${cell('end')}`;
+  if (timeText === '') timeText = [cell('start'), cell('end')].filter((clock) => clock !== '').join(' - ');
   const range = findTimeRange(timeText);
   const loneStart = range === null ? (findLoneTime(timeText)?.time ?? null) : null;
   if (range === null) issues.add('noTime');
@@ -43,7 +58,7 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   const daysMatch = daysCell !== '' ? readDays(daysCell) : readDays(timeText, range?.from ?? null);
   if (raw.guessedDays) issues.add('guessedDays');
   if (daysMatch === null) issues.add('noDays');
-  else if (daysMatch.certainty === 'guessed') issues.add('guessedDays');
+  else if (daysMatch.certainty === 'guessed' || (raw.structure === 'table' && isCut(daysCell || timeText, daysMatch))) issues.add('guessedDays');
   else if (daysMatch.certainty === 'repaired') issues.add('correctedText');
   const courseText = cell('course');
   const course = findCourse(courseText);
@@ -103,8 +118,9 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   for (const t of raw.tokens) {
     if (t.confidence < lowest) lowest = t.confidence;
   }
+  const isCutShort = raw.structure === 'table' && (needsNumber.test(room) || isMixed(timeText, range));
   // no class starts before seven in the morning
-  if (lowest < unsureBelow || raw.guessedRoom || (range !== null && range.start < '07:00')) issues.add('unsureText');
+  if (lowest < unsureBelow || raw.unsure || isCutShort || (range !== null && range.start < '07:00')) issues.add('unsureText');
   let confidence = structureCertainty[raw.structure];
   for (const issue of issues) confidence *= severityFactor[rowIssues[issue].severity];
   return {
