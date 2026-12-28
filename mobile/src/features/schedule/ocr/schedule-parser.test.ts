@@ -1396,11 +1396,12 @@ describe('the tables of MyUCSC', () => {
     });
 
     it('beside its first class', () => {
-      const result = read(...table(60, 'CSE 30 - Prog Abs: Python', headings, cse), ...table(260, 'ECON 113 - Econometrics', {}, econ), [
-        358,
-        { 800: 'Room' },
-      ]);
-      expect(brief4(result)).toEqual(rows.slice(0, 2));
+      const result = read(
+        ...table(60, 'CSE 30 - Prog Abs: Python', headings, cse),
+        ...table(260, 'ECON 113 - Econometrics', {}, { ...econ, 800: 'Class Unit 2' }),
+        [358, { 800: 'Room' }],
+      );
+      expect(brief4(result)).toEqual([rows[0], ['ECON 113 | Lecture | [1, 3] | 09:50-11:25 | Class Unit 2', false]]);
     });
 
     it('and what is known about its status', () => {
@@ -1420,10 +1421,12 @@ describe('the tables of MyUCSC', () => {
         [140, { 40: 'Section', 310: 'Days & Times', 640: 'Room' }],
         [180, { 40: 'LEC 01', 310: 'MoWe 5:20PM - 6:55PM', 640: 'Oakes 222' }],
         [220, { 40: 'DIS 01A', 310: 'Fr 8:00AM - 9:05AM', 640: 'Oakes 105' }],
+        [260, { 40: 'CSE 30-01B', 310: 'Tu 8:00AM - 9:05AM', 640: 'Thimann 101' }],
       );
       expect(sections.rows.map(brief)).toEqual([
         'CSE 30 |  | [0, 2] | 17:20-18:55 | Oakes 222',
         'CSE 30 |  | [4] | 08:00-09:05 | Oakes 105',
+        'CSE 30 |  | [1] | 08:00-09:05 | Thimann 101',
       ]);
       const beside = read(
         [60, { 20: 'My courses', 400: 'CSE 30 - Prog Abs: Python' }],
