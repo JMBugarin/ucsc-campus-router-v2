@@ -5,7 +5,7 @@ import type { TestInstance } from 'test-renderer';
 
 import { place, placeFor, type Place } from '@/features/search/place';
 import type { RoomResolution } from '@/features/search/search-repository';
-import { goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
+import { doubleTap, goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
 import { FakeTransit } from '@/test/fakes';
 import { meeting, mondayNoon, testCampus } from '@/test/helpers';
 import { classRow, course, myUcscPage, OcrPage, sampleCourses } from '@/test/ocr-pages';
@@ -235,10 +235,7 @@ it.each(['Cancel', 'Cancel import', 'back'])('asks before discarding with %s', a
 it('opens one form and one question after a double tap', async () => {
   await setup().read();
   for (const [button, title, back] of [[/^XYZ 10 Lecture/, 'Edit class', 'Cancel'], ['Cancel import', 'Discard this import?', 'Keep checking']] as const) {
-    const once = screen.getByRole('button', { name: button });
-    await fireEvent.press(once);
-    await fireEvent.press(once);
-    await settle();
+    await doubleTap(screen.getByRole('button', { name: button }));
     expect(screen.getAllByText(title)).toHaveLength(1);
     await tap(screen.getAllByRole('button', { name: back }).at(-1)!);
     absent(title);
@@ -334,6 +331,21 @@ function unknownRoom() {
   result.search.search.mockResolvedValue([baskin]);
   return result;
 }
+
+it('a double tap in the review opens one search for a room and one picker for the dates', async () => {
+  const picked = Promise.withResolvers<null>();
+  const pickDate = jest.fn(() => picked.promise);
+  const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate, pickTime: jest.fn() });
+  try {
+    await unknownRoom().read();
+    await doubleTap(screen.getByText('Change dates'));
+    expect(pickDate).toHaveBeenCalledTimes(1);
+    picked.resolve(null);
+    await settle();
+    await doubleTap(screen.getByText('Find the room'));
+    expect(screen.getAllByLabelText('Building and room')).toHaveLength(1);
+  } finally { spy.mockRestore(); }
+});
 
 it.each(['finder', 'suggestion'])('checks and saves the corrected room via %s', async (how) => {
   const { read, search, rig } = unknownRoom();

@@ -7,7 +7,7 @@ import type { Tab } from '@/features/navigation/tabs';
 import { placeFor } from '@/features/search/place';
 import type { SearchRepository } from '@/features/search/search-repository';
 import { GeoPoint } from '@/lib/campus/geo';
-import { goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
+import { doubleTap, goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon, testCampus, testHousing } from '@/test/helpers';
 import { FakeTransit } from '@/test/fakes';
 import { onItsSide } from '@/test/landscape';
@@ -539,12 +539,12 @@ describe('Map tab', () => {
     });
   });
 
-  it('credits the map data behind an info button, with links, also beside results and a place', async () => {
+  it('credits the map data behind an info button, once after a double tap, with links, also beside results and a place', async () => {
     const rig = new TestRig();
     await openApp(rig, 'map');
     expect(screen.getByTestId('maplibre-map').props.attribution).toBe(false);
-    await tapLabel('Map credits');
-    for (const { label } of mapCredits) expect(screen.getByRole('link', { name: label })).toBeOnTheScreen();
+    await doubleTap(screen.getByLabelText('Map credits'));
+    for (const { label } of mapCredits) expect(screen.getAllByRole('link', { name: label })).toHaveLength(1);
     await tapText('Terrain: Mapzen/AWS Terrain Tiles');
     expect(rig.urls.opened).toEqual(['https://registry.opendata.aws/terrain-tiles/']);
     await tapText('Close');
