@@ -1317,10 +1317,11 @@ export function readTables(lines: VisualLine[], h: number, notes: string[], cour
   if (bands.some((b) => b.columns.some((c) => c.kind === 'course'))) {
     courseWords.clear()
     for (const [index, band] of bands.entries()) {
-      const table = new Table(band.columns, h, [], Infinity)
       const next = bands[index + 1]?.lines[0]?.top ?? Infinity
-      for (const line of lines) {
-        if (line.centerY <= band.lines.at(-1)!.centerY || line.top >= next) continue
+      const below = lines.filter((line) => line.centerY > band.lines.at(-1)!.centerY && line.top < next)
+      const aligned = moveToCells(band.columns, band.lines.flatMap((line) => line.tokens), below, h)
+      const table = new Table(aligned, h, [], Infinity)
+      for (const line of below) {
         for (const token of line.tokens) if (table.kindOf(token) === 'course') courseWords.add(token)
       }
     }
