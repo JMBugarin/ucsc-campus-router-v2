@@ -42,7 +42,7 @@ const ease = Easing.bezier(0.22, 0.61, 0.36, 1);
 /** How far a swipe goes on after the finger leaves, in seconds of its speed. */
 const throwTime = 0.2;
 
-const names: Record<Detent, string> = { bar: 'Closed', peek: 'Low', half: 'Half', full: 'Full' };
+const names: Record<Detent, string> = { peek: 'Low', half: 'Half', full: 'Full' };
 
 /**
  * The glass panel over the map: a sheet with three heights on an upright phone, and a side panel on a wide or low
@@ -65,10 +65,9 @@ export function Panel({
   const still = useReduceMotion();
   const keyboard = useKeyboardHeight();
   const [typing, setTyping] = useState(false);
-  const bare = detent === 'bar';
   // A dialog has a keyboard of its own, which must not move the panel under it.
-  const layout = panelLayout(window, safe, typing || bare ? keyboard : 0);
-  const shown = typing && keyboard > 0 && !bare ? 'full' : detent;
+  const layout = panelLayout(window, safe, typing ? keyboard : 0);
+  const shown = typing && keyboard > 0 ? 'full' : detent;
   const to = layout.heights[shown];
   const height = useSharedValue(to);
   const bottom = useSharedValue(layout.bottom);
@@ -93,7 +92,7 @@ export function Panel({
     onDetent(next);
   };
   const place = useAnimatedStyle(() => ({ height: height.get(), bottom: bottom.get() }));
-  const corner = layout.side ? radii.panel : sheetCorner(typing || bare ? keyboard : 0, safe.bottom);
+  const corner = layout.side ? radii.panel : sheetCorner(typing ? keyboard : 0, safe.bottom);
   const shape = { borderRadius: radii.panel, borderBottomLeftRadius: corner, borderBottomRightRadius: corner };
   return (
     <Context.Provider value={{ layout, detent: shown, show: onDetent, height, keyboard, release }}>
@@ -105,7 +104,7 @@ export function Panel({
           onBlur={() => setTyping(false)}
           style={[styles.panel, { left: layout.left, width: layout.width }, place]}>
           <GlassSurface radius={{ top: radii.panel, bottom: corner }} style={styles.fill} contentStyle={[styles.content, shape]}>
-            {bare ? null : layout.side ? <View style={styles.sideTop} /> : <Handle />}
+            {layout.side ? <View style={styles.sideTop} /> : <Handle />}
             {children}
           </GlassSurface>
         </Animated.View>
@@ -118,7 +117,7 @@ export function Panel({
 function Handle() {
   const { detent, show } = usePanel();
   const step = (by: number) => {
-    const next = detents[detents.indexOf(detent as (typeof detents)[number]) + by];
+    const next = detents[detents.indexOf(detent) + by];
     if (next !== undefined) show(next);
   };
   return (
@@ -202,17 +201,15 @@ export function PanelPage({ title, actions, onBack, children }: { title: string;
 
 /** The bottom edge of the panel, for the tab bar. The pages scroll behind it. */
 export function PanelBar({ children }: { children: ReactNode }) {
-  const { layout, detent } = usePanel();
+  const { layout } = usePanel();
   const { colors: c } = useTheme();
   const glass = useGlassOn();
   return (
     <View style={[styles.bar, { paddingBottom: layout.barPad }]}>
-      {detent === 'bar' ? null : (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.veil, { borderTopColor: c.separator }]}>
-          {glass ? <BlurView intensity={40} tint="systemUltraThinMaterial" style={StyleSheet.absoluteFill} /> : null}
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: glass ? c.glassBottom : c.solidBottom }]} />
-        </View>
-      )}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.veil, { borderTopColor: c.separator }]}>
+        {glass ? <BlurView intensity={40} tint="systemUltraThinMaterial" style={StyleSheet.absoluteFill} /> : null}
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: glass ? c.glassBottom : c.solidBottom }]} />
+      </View>
       {children}
     </View>
   );

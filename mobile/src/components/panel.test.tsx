@@ -168,15 +168,6 @@ it('turns with the phone without an animation', async () => {
   expect(frame().height).toBe(386);
 });
 
-it('leaves only the tab bar for a page that fills the screen, above the keyboard of its search', async () => {
-  await open('bar');
-  expect(frame()).toMatchObject({ height: 60, bottom: 8 });
-  expect(screen.queryByLabelText('Panel height')).toBeNull();
-  await keyboard('keyboardWillShow', 336);
-  await wait(400);
-  expect(frame()).toMatchObject({ height: 60, bottom: 344 });
-});
-
 it('keeps the buttons beside the title', async () => {
   await open('half');
   await fireEvent.press(screen.getByLabelText('Week'));

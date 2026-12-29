@@ -229,7 +229,7 @@ const chipHeight = 34;
 export const chipInset = (48 - chipHeight) / 2;
 
 /** A small label that is on or off. */
-export function FilterChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+export function FilterChip({ label, icon, selected, onPress }: { label: string; icon?: IconName; selected: boolean; onPress: () => void }) {
   const { colors: c } = useTheme();
   return (
     <Pressable
@@ -243,6 +243,7 @@ export function FilterChip({ label, selected, onPress }: { label: string; select
         selected ? [{ backgroundColor: c.accentTint }, edge(c.accentLine)] : [{ backgroundColor: c.fill }, edge(c.separator)],
         pressed && { backgroundColor: c.fillPress },
       ]}>
+      {icon === undefined ? null : <Icon name={icon} size={18} color={c.labelPrimary} />}
       <NativeText style={[roles.labelLarge, { color: c.labelPrimary }]}>{label}</NativeText>
     </Pressable>
   );
