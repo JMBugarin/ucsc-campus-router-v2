@@ -2976,3 +2976,10 @@ it('keeps a day joined to a dotted initial from shifting Instructor', () => {
   ]);
   expect(rows[2]!.days).toEqual([0, 2]);
 });
+it('checks a final day grouped with a dotted initial', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [180, 20, 'Days'], [250, 20, 'Instructor'], [510, 20, 'Time'], [810, 20, 'Room'],
+    [30, 80, 'CSE 30'], [180, 80, 'M'], [212, 80, 'W'], [230, 80, 'F. Jones'], [510, 80, '08:00 - 09:00'], [810, 80, 'Cowell Acad 113'],
+  ]);
+  expect(rows[0]!.issues.has('guessedDays')).toBe(true);
+});

@@ -515,6 +515,8 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
   for (const [i, t] of words.entries()) {
     const last = words[i - 1]
     const before = kinds[i - 1] ?? null
+    // Name protection can join a final day to a dotted initial.
+    if (dayColumn(before) && /^[MTWRFS] [A-Z]\. /.test(t.text)) table.ambiguousDays.add(t)
     // A room name can start with an initial just left of the room heading.
     if (t.text === 'J' && words[i + 1]?.text === 'Baskin' && t.line === words[i + 1]?.line &&
       table.columns.some((c) => c.kind === 'room' && Math.abs(t.left - c.left) < 3 * table.h)) {
