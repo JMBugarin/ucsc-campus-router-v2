@@ -1,4 +1,4 @@
-import { closestComponent, cleanRoom, findComponent, findCourse, findDates, findDays, findLoneTime, findSection, findSectionAndComponent, findTimeRange, hasClock, sectionOfCell } from './fields'
+import { closestComponent, cleanRoom, findComponent, findCourse, findDates, findDays, findLoneTime, findSection, findSectionAndComponent, findTimeRange, hasClock, isSubject, sectionOfCell } from './fields'
 import { CELL_BREAK, straighten, tokensOf, typicalHeight, visualLines, type Token } from './layout'
 import type { RecognizedText } from './recognized'
 import { readLines } from './blockReader'
@@ -194,14 +194,34 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   return { ...result, rows: result.rows.map((r) => joinedRooms.test(r.location ?? '') ? ask(r) : r) }
 }
 
+function noteMissing(lines: { tokens: readonly Token[] }[], h: number, rows: ParsedRow[], notes: string[], allowed?: Set<Token>) {
+  if (!rows.length) return
+  const missing = new Set<string>()
+  for (const { tokens } of lines) {
+    for (const [i, t] of tokens.entries()) {
+      if (allowed && !allowed.has(t)) continue
+      const before = tokens[i - 1]
+      if (before && t.left - before.right <= 1.2 * h && /[a-z]{2}/i.test(before.text)) continue
+      const text = [t.text, tokens[i + 1]?.text].join(' ')
+      const course = findCourse(text)
+      if (!course || course.from !== 0 || course.certainty !== 'exact' || !isSubject(course.code)) continue
+      if (/ 0/.test(course.code) || hasClock(text) || (t.text === 'AM' && /\d$/.test(before?.text ?? ''))) continue
+      if (!rows.some((row) => row.course === course.code) && !notes.some((note) => note.includes(course.code))) missing.add(course.code)
+    }
+  }
+  if (missing.size) notes.push(`Couldn't read everything about ${[...missing].join(', ')}.`)
+}
+
 function readClasses(tokens: Token[]): ParsedSchedule {
   const h = typicalHeight(tokens)
   const lines = withSeparators(visualLines(tokens, h))
   const notes: string[] = []
-  let raw = readTables(lines, h, notes)
+  const courseWords = new Set(lines.flatMap((line) => line.tokens))
+  let raw = readTables(lines, h, notes, courseWords)
   if (raw.every((row) => row.withoutClass)) {
     const read = readLines(lines, h, notes)
     if (courses(read) > courses(raw) || !raw.some(buildRow)) {
+      for (const line of lines) for (const token of line.tokens) courseWords.add(token)
       const seen = new Set(read.flatMap((row) => row.tokens))
       raw = [...read, ...raw.filter((row) => !row.tokens.some((t) => seen.has(t)))]
     }
@@ -212,5 +232,6 @@ function readClasses(tokens: Token[]): ParsedSchedule {
     if (row.withoutClass || hasClock(text)) notes.push(`Couldn't read a row starting "${text.slice(0, 50)}".`)
   }
   const merged = mergeRepeats(rows, notes)
+  noteMissing(lines, h, merged, notes, courseWords)
   return { rows: merged, notes, problem: merged.length ? null : 'noClasses' }
 }

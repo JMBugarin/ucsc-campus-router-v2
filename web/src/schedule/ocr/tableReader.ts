@@ -972,9 +972,21 @@ const isClass = (row: RawRow, h: number) =>
  * Reads tables whose columns are named in a header row, with a row for each class. Words go to the column whose
  * heading they sit under and to the nearest row, so cells that wrap, or were read with a neighbour, still land right.
  */
-export function readTables(lines: VisualLine[], h: number, notes: string[]): RawRow[] {
+export function readTables(lines: VisualLine[], h: number, notes: string[], courseWords: Set<Token>): RawRow[] {
   const bands = findBands(lines, h)
   borrowColumns(bands, h)
+  // Only a table's course column can supply missing classes. Other columns can list prerequisites.
+  if (bands.some((b) => b.columns.some((c) => c.kind === 'course'))) {
+    courseWords.clear()
+    for (const [index, band] of bands.entries()) {
+      const table = new Table(band.columns, h, [])
+      const next = bands[index + 1]?.lines[0]?.top ?? Infinity
+      for (const line of lines) {
+        if (line.centerY <= band.lines.at(-1)!.centerY || line.top >= next) continue
+        for (const token of line.tokens) if (table.kindOf(token) === 'course') courseWords.add(token)
+      }
+    }
+  }
   const titles = bands.map((band, b) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, bands[b - 1], h)))
   const startOf = (b: number) => (b < bands.length ? (titles[b]?.top ?? bandTop(bands[b])) - 0.2 * h : Infinity)
   // a picture can start in the middle of a table, below its headings

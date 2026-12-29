@@ -1031,9 +1031,21 @@ const isClass = (row: RawRow, h: number) =>
   visualLines(row.tokens, h).some((l) => findDays(l.text) !== null && findTimeRange(l.text) !== null);
 
 /** The rows of every table with a heading row in the picture, as MyUCSC and most portals show a schedule. */
-export function readTables(lines: VisualLine[], h: number, notes: string[], readsFAsE = false): RawRow[] {
+export function readTables(lines: VisualLine[], h: number, notes: string[], courseWords: Set<Token>, readsFAsE = false): RawRow[] {
   const bands = findBands(lines, h);
   borrowColumns(bands, h);
+  // Only a table's course column can supply missing classes. Other columns can list prerequisites.
+  if (bands.some((b) => b.columns.some((c) => c.kind === 'course'))) {
+    courseWords.clear()
+    for (const [index, band] of bands.entries()) {
+      const table = new Table(band.columns, h, [])
+      const next = bands[index + 1]?.lines[0]?.top ?? Infinity
+      for (const line of lines) {
+        if (line.centerY <= band.lines.at(-1)!.centerY || line.top >= next) continue
+        for (const token of line.tokens) if (table.kindOf(token) === 'course') courseWords.add(token)
+      }
+    }
+  }
   const titles = bands.map((band, b) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, bands[b - 1], h)));
   const startOf = (b: number) => (b < bands.length ? (titles[b]?.top ?? bands[b]!.top) - 0.2 * h : Infinity);
   // a picture can start in the middle of a table, below its headings
