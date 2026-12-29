@@ -110,6 +110,11 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     return done;
   }
 
+  /** [meeting] as the changes still being saved leave it, or null if they take it out. */
+  asSaved(meeting: Meeting): Promise<Meeting | null> {
+    return this.change(async (classes) => classes[placeIn(classes, meeting)] ?? null);
+  }
+
   importText(text: string): Promise<ImportSummary> {
     return this.merge(() => this.repo.importText(text));
   }

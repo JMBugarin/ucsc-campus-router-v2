@@ -119,7 +119,10 @@ export function ScheduleScreen() {
     await run('Checking the class…', async () => (await s.schedule.add(result.draft.toMeeting())).message);
   };
 
-  const change = async (meeting: Meeting) => {
+  const change = async (row: Meeting) => {
+    // An Undo or a Try again can still be on its way to the phone.
+    const meeting = await s.schedule.asSaved(row);
+    if (meeting === null) return;
     const result = await open<Edit>((close) => (
       <ClassEditor title="Edit class" initial={ClassDraft.fromMeeting(meeting)} saveLabel="Save" removeLabel="Delete class" saved onceAllowed close={close} />
     ));

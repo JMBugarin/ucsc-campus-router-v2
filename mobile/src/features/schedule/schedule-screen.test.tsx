@@ -408,6 +408,24 @@ describe('Schedule', () => {
       }
     });
 
+    it('opens no form with the old values while Try again saves', async () => {
+      const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+      await openApp(rig, 'schedule');
+      await openClass('XYZ 10 Lecture');
+      await fireEvent.changeText(screen.getByLabelText('Title (optional)'), 'Sample Title');
+      rig.schedule.saveFails = new Error('disk full');
+      await tapText('Save');
+      rig.schedule.saveFails = null;
+      const hold = Promise.withResolvers<void>();
+      rig.schedule.saveHold = hold.promise;
+      await tapText('Try again');
+      await openClass('XYZ 10 Lecture');
+      expect(screen.queryByText('Edit class')).toBeNull();
+      hold.resolve();
+      await settle();
+      expect(screen.getByDisplayValue('Sample Title')).toBeOnTheScreen();
+    });
+
     it('says so for the Undo of a deletion', async () => {
       const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
       await openApp(rig, 'schedule');
