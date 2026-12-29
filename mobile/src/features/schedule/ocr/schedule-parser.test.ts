@@ -2817,3 +2817,17 @@ it('checks a final weekday under another heading', () => {
   ]);
   expect(rows[0]!.issues.has('guessedDays')).toBe(true);
 });
+
+it('checks mixed weekday styles within a single word', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [170, 20, 'Days'],
+    [460, 20, 'Time'],
+    [700, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [170, 80, 'Monday/Wed'],
+    [460, 80, '08:00 - 09:05'],
+    [700, 80, 'Oakes 222'],
+  ]);
+  expect(rows[0]!.issues.has('guessedDays')).toBe(true);
+});

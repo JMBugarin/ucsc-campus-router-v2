@@ -640,8 +640,8 @@ function checkTableDays(words: Token[], cells: Map<ColumnKind, Token[]>, days: r
     const match = findDays(t.text);
     return match && match.from === 0 && match.to === t.text.replace(/[,;]+$/, '').length && match.certainty !== 'guessed' ? match.days : null;
   };
-  const style = (t: Token) => /monday|tuesday|wednesday|thursday|friday|saturday|sunday/i.test(t.text) ? 'full' :
-    /mon|tue|wed|thu|fri|sat|sun/i.test(t.text) ? 'short' : 'letters';
+  const styleOf = (text: string) => /monday|tuesday|wednesday|thursday|friday|saturday|sunday/i.test(text) ? 'full' :
+    /mon|tue|wed|thu|fri|sat|sun/i.test(text) ? 'short' : 'letters';
   let previous: Token | undefined;
   let interrupted = false;
   for (const [i, t] of words.entries()) {
@@ -664,13 +664,20 @@ function checkTableDays(words: Token[], cells: Map<ColumnKind, Token[]>, days: r
     const other = kind(t) === 'title' || kind(t) === 'instructor' || kind(t) === 'room';
     if (found.some((d) => !days.includes(d))) {
       if (letter && !adjacent && !(last && read(last))) continue;
-      if (other && found.length === 1 && !(letter && kind(t) === 'title' && adjacent && next && dayColumn(kind(next)))) continue;
-      if (next && (/^\d{1,2}\/\d/.test(next.text) || (monthName.test(next.text) && /^\d/.test(words[i + 2]?.text ?? '')))) continue;
+      const linked = letter && ((last && read(last) && dayColumn(kind(last)) && last !== words[i - 1]) ||
+        (next && adjacent && dayColumn(kind(next)) && next !== words[i + 1]));
+      if (other && !linked && found.length === 1 && !(letter && kind(t) === 'title' && adjacent && next && dayColumn(kind(next)))) continue;
+      if (next && next.left - t.right <= h && (/^\d{1,2}\/\d/.test(next.text) || (monthName.test(next.text) && /^\d/.test(words[i + 2]?.text ?? '')))) continue;
       if (next && !timeColumn(kind(next)) && next.left - t.right <= h && (hasClock(next.text) || /^\d+(?:-\d+)?[ap]m$/i.test(next.text))) continue;
       return true;
     }
     if (!dayColumn(kind(t)) && !timeColumn(kind(t))) continue;
-    if (previous && (interrupted || style(previous) !== style(t) ||
+    const pieces = t.text.split(/[\s+/&,|•·-]+/).filter((part) => part && findDays(part));
+    if (new Set(pieces.map((part) => styleOf(part))).size > 1) return true;
+    const after = words[i + 1];
+    if (after && Math.abs(after.centerY - t.centerY) < 0.6 * h && /^[,/&+|•·]$/.test(after.text) &&
+        next && !read(next) && !hasClock(next.text)) return true;
+    if (previous && (interrupted || styleOf(previous.text) !== styleOf(t.text) ||
         (otherDays && t.left - previous.right > 0.6 * h && words[i - 1] === previous && !/[,/]$/.test(previous.text)))) return true;
     previous = t;
     interrupted = false;
