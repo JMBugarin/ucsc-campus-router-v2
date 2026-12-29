@@ -7,6 +7,7 @@ import { IconButton } from '@/components/buttons';
 import { PanelPage } from '@/components/panel';
 import { ClassLine, SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
+import { tabPaths } from '@/features/navigation/tabs';
 import { valueOf } from '@/lib/async-value';
 import { holidaysOf } from '@/lib/campus/terms';
 import { clock12 } from '@/lib/format';
@@ -34,8 +35,10 @@ export function WeekScreen() {
   const weeks = (n: number) => utcDay(start.year, start.month, start.day + 7 * n);
   const end = week[week.length - 1]!.day;
   const shownIso = isoDate(viewed ?? today);
+  // A second tap while the page fades out would take back() past Today.
+  const leave = () => router.dismissTo(tabPaths.today);
   return (
-    <PanelPage title="Week" onBack={() => router.back()}>
+    <PanelPage title="Week" onBack={leave}>
       <View style={styles.row}>
         <IconButton icon="back" tooltip="Previous week" onPress={start.isAfter(span.first) ? () => setStart(weeks(-1)) : null} />
         <Text variant="titleMedium" style={styles.range}>
@@ -51,7 +54,7 @@ export function WeekScreen() {
           isShown={isoDate(d.day) === shownIso}
           onPress={() => {
             s.viewedDay.show(d.day);
-            router.back();
+            leave();
           }}
         />
       ))}

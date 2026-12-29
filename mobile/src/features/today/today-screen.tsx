@@ -183,7 +183,7 @@ function DayHead({ viewDay }: { viewDay: Day | null }) {
         )}
       </View>
       <IconButton icon="chevron" tooltip="Next day" onPress={shown.isBefore(last) ? () => s.viewedDay.show(step(1)) : null} />
-      <GlassIconButton icon="week" tooltip="Week" onPress={meetings.length === 0 ? null : () => router.push('/week')} />
+      <GlassIconButton icon="week" tooltip="Week" onPress={meetings.length === 0 ? null : () => router.navigate('/week')} />
     </View>
   );
 }

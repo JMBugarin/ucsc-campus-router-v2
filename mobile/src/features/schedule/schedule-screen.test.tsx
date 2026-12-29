@@ -294,6 +294,21 @@ describe('Schedule', () => {
     expect(screen.getAllByText(/Added 1 class/)).toHaveLength(1);
   });
 
+  it('a double tap opens the calendar file picker once', async () => {
+    const rig = new TestRig();
+    const picked = Promise.withResolvers<string | null>();
+    const pick = jest.fn(() => picked.promise);
+    await openApp(rig, 'schedule', (s) => Object.assign(s, { pickCalendarText: pick }));
+    const button = screen.getByText('Calendar file');
+    await fireEvent.press(button);
+    await fireEvent.press(button);
+    expect(pick).toHaveBeenCalledTimes(1);
+    picked.resolve(null);
+    await settle();
+    await tapText('Calendar file');
+    expect(pick).toHaveBeenCalledTimes(2);
+  });
+
   it('an import that is refused shows the reason', async () => {
     const rig = new TestRig();
     rig.schedule.failWith = new ScheduleError("that doesn't look like a calendar (.ics) file");

@@ -1,9 +1,9 @@
-import { screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { Dimensions } from 'react-native';
 
 import type { Meeting } from '@/features/schedule/meeting';
 import { wholeTimes } from '@/lib/format';
-import { openApp, tapLabel, tapText } from '@/test/app';
+import { goToTab, openApp, settle, tapLabel, tapText } from '@/test/app';
 import { meeting } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 import { utcMs } from '@/lib/time/tz-date-time';
@@ -91,6 +91,33 @@ describe('the Week screen', () => {
     await tapText('Today, Mon, Oct 19');
     expect(screen.queryByText(/Classes on/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Today, Mon, Oct 19' })).toBeOnTheScreen();
+  });
+
+  it('a double tap opens one Week page', async () => {
+    await openApp(rigWith([cls()]));
+    const button = screen.getByLabelText('Week');
+    await fireEvent.press(button);
+    await fireEvent.press(button);
+    await settle();
+    await tapLabel('Back');
+    expect(screen.queryByLabelText('Previous week')).toBeNull();
+    expect(screen.getByText("Today's classes")).toBeOnTheScreen();
+  });
+
+  it.each(['Back', /^Wed, Oct 21/])('a double tap on %s in Week ends on Today, not on the page before it', async (name) => {
+    await openApp(rigWith([cls()]), 'schedule');
+    await goToTab('Today');
+    await openWeek();
+    const button = screen.getByRole('button', { name });
+    // Both land before the page is gone.
+    await act(async () => {
+      await fireEvent.press(button);
+      await fireEvent.press(button);
+    });
+    await settle();
+    expect(screen.getByRole('tab', { name: 'Today' })).toBeSelected();
+    expect(screen.queryByLabelText('Previous week')).toBeNull();
+    expect(screen.getByLabelText('Next day')).toBeOnTheScreen();
   });
 
   it('with no schedule the button is off', async () => {

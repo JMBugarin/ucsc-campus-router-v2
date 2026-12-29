@@ -63,8 +63,8 @@ export function ScheduleScreen() {
     if (!reader) return;
     let parsed: ParsedSchedule;
     try {
-      const path = await reader.pick();
-      if (path === null) return;
+      const path = await alone(() => reader.pick());
+      if (path == null) return;
       setBusy({ label: 'Reading your picture…', note: 'The picture stays on this phone.' });
       try {
         parsed = parseSchedule(await reader.recognize(path));
@@ -98,15 +98,15 @@ export function ScheduleScreen() {
   };
 
   const calendar = async () => {
-    let text: string | null;
+    let text: string | null | undefined;
     try {
-      text = await s.pickCalendarText();
+      text = await alone(s.pickCalendarText);
     } catch (error) {
       if (!(error instanceof FormatException)) throw error;
       say(error.message);
       return;
     }
-    if (text === null) return;
+    if (text == null) return;
     const picked = text;
     await run('Reading your schedule…', async () => (await s.schedule.importCalendar(picked)).message);
   };

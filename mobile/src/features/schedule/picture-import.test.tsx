@@ -78,6 +78,19 @@ it('disables import while reading and opens the review when done', async () => {
   shows('Check your classes');
 });
 
+it('opens the library once after a double tap', async () => {
+  const { picker, read } = setup();
+  const hold = Promise.withResolvers<string | null>();
+  picker.pick.mockReturnValue(hold.promise);
+  await read();
+  await tapText('Read a picture');
+  expect(picker.pick).toHaveBeenCalledTimes(1);
+  hold.resolve(null);
+  await settle();
+  await tapText('Read a picture');
+  expect(picker.pick).toHaveBeenCalledTimes(2);
+});
+
 it('reports failure to open the library', async () => {
   const { picker, read } = setup();
   picker.pick.mockRejectedValue(new PictureException("Couldn't open your photos. Try again."));
