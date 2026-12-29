@@ -661,8 +661,7 @@ function checkTableDays(words: Token[], cells: Map<ColumnKind, Token[]>, days: r
 }
 
 /** One word for each class: its class number or section, or, for a table with a course column, its course. */
-function rowAnchors(region: VisualLine[], table: Table): Token[] {
-  const byCourse = table.columns.some((c) => c.kind === 'course') && !table.columns.some((c) => c.kind === 'nbr')
+function rowAnchors(region: VisualLine[], table: Table, byCourse: boolean): Token[] {
   const anchors: Token[] = []
   for (const line of region) {
     if (byCourse) {
@@ -812,11 +811,21 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
 
   const columns = [...band.columns]
   addClassNumbers(columns, region, h)
+  // Number can belong to the course or building instead of identifying a class.
+  const number = columns.find((c) => c.kind === 'nbr')
+  const probe = new Table(columns, h, [])
+  const numbers = number ? region.flatMap((line) => line.tokens.filter((t) => probe.kindOf(t) === 'nbr')) : []
+  const byCourse = columns.some((c) => c.kind === 'course') &&
+    numbers.filter((t) => ID_TOKEN.test(t.text)).length * 2 <= numbers.length
+  if (number && byCourse && !band.lines.some((line) => line.tokens.some((t) =>
+    word(t) === 'course' && number.left >= t.right && number.left - t.right < 0.8 * h))) {
+    columns.splice(columns.indexOf(number), 1)
+  }
   const unnamed = band.lines.flatMap((l) => l.tokens).filter(({ left }) => !columns.some((c) => left > c.left - 1.5 * h && left < (c.right ?? c.left + 1.5 * h)))
   const table = new Table(columns, h, unnamed)
   // the words of a wrapping cell are above and below the class number, so each word goes to the nearest row
   const reach = 2.6 * h
-  const classes = rowAnchors(region, table)
+  const classes = rowAnchors(region, table, byCourse)
   const others = meetingsWithoutClass(region, table, classes, reach)
   const anchors = [
     ...classes.map((t) => ({ y: t.centerY, withoutClass: false })),

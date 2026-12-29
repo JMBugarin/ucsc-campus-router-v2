@@ -685,8 +685,7 @@ function checkTableDays(words: Token[], cells: Map<ColumnKind, Token[]>, days: r
   return false;
 }
 
-function rowAnchors(region: VisualLine[], table: Table): Token[] {
-  const byCourse = table.columns.some((c) => c.kind === 'course') && !table.columns.some((c) => c.kind === 'nbr');
+function rowAnchors(region: VisualLine[], table: Table, byCourse: boolean): Token[] {
   const anchors: Token[] = [];
   for (const line of region) {
     if (byCourse) {
@@ -866,6 +865,16 @@ function readBand(
 
   const columns = [...band.columns];
   addClassNumbers(columns, region, h);
+  // Number can belong to the course or building instead of identifying a class.
+  const number = columns.find((c) => c.kind === 'nbr')
+  const probe = new Table(columns, h, [])
+  const numbers = number ? region.flatMap((line) => line.tokens.filter((t) => probe.kindOf(t) === 'nbr')) : []
+  const byCourse = columns.some((c) => c.kind === 'course') &&
+    numbers.filter((t) => idToken.test(t.text)).length * 2 <= numbers.length
+  if (number && byCourse && !band.lines.some((line) => line.tokens.some((t) =>
+    wordOf(t) === 'course' && number.left >= t.right && number.left - t.right < 0.8 * h))) {
+    columns.splice(columns.indexOf(number), 1)
+  }
   const unnamed = band.lines
     .flatMap((l) => l.tokens)
     .filter(({ left }) => !columns.some((c) => left > c.left - 1.5 * h && left < (c.right ?? c.left + 1.5 * h)));
@@ -873,7 +882,7 @@ function readBand(
   // the words of a cell that wraps are on lines above and below the class number, so each word goes to the nearest
   // row, up to the height of a cell of three lines
   const reach = 2.6 * h;
-  const classes = rowAnchors(region, table);
+  const classes = rowAnchors(region, table, byCourse);
   const others = meetingsWithoutClass(region, table, classes, reach);
   const anchors = dartSort(
     [...classes.map((t) => ({ y: t.centerY, withoutClass: false })), ...others.map((m) => ({ y: (m.top + m.bottom) / 2, withoutClass: true }))],

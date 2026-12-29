@@ -1116,7 +1116,7 @@ describe('a letter or a 1 that can be a bar', () => {
   })
 })
 
-function positioned(cells: [number, number, string][], width = 8, height = 20, pageWidth = 2048, pageHeight = 1024) {
+function readPhoto(cells: [number, number, string][], width = 8, height = 20, pageWidth = 2048, pageHeight = 1024) {
   const lines = cells.map(([left, y, text]) => {
     let x = left
     const words = text.split(' ').map((word) => {
@@ -1126,7 +1126,11 @@ function positioned(cells: [number, number, string][], width = 8, height = 20, p
     })
     return { text, words, box: new Box(left, y, x - width, y + height), confidence: 1 }
   })
-  return parseSchedule({ width: pageWidth, height: pageHeight, lines }).rows
+  return parseSchedule({ width: pageWidth, height: pageHeight, lines })
+}
+
+function positioned(cells: [number, number, string][], width = 8, height = 20, pageWidth = 2048, pageHeight = 1024) {
+  return readPhoto(cells, width, height, pageWidth, pageHeight).rows
 }
 
 describe('ownership of days and clocks', () => {
@@ -1625,6 +1629,16 @@ it('asks about a room cut by a two-line exam column', () => {
   expect(rows[0].issues.has('unsureText')).toBe(true)
 })
 
+type FullPhoto = {
+  name: string
+  cells: [number, number, string][]
+  width: number
+  height: number
+  page: [number, number]
+  rows: string[]
+  notes: string[]
+}
+
 type PhotoCase = {
   name: string
   cells: [number, number, string][]
@@ -1633,18 +1647,24 @@ type PhotoCase = {
   expected: { course: string; days: number[]; start: string; end: string; room: string; issues: string[] }
 }
 
-function checkPhoto({ cells, width = 8, height = 20, expected }: PhotoCase) {
-  const rows = positioned(cells, width, height, 2048, 1400)
-  expect(
-    rows.map((row) => ({
-      course: row.course,
-      days: row.days,
-      start: row.start ?? '',
-      end: row.end ?? '',
-      room: row.location ?? '',
-      issues: [...row.issues].filter((issue) => issue !== 'noDates' && issue !== 'correctedText').sort(),
-    })),
-  ).toContainEqual(expected)
+function checkPhoto(photo: PhotoCase | FullPhoto) {
+  const { cells, width = 8, height = 20 } = photo
+  const [w, h] = 'page' in photo ? photo.page : [2048, 1400]
+  const result = readPhoto(cells, width, height, w, h)
+  const rows = result.rows.map((row) => ({
+    course: row.course,
+    days: row.days,
+    start: row.start ?? '',
+    end: row.end ?? '',
+    room: row.location ?? '',
+    issues: [...row.issues].filter((issue) => issue !== 'noDates' && issue !== 'correctedText').sort(),
+  }))
+  if ('expected' in photo) {
+    expect(rows).toContainEqual(photo.expected)
+    return
+  }
+  expect(rows.map((row) => [row.course, row.days.join(''), row.start, row.end, row.room, row.issues.join(',')].join('|'))).toEqual(photo.rows)
+  expect(result.notes).toEqual(photo.notes)
 }
 
 it.each<PhotoCase>([
@@ -2072,5 +2092,83 @@ it.each<PhotoCase>([
       [620, 40, '09:05'],
     ],
     expected: { course: 'ART 20', days: [0, 2], start: '08:00', end: '09:05', room: '', issues: ['noRoom'] },
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'a table with the heading Course Number and an online class',
+    cells: [
+      [20, 20, 'Course Number'],
+      [180, 20, 'Days'],
+      [280, 20, 'Time'],
+      [500, 20, 'Location'],
+      [20, 60, 'WRIT 2'],
+      [500, 60, 'Online'],
+      [20, 100, 'CSE 30'],
+      [180, 100, 'MWF'],
+      [280, 100, '9:20 AM - 10:25 AM'],
+      [500, 100, 'Oakes 105'],
+      [20, 140, 'HIS 10'],
+      [180, 140, 'TuTh'],
+      [280, 140, '11:40 AM - 1:15 PM'],
+      [500, 140, 'Kresge Clrm 327'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['WRIT 2||||Online|noDays,noTime', 'CSE 30|024|09:20|10:25|Oakes 105|', 'HIS 10|13|11:40|13:15|Kresge Clrm 327|'],
+    notes: [],
+  },
+  {
+    name: 'class numbers with letters in them, in a list without a column of courses',
+    cells: [
+      [20, 20, 'CSE 30 - Programming Abstractions'],
+      [20, 60, 'Class Nbr'],
+      [140, 60, 'Section'],
+      [260, 60, 'Component'],
+      [380, 60, 'Days & Times'],
+      [640, 60, 'Room'],
+      [20, 100, 'S4B7'],
+      [140, 100, '01'],
+      [260, 100, 'Lecture'],
+      [380, 100, 'MWF 9:20AM - 10:25AM'],
+      [640, 100, 'Oakes 105'],
+      [20, 140, 'S4B8'],
+      [140, 140, '01A'],
+      [260, 140, 'Discussion'],
+      [380, 140, 'Tu 1:20PM - 2:25PM'],
+      [640, 140, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|Oakes 105|', 'CSE 30|1|13:20|14:25|ISB 221|'],
+    notes: [],
+  },
+  {
+    name: 'room numbers in a column of their own that look like class numbers',
+    cells: [
+      [20, 20, 'Course'],
+      [140, 20, 'Days'],
+      [230, 20, 'Time'],
+      [450, 20, 'Building'],
+      [620, 20, 'Number'],
+      [20, 60, 'CSE 30'],
+      [140, 60, 'MWF'],
+      [230, 60, '9:20 AM - 10:25 AM'],
+      [450, 60, 'Oakes Acad'],
+      [620, 60, '105'],
+      [20, 100, 'HIS 10'],
+      [140, 100, 'TuTh'],
+      [230, 100, '11:40 AM - 1:15 PM'],
+      [450, 100, 'Kresge Acad'],
+      [620, 100, '3201'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|Oakes Acad 105|', 'HIS 10|13|11:40|13:15|Kresge Acad 3201|'],
+    notes: [],
   },
 ])('$name', checkPhoto)
