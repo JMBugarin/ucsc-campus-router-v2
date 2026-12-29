@@ -2954,3 +2954,15 @@ it('checks a wrapped building without a number beside numbered rooms', () => {
   ]);
   expect(rows[0]!.issues.has('unsureText')).toBe(true);
 });
+
+it('keeps all three wrapped meetings when the right edge clips Room', () => {
+  const rows = positioned([
+    [225, 394, 'Class'], [427, 394, 'Description'], [675, 394, 'Days/Times'], [945, 394, 'Roo'],
+    [383, 734, 'Intro Data'], [154, 752, 'CSE 101-01'], [643, 752, 'MoWeFr 4:00PM'], [888, 752, 'Media The'],
+    [383, 772, 'Struct&Alg'], [154, 787, '(10763)'], [643, 787, '- 5:05PM'], [887, 787, 'M110'], [383, 808, '(Lecture)'],
+    [643, 845, 'Th 5:20PM -'], [888, 845, 'Classroom'], [643, 880, '6:55PM'], [888, 880, '001'],
+    [643, 921, 'Fr 2:40PM -'], [887, 921, 'Classroo'], [643, 956, '4:40PM'], [887, 956, 'Unit 002'],
+  ], 12, 20, 1011, 1315);
+  expect(rows.map((r) => [r.course, r.start])).toEqual([['CSE 101', '16:00'], ['CSE 101', '17:20'], ['CSE 101', '14:40']]);
+  expect(rows[2]!.issues.has('guessedCourse')).toBe(true);
+});

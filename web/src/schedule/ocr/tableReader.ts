@@ -22,7 +22,7 @@ const KEYWORDS: [ColumnKind, string[]][] = [
   ['component', ['component', 'type']],
   ['days', ['days', 'day']],
   ['times', ['times', 'time']],
-  ['room', ['room', 'location', 'building', 'where', 'place']],
+  ['room', ['room', 'roo', 'location', 'building', 'where', 'place']],
   ['instructor', ['instructor', 'professor', 'teacher', 'faculty']],
   ['course', ['course', 'code', 'subject']],
   ['title', ['title', 'name', 'description']],
