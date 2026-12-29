@@ -346,8 +346,10 @@ function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined,
 
 /** Takes the words of a menu on the left of a table out of its headings, such as `Browse Course Catalog` or `Enrollment Dates`. */
 function leaveMenu(lines: VisualLine[], band: Band, previous: Band | undefined, h: number): void {
+  if (previous?.columns.some((c) => c.kind === 'course')) return
   const title = titleAbove(lines, band, previous, h)
   if (!title) return
+  if (parts(title, h).slice(1).some((cell) => !/^\d/.test(cell[0]!.text))) return
   const isBeside = ({ left }: { left: number }) => left < title.left - h
   const beside = band.columns.filter(isBeside)
   const isCell = (l: VisualLine) => {
