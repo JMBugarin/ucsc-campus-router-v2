@@ -84,6 +84,7 @@ export function OutlinedField({
           accessibilityLabel={label}
           value={value}
           onChangeText={onChangeText}
+          disableFullscreenUI
           placeholder={placeholder}
           placeholderTextColor={c.labelSecondary}
           multiline={multiline}

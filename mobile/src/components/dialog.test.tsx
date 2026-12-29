@@ -63,6 +63,7 @@ describe.each([[667, 375, 206, 3.571], [568, 320, 200, 2.5]])('%d × %d', (width
       await fireEvent(content!, 'layout', { nativeEvent: { layout: { height: room } } });
       expect(within(content!).getByLabelText(label)).toBe(field);
       expect(field.props.value).toBe(text);
+      expect(field.props.disableFullscreenUI).toBe(true);
       const style = StyleSheet.flatten(field.props.style as TextStyle)!;
       const needed = 22 * scale + Number(style.padding) + Number(style.paddingBottom);
       expect(needed).toBeLessThanOrEqual(room);
