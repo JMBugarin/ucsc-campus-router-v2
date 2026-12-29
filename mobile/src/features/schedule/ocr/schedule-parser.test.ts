@@ -3443,3 +3443,13 @@ it('reads day boxes down a planner including a final Friday alone', () => {
   ])
   expect(rows.map((r) => [r.course, r.days])).toEqual([['CSE 30', [0]], ['HIS 10', [2]], ['ART 20', [4]]])
 })
+
+it('ignores word breaks in an all-day banner when placing day boundaries', () => {
+  const rows = positioned([
+    [180, 50, 'Mon'], [364, 50, 'Tue'], [548, 50, 'Wed'], [732, 50, 'Thu'], [916, 50, 'Fri'],
+    [101, 100, 'Add/Drop/Swap deadline for all undergraduate students and for everyone on a waitlist'],
+    [285, 200, 'CSE 30'], [285, 225, '9:50 – 11:25am'], [285, 250, 'Soc Sci 2 075'],
+    [653, 200, 'CSE 30'], [653, 225, '9:50 – 11:25am'], [653, 250, 'Soc Sci 2 075'],
+  ], 8, 18)
+  expect(rows.map((r) => r.days)).toEqual([[1, 3]])
+})

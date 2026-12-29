@@ -66,10 +66,15 @@ function findWeek(lines: readonly VisualLine[], tokens: readonly Token[], h: num
     const tooWide = lines.some((l) => l.top > line.bottom && l.right - l.left > width &&
       l.tokens.every((t, i) => !i || t.left - l.tokens[i - 1]!.right < h) && !hasClock(l.text) && findCourse(l.text));
     if (tooWide) continue;
-    const cut = (left: number) => below.filter((t) => t.box.centerX >= left + first.day * width &&
+    // An all-day banner can span many days. Keep it in the page count
+    // without letting its word breaks move the day boundaries.
+    const banners = new Set(lines.filter((l) => l.top > line.bottom).flatMap((l) =>
+      lineParts(l, h).flatMap((part) => part.right - part.left > width ? part.tokens : [])));
+    const voters = below.filter((t) => !banners.has(t));
+    const cut = (left: number) => voters.filter((t) => t.box.centerX >= left + first.day * width &&
       t.box.centerX < left + (Math.max(last.day, 4) + 1) * width && Math.floor((t.left - left) / width) !== Math.floor((t.right - left) / width)).length;
     const project = (x: number) => x - Math.floor((x - low) / width) * width;
-    const points = [...new Set([low, high, ...below.flatMap((t) => [t.left, t.right, t.box.centerX].map(project).filter((x) => x <= high))])].sort((a, b) => a - b);
+    const points = [...new Set([low, high, ...voters.flatMap((t) => [t.left, t.right, t.box.centerX].map(project).filter((x) => x <= high))])].sort((a, b) => a - b);
     const steps = [0, -1, 1, -2, 2];
     const preferred = [first.center - width / 2, first.left - h / 2].flatMap((edge) => steps.map((step) => edge - first.day * width + (step * h) / 4));
     const edges = [...(key === 'right' && error < 0.1 * h ? [low] : []), ...preferred.filter((x) => x >= low && x <= high), ...points, ...points.slice(1).map((x, i) => (x + points[i]!) / 2)];
@@ -138,12 +143,15 @@ function unwrap(lines: readonly VisualLine[], h: number): VisualLine[] {
 }
 
 /** The lines of each block: a line belongs to the lines right above it. Two blocks at the same time stand beside each other. */
+function lineParts(line: VisualLine, h: number): VisualLine[] {
+  const ends = [...line.tokens.keys()].filter((i) => i > 0 && line.tokens[i]!.left - line.tokens[i - 1]!.right > 1.2 * h);
+  return [0, ...ends].map((from, k) => new VisualLine(line.tokens.slice(from, ends[k])));
+}
+
 function blocksOf(lines: readonly VisualLine[], h: number): VisualLine[][] {
   const blocks: VisualLine[][] = [];
   for (const line of lines) {
-    const ends = [...line.tokens.keys()].filter((i) => i > 0 && line.tokens[i]!.left - line.tokens[i - 1]!.right > 1.2 * h);
-    for (const [k, from] of [0, ...ends].entries()) {
-      const part = new VisualLine(line.tokens.slice(from, ends[k]));
+    for (const part of lineParts(line, h)) {
       const block = blocks.find((b) => b.some((l) => part.top - l.bottom < 1.8 * h && part.left < l.right && l.left < part.right));
       if (block) block.push(part);
       else blocks.push([part]);
