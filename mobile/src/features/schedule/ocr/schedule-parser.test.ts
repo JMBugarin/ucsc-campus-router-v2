@@ -2847,3 +2847,139 @@ it('asks about a second complete time on a list line', () => {
 it('ignores Enroll in the menu before a dropped status', () => {
   expect(courseStatus(['Enroll', 'Dropped'])).toBe('dropped');
 });
+
+it('checks a missing day beside a title ending in M', () => {
+  const rows = positioned(
+    [
+      [30, 30, 'Course Name'],
+      [147, 30, 'Title'],
+      [381, 30, 'Course Days'],
+      [498, 30, 'Lecture Time'],
+      [660, 30, 'Where'],
+      [30, 66, 'PSYC 1'],
+      [147, 66, 'Rhetoric and Inquiry'],
+      [381, 66, 'Wed'],
+      [498, 66, '11:40AM - 1:15PM'],
+      [660, 66, 'J Baskin Engr 156'],
+      [30, 102, 'BME 160'],
+      [147, 102, 'Vitamin M'],
+      [381, 102, 'Mon + Wed'],
+      [498, 102, '9:50AM - 11:25AM'],
+      [660, 102, 'Porter Acad 144'],
+      [30, 138, 'CHEM 1B'],
+      [147, 138, 'Programming Abstractions'],
+      [381, 138, 'Fri'],
+      [498, 138, '2:00PM - 5:00PM'],
+      [660, 138, 'Classroom Unit 002'],
+    ],
+    9,
+    20,
+    880,
+    234,
+  );
+  expect(rows.find((r) => r.course === 'BME 160')?.issues.has('guessedDays')).toBe(true);
+});
+
+it('checks a weekday beside a professor under Class Meeting Days', () => {
+  const rows = positioned(
+    [
+      [30, 30, 'Course'],
+      [94, 30, 'Class Meeting Days'],
+      [266, 30, 'Prof'],
+      [348, 30, 'Meeting Time'],
+      [475, 30, 'Room'],
+      [30, 66, 'ART 20'],
+      [94, 66, 'W'],
+      [266, 66, 'S. Moore'],
+      [348, 66, '08:00 - 09:05'],
+      [475, 66, 'Oakes 222'],
+      [30, 102, 'CSE 30'],
+      [94, 102, 'F'],
+      [266, 102, 'M. Smith'],
+      [348, 102, '10:00 - 11:05'],
+      [475, 102, 'Merrill 102'],
+    ],
+    9,
+    20,
+    624,
+    198,
+  );
+  expect(rows[0]!.issues.has('guessedDays')).toBe(true);
+});
+
+it('retains the first class with TBA days beside a menu', () => {
+  const rows = positioned([
+    [190, 20, 'Course'],
+    [340, 20, 'Days'],
+    [500, 20, 'Time'],
+    [730, 20, 'Room'],
+    [900, 44, 'Class Search'],
+    [190, 44, 'ART 20'],
+    [340, 44, 'TBA'],
+    [500, 44, '08:00 - 09:05'],
+    [730, 44, 'Oakes 222'],
+    [190, 100, 'CSE 30'],
+    [340, 100, 'Tue'],
+    [500, 100, '12:00 - 13:05'],
+    [730, 100, 'Oakes 105'],
+  ]);
+  expect(rows.some((r) => r.course === 'ART 20')).toBe(true);
+});
+
+it('checks an instructor initial that joined the class days', () => {
+  const rows = positioned(
+    [
+      [30, 30, 'Course'],
+      [102, 30, 'Lecturer'],
+      [201, 30, 'Meeting Days'],
+      [327, 30, 'Time'],
+      [462, 30, 'Room'],
+      [30, 66, 'ART 20'],
+      [102, 66, 'Garcia, M'],
+      [201, 66, 'F'],
+      [327, 66, '08:00 - 09:05'],
+      [462, 66, 'Oakes 222'],
+      [30, 102, 'CSE 30'],
+      [102, 102, 'Jones, T'],
+      [201, 102, 'W'],
+      [327, 102, '10:00 - 11:05'],
+      [462, 102, 'Merrill 102'],
+    ],
+    9,
+    20,
+    619,
+    198,
+  );
+  expect(rows[0]!.issues.has('guessedDays')).toBe(true);
+});
+
+it('asks about a room cut by a two-line exam column', () => {
+  const rows = positioned(
+    [
+      [30, 30, 'Course'],
+      [115.5, 30, 'Days'],
+      [223.5, 30, 'Time'],
+      [340.5, 30, 'Final'],
+      [444, 30, 'Room'],
+      [30, 66, 'ART 20'],
+      [102, 66, 'Mon Wed'],
+      [183, 66, '08:00 - 09:05'],
+      [318, 66, 'Wed, Dec 9'],
+      [435, 66, 'Cowell'],
+      [340.5, 92, '4-7pm'],
+      [426, 92, 'Acad 113'],
+      [30, 128, 'CSE 30'],
+      [102, 128, 'Tue Thu'],
+      [183, 128, '10:00 - 11:05'],
+      [318, 128, 'Tue, Dec 8'],
+      [430.5, 128, 'Merrill'],
+      [336, 154, '8-11am'],
+      [426, 154, 'Acad 102'],
+    ],
+    9,
+    20,
+    556,
+    250,
+  );
+  expect(rows[0]!.issues.has('unsureText')).toBe(true);
+});
