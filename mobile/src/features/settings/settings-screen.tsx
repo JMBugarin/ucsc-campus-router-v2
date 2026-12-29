@@ -171,10 +171,13 @@ export function SettingsScreen() {
       <Heading>Data and credits</Heading>
       <Line>
         The map is OpenFreeMap with OpenMapTiles, and its hill shading comes from Mapzen terrain tiles. Building outlines, doors,
-        stops, parking and landmarks are © OpenStreetMap contributors (ODbL). Room names and positions come from the public UCSC
-        classroom directory and campus map.
+        colleges, dining, parking, and some of the stops and landmarks are © OpenStreetMap contributors (ODbL). Room names and
+        positions, homes and the other landmarks come from the public UCSC classroom directory and campus map.
       </Line>
-      {buses ? <Line>Bus stops and times are open data from Santa Cruz METRO (CC BY 4.0), which does not endorse this app.</Line> : null}
+      <Line>
+        {buses ? 'Most bus stops and all bus times' : 'Most bus stops'} are open data from Santa Cruz METRO (CC BY 4.0), which does
+        not endorse this app.
+      </Line>
       <Heading>Limits</Heading>
       <Line>A pin can be wrong: check the room number on your schedule.</Line>
       <Line>Not affiliated with or endorsed by UC Santa Cruz.</Line>
