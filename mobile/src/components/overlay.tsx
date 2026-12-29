@@ -27,7 +27,7 @@ import { radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
-type Entry = { id: number; render: () => ReactNode };
+type Entry = { id: number; closed: boolean; render: () => ReactNode };
 
 type Overlays = {
   /** Shows [render] above everything until it calls `close`; resolves with the value given to `close`. */
@@ -36,6 +36,12 @@ type Overlays = {
 
 // On iOS only the current modal can present another modal.
 const Nested = createContext<readonly Entry[]>([]);
+
+/** What is above a closed overlay is inside it and would start again, so it stays until those are closed too. */
+function without(entries: readonly Entry[], id: number): Entry[] {
+  const all = entries.map((e) => (e.id === id ? { ...e, closed: true } : e));
+  return all.slice(0, all.findLastIndex((e) => !e.closed) + 1);
+}
 
 function NextOverlay({ entries }: { entries: readonly Entry[] }) {
   const first = entries[0];
@@ -61,10 +67,10 @@ export function OverlayHost({ children }: { children: ReactNode }) {
       const close = (value?: T) => {
         if (done) return;
         done = true;
-        setEntries((all) => all.filter((e) => e.id !== id));
+        setEntries((all) => without(all, id));
         resolve(value);
       };
-      setEntries((all) => [...all, { id, render: () => render(close) }]);
+      setEntries((all) => [...all, { id, closed: false, render: () => render(close) }]);
     });
   };
   const value = { open };

@@ -3,10 +3,11 @@ import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { Dimensions } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
-import { place, type Place } from '@/features/search/place';
+import { place, placeFor, type Place } from '@/features/search/place';
 import type { RoomResolution } from '@/features/search/search-repository';
-import { openApp, settle, tap, tapLabel, tapText } from '@/test/app';
-import { mondayNoon } from '@/test/helpers';
+import { goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
+import { FakeTransit } from '@/test/fakes';
+import { mondayNoon, testCampus } from '@/test/helpers';
 import { classRow, course, myUcscPage, OcrPage, sampleCourses } from '@/test/ocr-pages';
 import { TestRig } from '@/test/rig';
 import { announced } from '@/test/voice-over';
@@ -27,8 +28,8 @@ const label = buildingName + ' 152';
 const baskin = place({ buildingName, label, query: label, buildingId: 'baskin-engineering', room: '152', roomKnown: true });
 const path = '/fake/schedule.png';
 
-function setup(reading = page) {
-  const rig = new TestRig({ now: mondayNoon });
+function setup(reading = page, transit: FakeTransit | null = null) {
+  const rig = new TestRig({ now: mondayNoon, transit });
   const picker = {
     pick: jest.fn(async (): Promise<string | null> => path),
     recognize: jest.fn(async (_path: string) => reading),
@@ -474,6 +475,36 @@ it.each([1, 2, 3])('opens the review and editor at %ix text', async (fontScale) 
     await tapText('BME 160 Lecture');
     shows('Edit class');
   } finally { await act(async () => { Dimensions.set({ window, screen: size }); }); }
+});
+
+it('keeps what the student corrected when a note under the review is sent', async () => {
+  const transit = new FakeTransit();
+  const { rig, picker } = setup(page, transit);
+  const reading = Promise.withResolvers<RecognizedText>();
+  picker.recognize.mockReturnValue(reading.promise);
+  const { focusedPlace } = await openApp(rig, 'schedule');
+  await tapText('Read a picture');
+  await goToTab('Map');
+  await act(async () => focusedPlace.focus(placeFor(testCampus, 'Kresge Acad 3201')!));
+  await tapText('Add a tip');
+  await fireEvent.changeText(screen.getByLabelText('How to find the room'), 'Behind the stairs');
+  const sent = Promise.withResolvers<void>();
+  transit.hold = sent.promise;
+  await tapText('Send');
+  reading.resolve(page);
+  await settle();
+  await tapLabel('Remove XYZ 10 Lecture');
+  shows('Save 3 classes');
+  sent.resolve();
+  await settle();
+  shows('Save 3 classes');
+  absent('XYZ 10 Lecture');
+  shows('Undo');
+
+  await tapText('Save 3 classes');
+  absent('Check your classes');
+  expect(screen.queryByLabelText('How to find the room')).toBeNull();
+  expect(rig.schedule.stored).toHaveLength(3);
 });
 
 it('keeps the review if the temporary copy cannot be removed', async () => {
