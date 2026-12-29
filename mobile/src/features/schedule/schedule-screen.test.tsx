@@ -450,6 +450,7 @@ describe('Schedule', () => {
     expect(screen.getByText('Remove all classes?')).toBeOnTheScreen();
     await tapText('Remove all');
     expect(screen.getAllByText(/No classes yet/)).toHaveLength(1);
+    expect(screen.queryByText('Undo')).toBeNull();
     expect(rig.schedule.stored).toEqual([]);
   });
 

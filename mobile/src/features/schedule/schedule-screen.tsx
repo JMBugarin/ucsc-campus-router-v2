@@ -148,7 +148,9 @@ export function ScheduleScreen() {
         <DialogText>This clears the schedule saved on this phone.</DialogText>
       </Dialog>
     ));
-    if (ok === true) await store(() => s.schedule.clear());
+    if (ok !== true) return;
+    snackbar.hide();
+    await store(() => s.schedule.clear());
   };
 
   const remove = (meeting: Meeting) => store(async () => {
