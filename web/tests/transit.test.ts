@@ -72,6 +72,9 @@ describe('next service', () => {
     expect(list({ '09:50': 1300 })).toEqual(['10:05', '09:50', '10:15'])
     expect(list({ '10:05': -301 })).toEqual(['10:15'])
     expect(list({ '09:50': 599 + 3 * 3600 })).toEqual(['10:05', '10:15', '09:50'])
+    // three hours and ten minutes late, one second before it comes
+    const early = upcoming(daily('06:50', '10:05'), [0], at10, 8, (d) => (d.trip.i === '06:50' ? 11_401 : null))
+    expect(early.list.map((d) => d.trip.i)).toEqual(['06:50', '10:05'])
   })
   it('lists the buses of the evening before after midnight, late ones too', () => {
     const { list } = upcoming(daily('23:50', '24:20'), [0], { date: '20270106', secs: 300, dow: 2 }, 8, (d) => (d.secs < 0 ? 1200 : null))
