@@ -137,6 +137,18 @@ describe('Schedule', () => {
     expect(screen.getByText('Edit class')).toBeOnTheScreen();
   });
 
+  it('a tap on a tab that comes just before the form shows does not change the page under it', async () => {
+    await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'schedule');
+    const selected = (tab: string) => expect(screen.getByRole('tab', { name: tab })).toBeSelected();
+    await openClass('XYZ 10 Lecture');
+    await goToTab('Settings');
+    selected('Schedule');
+    await tapText('Cancel');
+    expect(screen.queryByText('Edit class')).toBeNull();
+    await goToTab('Settings');
+    selected('Settings');
+  });
+
   it('a double tap in the form opens one picker for a time or a date, and one search for the room', async () => {
     const answers: ((none: null) => void)[] = [];
     const pick = jest.fn(() => new Promise<null>((resolve) => answers.push(resolve)));

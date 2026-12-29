@@ -32,6 +32,8 @@ type Entry = { id: number; closed: boolean; render: () => ReactNode };
 type Overlays = {
   /** Shows [render] above everything until it calls `close`; resolves with the value given to `close`. */
   open: <T>(render: (close: (value?: T) => void) => ReactNode) => Promise<T | undefined>;
+  /** An overlay is open, or was asked for and is not on the screen yet. */
+  covered: () => boolean;
 };
 
 // On iOS only the current modal can present another modal.
@@ -56,6 +58,7 @@ const Context = createContext<Overlays | null>(null);
 export function OverlayHost({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const next = useRef(0);
+  const showing = useRef(0);
   const last = useRef({ count: 0, went: -Infinity });
   /** An iPhone that closes a modal while the one above it still leaves keeps it, empty and over the app. */
   const leavingFor = () => (Platform.OS === 'ios' ? Math.max(0, last.current.went + 600 - performance.now()) : 0);
@@ -69,11 +72,13 @@ export function OverlayHost({ children }: { children: ReactNode }) {
   const open = <T,>(render: (close: (value?: T) => void) => ReactNode) => {
     next.current += 1;
     const id = next.current;
+    showing.current += 1;
     return new Promise<T | undefined>((resolve) => {
       let done = false;
       const close = (value?: T) => {
         if (done) return;
         done = true;
+        showing.current -= 1;
         const leaving = leavingFor() > 0;
         setEntries((all) => {
           const marked = all.map((e) => (e.id === id ? { ...e, closed: true } : e));
@@ -84,7 +89,7 @@ export function OverlayHost({ children }: { children: ReactNode }) {
       setEntries((all) => [...all, { id, closed: false, render: () => render(close) }]);
     });
   };
-  const value = { open };
+  const value = { open, covered: () => showing.current > 0 };
   return (
     <Context.Provider value={value}>
       {children}

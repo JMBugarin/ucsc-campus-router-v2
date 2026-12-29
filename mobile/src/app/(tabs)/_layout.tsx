@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { Keyboard, StyleSheet, useWindowDimensions } from 'react-native';
 
 import { useServices } from '@/app-services';
+import { useOverlay } from '@/components/overlay';
 import { Panel, PanelBar } from '@/components/panel';
 import type { Detent } from '@/components/panel-layout';
 import { TabBar, type TabDestination } from '@/components/tab-bar';
@@ -58,10 +59,12 @@ export default function TabsLayout() {
 }
 
 function PanelTabs({ state, emitter, navigateToTab }: BottomTabBarProps) {
+  const { covered } = useOverlay();
   const routes = state.routes;
   const select = (index: number) => {
     const route = routes[index];
-    if (route === undefined) return;
+    // A quick tap can land here before the form that it follows is on the screen.
+    if (route === undefined || covered()) return;
     const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
     if (index === state.index || event.defaultPrevented) return;
     // iOS would open the keyboard again on the way back to a field that kept its focus.
