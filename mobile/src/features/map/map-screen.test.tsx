@@ -416,7 +416,7 @@ describe('Map tab', () => {
     const rows = screen.getAllByRole('button', { name: /Kresge/ }).map((row) => String(row.props.accessibilityLabel ?? ''));
     expect(rows.length).toBeGreaterThan(found.length + 1);
     const titles = screen.getAllByText(/^Kresge College/).map((t) => String(t.props.children));
-    expect(titles.indexOf('Kresge College')).toBeGreaterThan(titles.indexOf('Kresge College bus stop'));
+    expect(titles.indexOf('Kresge College')).toBeGreaterThan(titles.indexOf('Kresge College stop'));
     await type('coffee mug');
     expect(screen.getByText('No match')).toBeOnTheScreen();
     await type('cafe');
@@ -444,7 +444,7 @@ describe('Map tab', () => {
   it('tells the next buses of a stop before the rest about it', async () => {
     await openApp(new TestRig({ transit: new FakeTransit() }), 'map');
     await type('kresge college');
-    await tapText('Kresge College bus stop');
+    await tapText('Kresge College stop');
     const texts = screen.getAllByText(/^(Walk there|Next buses|Coordinates)$/).map((node) => node.props.children as string);
     expect(texts).toEqual(['Walk there', 'Next buses', 'Coordinates']);
   });

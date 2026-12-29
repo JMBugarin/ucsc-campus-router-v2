@@ -198,7 +198,7 @@ export function ScheduleScreen() {
               ))}
             </View>
           ))}
-          <SectionLabel>Your data</SectionLabel>
+          <SectionLabel flush>Your data</SectionLabel>
         </>
       )}
       <Text variant="bodySmall" style={styles.footnote}>

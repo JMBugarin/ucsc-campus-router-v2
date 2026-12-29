@@ -55,7 +55,7 @@ export function placeFromStop(s: BusStop): Place {
   return place({
     buildingId: s.id,
     buildingName: s.name,
-    label: `${s.name} bus stop`,
+    label: `${s.name} stop`,
     query: s.name,
     point: s.point,
     subtitle: 'Santa Cruz METRO',
