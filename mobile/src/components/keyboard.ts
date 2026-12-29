@@ -42,6 +42,7 @@ export function useShownField(keyboard: number, covered = 0) {
   const shownHeight = useRef(0);
   const [seen, setSeen] = useState(Infinity);
   const seenNow = useRef(Infinity);
+  const revealed = useRef<ComponentRef<typeof View>>(null);
   const room = seen - covered;
   const show = useCallback(
     (onlyIfGrown: boolean) => {
@@ -63,14 +64,20 @@ export function useShownField(keyboard: number, covered = 0) {
     return () => shown.remove();
   }, [keyboard, room, show]);
   const reveal = useCallback((view: ComponentRef<typeof View>) => {
+    revealed.current = view;
     const content = ref.current?.getInnerViewRef();
     // The message is the end of the view, so the end comes first when the text is too large for all of it.
     if (content) view.measureLayout(content, (_x, y, _width, height) =>
       ref.current?.scrollTo({ y: Math.max(0, y - space.xs, y + height + space.xs - seenNow.current) }));
   }, []);
   const onLayout = (e: LayoutChangeEvent) => {
-    seenNow.current = e.nativeEvent.layout.height;
-    setSeen(seenNow.current);
+    const { height } = e.nativeEvent.layout;
+    const grown = height > seenNow.current;
+    seenNow.current = height;
+    setSeen(height);
+    // The keyboard goes only after the scroll to a message, and leaves room for more of the field then.
+    if (!grown) revealed.current = null;
+    else if (revealed.current) reveal(revealed.current);
   };
   return { room, reveal, view: { ref, onLayout, onContentSizeChange: Platform.OS === 'ios' ? () => show(true) : undefined } };
 }

@@ -553,6 +553,13 @@ describe('Schedule', () => {
     await fireEvent.changeText(screen.getByLabelText('Course'), ' ');
     await tapText('Add');
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 318 });
+    // They fit once the keyboard is gone.
+    await fireEvent(scroller, 'layout', { nativeEvent: { layout: { height: 200 } } });
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 292 });
+    // It opens again for another field, which is then the one to keep in view.
+    scrollTo.mockClear();
+    for (const height of [80, 200]) await fireEvent(scroller, 'layout', { nativeEvent: { layout: { height } } });
+    expect(scrollTo).not.toHaveBeenCalled();
 
     await fireEvent.changeText(screen.getByLabelText('Course'), 'CSE 130');
     expect(screen.queryByText('Enter the course, like CSE 130.')).toBeNull();
