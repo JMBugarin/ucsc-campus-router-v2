@@ -91,7 +91,7 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   if (!section && course) section = /^\s*-\s*(\d{2}[A-Z]?)(?![0-9:])/.exec(courseText.slice(course.to))?.[1] ?? ''
 
   // a table without a column for the room has it after the time
-  const inTimes = raw.structure === 'table' && !raw.cells.has('room') && raw.cells.has('daysTimes') && range ? timeText.slice(range.to) : ''
+  const inTimes = raw.structure === 'table' && !raw.cells.has('room') && (raw.cells.has('daysTimes') || raw.cells.has('times')) && range ? timeText.slice(range.to) : ''
   const room = cleanRoom(cell('room') || inTimes)
   // a footer can have one of these too
   if (raw.withoutClass && [daysMatch, range, room.length > 2].filter(Boolean).length < 2) return null

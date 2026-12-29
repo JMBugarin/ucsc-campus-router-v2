@@ -2182,3 +2182,15 @@ it('asks about a second complete time on a list line', () => {
 it('ignores Enroll in the menu before a dropped status', () => {
   expect(courseStatus(['Enroll', 'Dropped'])).toBe('dropped')
 })
+
+it('reads a room behind a time with separate days', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [210, 20, 'Days'],
+    [420, 20, 'Time'],
+    [20, 80, 'ART 20'],
+    [210, 80, 'Wednesday'],
+    [420, 80, '08:00 - 09:05 Oakes 222'],
+  ])
+  expect(rows[0].location).toBe('Oakes 222')
+})
