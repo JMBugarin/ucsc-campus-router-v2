@@ -2039,3 +2039,38 @@ it.each<PhotoCase>([
     expected: { course: 'ART 20', days: [], start: '', end: '', room: 'Oakes 222', issues: ['noDays', 'noTime'] },
   },
 ])('$name', checkPhoto)
+
+it.each<PhotoCase>([
+  {
+    name: 'a lone M before Lab and the actual meeting days',
+    cells: [
+      [20, 20, 'ART 20'],
+      [20, 64, 'M Lab TuTh 08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [1, 3], start: '08:00', end: '09:05', room: '', issues: ['noRoom'] },
+  },
+  {
+    name: 'Monday belongs to a date before the meeting',
+    cells: [
+      [20, 20, 'ART 20'],
+      [20, 64, 'Mon 12/8 | TuTh 08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [1, 3], start: '08:00', end: '09:05', room: '', issues: ['noRoom'] },
+  },
+])('$name', checkPhoto)
+
+it.each<PhotoCase>([
+  {
+    name: 'days above separate clock cells before the first heading',
+    cells: [
+      [20, 20, 'ART 20'],
+      [210, 20, 'MW'],
+      [420, 40, '08:00'],
+      [20, 140, 'Course'],
+      [210, 140, 'Days'],
+      [420, 140, 'Start'],
+      [620, 40, '09:05'],
+    ],
+    expected: { course: 'ART 20', days: [0, 2], start: '08:00', end: '09:05', room: '', issues: ['noRoom'] },
+  },
+])('$name', checkPhoto)
