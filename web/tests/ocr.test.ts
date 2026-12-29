@@ -2034,3 +2034,12 @@ it('asks about a day separated from another by a different column', () => {
   ])
   expect(rows[0].issues.has('guessedDays')).toBe(true)
 })
+
+it('asks when a wrapped clock is followed by days from the next meeting', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [170, 20, 'Description'], [358, 20, 'Instructor'], [531, 20, 'Days/Times'], [830, 20, 'Location'],
+    [30, 110, 'BIOL 20A'], [531, 140, 'MW'], [531, 167, '11:40 -'], [30, 194, 'ART 20'], [531, 194, '13:15'],
+    [531, 224, 'F'], [531, 250, '08:00 -'], [531, 277, '09:00'], [531, 307, 'T'],
+  ], 11.36)
+  expect(rows.find((r) => r.course === 'ART 20')?.issues.has('guessedDays')).toBe(true)
+})
