@@ -19,6 +19,7 @@ export type AppColors = {
   readonly accentFillEnd: string;
   readonly accentOnFill: string;
   readonly accentTint: string;
+  /** The edge of what is chosen or in use. In light it is stronger than the web's, for 3:1. */
   readonly accentLine: string;
   readonly success: string;
   readonly warning: string;
@@ -61,7 +62,7 @@ export const lightColors: AppColors = {
   accentFillEnd: rgb(0, 113, 227),
   accentOnFill: rgb(255, 255, 255),
   accentTint: rgb(0, 113, 227, 0.14),
-  accentLine: rgb(0, 113, 227, 0.7),
+  accentLine: rgb(0, 113, 227),
   success: rgb(26, 150, 66),
   warning: rgb(176, 108, 0),
   danger: rgb(210, 30, 40),

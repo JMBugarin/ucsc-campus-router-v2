@@ -68,6 +68,13 @@ describe('the colors are those of the web app', () => {
       expect(mine.a).toBeCloseTo(a, 2);
     }
   });
+
+  it('but the line of the accent is opaque in light, where the web has less than 3:1', () => {
+    const strength = Number(/--accent-line: rgb\(var\(--accent-rgb\) \/ ([\d.]+)\)/.exec(css)![1]);
+    expect(darkColors.accentLine).toBe(withAlpha(darkColors.accentFill, strength));
+    expect(lightColors.accentLine).toBe(lightColors.accentFill);
+    expect(ratio(withAlpha(lightColors.accentFill, strength), parse(lightColors.solidBottom).rgb)).toBeLessThan(3);
+  });
 });
 
 describe.each(themes)('contrast in the %s theme', (theme, c, map) => {
@@ -195,6 +202,12 @@ describe.each(themes)('contrast in the %s theme', (theme, c, map) => {
     for (const back of [...solid, ...glass]) {
       for (const tone of ['accent', 'warning', 'danger'] as const) expect(ratio(toneColor(c, tone), back)).toBeGreaterThanOrEqual(3);
       expect(ratio(c.accentFill, on(back, c.accentTint))).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('the line of what is chosen is at least 3:1 to the panel, to a card and to its own fill', () => {
+    for (const back of surfaces) {
+      for (const beside of [back, on(back, c.fill), on(back, c.accentTint)]) expect(ratio(c.accentLine, beside)).toBeGreaterThanOrEqual(3);
     }
   });
 
