@@ -92,6 +92,8 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
     if (picked) update({ [key]: hhmm(picked) });
   };
   const skip = async () => {
+    // An iPhone gives the keyboard back after the picker, and the form then leaves the message.
+    Keyboard.dismiss();
     const today = isoDate(pacificTime(clock()));
     const first = localDateOf(draft.startDate ?? '') ?? new Date(2020, 0, 1);
     const last = localDateOf(draft.endDate ?? '') ?? new Date(2100, 0, 1);

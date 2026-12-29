@@ -223,6 +223,26 @@ describe('Schedule', () => {
     }
   });
 
+  it('closes the keyboard before the day to skip is picked', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    const openBefore = jest.fn();
+    const pickDate = jest.fn(async () => {
+      openBefore(dismiss.mock.calls.length);
+      return null;
+    });
+    const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate, pickTime: jest.fn() });
+    try {
+      await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'schedule');
+      await openClass('XYZ 10 Lecture');
+      dismiss.mockClear();
+      await tapText('Skip a day');
+      expect(openBefore).toHaveBeenCalledWith(1);
+    } finally {
+      spy.mockRestore();
+      dismiss.mockRestore();
+    }
+  });
+
   it('a one-time event can be changed and stays one', async () => {
     const rig = new TestRig({ stored: [once('Visit', '2026-10-30')], now: mondayNoon });
     await openApp(rig, 'schedule');
