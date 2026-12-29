@@ -908,6 +908,9 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
       const text = textOf(tokens)
       // days beside a time on two lines are between its two parts
       // A comma can continue the day list below an intervening clock range.
+      // A day below both halves of a wrapped range can start the next meeting.
+      if (kind === 'daysTimes' && tokens.some((t) => findDays(t.text) &&
+        tokens.some((u) => hasClock(u.text) && Math.abs(t.left - u.left) < h && t.centerY - u.centerY > 2 * h))) row.guessedDays = true
       const continued = tokens.some((t) => t.text.endsWith(',') && findDays(t.text)) &&
         tokens.some((t) => hasClock(t.text) && tokens.some((u) => u.centerY > t.centerY + h / 2 && findDays(u.text)))
       const isBetween = kind === 'daysTimes' && (continued || !findTimeRange(text))
@@ -927,6 +930,12 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
     }
     above = row
     moveTimeSuffix(row, cells[k], previous)
+    // A wrapped building can lose its number below the row, or to a separate number column.
+    const room = row.cells.get('room')
+    if (room && !/\d/.test(room) && !/^(online|tba|remote|zoom)$/i.test(room) &&
+      (columns.some((c) => c.kind === 'nbr' && c.left > (roomLeft ?? Infinity)) ||
+        (new Set(cells[k].get('room')?.map((t) => t.line)).size > 1 &&
+          cells.some((cell) => cell.get('room')?.some((t) => /\d/.test(t.text)))))) row.unsure = true
     moveRoomNumber(row)
     return row
   })

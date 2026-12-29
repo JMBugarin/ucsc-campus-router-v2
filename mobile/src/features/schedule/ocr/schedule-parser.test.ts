@@ -2935,3 +2935,22 @@ it('keeps classes with a wrapped Schedule column', () => {
   ]);
   expect(rows.map((r) => r.course)).toContain('ASTR 3');
 });
+
+it('checks a day below both lines of a clock range', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [170, 20, 'Description'], [358, 20, 'Instructor'], [531, 20, 'Days/Times'], [830, 20, 'Location'],
+    [531, 57, 'MW'], [531, 83, '09:50 -'], [30, 110, 'BIOL 20A'], [358, 110, 'R Kim'], [531, 110, '11:25'], [818, 110, 'Oakes 222'],
+    [531, 140, 'MW'], [531, 167, '11:40 -'], [30, 194, 'ART 20'], [358, 194, 'T. Wu'], [531, 194, '13:15'], [716, 194, 'Classroom Unit 002'],
+    [531, 224, 'F'], [531, 250, '08:00 -'], [30, 277, 'BME 160'], [358, 277, 'Pat Day'], [531, 277, '09:00'], [796, 277, 'Thimann 101'],
+  ]);
+  expect(rows.find((r) => r.course === 'ART 20')?.issues.has('guessedDays')).toBe(true);
+});
+
+it('checks a wrapped building without a number beside numbered rooms', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [200, 20, 'Days/Times'], [540, 20, 'Location'],
+    [30, 60, 'CHEM 1B'], [200, 60, 'MWF 11:40AM-1:15PM'], [540, 60, 'Baskin'], [540, 85, 'Auditorium'],
+    [30, 150, 'CSE 30'], [200, 150, 'Tu 09:20AM-10:25AM'], [540, 150, 'ISB 221'],
+  ]);
+  expect(rows[0]!.issues.has('unsureText')).toBe(true);
+});
