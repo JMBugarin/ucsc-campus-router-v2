@@ -134,13 +134,16 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
             <Text maxFontSizeMultiplier={2} variant="titleLarge" accessibilityRole="header">Check your classes</Text>
           </View>
           <ScrollView style={styles.fill} contentContainerStyle={styles.list}>
-            {looks > 0 ? (
-              <Banner tone="warning" title={found}>
-                <Text style={type.subhead}>Tap a class to fix its room, time or days.</Text>
-              </Banner>
-            ) : (
-              <Text variant="titleMedium">{found}</Text>
-            )}
+            {/* It stays mounted, because TalkBack reads only what changes in a live region. */}
+            <View accessibilityLiveRegion="polite">
+              {looks > 0 ? (
+                <Banner tone="warning" title={found}>
+                  <Text style={type.subhead}>Tap a class to fix its room, time or days.</Text>
+                </Banner>
+              ) : (
+                <Text variant="titleMedium">{found}</Text>
+              )}
+            </View>
             <Text variant="bodySmall">Read on this phone: the picture was never sent anywhere. Nothing is saved until you tap Save.</Text>
             {invalid && <Problem text="Fix or remove the classes marked in red to save." />}
             {parsed.notes.map((note, i) => <Text key={i} style={type.subhead} color="labelSecondary">{note}</Text>)}

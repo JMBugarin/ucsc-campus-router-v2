@@ -148,6 +148,19 @@ it('is full above the keyboard while a field in it is in use, and as high as bef
   expect(screen.getByText('tabs')).toBeOnTheScreen();
 });
 
+it('closes the keyboard for the grabber, or the panel would stay full', async () => {
+  const dismiss = jest.spyOn(Keyboard, 'dismiss').mockReturnValue();
+  await open('full');
+  await fireEvent(screen.getByTestId('panel'), 'focus');
+  await keyboard('keyboardWillShow', 336);
+  await fireEvent.press(handle());
+  expect(dismiss).toHaveBeenCalledTimes(1);
+  await keyboard('keyboardWillHide', 0);
+  await fireEvent(screen.getByTestId('panel'), 'blur');
+  await wait(400);
+  expect(frame().height).toBe(heights.peek);
+});
+
 it('is a side panel with its full height and without a grabber on a phone on its side', async () => {
   await size({ width: 874, height: 402, scale: 3, fontScale: 1 });
   await open('half');

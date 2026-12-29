@@ -20,6 +20,10 @@ describe('settings', () => {
     expect(new TestRig({ prefs: { appearance: 'sepia' } }).services().settings.state).toEqual(start);
   });
 
+  it.each<Record<string, string | number>>([{ appearance: 1 }, { opaque_panels: 'yes' }, { reduce_motion: 1 }])('a damaged %p counts as none', (prefs) => {
+    expect(new TestRig({ prefs }).services().settings.state).toMatchObject({ appearance: 'auto', opaquePanels: false, reduceMotion: false });
+  });
+
   it('home is remembered, and forgetting it removes the key', async () => {
     const rig = new TestRig();
     const { home } = rig.services();
