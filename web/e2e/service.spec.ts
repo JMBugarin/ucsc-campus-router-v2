@@ -11,7 +11,7 @@ import { wednesday, wednesdayAt } from '../tests/season'
 test.use({ baseURL: 'http://localhost:4174' })
 
 const status = (freshness: string) => ({ generation: 7, source_time: 1_794_000_000, fetched_at: null, processed_at: null, freshness })
-const open = async (page: Page) => {
+const open = async (page: Page, at = wednesdayAt('10:00')) => {
   await page.addInitScript((when) => {
     const R = Date
     const off = new R(when).getTime() - R.now()
@@ -19,7 +19,7 @@ const open = async (page: Page) => {
       constructor(...a: unknown[]) { if (a.length) super(...(a as [string])); else super(R.now() + off) }
       static now() { return R.now() + off }
     } as DateConstructor
-  }, wednesdayAt('10:00'))
+  }, at)
   await page.goto('/?e2e#/p/stop-science-hill')
   await expect(page.getByRole('region', { name: 'Next buses' })).toBeVisible({ timeout: 45_000 })
 }
@@ -33,14 +33,21 @@ test('fresh service predictions are labeled', async ({ page }) => {
 
 test('a late bus stays in the list until it comes', async ({ page }) => {
   const data: TransitData = JSON.parse(readFileSync('public/data/transit.json', 'utf8'))
-  const now = pacificClock(new Date(wednesdayAt('10:00')))
-  const late = departures(data, stopsNamed(data, 'Science Hill'), now, 1000, now.secs - 1800).filter((d) => d.secs < now.secs - 60).at(-1)!
-  const time = Date.parse(wednesdayAt('10:00')) / 1000 + 4 * 60 + 10
+  const noon = Date.parse(wednesdayAt('12:00')) / 1000
+  const late = departures(data, stopsNamed(data, 'Science Hill'), { ...pacificClock(new Date(noon * 1000)), secs: 0 }, 1)[0]
+  const due = noon - 43_200 + late.secs
+  const time = due + 610
   await page.route('**/svc/v1/departures?**', r => r.fulfill({ json: { status: status('fresh'), departures: [{ trip: late.trip.i, stop: data.stops[late.stop].id, time, event_time: time - 300, kind: 'fresh' }] } }))
-  await open(page)
-  const row = page.getByRole('region', { name: 'Next buses' }).getByRole('listitem').filter({ hasText: 'min late' })
+  await open(page, new Date((due + 350) * 1000).toISOString())
+  const buses = page.getByRole('region', { name: 'Next buses' }).getByRole('listitem')
+  const row = buses.filter({ hasText: '10 min late' })
   await expect(row).toContainText(signAt(data, late))
   await expect(row).toContainText('4 min')
+  await open(page, new Date((time + 1) * 1000).toISOString())
+  await page.reload()
+  await expect(note(page)).toHaveText(/Live predictions/)
+  await expect(buses.first()).toBeVisible()
+  await expect(row).toHaveCount(0)
 })
 
 test('stale service falls back to the bundled schedule', async ({ page }) => {
