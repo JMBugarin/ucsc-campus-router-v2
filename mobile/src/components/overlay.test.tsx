@@ -1,12 +1,12 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
+import type { ReactElement, ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TextButton } from '@/components/buttons';
 import { OutlinedField } from '@/components/fields';
 import { GlassSurface } from '@/components/glass';
-import { BottomSheet, Dialog, PopupMenuButton, SheetScrollView } from '@/components/overlay';
+import { BottomSheet, Dialog, OverlayHost, PopupMenuButton, SheetScrollView, useOverlay } from '@/components/overlay';
 import { Text } from '@/components/text';
 import { answerMeasurements } from '@/test/app';
 import { onItsSide } from '@/test/landscape';
@@ -93,6 +93,31 @@ it('gives VoiceOver a button on the handle of a sheet, and TalkBack only the one
   jest.replaceProperty(Platform, 'OS', 'android');
   await show(sheet);
   expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+});
+
+it('closes a dialog under another one only after an iPhone has closed that one', async () => {
+  jest.useFakeTimers();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <SafeAreaProvider initialMetrics={metrics}><OverlayHost>{children}</OverlayHost></SafeAreaProvider>
+  );
+  const { result } = await renderHook(useOverlay, { wrapper });
+  const closing: Record<string, () => void> = {};
+  for (const title of ['Note', 'Review', 'Discard?']) {
+    await act(async () => void result.current.open((close) => {
+      closing[title] = close;
+      return <Dialog title={title} actions={null} onDismiss={() => {}}><Text>Content</Text></Dialog>;
+    }));
+  }
+  const titles = () => screen.queryAllByText(/Note|Review|Discard/).map((t) => t.props.children);
+  await act(async () => closing.Note!());
+  expect(titles()).toEqual(['Note', 'Review', 'Discard?']);
+  await act(async () => { closing['Discard?']!(); closing.Review!(); });
+  expect(titles()).toEqual(['Note']);
+  await act(async () => jest.advanceTimersByTime(500));
+  expect(titles()).toEqual(['Note']);
+  await act(async () => jest.advanceTimersByTime(100));
+  expect(titles()).toEqual([]);
+  jest.useRealTimers();
 });
 
 const overlays = [
