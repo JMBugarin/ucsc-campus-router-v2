@@ -2307,3 +2307,15 @@ it('asks about a room cut by a two-line exam column', () => {
   ], 9, 20, 556, 250)
   expect(rows[0].issues.has('unsureText')).toBe(true)
 })
+
+it('takes the room from Time before Days', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [210, 20, 'Time'],
+    [620, 20, 'Days'],
+    [20, 80, 'ART 20'],
+    [210, 80, '08:00 - 09:05 Oakes 222'],
+    [620, 80, 'Wednesday'],
+  ])
+  expect(rows[0].location === 'Oakes 222').toBe(true)
+})
