@@ -103,7 +103,7 @@ function Break({ minutes }: { minutes: number | null }) {
   if (minutes === null) return null;
   return (
     <Text style={[type.caption, styles.break, { marginStart: nameInset(window) }]} color="labelSecondary">
-      {minutes < 0 ? 'Overlaps the class before' : `${durationText(minutes)} after your last class`}
+      {minutes < 0 ? 'Overlaps the class before' : `${durationText(minutes)} break`}
     </Text>
   );
 }

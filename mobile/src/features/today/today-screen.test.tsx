@@ -64,7 +64,7 @@ describe('Today', () => {
     expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
     expect(screen.getByText('ABC 20 Lecture')).toBeOnTheScreen();
     expect(screen.getByLabelText('Show ABC 20 Lecture on the map')).toHaveAccessibilityValue({ text: 'Cowell Acad 113 · Cowell College Academic Building' });
-    expect(screen.getAllByText(/^4 h 50 min after your last class$/)).toHaveLength(1);
+    expect(screen.getAllByText(/^4 h 50 min break$/)).toHaveLength(1);
     expect(screen.getAllByText('Next')).toHaveLength(1);
   });
 

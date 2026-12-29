@@ -39,7 +39,7 @@ async function openKresge(...platforms: [Departures, Departures]) {
   const rig = new TestRig({ transit });
   const services = await openApp(rig, 'map');
   await tapText('Bus stops');
-  await tapText('Kresge College bus stop');
+  await tapText('Kresge College stop');
   return { transit, rig, services };
 }
 const rows = () => screen.queryAllByLabelText(/^Route /).map((row) => String(row.props.accessibilityLabel));
@@ -78,10 +78,10 @@ describe('a bus stop on the map', () => {
     await type('kresge');
     const found = screen.getAllByText(/^Kresge College/).map((t) => String(t.props.children));
     const last = found.findLastIndex((name) => name.startsWith('Kresge College Academic Building'));
-    expect(found.indexOf('Kresge College bus stop')).toBeGreaterThan(last);
+    expect(found.indexOf('Kresge College stop')).toBeGreaterThan(last);
     expect(last).toBeGreaterThanOrEqual(0);
     await type('kr');
-    expect(screen.queryByText(/bus stop$/)).toBeNull();
+    expect(screen.queryByText(/ stop$/)).toBeNull();
   });
 
   it('is absent from a build without the transit service', async () => {
@@ -89,7 +89,7 @@ describe('a bus stop on the map', () => {
     expect(screen.queryByText('Bus stops')).toBeNull();
     await fireEvent.changeText(screen.getByPlaceholderText('Search a room or building'), 'kresge');
     await settle();
-    expect(screen.queryByText(/bus stop$/)).toBeNull();
+    expect(screen.queryByText(/ stop$/)).toBeNull();
   });
 
   it('does not count toward the weekly count of rooms', async () => {
@@ -97,7 +97,7 @@ describe('a bus stop on the map', () => {
     const counted = jest.spyOn(services.activity, 'meaningfulAction');
     await tapLabel('Clear search');
     await tapText('Bus stops');
-    await tapText('Kerr Hall bus stop');
+    await tapText('Kerr Hall stop');
     expect(counted).not.toHaveBeenCalled();
   });
 
@@ -244,7 +244,7 @@ describe('asking again', () => {
     const transit = new FakeTransit();
     await openApp(new TestRig({ transit }), 'map');
     await tapText('Bus stops');
-    await tapText('Kerr Hall bus stop');
+    await tapText('Kerr Hall stop');
     expect(screen.getByText("Can't load bus times")).toBeOnTheScreen();
     transit.answers.set('1599', platform([{ minutes: 3 }]));
     await settle(pollMs);
