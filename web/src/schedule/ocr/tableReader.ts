@@ -1024,7 +1024,7 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
   const time = columns.find((c) => timeColumn(c.kind))
   const uncertainTitle = title && (title.left < columns[0].left - h ||
     lines.some((l) => l.bottom <= title.top && title.top - l.bottom < 2 * h && Math.abs(l.left - title.left) < h && titleIn(l, band, h)))
-  const hidesCourse = time !== undefined && unnamed.some((x) => x.left > columns[1].left && x.left < time.left)
+  const hidesCourse = time !== undefined && columns.length > 1 && unnamed.some((x) => x.left > columns[1].left && x.left < time.left)
   const table = new Table(columns, h, unnamed, end)
   table.free = headingLines.flatMap((line) => line.tokens).filter((t) =>
     !columns.some((c) => t.left >= c.left && t.left < (c.right ?? c.left + h)))
