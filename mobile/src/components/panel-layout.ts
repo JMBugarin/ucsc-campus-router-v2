@@ -5,11 +5,9 @@ import { isShort, isTight } from '@/components/keyboard';
 import { tabBarHeight } from '@/components/tab-bar';
 import { space } from '@/theme/scale';
 
-/** The heights that a drag or a tap chooses. */
 export const detents = ['peek', 'half', 'full'] as const;
 
-/** `bar` leaves only the tab bar, for a page that fills the screen itself. */
-export type Detent = (typeof detents)[number] | 'bar';
+export type Detent = (typeof detents)[number];
 
 export const grabberHeight = 22;
 export const headerGap = space.xs;
@@ -50,7 +48,8 @@ export function panelLayout({ width, height, fontScale }: Window, safe: EdgeInse
   const bar = tabBarHeight + barPad;
 
   const tallest = height - bottom - (side ? Math.max(gap, safe.top) : safe.top + gap);
-  const header = Math.max(space.tapMin, 28 * Math.min(fontScale, 2)) + headerGap;
+  // The head of a page: its title, or the search field of the map with its text of 21 points.
+  const header = Math.max(52, 28 * Math.min(fontScale, 2), 21 * fontScale + 2 * space.sm) + headerGap;
   const full = side ? tallest : Math.min(Math.round(height * 0.9), tallest);
   const peek = Math.min(full, Math.max(150, grabberHeight + header + bar));
   const half = Math.min(full, Math.max(peek, Math.round(height * 0.46)));
@@ -60,7 +59,7 @@ export function panelLayout({ width, height, fontScale }: Window, safe: EdgeInse
     // Too narrow for a map beside it, the panel takes the whole width.
     width: side && share >= 320 ? Math.min(392, share) : room,
     bottom,
-    heights: { bar, peek: side ? full : peek, half: side ? full : half, full },
+    heights: { peek: side ? full : peek, half: side ? full : half, full },
     barPad,
     covered: covering ? keyboard - bottom : bar,
     clear: (covering ? keyboard : bottom + bar) + space.sm,
@@ -74,7 +73,7 @@ export function panelLayout({ width, height, fontScale }: Window, safe: EdgeInse
 export const pageWidth = (window: Window): number => panelLayout(window, { top: 0, right: 0, bottom: 0, left: 0 }, 0).width - 2 * space.sm;
 
 /** The next height, as a tap on the grabber chooses it. */
-export const nextDetent = (detent: Detent): Detent => detents[(detents.indexOf(detent as (typeof detents)[number]) + 1) % detents.length]!;
+export const nextDetent = (detent: Detent): Detent => detents[(detents.indexOf(detent) + 1) % detents.length]!;
 
 /** The height nearest to where a drag ends. */
 export const nearestDetent = (heights: Record<Detent, number>, at: number): Detent =>

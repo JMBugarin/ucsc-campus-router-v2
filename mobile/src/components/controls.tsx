@@ -50,12 +50,14 @@ export function GlassSearchField({
   value,
   onChangeText,
   onClear,
+  onFocus,
   placeholder = 'Search a room or building',
   autoFocus,
 }: {
   value: string;
   onChangeText: (text: string) => void;
   onClear: () => void;
+  onFocus?: () => void;
   placeholder?: string;
   autoFocus?: boolean;
 }) {
@@ -77,7 +79,10 @@ export function GlassSearchField({
         returnKeyType="search"
         autoFocus={autoFocus}
         selection={startOfText(focused || autoFocus === true)}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setFocused(true);
+          onFocus?.();
+        }}
         onBlur={() => setFocused(false)}
         autoCapitalize="none"
         autoCorrect={false}
@@ -184,11 +189,10 @@ export function sideBySideLayout(
  * width when they would not fit on one line, as with large text on a small phone. Their natural widths come from a
  * hidden copy that a screen reader and taps never reach.
  */
-export function SideBySide({ primary, secondary, gap = space.xs, onHeight }: {
+export function SideBySide({ primary, secondary, gap = space.xs }: {
   primary: ReactNode;
   secondary: ReactNode;
   gap?: number;
-  onHeight?: (height: number) => void;
 }) {
   const [width, setWidth] = useState<number | null>(null);
   const [natural, setNatural] = useState<{ primary?: number; secondary?: number }>({});
@@ -214,11 +218,7 @@ export function SideBySide({ primary, secondary, gap = space.xs, onHeight }: {
           {secondary}
         </View>
       </View>
-      <View
-        key={onHeight && known ? 'measured' : 'row'}
-        testID="side-by-side"
-        onLayout={known && onHeight ? (e) => onHeight(e.nativeEvent.layout.height) : undefined}
-        style={stacked ? { gap } : [styles.line, { gap }]}>
+      <View testID="side-by-side" style={stacked ? { gap } : [styles.line, { gap }]}>
         <View style={stacked ? null : styles.grow}>{primary}</View>
         <View>{secondary}</View>
       </View>

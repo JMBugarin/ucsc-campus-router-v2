@@ -49,7 +49,7 @@ const said = () => rows().map((row) => row.replace(/\d+:\d+ [AP]M, /, ''));
 afterEach(() => jest.restoreAllMocks());
 
 describe('a bus stop on the map', () => {
-  it('is found from the Bus stops button and shows the next buses of both sides of the road', async () => {
+  it('is found from the Bus stops row and shows the next buses of both sides of the road', async () => {
     const { transit, rig } = await openKresge(
       platform([{ minutes: 4 }, { minutes: 25, kind: 'scheduled' }]),
       platform([{ minutes: 11, route: '20', sign: 'UCSC via Coolidge' }]),
@@ -61,7 +61,7 @@ describe('a bus stop on the map', () => {
       'Route 18, Downtown via Bay, 25 min, Scheduled',
     ]);
     expect(rows()[0]).toMatch(/, \d+:\d\d [AP]M, Live$/);
-    expect(screen.getByText('Santa Cruz METRO')).toBeOnTheScreen();
+    expect(screen.getByText('Transit stop · Santa Cruz METRO')).toBeOnTheScreen();
 
     expect(screen.queryByLabelText('Bus there')).toBeNull();
     await tapText('Walk there');
@@ -77,8 +77,9 @@ describe('a bus stop on the map', () => {
     };
     await type('kresge');
     const found = screen.getAllByText(/^Kresge College/).map((t) => String(t.props.children));
-    expect(found.at(-1)).toBe('Kresge College bus stop');
-    expect(found.length).toBeGreaterThan(1);
+    const last = found.findLastIndex((name) => name.startsWith('Kresge College Academic Building'));
+    expect(found.indexOf('Kresge College bus stop')).toBeGreaterThan(last);
+    expect(last).toBeGreaterThanOrEqual(0);
     await type('kr');
     expect(screen.queryByText(/bus stop$/)).toBeNull();
   });
@@ -150,7 +151,7 @@ describe('asking again', () => {
     expect(said()[0]).toContain('1 min');
   });
 
-  it('stops when the card closes or another tab opens', async () => {
+  it('stops when the place closes or another tab opens', async () => {
     const { transit } = await openKresge(platform([{ minutes: 9 }]), platform([]));
     await goToTab('Today');
     const asked = transit.asked.length;

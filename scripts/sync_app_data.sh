@@ -12,6 +12,6 @@ const stops = places.filter((p) => p.stops).map((p) => ({ id: p.id, name: p.alia
 require("fs").writeFileSync("mobile/assets/data/stops.json", JSON.stringify(stops, null, 1) + "\n")
 const onTheMap = places
   .filter((p) => p.kind !== "room")
-  .map(({ id, name, short, kind, subtitle, lat, lon }) => ({ id, name, short, kind, subtitle, lat, lon }))
+  .map(({ id, name, short, kind, subtitle, lat, lon, aliases, source }) => ({ id, name, short, kind, subtitle, lat, lon, aliases, source }))
 require("fs").writeFileSync("mobile/assets/data/places.json", JSON.stringify(onTheMap, null, 1) + "\n")
 '

@@ -229,6 +229,27 @@ const chipHeight = 34;
 /** How far a chip can be tapped above and below its edge. */
 export const chipInset = (48 - chipHeight) / 2;
 
+/** A small label that is on or off. */
+export function FilterChip({ label, icon, selected, onPress }: { label: string; icon?: IconName; selected: boolean; onPress: () => void }) {
+  const { colors: c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      hitSlop={{ top: chipInset, bottom: chipInset }}
+      style={({ pressed }) => [
+        styles.chip,
+        selected ? [{ backgroundColor: c.accentTint }, edge(c.accentLine)] : [{ backgroundColor: c.fill }, edge(c.separator)],
+        pressed && { backgroundColor: c.fillPress },
+      ]}>
+      {icon === undefined ? null : <Icon name={icon} size={18} color={c.labelPrimary} />}
+      <NativeText style={[roles.labelLarge, { color: c.labelPrimary }]}>{label}</NativeText>
+    </Pressable>
+  );
+}
+
 /** A small label with an icon that does one thing when tapped. It has a fill in the panel and is glass over the map. */
 export function ActionChip({ label, icon, accessibilityLabel = label, onPress }: {
   label: string;

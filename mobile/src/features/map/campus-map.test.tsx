@@ -58,12 +58,17 @@ async function tapMap() {
   await settle(0);
 }
 
+async function moveMap(userInteraction = true) {
+  await fireEvent(screen.getByTestId('maplibre-map'), 'regionWillChange', { nativeEvent: { userInteraction } });
+}
+
 beforeEach(() => {
   jest.useFakeTimers();
   cameraCalls.length = 0;
   Object.assign(drawn, { under: [], near: [], point: [200, 200] });
   onSelect.mockClear();
   colorScheme.mockReturnValue('light');
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -193,6 +198,96 @@ describe('campus map', () => {
       await update({ selected: kresge });
       expect(cameraCalls.map((c) => c.method)).toEqual(['jumpTo']);
       expect(cameraCalls[0]!.options).not.toHaveProperty('duration');
+    });
+  });
+
+  describe("the day's classes", () => {
+    const pins = [kresge, cowell].map((place) => ({ place, label: place.label, next: false }));
+    const half = { top: 60, bottom: 400 };
+
+    it('are all in the visible part, with north up', async () => {
+      await open({ classPins: pins, cover: half });
+      expect(cameraCalls).toHaveLength(1);
+      const { method, options } = cameraCalls[0]!;
+      expect(method).toBe('flyTo');
+      expect(options).toMatchObject({ bearing: 0, pitch: 0, duration: 900, padding: half });
+      const [a, b] = pins.map(({ place }) => lngLatOf(place.point!));
+      expect(options.center[0]).toBeCloseTo((a![0] + b![0]) / 2, 9);
+      const points = 512 * 2 ** options.zoom;
+      const apart = (Math.abs(a![0] - b![0]) / 360) * points;
+      expect(apart).toBeCloseTo(750 - 120, 0);
+      expect(options.zoom).toBeLessThan(16.5);
+    });
+
+    it('come no closer than on the web, also when there is one', async () => {
+      await open({ classPins: pins.slice(1) });
+      expect(cameraCalls).toMatchObject([{ options: { center: lngLatOf(cowell.point!), zoom: 16.5 } }]);
+    });
+
+    it('give way to a chosen place and come back after it', async () => {
+      const update = await open({ classPins: pins });
+      await update({ selected: kresge });
+      await update({ classPins: pins });
+      expect(cameraCalls.map((c) => c.options.zoom > 17)).toEqual([false, true, false]);
+    });
+
+    it('move again when the panel changes, but not once the student moved the map', async () => {
+      const update = await open({ classPins: pins });
+      await update({ classPins: pins, cover: half });
+      expect(cameraCalls).toHaveLength(2);
+      await moveMap();
+      await update({ classPins: pins });
+      expect(cameraCalls).toHaveLength(2);
+      await update({ classPins: pins.slice(0, 1) });
+      expect(cameraCalls).toHaveLength(3);
+    });
+  });
+
+  it('says when a finger moves it, and leaves the camera to the student', async () => {
+    const onMove = jest.fn();
+    const update = await open({ selected: kresge, cover: { bottom: 400 }, onMove });
+    await moveMap(false);
+    expect(onMove).not.toHaveBeenCalled();
+    drawn.point = [200, 1300];
+    await moveMap();
+    expect(onMove).toHaveBeenCalledTimes(1);
+    await update({ selected: kresge, cover: { bottom: 150 }, onMove });
+    expect(cameraCalls).toHaveLength(1);
+    await update({ selected: kresge, cover: { bottom: 400 }, onMove });
+    expect(cameraCalls.map((c) => c.method)).toEqual(['flyTo', 'easeTo']);
+  });
+
+  describe('the toolbar', () => {
+    const press = async (label: string) => {
+      await fireEvent.press(screen.getByLabelText(label));
+      await settle(0);
+    };
+
+    it('zooms by one step around the visible part, also twice in a row', async () => {
+      await open({ cover: { top: 60, bottom: 400 } });
+      await press('Zoom in');
+      await press('Zoom in');
+      await press('Zoom out');
+      expect(cameraCalls.map((c) => c.options.zoom)).toEqual([16.3, 17.3, 16.3]);
+      expect(cameraCalls[0]).toMatchObject({ method: 'easeTo', options: { center: [-122.06, 37], duration: 220, padding: { top: 60, bottom: 400 } } });
+    });
+
+    it('stops at the closest zoom', async () => {
+      await open();
+      for (let i = 0; i < 6; i++) await press('Zoom in');
+      expect(cameraCalls.at(-1)!.options.zoom).toBe(19.5);
+    });
+
+    it('turns north up again, only when the map is turned', async () => {
+      await open();
+      const turn = (bearing: number) => fireEvent(screen.getByTestId('maplibre-map'), 'regionDidChange', { nativeEvent: { zoom: 16, bearing } });
+      await turn(359.5);
+      expect(screen.queryByLabelText('Reset north')).toBeNull();
+      await turn(300);
+      await press('Reset north');
+      expect(cameraCalls).toMatchObject([{ options: { bearing: 0, pitch: 0 } }]);
+      await turn(0);
+      expect(screen.queryByLabelText('Reset north')).toBeNull();
     });
   });
 

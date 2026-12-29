@@ -1,12 +1,13 @@
 import { Tabs, useSegments } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { useState } from 'react';
-import { Keyboard, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { Keyboard, StyleSheet, useWindowDimensions } from 'react-native';
 
+import { useServices } from '@/app-services';
 import { Panel, PanelBar } from '@/components/panel';
 import type { Detent } from '@/components/panel-layout';
 import { TabBar, type TabDestination } from '@/components/tab-bar';
-import { MapScreen } from '@/features/map/map-screen';
+import { MapBehind } from '@/features/map/map-behind';
 
 type TabRoute = 'index' | '(today)' | 'schedule' | 'settings';
 
@@ -17,16 +18,31 @@ const destinations: Record<TabRoute, TabDestination> = {
   settings: { label: 'Settings', icon: 'settings' },
 };
 
+/** What the map marks behind each tab. */
+const marks = { index: 'place', '(today)': 'classes', schedule: null, settings: null } as const;
+
 /**
  * The map, and over it the panel with the pages and the tab bar. Each tab keeps the height that the student gave it. Large
  * text starts with the full height, because half of the screen shows only a few words of it.
  */
 export default function TabsLayout() {
+  const { focusedPlace, mapSearch } = useServices();
   const [, tab = 'index'] = useSegments() as [string, TabRoute?];
-  const large = useWindowDimensions().fontScale > 1.5;
-  const [heights, setHeights] = useState<Record<TabRoute, Detent>>({ index: 'bar', '(today)': large ? 'full' : 'half', schedule: 'full', settings: 'full' });
+  const half: Detent = useWindowDimensions().fontScale > 1.5 ? 'full' : 'half';
+  const mapHeight = (): Detent => {
+    const { text, category } = mapSearch.state;
+    if (focusedPlace.state !== null) return half;
+    return text !== '' ? 'full' : category !== null ? half : 'peek';
+  };
+  const [heights, setHeights] = useState<Record<TabRoute, Detent>>(() => ({ index: mapHeight(), '(today)': half, schedule: 'full', settings: half }));
+  const setHeight = (of: TabRoute, detent: Detent) => setHeights((all) => ({ ...all, [of]: detent }));
+  const placeChanged = useEffectEvent(() => setHeight('index', mapHeight()));
+  useEffect(() => focusedPlace.subscribe(() => placeChanged()), [focusedPlace]);
   return (
-    <Panel detent={heights[tab]} onDetent={(detent) => setHeights((all) => ({ ...all, [tab]: detent }))} behind={<MapPlace shown={tab === 'index'} />}>
+    <Panel
+      detent={heights[tab]}
+      onDetent={(detent) => setHeight(tab, detent)}
+      behind={<MapBehind marks={marks[tab]} onMove={() => setHeight(tab, 'peek')} />}>
       <Tabs tabBar={(props) => <PanelTabs {...props} />} screenOptions={{ headerShown: false, lazy: false, sceneStyle: styles.clear }}>
         <Tabs.Screen name="index" options={{ title: 'Map' }} />
         <Tabs.Screen name="(today)" options={{ title: 'Today', popToTopOnBlur: true }} />
@@ -34,19 +50,6 @@ export default function TabsLayout() {
         <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
       </Tabs>
     </Panel>
-  );
-}
-
-/** The map page stays mounted behind the other tabs. They show the plain color of the land there. */
-function MapPlace({ shown }: { shown: boolean }) {
-  return (
-    <View
-      accessibilityElementsHidden={!shown}
-      importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
-      pointerEvents={shown ? 'auto' : 'none'}
-      style={[StyleSheet.absoluteFill, { minWidth: useWindowDimensions().fontScale }, !shown && styles.hidden]}>
-      <MapScreen />
-    </View>
   );
 }
 
@@ -70,5 +73,4 @@ function PanelTabs({ state, emitter, navigateToTab }: BottomTabBarProps) {
 
 const styles = StyleSheet.create({
   clear: { backgroundColor: 'transparent' },
-  hidden: { opacity: 0 },
 });

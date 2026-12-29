@@ -2,12 +2,13 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { StatusBanner } from '@/components/banner';
 import { LinearProgress } from '@/components/progress';
-import { StatusPill } from '@/components/surfaces';
+import { Divider } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { clock12 } from '@/lib/format';
 import { pacificTime } from '@/lib/time/pacific';
-import { space } from '@/theme/scale';
+import { radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
+import { useTheme } from '@/theme/use-theme';
 
 import { awayText, boardOf, type Bus } from './departures';
 import { useDepartures } from './use-departures';
@@ -58,9 +59,14 @@ export function NextBuses({ stops }: { stops: readonly string[] }) {
         />
       ) : null}
       {buses.length === 0 ? <Text>No more buses are scheduled from this stop today.</Text> : null}
-      {buses.map((bus) => (
-        <BusRow key={bus.key} bus={bus} now={now} />
-      ))}
+      <View>
+        {buses.map((bus, i) => (
+          <View key={bus.key}>
+            {i > 0 ? <Divider /> : null}
+            <BusRow bus={bus} now={now} />
+          </View>
+        ))}
+      </View>
       {freshness === 'fresh' && buses.length > 0 && buses.every((b) => b.state === 'scheduled') ? (
         <Text style={type.footnote} color="labelSecondary">
           METRO isn&apos;t tracking these buses yet.
@@ -75,13 +81,14 @@ export function NextBuses({ stops }: { stops: readonly string[] }) {
 
 /** The minutes sit at the end of the row, or beside the route once the text is too large for three columns. */
 function BusRow({ bus, now }: { bus: Bus; now: number }) {
+  const { colors: c } = useTheme();
   const { fontScale } = useWindowDimensions();
   const clock = clockAt(bus.time * 1000);
   const away = awayText(bus.time, now);
   const sign = bus.sign ?? 'Destination unknown';
   const route = (
-    <View style={styles.route}>
-      <StatusPill dot={false} label={bus.route ?? 'Bus'} />
+    <View style={[styles.route, { backgroundColor: c.accentFill }]}>
+      <Text style={[type.subhead, styles.number, { color: c.accentOnFill }]}>{bus.route ?? 'Bus'}</Text>
     </View>
   );
   const minutes = <Text style={[type.headline, styles.away]}>{away}</Text>;
@@ -94,7 +101,7 @@ function BusRow({ bus, now }: { bus: Bus; now: number }) {
     </>
   );
   return (
-    <View accessible accessibilityLabel={`Route ${bus.route ?? 'unknown'}, ${sign}, ${away}, ${clock}, ${stateText[bus.state]}`}>
+    <View accessible style={styles.bus} accessibilityLabel={`Route ${bus.route ?? 'unknown'}, ${sign}, ${away}, ${clock}, ${stateText[bus.state]}`}>
       {fontScale > 1.5 ? (
         <>
           <View style={styles.row}>
@@ -117,7 +124,9 @@ function BusRow({ bus, now }: { bus: Bus; now: number }) {
 const styles = StyleSheet.create({
   list: { gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  route: { minWidth: 48, flexDirection: 'row' },
+  bus: { minHeight: 52, justifyContent: 'center', paddingVertical: space.xs },
+  route: { minWidth: 36, minHeight: 26, paddingHorizontal: 6, borderRadius: radii.tile, alignItems: 'center', justifyContent: 'center' },
+  number: { fontWeight: '700' },
   grow: { flex: 1 },
   strong: { fontWeight: '600' },
   away: { fontVariant: ['tabular-nums'] },
