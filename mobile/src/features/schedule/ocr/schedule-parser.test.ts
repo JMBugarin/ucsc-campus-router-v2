@@ -3087,3 +3087,33 @@ it('retains both Sunday blocks when the names are inset', () => {
   expect(rows.find((r) => r.course === 'CSE 30')?.days).toEqual([6]);
   expect(rows.find((r) => r.course === 'HIS 10')?.days).toEqual([6]);
 });
+it('keeps a class row ending in Day below the headings even when the time wraps', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [142, 20, 'Days & Times'], [283, 20, 'Room'], [533, 20, 'Professor'],
+    [30, 50, 'LIT 1'], [172, 50, 'M W F'], [283, 50, 'Kresge Acad 3201'], [544, 50, 'Pat Day'],
+    [154, 75, '1:20PM -'], [166, 99, '2:25PM'],
+    [30, 142, 'STAT 5'], [190, 142, 'Tu'], [283, 142, 'Oakes 222'], [538, 142, 'Th. Mann'],
+    [154, 166, '5:20PM -'], [166, 189, '6:55PM'],
+  ]);
+  expect(rows.map((r) => [r.course, r.days])).toEqual([['LIT 1', [0, 2, 4]], ['STAT 5', [1]]]);
+});
+
+it('keeps a right-aligned course together after a description', () => {
+  const rows = positioned([
+    [30, 20, 'Days'], [98, 20, 'Room'], [334, 20, 'Description'], [570, 20, 'Class'], [645, 20, 'Time'],
+    [30, 50, 'T'], [98, 50, 'Science 2'], [334, 50, 'World Music'], [558, 50, 'ANTH 2'], [645, 50, '09:50 - 11:25'],
+    [334, 77, 'Introduction to'], [30, 89, 'MW'], [98, 89, 'Nat Sci 2 Annex 101'], [535, 89, 'ECON 113'], [645, 89, '08:00 - 09:05'],
+    [334, 100, 'Economics'],
+  ], 11.52);
+  expect(rows.map((r) => r.course)).toEqual(['ANTH 2', 'ECON 113']);
+});
+
+it('does not move the teacher column onto repeated room numbers', () => {
+  const rows = positioned([
+    [30, 20, 'Time'], [184, 20, 'Course'], [288, 20, 'Room'], [406, 20, 'Instructor'], [510, 20, 'Days'],
+    [30, 73, '11:40AM - 1:15PM'], [184, 73, 'ART 20'], [288, 73, 'Porter Acad'], [406, 73, 'Th. Mann'], [529, 73, 'Fri'], [349, 101, '144'],
+    [34, 145, '1:20PM - 2:25PM'], [184, 145, 'CHEM 1B'], [334, 145, 'Crown'], [406, 145, 'Mo Salah'], [510, 145, 'Tue, Thu'],
+    [303, 174, 'Classroom'], [349, 203, '208'],
+  ]);
+  expect(rows[0].location).toBe('Porter Acad 144');
+});
