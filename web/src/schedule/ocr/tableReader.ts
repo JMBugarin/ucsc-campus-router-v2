@@ -557,7 +557,8 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
           else kind = next.kind
         }
       }
-      const startsCell = kinds[i - 2] !== null && (kinds[i - 2] !== 'course' || TIME_SUFFIX.test(words[i - 2].text))
+      const startsCell = (i === 2 && /^\d{1,3}$/.test(words[0]!.text)) ||
+        kinds[i - 2] !== null && (kinds[i - 2] !== 'course' || TIME_SUFFIX.test(words[i - 2].text))
       const stays =
         (before === 'start' && kind === 'end') ||
         (before === 'course' && startsCell && endsCourse(last.text, t.text)) ||
