@@ -27,5 +27,6 @@ it('the store icon has no transparency, and the layers of Android are square', (
   expect(png(icon)).toEqual({ width: 1024, height: 1024, type: 2 });
   expect(png(android.adaptiveIcon.backgroundImage)).toEqual({ width: 1024, height: 1024, type: 2 });
   expect(png(android.adaptiveIcon.foregroundImage)).toEqual({ width: 1024, height: 1024, type: 6 });
+  expect(png(android.adaptiveIcon.monochromeImage)).toEqual({ width: 432, height: 432, type: 6 });
   expect(png(notifications.icon)).toEqual({ width: 96, height: 96, type: 6 });
 });

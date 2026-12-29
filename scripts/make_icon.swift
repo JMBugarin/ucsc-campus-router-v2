@@ -47,9 +47,11 @@ let layer = box * 108 / 72
 try write([pin, hole], 1024, side: layer, to: "\(images)/android-icon.png")
 try write([gradient, square], 1024, opaque: true, to: "\(images)/android-icon-background.png")
 
-// Android draws only the shape of a notification icon, so the middle of the pin is a hole.
+// Android draws only the shape of a themed icon and of a notification icon, so the middle of the pin is a hole.
 let white = pin.replacingOccurrences(of: #" fill-opacity="[^"]*""#, with: "", options: .regularExpression)
-try write([white], 96, side: 384, to: "\(images)/notification-icon.png") { context in
+func cutHole(_ context: CGContext) {
     context.setBlendMode(.clear)
     context.fillEllipse(in: CGRect(x: 214, y: box - 242, width: 84, height: 84))
 }
+try write([white], 432, side: layer, to: "\(images)/android-icon-monochrome.png", then: cutHole)
+try write([white], 96, side: 384, to: "\(images)/notification-icon.png", then: cutHole)
