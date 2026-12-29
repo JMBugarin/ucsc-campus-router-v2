@@ -642,7 +642,8 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
       if (words.some((t) => Math.abs(t.centerY - anchor.y) > 0.85 * h ||
         (days && table.columns.some((c) => c.kind === 'instructor' && Math.abs(c.left - t.left) < 1.5 * h)))) shifted.add(k)
     }
-    return (k: number) => shifted.has(k) && gaps.some((y) => Math.abs(y - anchors[k].y) < 2 * reach)
+    return (k: number) => shifted.has(k) && gaps.some((y) =>
+      y === anchors[k - 1]?.y || y === anchors[k + 1]?.y || Math.abs(y - anchors[k].y) < 2 * reach)
   }
   const displacedDays = check(true)
   const displacedTime = check(false)
