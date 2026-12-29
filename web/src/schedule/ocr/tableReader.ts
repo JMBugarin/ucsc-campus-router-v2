@@ -840,7 +840,7 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
   // the words of a wrapping cell are above and below the class number, so each word goes to the nearest row
   const reach = 2.6 * h
   table.free = band.lines.flatMap((line) => line.tokens).filter((t) =>
-    !columns.some((c) => t.left >= c.left && t.left < (c.right ?? c.left + h)))
+    !columns.some((c) => !(byCourse && c.kind === 'nbr') && t.left >= c.left && t.left < (c.right ?? c.left + h)))
   // A separate cell such as Final must not extend the room. A heading over room numbers can.
   const roomColumn = columns.find((c) => c.kind === 'room')
   if (roomColumn) {
