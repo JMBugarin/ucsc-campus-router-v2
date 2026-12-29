@@ -4976,3 +4976,109 @@ it.each<PhotoCase>([
     expected: { course: 'ART 20', days: [], start: '08:00', end: '09:05', room: '', issues: ['noDays', 'noRoom'] },
   },
 ])('$name', checkPhoto);
+
+it.each<PhotoCase>([
+  {
+    name: 'ordinal dates on a second planner row',
+    cells: [
+      [457.3, 61.5, 'Monday 4th'],
+      [746.4, 61.5, 'Tuesday 5th'],
+      [155.7, 223.6, 'Thursday 7th'],
+      [64, 256, 'CSE 30'],
+      [64, 277.6, '3:20PM - 4:55PM'],
+    ],
+    width: 13.110185250656242,
+    height: 16,
+    expected: { course: 'CSE 30', days: [3], start: '15:20', end: '16:55', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+  {
+    name: 'a course code beside a Sunday label',
+    cells: [
+      [20, 40, 'Mon 4'],
+      [188.5, 40, 'Tue 5'],
+      [20, 431.8, 'PHYS 5A'],
+      [20, 452.8, '1:20 – 2:25pm'],
+      [188.5, 431.8, 'ECON 113'],
+      [862.5, 431.3, 'Sun 10'],
+    ],
+    width: 9.076291512966364,
+    height: 16,
+    expected: { course: 'PHYS 5A', days: [0], start: '13:20', end: '14:25', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+  {
+    name: 'a study reminder containing another weekday',
+    cells: [
+      [60, 20, 'Mon'],
+      [370, 20, 'Tue'],
+      [60, 480, 'Fri'],
+      [370, 480, 'Study Mon'],
+      [60, 528, 'ART 20'],
+      [60, 555, '08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '08:00', end: '09:05', room: '', issues: ['noDays', 'noRoom'] },
+  },
+  {
+    name: 'the full dated heading determines the column',
+    cells: [
+      [60, 20, 'Monday January 8'],
+      [233, 20, 'Tuesday 1st'],
+      [132, 68, 'ART 20'],
+      [132, 95, '08:00 - 09:05'],
+      [60, 250, 'Wednesday 1st'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '08:00', end: '09:05', room: '', issues: ['noDays', 'noRoom'] },
+  },
+])('$name', checkPhoto);
+
+it.each<PhotoCase>([
+  {
+    name: 'Monday repeated alone beneath the week',
+    cells: [
+      [321.8, 14, 'Mo'],
+      [619.5, 14, 'Tu'],
+      [619.5, 42.4, 'ECON 113 5:20 – 6:25pm'],
+      [917.2, 42.4, 'MATH 19A 1:30 – 4:30pm'],
+      [619.5, 99.1, 'Mon'],
+    ],
+    width: 8.564082913293104,
+    height: 16,
+    expected: { course: 'ECON 113', days: [1], start: '17:20', end: '18:25', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+  {
+    name: 'Friday repeated after an earlier single label',
+    cells: [
+      [60, 20, 'Mon'],
+      [370, 20, 'Tue'],
+      [60, 68, 'ART 20'],
+      [60, 95, '08:00 - 09:05'],
+      [60, 480, 'Fri'],
+      [60, 710, 'Friday'],
+    ],
+    expected: { course: 'ART 20', days: [0], start: '08:00', end: '09:05', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+  {
+    name: 'Monday alone above a longer row with Monday',
+    cells: [
+      [60, 20, 'Mon'],
+      [60, 68, 'ART 20'],
+      [60, 95, '08:00 - 09:05'],
+      [370, 68, 'CSE 30'],
+      [370, 95, '10:00 - 11:05'],
+      [60, 250, 'Tue'],
+      [60, 480, 'Mon'],
+      [370, 480, 'Wed'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '08:00', end: '09:05', room: '', issues: ['noDays', 'noRoom', 'unsureText'] },
+  },
+  {
+    name: 'the second T alone means Thursday',
+    cells: [
+      [60, 20, 'M'],
+      [370, 20, 'T'],
+      [60, 480, 'T'],
+      [60, 528, 'ART 20'],
+      [60, 555, '08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [3], start: '08:00', end: '09:05', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+])('$name', checkPhoto);
