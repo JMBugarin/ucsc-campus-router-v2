@@ -1088,7 +1088,7 @@ function readBand(
   const hidesCourse = time !== undefined && columns.length > 1 && unnamed.some((x) => x.left > columns[1]!.left && x.left < time.left);
   const table = new Table(columns, h, unnamed, end);
   table.free = headingLines.flatMap((line) => line.tokens).filter((t) =>
-    !columns.some((c) => t.left >= c.left && t.left < (c.right ?? c.left + h)))
+    !columns.some((c) => !(byCourse && c.kind === 'nbr') && t.left >= c.left && t.left < (c.right ?? c.left + h)))
   // A separate cell such as Final must not extend the room. A heading over room numbers can.
   const roomColumn = columns.find((c) => c.kind === 'room')
   if (roomColumn) {
@@ -1317,10 +1317,11 @@ export function readTables(lines: VisualLine[], h: number, notes: string[], cour
   if (bands.some((b) => b.columns.some((c) => c.kind === 'course'))) {
     courseWords.clear()
     for (const [index, band] of bands.entries()) {
-      const table = new Table(band.columns, h, [], Infinity)
       const next = bands[index + 1]?.lines[0]?.top ?? Infinity
-      for (const line of lines) {
-        if (line.centerY <= band.lines.at(-1)!.centerY || line.top >= next) continue
+      const below = lines.filter((line) => line.centerY > band.lines.at(-1)!.centerY && line.top < next)
+      const aligned = moveToCells(band.columns, band.lines.flatMap((line) => line.tokens), below, h)
+      const table = new Table(aligned, h, [], Infinity)
+      for (const line of below) {
         for (const token of line.tokens) if (table.kindOf(token) === 'course') courseWords.add(token)
       }
     }
