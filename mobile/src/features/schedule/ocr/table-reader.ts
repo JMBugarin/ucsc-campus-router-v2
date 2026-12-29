@@ -764,8 +764,8 @@ function misplacedDay(lines: VisualLine[], days: readonly number[], headings: Re
       const elsewhere = headings.other.some(overlaps) && !headings.own.some(overlaps);
       for (const t of cell) {
         const match = findDays(t.text);
-        if (!match || match.from !== 0 || match.to !== t.text.replace(/[,;]+$/, '').length || /^US$/i.test(t.text)) continue;
-        const previous = line.tokens[line.tokens.indexOf(t) - 1];
+        if (!match || match.certainty === 'guessed' || match.from !== 0 || match.to !== t.text.replace(/[,;]+$/, '').length || /^US$/i.test(t.text)) continue;
+        const previous = cell[cell.indexOf(t) - 1];
         const initial = previous && /[a-z]/i.test(previous.text) &&
           ((/,$/.test(previous.text) && /^[MTWRFSU]$/.test(t.text)) || /^[MTWRFSU] [MTWRFSU]/.test(t.text));
         for (const day of match.days) {
