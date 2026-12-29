@@ -74,6 +74,7 @@ function factsOf(p: Place): [label: string, value: string][] {
 export function PlacePage({ place, onBack }: { place: Place; onBack: () => void }) {
   const s = useServices();
   const { layout } = usePanel();
+  const large = useWindowDimensions().fontScale > 1.5;
   const shown = usePathname() === tabPaths.map;
   const home = useStore(s.home);
   const campus = s.campus();
@@ -90,10 +91,10 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
     <ScrollView
       scrollIndicatorInsets={{ bottom: layout.covered }}
       contentContainerStyle={[styles.page, { paddingBottom: layout.covered + space.md }]}>
-      <View style={styles.head}>
+      <View style={[styles.head, large && styles.top]}>
         <IconButton icon="back" tooltip="Back" onPress={onBack} />
         <View style={styles.grow}>
-          <Text accessibilityRole="header" style={type.title2}>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={2} style={type.title2}>
             {place.label}
           </Text>
           <Text style={type.subhead} color="labelSecondary">
@@ -109,12 +110,6 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
           onPress={() => void s.home.set(isHome ? null : place.buildingId)}
         />
       ) : null}
-      <View style={styles.facts}>
-        {factsOf(place).map(([label, value]) => (
-          <Fact key={label} label={label} value={value} />
-        ))}
-      </View>
-      {isRoom(place) ? <Door place={place} guide={guide} target={target} /> : null}
       {/* Unmounted on another tab, so it stops asking there and never shows old times on the way back. */}
       {place.stops !== undefined && shown ? (
         <View>
@@ -122,13 +117,19 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
           <NextBuses stops={place.stops} />
         </View>
       ) : null}
+      <View style={styles.facts}>
+        {/* On an iPhone a text keeps its old width in a new text size, so a new one takes its place. */}
+        {factsOf(place).map(([label, value]) => (
+          <Fact key={`${label} ${large}`} label={label} value={value} large={large} />
+        ))}
+      </View>
+      {isRoom(place) ? <Door place={place} guide={guide} target={target} /> : null}
       {place.room !== null && place.roomKnown === true ? <RoomFeedback room={roomPlaceId(place.buildingId, place.room)} /> : null}
     </ScrollView>
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
-  const large = useWindowDimensions().fontScale > 1.5;
+function Fact({ label, value, large }: { label: string; value: string; large: boolean }) {
   return (
     <View accessible style={large ? null : styles.fact}>
       <Text style={[type.subhead, large ? null : styles.factLabel]} color="labelSecondary">
@@ -183,6 +184,7 @@ function Door({ place, guide, target }: { place: Place; guide: RoomGuide | null;
 const styles = StyleSheet.create({
   page: { paddingHorizontal: space.sm, gap: space.sm },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, marginStart: -space.xs },
+  top: { alignItems: 'flex-start' },
   grow: { flex: 1 },
   strong: { fontWeight: '600' },
   facts: { gap: space.xs },

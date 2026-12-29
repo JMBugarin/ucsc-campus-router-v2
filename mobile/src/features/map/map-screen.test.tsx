@@ -441,6 +441,14 @@ describe('Map tab', () => {
     expect(screen.getByText('OpenStreetMap')).toBeOnTheScreen();
   });
 
+  it('tells the next buses of a stop before the rest about it', async () => {
+    await openApp(new TestRig({ transit: new FakeTransit() }), 'map');
+    await type('kresge college');
+    await tapText('Kresge College bus stop');
+    const texts = screen.getAllByText(/^(Walk there|Next buses|Coordinates)$/).map((node) => node.props.children as string);
+    expect(texts).toEqual(['Walk there', 'Next buses', 'Coordinates']);
+  });
+
   describe("Android's back button", () => {
     const handlers: Parameters<typeof BackHandler.addEventListener>[1][] = [];
     beforeEach(() => {

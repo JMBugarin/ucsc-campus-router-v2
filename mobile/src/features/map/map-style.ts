@@ -60,7 +60,7 @@ export const placeZoom = 17.2;
 
 export const lngLatOf = (p: GeoPoint): LngLat => [p.lon, p.lat];
 
-const pinMargin = 36;
+const pinMargin = { side: 60, end: 36 };
 const closestFit = 16.5;
 
 /** The camera that shows all [spots] in the middle of a map of this size with north up, as the web map does for a day's classes. */
@@ -72,7 +72,7 @@ export function fitted(spots: readonly LngLat[], { width, height }: { width: num
   // The world is 512 points wide at zoom 0, and higher than that by the Mercator scale.
   const wide = (east - west) / 360;
   const high = (north - south) / 360 / Math.cos((center[1] * Math.PI) / 180);
-  const room = (side: number) => Math.max(1, side - 2 * pinMargin) / 512;
-  const zoom = Math.log2(Math.min(room(width) / wide, room(height) / high));
+  const room = (side: number, margin: number) => Math.max(1, side - 2 * margin) / 512;
+  const zoom = Math.log2(Math.min(room(width, pinMargin.side) / wide, room(height, pinMargin.end) / high));
   return { center, zoom: Math.min(closestFit, Math.max(zoomLimits.minZoom, zoom)) };
 }

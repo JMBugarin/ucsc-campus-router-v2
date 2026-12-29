@@ -215,7 +215,7 @@ describe('campus map', () => {
       expect(options.center[0]).toBeCloseTo((a![0] + b![0]) / 2, 9);
       const points = 512 * 2 ** options.zoom;
       const apart = (Math.abs(a![0] - b![0]) / 360) * points;
-      expect(apart).toBeCloseTo(750 - 72, 0);
+      expect(apart).toBeCloseTo(750 - 120, 0);
       expect(options.zoom).toBeLessThan(16.5);
     });
 
