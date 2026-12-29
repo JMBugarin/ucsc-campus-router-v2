@@ -13,6 +13,8 @@ export type CampusPlace = {
   readonly subtitle?: string;
   readonly lat: number;
   readonly lon: number;
+  readonly aliases: readonly string[];
+  readonly source: string;
 };
 
 export const campusPlaces: readonly CampusPlace[] = require('../../../assets/data/places.json');

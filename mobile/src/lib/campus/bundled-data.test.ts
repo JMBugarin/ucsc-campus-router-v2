@@ -26,7 +26,7 @@ describe('bundled campus data', () => {
   it("places.json has the web map's places without the rooms (run scripts/sync_app_data.sh)", () => {
     const read = (file: string) => JSON.parse(readFileSync(join(root, file), 'utf8')) as unknown;
     const { places } = read('web/public/data/places.json') as { places: Record<string, unknown>[] };
-    const fields = ['id', 'name', 'short', 'kind', 'subtitle', 'lat', 'lon'];
+    const fields = ['id', 'name', 'short', 'kind', 'subtitle', 'lat', 'lon', 'aliases', 'source'];
     const onTheWeb = places
       .filter((p) => p.kind !== 'room')
       .map((p) => Object.fromEntries(Object.entries(p).filter(([field]) => fields.includes(field))));
