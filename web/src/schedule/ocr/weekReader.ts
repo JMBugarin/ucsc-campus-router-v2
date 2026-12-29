@@ -65,7 +65,8 @@ function findWeek(lines: VisualLine[], tokens: Token[], h: number): Week | null 
     const tooWide = lines.some((l) => l.top > line.bottom && l.right - l.left > width &&
       l.tokens.every((t, i) => !i || t.left - l.tokens[i - 1].right < h) && !hasClock(l.text) && findCourse(l.text))
     if (tooWide) continue
-    const cut = (left: number) => below.filter((t) => Math.floor((t.left - left) / width) !== Math.floor((t.right - left) / width)).length
+    const cut = (left: number) => below.filter((t) => t.box.centerX >= left + first.day * width &&
+      t.box.centerX < left + (Math.max(last.day, 4) + 1) * width && Math.floor((t.left - left) / width) !== Math.floor((t.right - left) / width)).length
     const project = (x: number) => x - Math.floor((x - low) / width) * width
     const points = [...new Set([low, high, ...below.flatMap((t) => [t.left, t.right, t.box.centerX].map(project).filter((x) => x <= high))])].sort((a, b) => a - b)
     const steps = [0, -1, 1, -2, 2]

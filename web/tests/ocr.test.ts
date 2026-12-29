@@ -2148,3 +2148,12 @@ it('reads days in two lines', () => {
   ], 9.5, 20, 1149, 380)
   expect(rows.some((r) => r.course === 'HAVC 10' && r.start === '12:00' && r.days.join('') === '024')).toBe(true)
 })
+
+it('reads names at the right, with a sidebar', () => {
+  const rows = positioned([
+    [408, 84, 'Mon 4'], [1048, 84, 'Thu 7'], [201, 104, 'all-day'],
+    [18, 160, 'Google'], [668, 233, 'WRIT 2 LEC'], [1093, 457, 'STAT 5 LEC'],
+    [1093, 471, '2:00 PM - 6:00 PM'], [1093, 485, 'Soc Sci 2 075'],
+  ], 6, 13, 1728, 919)
+  expect(rows.some((r) => r.course === 'STAT 5' && r.start === '14:00' && (r.days.join('') === '4' || r.issues.has('guessedDays')))).toBe(true)
+})
