@@ -5283,3 +5283,18 @@ it.each<PhotoCase>([
     expected: { course: 'PHYS 5A', days: [], start: '13:20', end: '14:25', room: '', issues: ['noDays', 'noRoom'] },
   },
 ])('$name', checkPhoto)
+
+it.each<PhotoCase>([
+  {
+    name: 'a subject and number split under a narrow Course Number heading',
+    cells: [
+      [20, 20, 'Course'],
+      [80, 20, 'Number'],
+      [210, 20, 'Days'],
+      [20, 80, 'CSE'],
+      [80, 80, '30'],
+    ],
+    height: 21,
+    expected: { course: 'CSE 30', days: [], start: '', end: '', room: '', issues: ['noDays', 'noRoom', 'noTime'] },
+  },
+])('$name', checkPhoto)
