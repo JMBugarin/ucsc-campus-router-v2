@@ -3,6 +3,7 @@ import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 import { BackHandler, Dimensions, StyleSheet, type ViewStyle } from 'react-native';
 
 import { walkTarget } from '@/features/directions/directions';
+import type { Tab } from '@/features/navigation/tabs';
 import { placeFor } from '@/features/search/place';
 import type { SearchRepository } from '@/features/search/search-repository';
 import { GeoPoint } from '@/lib/campus/geo';
@@ -242,6 +243,22 @@ describe('Map tab', () => {
     await settle();
     expect(screen.getByRole('tab', { name: tab })).toBeSelected();
     expect(s.focusedPlace.state).toBeNull();
+  });
+
+  it.each<[string, Tab, () => Promise<void>]>([
+    ['another day', 'today', () => tapLabel('Next day')],
+    ['a category', 'map', () => tapLabel('Dining')],
+    ['a search', 'map', () => type('kresge')],
+  ])('a marker tapped before %s does not open', async (_, tab, next) => {
+    const s = await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), tab);
+    const answer = Promise.withResolvers<GeoJSON.Feature[]>();
+    await tapMarker(answer.promise);
+    await next();
+    const search = s.mapSearch.state;
+    answer.resolve([cafe]);
+    await settle();
+    expect(s.focusedPlace.state).toBeNull();
+    expect(s.mapSearch.state).toEqual(search);
   });
 
   it('a class shown from Today opens on the map and stays chosen', async () => {

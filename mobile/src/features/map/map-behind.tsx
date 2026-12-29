@@ -10,6 +10,7 @@ import { placeFor, type Place } from '@/features/search/place';
 import { dayPlanOf } from '@/features/today/today-controller';
 import { valueOf } from '@/lib/async-value';
 import { clock12 } from '@/lib/format';
+import { isoDate } from '@/lib/time/pacific';
 import { withAlpha } from '@/theme/colors';
 import { space } from '@/theme/scale';
 import { useTheme } from '@/theme/use-theme';
@@ -49,7 +50,8 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
   const window = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const place = useStore(s.focusedPlace);
-  const { category } = useStore(s.mapSearch);
+  const { text, category } = useStore(s.mapSearch);
+  const day = useStore(s.viewedDay);
   const classPins = useClassPins();
 
   // Not the height above a keyboard, which would move the map with each search.
@@ -73,7 +75,7 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
       accessibilityElementsHidden={covered}
       importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
       <CampusMap
-        page={page}
+        page={[page, text, category, day && isoDate(day)].join()}
         selected={marks === 'place' ? place : null}
         classPins={marks === 'classes' ? classPins : []}
         category={marks === 'place' ? category : null}

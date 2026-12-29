@@ -110,7 +110,7 @@ export function CampusMap({
   onMove,
   children,
 }: {
-  /** The page over the map. A tap counts only while its page is open. */
+  /** What is open over the map: the page, and what the student typed or chose there. A tap counts only until it changes. */
   page: string;
   selected: Place | null;
   classPins: readonly ClassPin[];
