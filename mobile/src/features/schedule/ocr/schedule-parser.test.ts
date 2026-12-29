@@ -2966,3 +2966,13 @@ it('keeps all three wrapped meetings when the right edge clips Room', () => {
   expect(rows.map((r) => [r.course, r.start])).toEqual([['CSE 101', '16:00'], ['CSE 101', '17:20'], ['CSE 101', '14:40']]);
   expect(rows[2]!.issues.has('guessedCourse')).toBe(true);
 });
+
+it('keeps a day joined to a dotted initial from shifting Instructor', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [180, 20, 'Days'], [250, 20, 'Instructor'], [510, 20, 'Time'], [810, 20, 'Room'],
+    [30, 80, 'CSE 30'], [180, 80, 'M'], [212, 80, 'W'], [230, 80, 'F. Jones'], [510, 80, '08:00 - 09:00'], [810, 80, 'Cowell Acad 113'],
+    [30, 140, 'HIS 10'], [180, 140, 'M'], [212, 140, 'W'], [230, 140, 'F. Smith'], [510, 140, '10:00 - 11:00'], [810, 140, 'Merrill Acad 102'],
+    [30, 260, 'ECON 113'], [180, 260, 'M'], [212, 260, 'W'], [258, 260, 'T Lee'], [510, 260, '14:00 - 15:00'], [810, 260, 'Cowell Acad 113'],
+  ]);
+  expect(rows[2]!.days).toEqual([0, 2]);
+});

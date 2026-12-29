@@ -444,7 +444,7 @@ function moveToCells(columns: Column[], headings: Token[], region: VisualLine[],
       ...columns.filter((other) => other.left < c.left).map((other) => other.left + 1.5 * h),
     )
     const lefts = starts.filter((t) => (c.kind !== 'course' || !/^\d+$/.test(t.text)) &&
-      (c.kind !== 'instructor' || (!numbered.has(t) && !typedKinds(t.text)?.kinds.has('days'))) && t.left > before && t.left < c.left + 0.7 * h).map((t) => t.left)
+      (c.kind !== 'instructor' || (!numbered.has(t) && !typedKinds(t.text)?.kinds.has('days') && !/^[MTWRFS] [A-Z]\. /.test(t.text))) && t.left > before && t.left < c.left + 0.7 * h).map((t) => t.left)
     const at = (x: number) => lefts.filter((y) => Math.abs(y - x) < 0.4 * h).length
     const most = Math.max(...lefts.map(at))
     return most > Math.max(1, at(c.left)) ? { ...c, left: Math.min(...lefts.filter((x) => at(x) === most)) } : c
