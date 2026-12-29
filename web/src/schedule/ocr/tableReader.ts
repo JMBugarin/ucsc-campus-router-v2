@@ -930,6 +930,9 @@ const CLASS_NUMBER = /(?:^| )[0-9OolI|]{5}(?: |$)/
 
 /** Whether a row above all headings is a class: it has a class number, or days and a whole time in one line. */
 const isClass = (row: RawRow, h: number) =>
+  (findCourse(row.cells.get('course') ?? '') !== null &&
+    findDays(row.cells.get('days') || row.cells.get('daysTimes') || '') !== null &&
+    findTimeRange(row.cells.get('times') || row.cells.get('daysTimes') || [row.cells.get('start'), row.cells.get('end')].join(' - ')) !== null) ||
   CLASS_NUMBER.test(row.cells.get('nbr') ?? '') || visualLines(row.tokens, h).some((l) => findDays(l.text) && findTimeRange(l.text))
 
 /**

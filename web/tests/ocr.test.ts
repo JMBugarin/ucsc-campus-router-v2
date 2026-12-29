@@ -4,7 +4,7 @@ import { parseSchedule } from '../src/schedule/ocr/parser'
 import { straighten, tokensOf } from '../src/schedule/ocr/layout'
 import { Box, readingFromJson, type RecognizedLine } from '../src/schedule/ocr/recognized'
 import { needsReview, type ParsedRow } from '../src/schedule/ocr/rows'
-import { findDays, findTimeRange, findCourse, cleanRoom, sectionOfCell } from '../src/schedule/ocr/fields'
+import { courseStatus, findDays, findTimeRange, findCourse, cleanRoom, sectionOfCell } from '../src/schedule/ocr/fields'
 
 const DIR = '../mobile/src/test/fixtures/ocr'
 const fixtures = readdirSync(DIR)
@@ -1506,4 +1506,8 @@ it('asks about a second complete time on a list line', () => {
     [20, 20, 'ART 20 MW 08:00 - 09:05 Oakes 222 10:00 - 11:05'],
   ])
   expect(rows[0].issues.has('unsureText')).toBe(true)
+})
+
+it('ignores Enroll in the menu before a dropped status', () => {
+  expect(courseStatus(['Enroll', 'Dropped'])).toBe('dropped')
 })

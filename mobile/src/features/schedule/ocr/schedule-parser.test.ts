@@ -1,6 +1,7 @@
 import { DartRandom } from '@/lib/dart/random';
 import { classRow, course, myUcscPage, OcrPage, ocrFixtures, sampleCourses } from '@/test/ocr-pages';
 
+import { courseStatus } from './fields';
 import { straighten, tokensOf, Token, typicalHeight, visualLines } from './layout';
 import { needsReview, reasonsOf, type ParsedRow, type ParsedSchedule, type RowIssue } from './parsed-row';
 import { Box, RecognizedText, type RecognizedLine } from './recognized-text';
@@ -2840,4 +2841,8 @@ it('checks an incomplete room in a list', () => {
 it('asks about a second complete time on a list line', () => {
   const rows = positioned([[20, 20, 'ART 20 MW 08:00 - 09:05 Oakes 222 10:00 - 11:05']]);
   expect(rows[0]!.issues.has('unsureText')).toBe(true);
+});
+
+it('ignores Enroll in the menu before a dropped status', () => {
+  expect(courseStatus(['Enroll', 'Dropped'])).toBe('dropped');
 });
