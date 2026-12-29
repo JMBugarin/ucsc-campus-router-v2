@@ -81,6 +81,9 @@ function closest(at: GeoPoint, found: readonly GeoJSON.Feature[]): GeoJSON.Featu
   return best?.feature ?? null;
 }
 
+/** Android closes the map when the text or display size changes, and then the map has no answer. */
+const gone = () => {};
+
 /** How long the web map takes for one step of the zoom buttons. */
 const zoomTime = 220;
 
@@ -155,7 +158,7 @@ export function CampusMap({
       const onScreen = x >= 0 && x <= width && y >= 0 && y <= height;
       const clear = x >= left && x <= width - right && y >= top && y <= height - bottom;
       if (onScreen && !clear && shown.current === place) move({ center, zoom: zoom.current }, CameraMotion.ease);
-    });
+    }, gone);
   };
 
   const spots = classPins.flatMap(({ place }) => (place.point === null ? [] : [lngLatOf(place.point)]));
@@ -185,7 +188,7 @@ export function CampusMap({
   const turnTo = (to: { zoom?: number; bearing?: number; pitch?: number }, duration: number) => {
     moved.current = true;
     const middle: [number, number] = [(left + width - right) / 2, (top + height - bottom) / 2];
-    void map.current?.unproject(middle).then((center) => move({ center, ...to }, duration));
+    void map.current?.unproject(middle).then((center) => move({ center, ...to }, duration), gone);
   };
   const zoomBy = (by: 1 | -1) => {
     // The map tells its zoom only once it has stopped, and a second tap can come before that.
