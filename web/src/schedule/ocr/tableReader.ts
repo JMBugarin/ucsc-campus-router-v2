@@ -39,7 +39,7 @@ const isHeaderWord = (w: string) => w === 'class' || w === 'end' || w.startsWith
 
 /** The columns a header row names, left to right, with the x position of each heading. */
 const meetingWords = new Set(['class', 'meeting', 'meet', 'meets', 'lecture', 'lec', 'weekly', 'regular', 'scheduled'])
-const otherEvents = new Set(['discussion', 'lab', 'exam', 'final', 'midterm', 'office', 'due', 'study', 'test', 'quiz', 'deadline', 'tutoring', 'review'])
+const otherEvents = new Set(['discussion', 'disc', 'dis', 'lab', 'exam', 'final', 'midterm', 'office', 'due', 'study', 'test', 'quiz', 'deadline', 'tutoring', 'review'])
 
 function parts(line: VisualLine, gap: number): Token[][] {
   const cells: Token[][] = []
@@ -133,13 +133,19 @@ function columnsOf(tokens: Token[], h: number, below: VisualLine[]): Column[] {
     if ((kind === 'start' || kind === 'end') && at(i + 1) === 'time') consumed = 1
     if (kind !== null) {
       let left = sorted[i].left
-      const previous = sorted[i - 1]
-      const prefix = words[i - 1] ?? ''
-      if (previous && left - previous.right <= 0.7 * h &&
-          (dayColumn(kind) || timeColumn(kind) || kind === 'room') && (joinedCourse.has(i - 1) || meetingWords.has(prefix) || otherEvents.has(prefix))) {
+      const depth = kind === 'room' ? 1 : dayColumn(kind) || timeColumn(kind) ? 2 : 0
+      for (let n = 1; n <= depth; n++) {
+        const previous = sorted[i - n]
+        if (!previous || left - previous.right > 0.7 * h) break
+        const prefix = words[i - n]
+        const sectionDay = prefix === 'section' && dayColumn(kind) &&
+          (n === 2 || words.some((w, j) => j !== i && /^days?(?:$|[&/])/.test(w)))
+        const other = sectionDay || otherEvents.has(prefix)
+        if (!other && !meetingWords.has(prefix) && !joinedCourse.has(i - n)) break
+        if (prefix === 'class' && hasCode(previous)) break
+        if (other || secondary.delete(left)) secondary.add(previous.left)
         left = previous.left
         if (columns.at(-1)?.left === left) columns.pop()
-        if (otherEvents.has(prefix)) secondary.add(left)
       }
       columns.push({ kind, left, right: sorted[i + consumed].right })
     }

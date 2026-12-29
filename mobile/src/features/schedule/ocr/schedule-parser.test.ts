@@ -2737,3 +2737,19 @@ it('keeps Course Name when Course qualifies Days', () => {
   ]);
   expect(rows.map((r) => [r.course, r.days])).toEqual([['ART 20', [0, 2]]]);
 });
+
+it('protects the class day beside a section meeting day', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [190, 20, 'Class Meeting Days'],
+    [400, 20, 'Meeting Time'],
+    [650, 20, 'Room'],
+    [900, 20, 'Section Meeting Day'],
+    [20, 80, 'ART 20'],
+    [190, 80, 'W'],
+    [400, 80, '08:00 - 09:05'],
+    [650, 80, 'Oakes 222'],
+    [900, 80, 'Fri'],
+  ]);
+  expect(rows.map((r) => r.days)).toEqual([[2]]);
+});
