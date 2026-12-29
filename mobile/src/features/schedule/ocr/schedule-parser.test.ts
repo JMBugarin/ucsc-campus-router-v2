@@ -2721,3 +2721,19 @@ it('checks a weekday discarded beside an unrecognized teacher heading', () => {
   ]);
   expect(rows[0]!.issues.has('guessedDays')).toBe(true);
 });
+
+it('keeps Course Name when Course qualifies Days', () => {
+  const rows = positioned([
+    [20, 20, 'Course Name'],
+    [160, 20, 'Title'],
+    [390, 20, 'Course Days'],
+    [600, 20, 'Time'],
+    [850, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [160, 80, 'Drawing'],
+    [390, 80, 'Mon + Wed'],
+    [600, 80, '08:00 - 09:05'],
+    [850, 80, 'Oakes 222'],
+  ]);
+  expect(rows.map((r) => [r.course, r.days])).toEqual([['ART 20', [0, 2]]]);
+});

@@ -41,7 +41,19 @@ const isHeaderWord = (w: string) => w === 'class' || w === 'end' || w.startsWith
 const meetingWords = new Set(['class', 'meeting', 'meet', 'meets', 'lecture', 'lec', 'weekly', 'regular', 'scheduled'])
 const otherEvents = new Set(['discussion', 'lab', 'exam', 'final', 'midterm', 'office', 'due', 'study', 'test', 'quiz', 'deadline', 'tutoring', 'review'])
 
-function columnsOf(tokens: Token[], h: number): Column[] {
+function parts(line: VisualLine, gap: number): Token[][] {
+  const cells: Token[][] = []
+  for (const t of line.tokens) {
+    const cell = cells.at(-1)
+    if (!cell || t.left - cell.at(-1).right > gap) cells.push([t])
+    else cell.push(t)
+  }
+  return cells
+}
+
+const startsCourse = (cell: Token[]) => /^[A-Z][A-Z&]{1,4}\s?\d{1,3}[A-Z]{0,2}(?![:\dA-Za-z])/.test(cell.slice(0, 2).map((t) => t.text).join(' '))
+
+function columnsOf(tokens: Token[], h: number, below: VisualLine[]): Column[] {
   const sorted = [...tokens].sort((a, b) => a.left - b.left)
   const words = sorted.map(word)
   const at = (j: number) => (j < words.length ? words[j] : null)
@@ -64,10 +76,27 @@ function columnsOf(tokens: Token[], h: number): Column[] {
       courseHeadings.set(i, qualifier === 'code' ? 0 : qualifier === 'name' ? 2 : 3)
     } else if (name === 'course' || name === 'subject') courseHeadings.set(i, 1)
   }
+  const hasCode = (t: Token) => below.some((line) => parts(line, 0.6 * h).some((cell) =>
+    cell[0].left < t.right && cell.at(-1).right > t.left && startsCourse(cell)))
+  const beforeMeeting = (i: number) => {
+    const next = sorted[i + 1]
+    const name = words[i + 1] ?? ''
+    return next && next.left - sorted[i].right <= 0.7 * h &&
+      (/^days?[&/]/.test(name) || ['days', 'times', 'room'].includes(kindOfWord(name) ?? '') || name === 'start' || name === 'end')
+  }
+  const joinedCourse = new Set<number>()
+  for (const [i, name] of words.entries()) {
+    if (name !== 'course' || !beforeMeeting(i) || hasCode(sorted[i])) continue
+    if (words.some((w, j) => j !== i && (courseHeadings.has(j) || (w === 'class' && !beforeMeeting(j))))) {
+      courseHeadings.delete(i)
+      joinedCourse.add(i)
+    }
+  }
   const primary = Math.min(...courseHeadings.values())
   const secondary = new Set<number>()
   const columns: Column[] = []
   for (let i = 0; i < sorted.length; i++) {
+    if (joinedCourse.has(i)) continue;
     const w = words[i]
     let kind: ColumnKind | null = null
     let consumed = 0
@@ -107,7 +136,7 @@ function columnsOf(tokens: Token[], h: number): Column[] {
       const previous = sorted[i - 1]
       const prefix = words[i - 1] ?? ''
       if (previous && left - previous.right <= 0.7 * h &&
-          (dayColumn(kind) || timeColumn(kind) || kind === 'room') && (meetingWords.has(prefix) || otherEvents.has(prefix))) {
+          (dayColumn(kind) || timeColumn(kind) || kind === 'room') && (joinedCourse.has(i - 1) || meetingWords.has(prefix) || otherEvents.has(prefix))) {
         left = previous.left
         if (columns.at(-1)?.left === left) columns.pop()
         if (otherEvents.has(prefix)) secondary.add(left)
@@ -214,6 +243,7 @@ function findBands(lines: VisualLine[], h: number): Band[] {
     const columns = columnsOf(
       group.flatMap((l) => l.tokens),
       h,
+      lines.slice(j + 1),
     )
     const kinds = new Set(columns.map((c) => c.kind))
     // the words of a sentence are close together, and few of them name different columns
