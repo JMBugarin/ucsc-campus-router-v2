@@ -379,6 +379,13 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
       kinds.push(null)
       continue
     }
+    // A number can reach the Name heading in a narrow Course Name cell.
+    if (before === 'course' && last && endsCourse(last.text, t.text) &&
+      ((t.left - last.right < table.h && table.columns.some((c) => c.kind === 'title' && Math.abs(c.left - t.right) < 2 * table.h)) ||
+        table.unnamed.some((x) => /^no\.?$/i.test(x.text) && Math.abs(x.left - t.left) < table.h))) {
+      kinds.push('course')
+      continue
+    }
     // A right-aligned subject can begin under Description while its number
     // sits under Class. Keep the pair together when it spans that heading.
     const number = words[i + 1]

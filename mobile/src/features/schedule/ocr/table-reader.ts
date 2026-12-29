@@ -396,7 +396,7 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
     const before = kinds[i - 1] ?? null;
     // A second weekday under a separate heading can be a deadline or office hour.
     if (typedKinds(t.text)?.kinds.has('days') && table.unnamed.some((x) =>
-      !isHeaderWord(word(x)) && Math.abs(x.left - t.left) < 0.7 * table.h &&
+      !isHeaderWord(wordOf(x)) && Math.abs(x.left - t.left) < 0.7 * table.h &&
       table.columns.every((c) => !dayColumn(c.kind) || Math.abs(c.left - t.left) > 2 * table.h))) {
       kinds.push(null);
       continue;
@@ -404,6 +404,13 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
     if (typedKinds(t.text)?.kinds.has('days') && /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}\/\d{1,2})/i.test(words[i + 1]?.text ?? '') &&
       table.unnamed.some((x) => x.left >= t.left && x.left <= t.right + table.h)) {
       kinds.push(null);
+      continue;
+    }
+    // A number can reach the Name heading in a narrow Course Name cell.
+    if (before === 'course' && last && endsCourse(last.text, t.text) &&
+      ((t.left - last.right < table.h && table.columns.some((c) => c.kind === 'title' && Math.abs(c.left - t.right) < 2 * table.h)) ||
+        table.unnamed.some((x) => /^no\.?$/i.test(x.text) && Math.abs(x.left - t.left) < table.h))) {
+      kinds.push('course');
       continue;
     }
     // A right-aligned subject can begin under Description while its number

@@ -2282,3 +2282,23 @@ it('reads office hours before days', () => {
   expect(rows.some((r) => r.course === 'CSE 30' && r.start === '09:20' && r.days.join('') === '024')).toBe(true);
   expect(rows.some((r) => r.course === 'MATH 19A' && r.start === '11:40' && r.days.join('') === '1')).toBe(true);
 });
+
+it('reads row number beside the course', () => {
+  const rows = positioned([
+    [65, 20, 'Course Name'], [230, 20, 'Day'], [365, 20, 'Times'],
+    [540, 20, 'Location'], [65, 50, 'CRWN 1'], [20, 85, '3'],
+    [65, 85, 'FILM 20A'], [200, 85, 'Tue Thu'], [305, 85, '9:20am - 10:25am'],
+    [485, 85, 'Nat Sci 2 Annex 101'],
+  ], 12, 21, 973, 245);
+  expect(rows.some((r) => r.course === 'FILM 20A' && r.start === '09:20' && r.days.join('') === '13')).toBe(true);
+});
+
+it('reads subject and number in two columns', () => {
+  const rows = positioned([
+    [20, 20, 'Class Number'], [180, 20, 'Subject'], [280, 20, 'No.'],
+    [350, 20, 'Day'], [470, 20, 'TIME'], [610, 20, 'Building & Room'],
+    [20, 60, '26047'], [180, 60, 'EART'], [280, 60, '5'],
+    [350, 60, 'Wed'], [470, 60, '19:10-20:45'], [610, 60, 'Steven Acad 150'],
+  ], 12.5, 21, 1310, 480);
+  expect(rows.some((r) => r.course === 'EART 5' && r.start === '19:10' && r.days.join('') === '2')).toBe(true);
+});
