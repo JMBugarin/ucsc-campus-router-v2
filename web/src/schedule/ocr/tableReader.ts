@@ -58,7 +58,7 @@ function columnsOf(tokens: Token[], h: number): Column[] {
   const standaloneSchedule = (i: number) => {
     const token = sorted[i]
     const adjacent = sorted.some((t, j) => t !== token && Math.abs(t.centerY - token.centerY) < 0.6 * h &&
-      Math.max(t.left - token.right, token.left - t.right) < 0.8 * h && !kindOfWord(words[j]))
+      Math.max(t.left - token.right, token.left - t.right) < 0.8 * h && words[j] !== 'units' && !kindOfWord(words[j]))
     const line = sorted.filter((t) => Math.abs(t.centerY - token.centerY) < 0.6 * h).map((t) => t.text).join(' ')
     return !adjacent && !hasClock(line) && !findDays(line) && !findDates(line).length &&
       words.some((x) => kindOfWord(x) === 'room') &&
@@ -483,13 +483,13 @@ function moveToCells(columns: Column[], headings: Token[], region: VisualLine[],
     if (!/^[A-Z]\. /.test(t.text) && cellAround(tokens, i, h).some((w) => /\d/.test(w.text))) numbered.add(t)
     return true
   }))
-  const hasDays = columns.some((c) => dayColumn(c.kind))
+  const hasDays = columns.some((c) => c.kind === 'days')
   return columns.map((c) => {
     const before = Math.max(
       ...headings.filter((t) => t.left < c.left - 0.6 * h).map((t) => t.right),
       ...columns.filter((other) => other.left < c.left).map((other) => other.left + 1.5 * h),
     )
-    const lefts = starts.filter((t) => !(hasDays && timeColumn(c.kind) && typedKinds(t.text)?.kinds.has('days')) &&
+    const lefts = starts.filter((t) => !(hasDays && !dayColumn(c.kind) && timeColumn(c.kind) && typedKinds(t.text)?.kinds.has('days')) &&
       (c.kind !== 'course' || !/^\d+$/.test(t.text)) &&
       (c.kind !== 'instructor' || (!numbered.has(t) && !typedKinds(t.text)?.kinds.has('days') && !/^[MTWRFS] [A-Z]\. /.test(t.text))) && t.left > before && t.left < c.left + 0.7 * h).map((t) => t.left)
     const at = (x: number) => lefts.filter((y) => Math.abs(y - x) < 0.4 * h).length
