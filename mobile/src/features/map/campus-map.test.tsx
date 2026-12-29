@@ -229,6 +229,22 @@ describe('campus map', () => {
       expect(onSelect).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+      ['page', { page: '/schedule' }],
+      ['place', { selected: cowell }],
+    ])('opens nothing if another %s opened between the finger and the tap', async (_, next) => {
+      const update = await open();
+      const finger = () => fireEvent(screen.getByTestId('campus-map', { includeHiddenElements: true }), 'touchStart');
+      drawn.under = [library];
+      await finger();
+      await update(next);
+      await tapMap();
+      expect(onSelect).not.toHaveBeenCalled();
+      await finger();
+      await tapMap();
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
     it('leaves the camera to a newer one when it was on a parking cluster', async () => {
       await open();
       const first = await heldTap();
