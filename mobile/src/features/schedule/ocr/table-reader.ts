@@ -1,7 +1,7 @@
 import { compareNum, dartSort } from '@/lib/dart/sort';
 import { dartToLowerCase } from '@/lib/dart/string';
 
-import { courseStatus, editDistance, findCourse, findDays, findTimeRange, hasClock, possibleFriday, withFriday } from './fields';
+import { courseStatus, editDistance, findCourse, findDates, findDays, findTimeRange, hasClock, possibleFriday, withFriday } from './fields';
 import { cellBreak, Token, VisualLine, visualLines } from './layout';
 import { ColumnKind, RawRow } from './raw-row';
 
@@ -64,6 +64,15 @@ function columnsOf(tokens: Token[], h: number): Column[] {
   const words = sorted.map(wordOf);
   const at = (j: number) => (j < words.length ? words[j]! : null);
   const hasNbr = words.includes('nbr');
+  const standaloneSchedule = (i: number) => {
+    const token = sorted[i]!;
+    const adjacent = sorted.some((t, j) => t !== token && Math.abs(t.centerY - token.centerY) < 0.6 * h &&
+      Math.max(t.left - token.right, token.left - t.right) < 0.8 * h && !kindOfWord(words[j]!));
+    const line = sorted.filter((t) => Math.abs(t.centerY - token.centerY) < 0.6 * h).map((t) => t.text).join(' ');
+    return !adjacent && !hasClock(line) && !findDays(line) && !findDates(line).length &&
+      words.some((x) => kindOfWord(x) === 'room') &&
+      !words.some((x) => kindOfWord(x) === 'days' || kindOfWord(x) === 'times' || /^days?[&/](?:times?)?$/.test(x));
+  };
   const courseHeadings = new Map<number, number>();
   for (const [i, name] of words.entries()) {
     const next = sorted[i + 1];
@@ -84,7 +93,7 @@ function columnsOf(tokens: Token[], h: number): Column[] {
     if (rank !== undefined) {
       kind = rank === primary ? 'course' : 'title';
       if (rank !== 1) consumed = 1;
-    } else if (w === 'schedule' && words.some((x) => kindOfWord(x) === 'room') && !words.some((x) => kindOfWord(x) === 'days' || kindOfWord(x) === 'times')) kind = 'daysTimes';
+    } else if (w === 'schedule' && standaloneSchedule(i)) kind = 'daysTimes';
     else if (w === 'days&times' || w === 'day&time') {
       kind = 'daysTimes';
     } else if (is(w, 'days') || w === 'day' || w === 'days&' || w === 'day&') {

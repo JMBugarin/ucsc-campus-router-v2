@@ -1359,3 +1359,11 @@ it('keeps a weekday in the title out of the Course Name column', () => {
   ])
   expect(rows[0].days).toEqual([0, 2])
 })
+
+it('ignores a menu schedule beside a combined timing heading', () => {
+  const rows = positioned([
+    [20, 100, 'Class Schedule'], [340, 100, 'Class'], [450, 100, 'Description'], [620, 100, 'Days/Times'], [820, 100, 'Room'],
+    [300, 134, 'CSE 30-01'], [450, 134, 'Programming'], [620, 144, 'TuTh 9:50AM - 11:25AM'], [820, 144, 'Soc Sci 2 075'],
+  ])
+  expect(rows[0].start).toBe('09:50')
+})
