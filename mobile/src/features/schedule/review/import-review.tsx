@@ -94,7 +94,7 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
     });
   };
   const edit = async (draft: ClassDraft) => {
-    const result = await open<Edit>((done) => <ClassEditor title="Edit class" initial={draft} saveLabel="Done" removeLabel="Remove class" check={check} close={done} />);
+    const result = await open<Edit>((done) => <ClassEditor title="Edit class" initial={draft} saveLabel="Done" removeLabel="Remove" check={check} close={done} />);
     if (!result) return;
     if (result.kind === 'remove') return remove(draft);
     if (result.draft.startDate !== dates?.start || result.draft.endDate !== dates?.end) setUndated((ids) => { const next = new Set(ids); next.delete(draft.id); return next; });
@@ -210,8 +210,8 @@ function DraftCard({ draft: d, room, onEdit, onFind, onRemove, onUse }: {
       </View>
       {(lost || !beside) && (
         <View style={styles.actions}>
-          {suggestion && <TextButton icon="check" label={'Use ' + suggestion.label} onPress={() => onUse(suggestion)} />}
-          {lost && <TextButton icon="search" label="Find the room" onPress={onFind} />}
+          {suggestion && <OutlinedButton icon="check" label={'Use ' + suggestion.label} onPress={() => onUse(suggestion)} />}
+          {lost && <OutlinedButton icon="search" label="Find the room" onPress={onFind} />}
           {!beside && editButton}
         </View>
       )}
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   sheet: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center', marginBottom: sheetGap },
   inside: { flex: 1, overflow: 'hidden' },
-  bar: { paddingTop: space.lg, paddingBottom: space.sm, paddingHorizontal: space.lg },
+  bar: { paddingTop: space.lg, paddingBottom: space.sm, paddingHorizontal: space.sm },
   list: { paddingHorizontal: space.sm, paddingBottom: space.sm, gap: space.xs },
   dates: { padding: space.sm, gap: space.xxs },
   start: { alignSelf: 'flex-start' },
@@ -232,6 +232,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   end: { alignItems: 'flex-end', justifyContent: 'space-between' },
   notes: { paddingStart: space.sm, paddingBottom: 10, gap: space.xxs },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingHorizontal: space.sm, paddingBottom: space.sm },
   save: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', columnGap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.xs, borderTopWidth: StyleSheet.hairlineWidth },
 });

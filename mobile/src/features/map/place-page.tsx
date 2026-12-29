@@ -113,7 +113,7 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
       {/* Unmounted on another tab, so it stops asking there and never shows old times on the way back. */}
       {place.stops !== undefined && shown ? (
         <View>
-          <SectionLabel>Next buses</SectionLabel>
+          <SectionLabel flush>Next buses</SectionLabel>
           <NextBuses stops={place.stops} />
         </View>
       ) : null}
@@ -183,7 +183,7 @@ function Door({ place, guide, target }: { place: Place; guide: RoomGuide | null;
 
 const styles = StyleSheet.create({
   page: { paddingHorizontal: space.sm, gap: space.sm },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, marginStart: -space.xs },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginStart: -space.xs },
   top: { alignItems: 'flex-start' },
   grow: { flex: 1 },
   strong: { fontWeight: '600' },
