@@ -230,12 +230,11 @@ export function App() {
   const busPins = useMemo(() => {
     const nowSecs = Math.floor(now / 1000)
     const trips = new Set(route.name === 'directions' ? (trip?.parts ?? []).flatMap((p) => (p.kind === 'bus' ? [p.tripId] : [])) : [])
-    const label = (v: { route?: string }) => (v.route && transit?.routes[v.route]?.n) || v.route || '•'
     return liveBuses.vehicles
       .filter((v) => recentVehicle(v, nowSecs) && (trips.has(v.trip ?? '') || (stopPlace && haversine(stopPlace.lat, stopPlace.lon, v.lat, v.lon) < 1500)))
-      .map((v) => ({ id: v.id, lat: v.lat, lon: v.lon, label: label(v), bearing: v.bearing, highlight: trips.has(v.trip ?? '') }))
+      .map((v) => ({ id: v.id, lat: v.lat, lon: v.lon, label: v.route || '•', bearing: v.bearing, highlight: trips.has(v.trip ?? '') }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveBuses.vehicles, trip, stopPlace?.id, now, transit, route.name])
+  }, [liveBuses.vehicles, trip, stopPlace?.id, now, route.name])
   const routeJson = useMemo(() => {
     if (trip && graph) return tripGeoJSON(graph, trip)
     if (!plan || !graph) return null

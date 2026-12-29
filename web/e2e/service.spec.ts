@@ -182,6 +182,7 @@ test('a trip shows its bus live with how full it is, and the alerts that touch i
   await expect(page.getByText('Detour on Mission St')).toBeVisible()
   await expect(page.getByText('Route 3 change')).toHaveCount(0)
   await page.waitForFunction(() => (window as any).__map.querySourceFeatures('buses').some((f: any) => f.properties.id === '2214' && f.properties.hi === 1), null, { timeout: 15_000 })
+  expect(await page.evaluate(() => (window as any).__map.querySourceFeatures('buses').find((f: any) => f.properties.id === '2214').properties.label)).toBe(bus.route)
   const ids = await page.evaluate(() => (window as any).__map.querySourceFeatures('buses').map((f: any) => f.properties.id))
   expect(ids).not.toContain('old')
 })
