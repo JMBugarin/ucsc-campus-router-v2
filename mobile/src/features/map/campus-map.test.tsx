@@ -205,17 +205,17 @@ describe('campus map', () => {
     const pins = [kresge, cowell].map((place) => ({ place, label: place.label, next: false }));
     const half = { top: 60, bottom: 400 };
 
-    it('are all in the visible part, with north up', async () => {
+    it('are all in the visible part beside the toolbar, with north up', async () => {
       await open({ classPins: pins, cover: half });
       expect(cameraCalls).toHaveLength(1);
       const { method, options } = cameraCalls[0]!;
       expect(method).toBe('flyTo');
-      expect(options).toMatchObject({ bearing: 0, pitch: 0, duration: 900, padding: half });
+      expect(options).toMatchObject({ bearing: 0, pitch: 0, duration: 900, padding: { ...half, right: 40 } });
       const [a, b] = pins.map(({ place }) => lngLatOf(place.point!));
       expect(options.center[0]).toBeCloseTo((a![0] + b![0]) / 2, 9);
       const points = 512 * 2 ** options.zoom;
       const apart = (Math.abs(a![0] - b![0]) / 360) * points;
-      expect(apart).toBeCloseTo(750 - 120, 0);
+      expect(apart).toBeCloseTo(750 - 120 - 40, 0);
       expect(options.zoom).toBeLessThan(16.5);
     });
 

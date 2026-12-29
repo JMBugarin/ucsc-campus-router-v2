@@ -84,6 +84,9 @@ function closest(at: GeoPoint, found: readonly GeoJSON.Feature[]): GeoJSON.Featu
 /** Android closes the map when the text or display size changes, and then the map has no answer. */
 const gone = () => {};
 
+/** What the name of a class needs beside its pin's margin to end clear of the toolbar. */
+const toolbarRoom = 40;
+
 /** How long the web map takes for one step of the zoom buttons. */
 const zoomTime = 220;
 
@@ -134,8 +137,8 @@ export function CampusMap({
   const [turned, setTurned] = useState(false);
   const { top = 0, right = 0, bottom = 0, left = 0 } = cover;
 
-  const move = (to: { center: LngLat; zoom?: number; bearing?: number; pitch?: number }, duration: number) => {
-    const stop = { ...to, padding: { top, right, bottom, left } };
+  const move = (to: { center: LngLat; zoom?: number; bearing?: number; pitch?: number }, duration: number, clear = 0) => {
+    const stop = { ...to, padding: { top, right: right + clear, bottom, left } };
     if (reduceMotion) camera.current?.jumpTo(stop);
     else if (duration === CameraMotion.fly) camera.current?.flyTo({ ...stop, duration });
     else camera.current?.easeTo({ ...stop, duration });
@@ -167,9 +170,9 @@ export function CampusMap({
     if (moved.current && pinsShown.current === pins) return;
     pinsShown.current = pins;
     moved.current = false;
-    const to = fitted(spots, { width: width - left - right, height: height - top - bottom });
+    const to = fitted(spots, { width: width - left - right - toolbarRoom, height: height - top - bottom });
     zoom.current = to.zoom;
-    move({ ...to, bearing: 0, pitch: 0 }, CameraMotion.fly);
+    move({ ...to, bearing: 0, pitch: 0 }, CameraMotion.fly, toolbarRoom);
   };
 
   const follow = useEffectEvent(() => {
