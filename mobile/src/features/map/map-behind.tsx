@@ -9,7 +9,9 @@ import { placeFor, type Place } from '@/features/search/place';
 import { dayPlanOf } from '@/features/today/today-controller';
 import { valueOf } from '@/lib/async-value';
 import { clock12 } from '@/lib/format';
+import { withAlpha } from '@/theme/colors';
 import { space } from '@/theme/scale';
+import { useTheme } from '@/theme/use-theme';
 
 import { CampusMap, type ClassPin } from './campus-map';
 import { MapCredit } from './map-credit';
@@ -43,6 +45,7 @@ const leastMap = 120;
 export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null; onMove: () => void }) {
   const s = useServices();
   const selectTab = useSelectTab();
+  const { land } = useTheme().colors;
   const { detent, layout } = usePanel();
   const window = useWindowDimensions();
   const safe = useSafeAreaInsets();
@@ -82,6 +85,16 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
         }}>
         <MapCredit />
       </CampusMap>
+      {/* The clock and the battery stay readable over the names on the map. */}
+      <View
+        testID="status-veil"
+        pointerEvents="none"
+        style={[styles.veil, { height: top, backgroundImage: `linear-gradient(to bottom, ${withAlpha(land, 0.92)} 0%, ${withAlpha(land, 0.88)} 74%, ${withAlpha(land, 0)} 100%)` }]}
+      />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  veil: { position: 'absolute', top: 0, left: 0, right: 0 },
+});
