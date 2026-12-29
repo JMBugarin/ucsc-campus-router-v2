@@ -4134,3 +4134,20 @@ it('keeps the room number after a timed building and removes the comma', () => {
   ]);
   expect(rows.map((r) => r.location).sort()).toEqual(['J Baskin Engr 156', 'Soc Sci 1 110']);
 });
+
+it('checks a weekday discarded beside an unrecognized teacher heading', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [200, 20, 'Days'],
+    [300, 20, 'Taught by'],
+    [490, 20, 'Time'],
+    [760, 20, 'Room'],
+    [20, 80, 'CSE 30'],
+    [200, 80, 'Mon'],
+    [278, 80, 'Wed'],
+    [315, 80, 'May Wong'],
+    [490, 80, '08:00 - 09:05'],
+    [760, 80, 'Oakes 222'],
+  ]);
+  expect(rows[0]!.issues.has('guessedDays')).toBe(true);
+});

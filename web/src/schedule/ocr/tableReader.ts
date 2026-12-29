@@ -1008,7 +1008,11 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
     row.unsure = unsure.has(k)
     row.tokens.push(...used[k])
     row.guessedDays = displacedDays(k) || row.tokens.some((t) => table.ambiguousDays.has(t))
-    row.checkDays = (days) => checkTableDays(row.tokens, cells[k], days, otherDays, h)
+    // A day under an unfamiliar heading can have no cell at all.
+    // Check the complete visual lines, keeping the parsed cells unchanged.
+    const assigned = new Set(row.tokens)
+    const words = region.flatMap((line) => line.tokens.some((t) => assigned.has(t)) ? line.tokens : [])
+    row.checkDays = (days) => checkTableDays(words, cells[k], days, otherDays, h)
     row.displacedTime = displacedTime(k)
     const textOf = (tokens: Token[]) =>
       linesOf(tokens, h)
