@@ -159,8 +159,8 @@ export function SettingsScreen() {
       <Line>The app never asks for your location. Walk there hands the destination to your maps app, which finds where you are.</Line>
       <Line>When you read a schedule from a picture, the phone reads it and the picture goes nowhere.</Line>
       <Line>
-        The map downloads its tiles from OpenFreeMap (tiles.openfreemap.org) and its hill shading from Terrain Tiles on Amazon
-        (s3.amazonaws.com). Both see the area you look at and your network address.
+        The map downloads its tiles and label fonts from OpenFreeMap (tiles.openfreemap.org) and its hill shading from Terrain
+        Tiles on Amazon (s3.amazonaws.com). Both see the area you look at and your network address.
       </Line>
       {buses ? (
         <Line>

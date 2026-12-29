@@ -21,7 +21,7 @@ describe('Settings', () => {
 
   it('names the two hosts that the map asks', async () => {
     await openApp(new TestRig(), 'settings');
-    expect(screen.getByText(/tiles\.openfreemap\.org.*s3\.amazonaws\.com.*Both see the area you look at and your network address/)).toBeOnTheScreen();
+    expect(screen.getByText(/tiles and label fonts from OpenFreeMap \(tiles\.openfreemap\.org.*s3\.amazonaws\.com.*Both see the area you look at and your network address/)).toBeOnTheScreen();
   });
 
   it('says what the bus service sees, and credits METRO, only in a build with it', async () => {

@@ -84,12 +84,19 @@ describe('a bus stop on the map', () => {
     expect(screen.queryByText(/ stop$/)).toBeNull();
   });
 
-  it('is absent from a build without the transit service', async () => {
+  it('is only a place on the map in a build without the transit service', async () => {
     await openApp(new TestRig(), 'map');
     expect(screen.queryByText('Bus stops')).toBeNull();
     await fireEvent.changeText(screen.getByPlaceholderText('Search a room or building'), 'kresge');
     await settle();
     expect(screen.queryByText(/ stop$/)).toBeNull();
+
+    await tapLabel('Clear search');
+    await tapLabel('Transit');
+    await tapText('Kresge College stop');
+    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    expect(screen.queryByText('Next buses')).toBeNull();
+    expect(screen.queryByText('Did this get you there?')).toBeNull();
   });
 
   it('does not count toward the weekly count of rooms', async () => {

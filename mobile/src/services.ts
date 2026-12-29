@@ -29,7 +29,7 @@ export type ServiceOptions = {
   repository?: ScheduleRepository;
   /** Null is a build without the weekly count. */
   activitySender?: ActivitySender | null;
-  /** Null is a build without the transit service, which shows no bus stops and takes no room feedback. */
+  /** Null is a build without the transit service, which shows no bus times or Bus stops shortcut and takes no room feedback. */
   transit?: TransitClient | null;
   /** How often Today's clock ticks; null stops it (tests). */
   refreshIntervalMs?: number | null;

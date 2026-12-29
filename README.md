@@ -8,7 +8,7 @@ There is no account, and your schedule stays on the phone.
 
 | Map | Room | Today | Schedule | Settings |
 |---|---|---|---|---|
-| <img src="docs/screenshots/mobile/ios/map.png" width="170" alt="The campus map with the search panel under it"> | <img src="docs/screenshots/mobile/ios/map-place.png" width="170" alt="A room on the map, with its Walk there and Bus buttons"> | <img src="docs/screenshots/mobile/ios/today.png" width="170" alt="Today's classes"> | <img src="docs/screenshots/mobile/ios/schedule.png" width="170" alt="The schedule"> | <img src="docs/screenshots/mobile/ios/settings.png" width="170" alt="Settings"> |
+| <img src="docs/screenshots/mobile/ios/map.png" width="170" alt="The campus map with the pins of three classes, over Today's panel at its lowest height"> | <img src="docs/screenshots/mobile/ios/map-place.png" width="170" alt="A room on the map, with its Walk there and Bus buttons"> | <img src="docs/screenshots/mobile/ios/today.png" width="170" alt="Today's classes"> | <img src="docs/screenshots/mobile/ios/schedule.png" width="170" alt="The schedule"> | <img src="docs/screenshots/mobile/ios/settings.png" width="170" alt="Settings"> |
 
 _Captured on 2026-12-28 in the iOS Simulator (iPhone 18 Pro) with an invented schedule; not a real device._
 
