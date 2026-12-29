@@ -47,6 +47,8 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
   private changes = 0;
   private waiters: Waiter<readonly Meeting[]>[] = [];
   private last: Promise<unknown> = Promise.resolve();
+  /** What each change made of a class, or null if it took the class out. */
+  private readonly became = new WeakMap<Meeting, Meeting | null>();
 
   constructor(private readonly repo: ScheduleRepository) {
     super(asyncLoading());
@@ -112,7 +114,11 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
 
   /** [meeting] as the changes still being saved leave it, or null if they take it out. */
   asSaved(meeting: Meeting): Promise<Meeting | null> {
-    return this.change(async (classes) => classes[placeIn(classes, meeting)] ?? null);
+    return this.change(async (classes) => {
+      let now: Meeting | null | undefined = meeting;
+      while (now && !classes.includes(now)) now = this.became.get(now);
+      return now === undefined ? (classes[placeIn(classes, meeting)] ?? null) : now;
+    });
   }
 
   importText(text: string): Promise<ImportSummary> {
@@ -158,6 +164,7 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
       const updated = i < 0 ? null : edit(classes[i]!);
       if (updated === null) return null;
       await this.replace(classes.map((m, k) => (k === i ? updated : m)));
+      this.became.set(classes[i]!, updated);
       return updated;
     });
   }
@@ -173,6 +180,7 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
       const removed = classes[i]!;
       const copies = (all: readonly Meeting[]) => all.filter((m) => removed.sameClassAs(m)).length;
       await this.replace(classes.filter((_, k) => k !== i));
+      this.became.set(removed, null);
       return () =>
         this.change(async (now) => {
           if (copies(now) < copies(classes)) await this.replace([...now.slice(0, i), removed, ...now.slice(i)]);

@@ -152,6 +152,22 @@ describe('schedule', () => {
     }
   });
 
+  it('of two equal classes, the one chosen is the one that opens after changes to it', async () => {
+    const rig = new TestRig({ stored: ['First', 'Second'].map((title) => meeting().copyWith({ title })) });
+    const s = rig.services();
+    const [first, second] = await s.schedule.meetings();
+    const opens = async () => (await s.schedule.asSaved(second!))?.title;
+    await s.schedule.skipDay(second!, '2026-10-21', '2026-10-19');
+    expect(await opens()).toBe('Second');
+    await s.schedule.edit(saved(s)[1]!, second!.copyWith({ title: 'Third' }));
+    expect(await opens()).toBe('Third');
+    const undo = await s.schedule.remove(saved(s)[1]!);
+    expect(await opens()).toBeUndefined();
+    await undo!();
+    expect(await opens()).toBe('Third');
+    expect(await s.schedule.asSaved(first!)).toBe(first);
+  });
+
   it('a removed class that was added again does not come back a second time', async () => {
     const rig = new TestRig({ stored: [meeting()] });
     const s = rig.services();
