@@ -13,7 +13,7 @@ import { usePickers } from '@/components/pickers';
 import { Spinner } from '@/components/progress';
 import { ListRow } from '@/components/rows';
 import { useSnackbar } from '@/components/snackbar';
-import { Card, ClassCard, timeWidth, type ClassRole, type ClassRoom } from '@/components/surfaces';
+import { Card, ClassCard, nameInset, type ClassRole, type ClassRoom } from '@/components/surfaces';
 import { SpokenHeading, Text } from '@/components/text';
 import { walkTarget } from '@/features/directions/directions';
 import { GoButtons, useOpenDirections } from '@/features/directions/go-buttons';
@@ -100,10 +100,10 @@ function TodayBody({ plan, hasSchedule }: { plan: DayPlan; hasSchedule: boolean 
 
 /** The time between two classes, on a small line between their cards. */
 function Break({ minutes }: { minutes: number | null }) {
-  const { fontScale } = useWindowDimensions();
+  const window = useWindowDimensions();
   if (minutes === null) return null;
   return (
-    <Text style={[type.caption, styles.break, { marginStart: fontScale > 1.5 ? 10 : 20 + timeWidth * fontScale }]} color="labelSecondary">
+    <Text style={[type.caption, styles.break, { marginStart: nameInset(window) }]} color="labelSecondary">
       {minutes < 0 ? 'Overlaps the class before' : `${durationText(minutes)} after your last class`}
     </Text>
   );

@@ -29,5 +29,6 @@ export const SpokenHeading = ({ children }: { children: string }) => (
 );
 
 const styles = StyleSheet.create({
-  spoken: { height: 1, marginBottom: -1, fontSize: 1, lineHeight: 1, color: 'transparent' },
+  // Android draws `transparent` text in black.
+  spoken: { height: 1, marginBottom: -1, fontSize: 1, lineHeight: 1, color: '#00000001' },
 });

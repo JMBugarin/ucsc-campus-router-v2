@@ -1,6 +1,7 @@
 import { screen } from 'expo-router/testing-library';
 import { Dimensions, Platform } from 'react-native';
 
+import { nameInset } from '@/components/surfaces';
 import { transitDirectionsUri, walkingDirectionsUri, walkTarget } from '@/features/directions/directions';
 import { Meeting } from '@/features/schedule/meeting';
 import { goToTab, openApp, tapLabel, tapText } from '@/test/app';
@@ -233,5 +234,14 @@ describe('Today', () => {
       await screen.unmount();
     }
     Dimensions.set({ window, screen: Dimensions.get('screen') });
+  });
+
+  it.each([[320, 1, 84], [360, 1, 84], [320, 1.6, 10], [402, 3, 10]])('at %i dp and text size %f, a break starts where the names of the classes start', (width, fontScale, inset) => {
+    expect(nameInset({ width, height: 800, scale: 2, fontScale })).toBe(inset);
+  });
+
+  it('gives the spoken headings a color that Android does not draw in black', async () => {
+    await openApp(new TestRig({ stored: [everyDay()], now: mondayNoon }));
+    expect(screen.getByText("Today's classes")).toHaveStyle({ color: '#00000001' });
   });
 });

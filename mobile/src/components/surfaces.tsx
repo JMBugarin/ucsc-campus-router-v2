@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions, type ScaledSize, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { pageWidth } from '@/components/panel-layout';
@@ -25,6 +25,12 @@ export type ClassRole = 'next' | 'now' | 'later' | 'past';
 
 /** The room of a class. With [onPress] it is a button that a screen reader calls [label]. */
 export type ClassRoom = { text: string; icon?: IconName; onPress?: () => void; label?: string; spoken?: string };
+
+/** The width that a class card has left beside its time and its name. Below 0, the name goes under the time. */
+const roomBeside = (window: ScaledSize): number => pageWidth(window) - 2 * cardInset - (timeWidth + mainWidth) * window.fontScale - columnGap;
+
+/** Where the names of a day's classes start, for a line between two cards. */
+export const nameInset = (window: ScaledSize): number => cardInset + (roomBeside(window) < 0 ? 0 : timeWidth * window.fontScale + columnGap);
 
 /**
  * One class of a day: its time in a column, its name with a pill for the role, its room, and [trailing] beside them or,
@@ -53,7 +59,7 @@ export function ClassCard({
   const { colors: c } = useTheme();
   const window = useWindowDimensions();
   const { fontScale } = window;
-  const rest = pageWidth(window) - 2 * cardInset - (timeWidth + mainWidth) * fontScale - columnGap;
+  const rest = roomBeside(window);
   const stacked = rest < 0;
   const beside = rest >= columnGap + (role === 'next' ? 48 : 92);
   const aside = trailing === undefined || trailing === null ? null : <View style={styles.trailing}>{trailing}</View>;
