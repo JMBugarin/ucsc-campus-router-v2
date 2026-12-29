@@ -116,9 +116,11 @@ export function Panel({
 /** The grabber: a tap goes to the next height, and a screen reader hears the height and changes it by swipes. */
 function Handle() {
   const { detent, show } = usePanel();
-  const step = (by: number) => {
-    const next = detents[detents.indexOf(detent) + by];
-    if (next !== undefined) show(next);
+  const go = (next: Detent | undefined) => {
+    if (next === undefined) return;
+    // An open keyboard would hold the panel at its full height.
+    Keyboard.dismiss();
+    show(next);
   };
   return (
     <DragArea name="grabber">
@@ -127,9 +129,9 @@ function Handle() {
         accessibilityLabel="Panel height"
         accessibilityValue={{ text: names[detent] }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={({ nativeEvent }) => step(nativeEvent.actionName === 'increment' ? 1 : -1)}
+        onAccessibilityAction={({ nativeEvent }) => go(detents[detents.indexOf(detent) + (nativeEvent.actionName === 'increment' ? 1 : -1)])}
         hitSlop={{ top: space.sm, bottom: space.xxs }}
-        onPress={() => show(nextDetent(detent))}
+        onPress={() => go(nextDetent(detent))}
         style={styles.handle}>
         <Grabber />
       </Pressable>
