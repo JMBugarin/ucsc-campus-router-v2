@@ -1,6 +1,6 @@
 import { fireEvent, screen } from 'expo-router/testing-library';
 
-import { answerMeasurements, goToTab, openApp, tapLabel, tapText } from '@/test/app';
+import { answerMeasurements, goToTab, openApp, tap, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { onItsSide } from '@/test/landscape';
 import { TestRig } from '@/test/rig';
@@ -90,15 +90,18 @@ describe('skipping a day on Today', () => {
 });
 
 describe('skipped days on the Schedule', () => {
-  it('lists the days a class is not meeting, and Restore gives them back', async () => {
+  it('lists the days a class is not meeting, and its form gives them back', async () => {
     const skipped = meeting().skipping('2026-10-14', '2026-10-12')?.skipping('2026-10-21', '2026-10-12');
     if (skipped === null || skipped === undefined) throw new Error('could not skip the test days');
     const rig = new TestRig({ stored: [skipped], now: mondayNoon });
     await openApp(rig);
     await goToTab('Schedule');
 
-    expect(screen.getByText('Not meeting Oct 14, Oct 21')).toBeOnTheScreen();
-    await tapText('Restore');
+    expect(screen.getAllByText('Not meeting Oct 14, Oct 21')).toHaveLength(3);
+    await tap(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[0]!);
+    await tapLabel('Meet on Wed, Oct 14 after all');
+    await tapLabel('Meet on Wed, Oct 21 after all');
+    await tapText('Save');
     expect(screen.queryByText(/Not meeting/)).toBeNull();
     expect(only(rig.schedule.stored).skipDates).toEqual([]);
   });

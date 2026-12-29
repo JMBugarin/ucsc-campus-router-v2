@@ -96,7 +96,7 @@ it('the last schedule and settings rows scroll clear of the tab bar', async () =
   phone(phones['an iPhone SE'], 2);
   await openApp(rig(), 'schedule');
   for (const [label, lastRow] of [
-    ['Schedule', () => screen.getByLabelText('Remove ABC 20 Lecture')],
+    ['Schedule', () => screen.getByText('Remove all classes')],
     ['Settings', () => screen.getByText(/Not affiliated with/)],
   ] as const) {
     await goToTab(label);

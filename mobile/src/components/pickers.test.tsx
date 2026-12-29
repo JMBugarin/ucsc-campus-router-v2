@@ -41,7 +41,7 @@ function withPicture() {
 }
 
 it.each([
-  ['2026-09-24', 'Select date'],
+  ['Sep 24, 2026', 'Select date'],
   ['Starts', 'Select time'],
 ])('leaves room for OK under the wheels when a phone on its side opens %s', async (button, title) => {
   const phone = onItsSide();
@@ -67,7 +67,7 @@ it('gives the found rooms the space of the title above a keyboard in landscape',
   expect(title.parent).not.toHaveStyle({ maxHeight: expect.any(Number) });
   await phone.type();
   expect(screen.queryByRole('header', { name: 'Find the room' })).toBeNull();
-  expect(screen.getByText(/Kresge College Academic Building 3201/)).toBeOnTheScreen();
+  expect(screen.getByText('Kresge College Academic Building 3201')).toBeOnTheScreen();
   await phone.upright();
 });
 
@@ -109,12 +109,12 @@ it('closes one layer of the class editor for each escape gesture of VoiceOver', 
 it('presents the iOS date picker inside Add a class and returns the chosen date', async () => {
   await addClass();
   await fireEvent.changeText(screen.getByLabelText('Course'), 'SAMPLE 2');
-  await tapText('2026-09-24');
+  await tapText('Sep 24, 2026');
   expect(modalDepth(screen.getByText('Select date'))).toBe(2);
   const input = screen.container.queryAll((node) => typeof node.type === 'string' && node.props.mode === 'date' && node.props.onChange)[0]!;
   await fireEvent(input, 'change', { nativeEvent: { timestamp: new Date(2026, 8, 28).getTime() } });
   await tapText('OK');
-  expect(screen.getByText('2026-09-28')).toBeOnTheScreen();
+  expect(screen.getByText('Sep 28, 2026')).toBeOnTheScreen();
   expect(screen.getByDisplayValue('SAMPLE 2')).toBeOnTheScreen();
 });
 
@@ -130,7 +130,7 @@ it('presents another sheet or a picker inside the editor and keeps its edits', a
   await tapText('OK');
   await fireEvent.press(screen.getByLabelText('Find the room'));
   expect(modalDepth(screen.getByLabelText('Building and room'))).toBe(depth + 1);
-  await fireEvent.press(screen.getByText(/Kresge College Academic Building 3201/));
+  await fireEvent.press(screen.getByText('Kresge College Academic Building 3201'));
   expect(screen.getByDisplayValue('SAMPLE 2')).toBeOnTheScreen();
 });
 
@@ -138,11 +138,11 @@ it('keeps Android dismissal separate from choosing a value', async () => {
   jest.replaceProperty(Platform, 'OS', 'android');
   const open = jest.spyOn(DateTimePickerAndroid, 'open').mockImplementation(() => {});
   await addClass();
-  await tapText('2026-09-24');
+  await tapText('Sep 24, 2026');
   const date = open.mock.calls[0]![0];
   expect(date.mode).toBe('date');
   await act(async () => { date.onDismiss?.(); });
-  expect(screen.getByText('2026-09-24')).toBeOnTheScreen();
+  expect(screen.getByText('Sep 24, 2026')).toBeOnTheScreen();
   await tapText('Starts');
   const time = open.mock.calls[1]![0];
   const choice = new Date(2000, 0, 1, 14, 15);

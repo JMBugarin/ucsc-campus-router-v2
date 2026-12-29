@@ -18,6 +18,9 @@ export function clockFromHhmm(hhmm: string): string {
   return clock12(dartIntTryParse(parts[0]!) ?? 0, dartIntTryParse(parts[1]!) ?? 0);
 }
 
+/** `2:40 PM–3:45 PM` that can break after the dash, but not before `PM`. */
+export const wholeTimes = (text: string) => text.replace(/ (?=[AP]M)/g, '\u00A0').replace('–', '–\u200B');
+
 export function clock12(hour: number, minute: number): string {
   const h = dartMod(hour, 12) === 0 ? 12 : dartMod(hour, 12);
   const period = hour < 12 ? 'AM' : 'PM';
@@ -56,3 +59,5 @@ export function weekdayFromIso(iso: string): string {
 }
 
 export const dayCodes = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as const;
+
+export const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;

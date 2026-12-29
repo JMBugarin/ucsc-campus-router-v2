@@ -1,66 +1,81 @@
-import { useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useEffect, useState } from 'react';
+import { Keyboard, StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { useServices } from '@/app-services';
 import { useAnnouncement } from '@/components/announcement';
-import { Problem } from '@/components/banner';
-import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
+import { Banner } from '@/components/banner';
+import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { TwoUp } from '@/components/controls';
-import { Dropdown, FilterChip, OutlinedField } from '@/components/fields';
-import { isShort, isTight, useKeyboardHeight } from '@/components/keyboard';
-import { BottomSheet, SheetScrollView, useOverlay } from '@/components/overlay';
+import { ActionChip, Dropdown, OutlinedField } from '@/components/fields';
+import { Dialog, useOverlay } from '@/components/overlay';
 import { hhmm, isoOf, localDateOf, usePickers } from '@/components/pickers';
-import { LinearProgress } from '@/components/progress';
-import { ListRow } from '@/components/rows';
+import { SwitchRow } from '@/components/rows';
 import { Text } from '@/components/text';
-import { isRoom, type Place } from '@/features/search/place';
-import { usePlaceSearch } from '@/features/search/use-place-search';
-import { clockFromHhmm, dayCodes } from '@/lib/format';
+import type { Place } from '@/features/search/place';
+import { dayLabel, shortDayLabel } from '@/features/today/day-plan';
+import { clockFromHhmm } from '@/lib/format';
+import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
 import { space } from '@/theme/scale';
+import { type } from '@/theme/typography';
 
-import type { ClassDraft } from './class-draft';
+import { Meeting } from '../meeting';
+import type { ClassDraft, FormField, Issue } from './class-draft';
+import { DayPicker, FormPart, PartLabel, PickField } from './form-fields';
+import { RoomFinder, RoomNote, useRoomCheck, useRooms, type CheckRoom } from './rooms';
 
-type Close<T> = (value?: T) => void;
 export type Edit = { kind: 'remove' } | { kind: 'save'; draft: ClassDraft };
 
-export function RoomFinder({ initial, close }: { initial: string; close: Close<Place> }) {
-  const { height } = useWindowDimensions();
-  // A keyboard in landscape leaves room for the results only without the title.
-  const tight = isTight(height - useSafeAreaInsets().top, useKeyboardHeight());
-  const { text, setText, results, retry } = usePlaceSearch(initial);
-  return (
-    <BottomSheet onDismiss={() => close()}>
-      <View style={[styles.finder, !isShort(height) && { maxHeight: 0.7 * height + space.md }, tight && styles.tight]}>
-        {tight ? null : <Text accessibilityRole="header" variant="titleMedium">Find the room</Text>}
-        <OutlinedField label="Building and room" placeholder="Kresge 3201" value={text} onChangeText={setText} autoFocus />
-        <SheetScrollView>
-          {results.kind === 'empty' && <Text style={styles.message}>Type a building and a room number.</Text>}
-          {results.kind === 'loading' && <View style={styles.message}><LinearProgress /></View>}
-          {results.kind === 'error' && <View style={styles.message}>
-            <Text>The search failed. Try again.</Text>
-            <TextButton label="Try again" style={styles.start} onPress={retry} />
-          </View>}
-          {results.kind === 'ready' && (results.places.length === 0
-            ? <Text style={styles.message}>No match. Try the building name and room, like &quot;Kresge 3201&quot;.</Text>
-            : results.places.map((p) => (
-              <ListRow key={p.query} title={p.label} onPress={() => close(p)}
-                icon={isRoom(p) ? 'door' : 'academic'} category={isRoom(p) ? 'room' : 'academic'} flagged={p.roomKnown === false}
-                subtitle={p.roomKnown === false ? "Not on the building's room list" : undefined} />
-            )))}
-        </SheetScrollView>
-      </View>
-    </BottomSheet>
-  );
+const types = ['Not shown', 'Lecture', 'Discussion', 'Laboratory', 'Seminar', 'Studio', 'Tutorial', 'Event'];
+
+const dayOf = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return utcDay(y!, m!, d!);
+};
+/** `Oct 12, 2026`. */
+const dateLabel = (iso: string | null) => (iso === null ? null : `${shortDayLabel(dayOf(iso))}, ${dayOf(iso).year}`);
+
+function useSettled(text: string): string {
+  const [settled, setSettled] = useState(text);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(text), 300);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return settled;
 }
 
-export function ClassEditor({ initial, close }: { initial: ClassDraft; close: Close<Edit> }) {
+/** The form for one class: a new one, a saved one, or one read from a picture. */
+export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = false, onceAllowed = false, check, close }: {
+  title: string;
+  initial: ClassDraft;
+  saveLabel: string;
+  /** Missing where there is nothing to remove yet. */
+  removeLabel?: string;
+  /** A class in the schedule, which can skip days. */
+  saved?: boolean;
+  /** Offers a one-time event. */
+  onceAllowed?: boolean;
+  /** Shares the answers of the page behind. */
+  check?: CheckRoom;
+  close: (edit?: Edit) => void;
+}) {
+  const { clock } = useServices();
   const { open } = useOverlay();
   const { pickDate, pickTime } = usePickers();
+  const { width, fontScale } = useWindowDimensions();
   const [draft, setDraft] = useState(initial);
-  const [problem, setProblem] = useState<string | null>(null);
-  useAnnouncement(problem);
-  const update = (changes: Parameters<ClassDraft['copyWith']>[0]) => setDraft((d) => d.copyWith(changes));
-  const types = [...new Set(['Not shown', 'Lecture', 'Discussion', 'Laboratory', 'Seminar', 'Studio', draft.component])].filter(Boolean);
+  const [issue, setIssue] = useState<Issue | null>(null);
+  useAnnouncement(issue?.text ?? null);
+  const ownCheck = useRoomCheck();
+  const location = useSettled(draft.location.trim());
+  const room = useRooms(check ?? ownCheck, [location]).get(location);
+
+  const update = (changes: Parameters<ClassDraft['copyWith']>[0]) => {
+    setIssue(null);
+    setDraft((d) => d.copyWith({ ...changes, edited: true }));
+  };
+  const part = (field: FormField) => ({ field, issue });
+  const wrong = (field: FormField) => issue?.field === field;
+
   const find = async () => {
     const place = await open<Place>((done) => <RoomFinder initial={draft.location} close={done} />);
     if (place) update({ location: place.query });
@@ -74,45 +89,107 @@ export function ClassEditor({ initial, close }: { initial: ClassDraft; close: Cl
     const picked = await pickTime({ hour, minute });
     if (picked) update({ [key]: hhmm(picked) });
   };
+  const skip = async () => {
+    const today = isoDate(pacificTime(clock()));
+    const first = localDateOf(draft.startDate ?? '') ?? new Date(2020, 0, 1);
+    const last = localDateOf(draft.endDate ?? '') ?? new Date(2100, 0, 1);
+    const now = localDateOf(today)!;
+    const picked = await pickDate({ title: 'Day to skip', initial: now < first ? first : now > last ? last : now, first, last: last < first ? first : last });
+    if (!picked) return;
+    const skipDates = [...new Set([...draft.skipDates.filter((d) => d >= today), isoOf(picked)])].sort();
+    if (skipDates.length > Meeting.maxSkipDates) setIssue({ field: 'skipDates', text: "Can't skip another day: too many days are already skipped." });
+    else update({ skipDates });
+  };
   const done = () => {
     const edited = draft.copyWith({ course: draft.course.trim(), location: draft.location.trim(), edited: true });
-    if (edited.problem) setProblem(edited.problem);
-    else close({ kind: 'save', draft: edited });
+    const found = edited.issue;
+    if (found === null) return close({ kind: 'save', draft: edited });
+    Keyboard.dismiss();
+    setIssue(found.field === 'days' && onceAllowed ? { ...found, text: 'Pick the days it meets, or turn on "One-time event".' } : found);
   };
+
+  const course = (
+    <FormPart {...part('course')}>
+      <OutlinedField label="Course" placeholder="CSE 130" autoCapitalize="characters" value={draft.course} invalid={wrong('course')}
+        onChangeText={(text) => update({ course: text })} inputProps={{ maxLength: 40 }} />
+    </FormPart>
+  );
+  const kind = (
+    <FormPart {...part('component')}>
+      <Dropdown label="Type" value={draft.component || 'Not shown'} onChange={(v) => update({ component: v === 'Not shown' ? '' : v })}
+        options={[...new Set([...types, draft.component])].filter(Boolean).map((t) => ({ value: t, label: t }))} />
+    </FormPart>
+  );
   return (
-    <BottomSheet onDismiss={() => close()}>
-      <SheetScrollView contentContainerStyle={styles.form}>
-        <Text accessibilityRole="header" variant="titleMedium">Edit class</Text>
-        <OutlinedField label="Course" placeholder="CSE 130" autoCapitalize="characters" value={draft.course} onChangeText={(course) => update({ course })} />
-        <Dropdown label="Type" value={draft.component || 'Not shown'} options={types.map((t) => ({ value: t, label: t }))} onChange={(v) => update({ component: v === 'Not shown' ? '' : v })} />
-        <OutlinedField label="Room" placeholder="Thim Lecture 003" value={draft.location} onChangeText={(location) => update({ location })}
-          end={<IconButton icon="search" tooltip="Find the room" onPress={() => void find()} />} />
-        <View style={styles.chips}>
-          {dayCodes.map((label, day) => {
-            const selected = draft.days.includes(day);
-            return <FilterChip key={label} label={label} selected={selected} onPress={() =>
-              update({ days: selected ? draft.days.filter((d) => d !== day) : [...draft.days, day].sort((a, b) => a - b) })} />;
-          })}
+    <Dialog
+      title={title}
+      onDismiss={() => close()}
+      actions={
+        <>
+          {removeLabel !== undefined && <TextButton icon="trash" label={removeLabel} style={styles.remove} onPress={() => close({ kind: 'remove' })} />}
+          <TextButton label="Cancel" onPress={() => close()} />
+          <FilledButton label={saveLabel} onPress={done} />
+        </>
+      }>
+      {draft.flagged && <Banner tone="warning"><Text style={type.subhead}>{`Check this one: ${draft.reasons.join(' ')}`}</Text></Banner>}
+      {width >= 360 * fontScale ? <TwoUp first={course} second={kind} /> : <>{course}{kind}</>}
+      <FormPart {...part('title')}>
+        <OutlinedField label="Title (optional)" placeholder="Principles of Computer System Design" autoCapitalize="words" value={draft.title} invalid={wrong('title')}
+          onChangeText={(text) => update({ title: text })} inputProps={{ maxLength: 80 }} />
+      </FormPart>
+      {onceAllowed && <SwitchRow title="One-time event" value={draft.once} onValueChange={(once) => update({ once })} />}
+      {!draft.once && (
+        <FormPart {...part('days')}>
+          <View style={styles.group}>
+            <PartLabel>Days</PartLabel>
+            <DayPicker days={draft.days} invalid={wrong('days')} onChange={(days) => update({ days })} />
+          </View>
+        </FormPart>
+      )}
+      <FormPart {...part('times')}>
+        <TwoUp
+          first={<PickField label="Starts" icon="clock" value={draft.start && clockFromHhmm(draft.start)} invalid={wrong('times')} onPress={() => void time('start')} />}
+          second={<PickField label="Ends" icon="clock" value={draft.end && clockFromHhmm(draft.end)} invalid={wrong('times')} onPress={() => void time('end')} />} />
+      </FormPart>
+      <FormPart {...part('location')}>
+        <OutlinedField label="Room" placeholder="Thim Lecture 003" value={draft.location} invalid={wrong('location')}
+          onChangeText={(text) => update({ location: text })} inputProps={{ maxLength: 80 }} />
+      </FormPart>
+      <View style={styles.room}>
+        <View style={styles.roomNote}>
+          {location === '' ? <Text style={type.subhead} color="labelSecondary">No room yet.</Text> : <RoomNote room={room ?? { state: 'checking' }} />}
         </View>
-        <TwoUp style={styles.near} first={<OutlinedButton label={draft.start ? clockFromHhmm(draft.start) : 'Starts'} onPress={() => void time('start')} />}
-          second={<OutlinedButton label={draft.end ? clockFromHhmm(draft.end) : 'Ends'} onPress={() => void time('end')} />} />
-        <TwoUp style={styles.near} first={<OutlinedButton label={draft.startDate ?? 'From'} onPress={() => void date('startDate')} />}
-          second={<OutlinedButton label={draft.endDate ?? 'Until'} onPress={() => void date('endDate')} />} />
-        {problem && <Problem text={problem} style={styles.apart} />}
-        <TwoUp style={styles.apart} first={<TextButton icon="trash" label="Remove class" onPress={() => close({ kind: 'remove' })} />}
-          second={<FilledButton label="Done" onPress={done} />} />
-      </SheetScrollView>
-    </BottomSheet>
+        <OutlinedButton icon="search" label="Find the room" onPress={() => void find()} />
+      </View>
+      <FormPart {...part('dates')}>
+        <TwoUp
+          first={<PickField label={draft.once ? 'Date' : 'First day'} icon="calendar" value={dateLabel(draft.startDate)} invalid={wrong('dates')} onPress={() => void date('startDate')} />}
+          second={draft.once ? undefined : <PickField label="Last day" icon="calendar" value={dateLabel(draft.endDate)} invalid={wrong('dates')} onPress={() => void date('endDate')} />} />
+      </FormPart>
+      {saved && !draft.once && (
+        <FormPart {...part('skipDates')}>
+          <View style={styles.group}>
+            <PartLabel>Skipped days</PartLabel>
+            <View style={styles.skips}>
+              {draft.skipDates.map((iso) => (
+                <View key={iso}>
+                  <ActionChip icon="close" label={dayLabel(dayOf(iso))} accessibilityLabel={`Meet on ${dayLabel(dayOf(iso))} after all`}
+                    onPress={() => update({ skipDates: draft.skipDates.filter((d) => d !== iso) })} />
+                </View>
+              ))}
+              <OutlinedButton icon="plus" label="Skip a day" onPress={() => void skip()} />
+            </View>
+          </View>
+        </FormPart>
+      )}
+    </Dialog>
   );
 }
 
 const styles = StyleSheet.create({
-  finder: { paddingHorizontal: space.md, paddingBottom: space.md, gap: space.xs, flexShrink: 1 },
-  tight: { paddingBottom: 0 },
-  message: { padding: space.xs },
-  start: { alignSelf: 'flex-start' },
-  form: { paddingHorizontal: space.md, paddingBottom: space.md },
-  chips: { marginTop: space.sm, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  near: { marginTop: space.xs },
-  apart: { marginTop: space.sm },
+  group: { paddingTop: space.xs, gap: space.xxs },
+  room: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.xs, paddingTop: space.xxs },
+  roomNote: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 140 },
+  skips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
+  remove: { marginEnd: 'auto' },
 });

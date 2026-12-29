@@ -35,10 +35,10 @@ export function Banner({ tone = 'accent', icon, title, children, style }: {
 }
 
 /** What is wrong with the input or with an action. The caller reads it out (`useAnnouncement`). */
-export function Problem({ text, style, maxFontSizeMultiplier }: { text: string; style?: StyleProp<ViewStyle>; maxFontSizeMultiplier?: number }) {
+export function Problem({ text, style }: { text: string; style?: StyleProp<ViewStyle> }) {
   return (
     <Banner tone="danger" style={style}>
-      <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={maxFontSizeMultiplier} style={type.subhead}>{text}</Text>
+      <Text accessibilityLiveRegion="polite" style={type.subhead}>{text}</Text>
     </Banner>
   );
 }

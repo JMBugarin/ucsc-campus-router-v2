@@ -128,14 +128,15 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     return this.update(meeting, (m) => m.skipping(iso, today));
   }
 
+  /** Puts [edited] in the place of [meeting], after checking it. False if [meeting] is no longer in the schedule. */
+  async edit(meeting: Meeting, edited: Meeting): Promise<boolean> {
+    const [checked] = (await this.repo.clean([edited])).meetings;
+    return this.update(meeting, () => checked ?? null);
+  }
+
   /** Undoes [skipDay]: the class meets on [iso] again. */
   async restoreDay(meeting: Meeting, iso: string): Promise<void> {
     await this.update(meeting, (m) => m.meetingOn(iso));
-  }
-
-  /** Every day skipped for [meeting] meets again. */
-  async restoreAllDays(meeting: Meeting): Promise<void> {
-    await this.update(meeting, (m) => m.copyWith({ skipDates: [] }));
   }
 
   private update(meeting: Meeting, edit: (saved: Meeting) => Meeting | null): Promise<boolean> {

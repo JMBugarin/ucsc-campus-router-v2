@@ -5,7 +5,7 @@ import { AccessibilityInfo, Dimensions, Platform, StyleSheet, View, type ViewSty
 import { StatusBanner } from '@/components/banner';
 import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { GlassIconButton, GlassSearchField, SegmentedControl, SideBySide, sideBySideLayout, TwoUp } from '@/components/controls';
-import { FilterChip, OutlinedField } from '@/components/fields';
+import { OutlinedField } from '@/components/fields';
 import { GlassSurface } from '@/components/glass';
 import { ListRow, SwitchRow } from '@/components/rows';
 import { ClassCard, StatusPill } from '@/components/surfaces';
@@ -380,19 +380,6 @@ describe.each(looks)('components in %s', (look) => {
     expect(screen.getAllByTestId('linear-progress')).toHaveLength(1);
   });
 
-  it('a chip that is on has the wash and the line of the accent, and says so', async () => {
-    const c = look === 'dark' ? darkColors : lightColors;
-    await pumpLook(
-      <View>
-        <FilterChip label="Mo" selected onPress={() => {}} />
-        <FilterChip label="Tu" selected={false} onPress={() => {}} />
-      </View>,
-      { look },
-    );
-    expect(screen.getByRole('button', { name: 'Mo', selected: true })).toHaveStyle({ backgroundColor: c.accentTint, outlineColor: c.accentLine });
-    expect(screen.getByRole('button', { name: 'Tu', selected: false })).toHaveStyle({ backgroundColor: c.fill, outlineColor: c.separator });
-  });
-
   it('a field has the line of the accent while it is in use', async () => {
     const c = look === 'dark' ? darkColors : lightColors;
     await pumpLook(<OutlinedField label="Room" value="" onChangeText={() => {}} />, { look });
@@ -402,6 +389,8 @@ describe.each(looks)('components in %s', (look) => {
     expect(input.parent).toHaveStyle({ outlineColor: c.accentLine });
     await fireEvent(input, 'blur');
     expect(input.parent).toHaveStyle({ outlineColor: c.separator });
+    await pumpLook(<OutlinedField label="Room" value="" onChangeText={() => {}} invalid />, { look });
+    expect(screen.getByLabelText('Room').parent).toHaveStyle({ outlineColor: c.danger });
   });
 
   it('SwitchRow: the whole row changes it, and a screen reader hears its state', async () => {

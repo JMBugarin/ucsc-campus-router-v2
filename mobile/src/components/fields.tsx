@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   Animated,
   Platform,
@@ -39,8 +39,8 @@ function FieldLabel({ text }: { text: string }) {
 }
 
 /**
- * A text field under its label, with a line in the accent color while it is in use. [end] sits inside the field, after
- * the text. One line holds a course or a room, which autocorrect would change.
+ * A text field under its label, with a line in the accent color while it is in use. One line holds a course or a room,
+ * which autocorrect would change.
  */
 export function OutlinedField({
   label,
@@ -53,7 +53,7 @@ export function OutlinedField({
   autoCapitalize = 'none',
   keyboardType,
   autoFocus,
-  end,
+  invalid = false,
   style,
   inputProps,
 }: {
@@ -67,7 +67,8 @@ export function OutlinedField({
   autoCapitalize?: TextInputProps['autoCapitalize'];
   keyboardType?: KeyboardTypeOptions;
   autoFocus?: boolean;
-  end?: ReactNode;
+  /** Its content needs a change. The caller says why. */
+  invalid?: boolean;
   style?: StyleProp<ViewStyle>;
   inputProps?: Omit<TextInputProps, 'value' | 'onChangeText'>;
 }) {
@@ -78,7 +79,7 @@ export function OutlinedField({
   return (
     <View style={[label !== undefined && styles.labelled, style]}>
       {label === undefined ? null : <FieldLabel text={label} />}
-      <View style={[styles.field, { backgroundColor: c.fill }, focused ? edge(c.accentLine, 1.5) : edge(c.separator)]}>
+      <View style={[styles.field, { backgroundColor: c.fill }, invalid ? edge(c.danger, 1.5) : focused ? edge(c.accentLine, 1.5) : edge(c.separator)]}>
         <TextInput
           accessibilityLabel={label}
           value={value}
@@ -108,7 +109,6 @@ export function OutlinedField({
           ]}
           {...inputProps}
         />
-        {end}
       </View>
     </View>
   );
@@ -136,7 +136,7 @@ export function Dropdown<T>({ label, value, options, onChange }: {
         accessibilityLabel={`${label}, ${chosen}`}
         onPress={() => anchor.current?.measureInWindow((x, y, width, height) => setMenu({ x, y, width, height }))}
         style={({ pressed }) => [styles.field, styles.dropdown, { backgroundColor: pressed ? c.fillPress : c.fill }, edge(c.separator)]}>
-        <NativeText numberOfLines={1} style={[type.body, styles.grow, { color: c.labelPrimary }]}>
+        <NativeText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[type.body, styles.grow, { color: c.labelPrimary }]}>
           {chosen}
         </NativeText>
         <Icon name="down" size={20} color={c.labelSecondary} />
@@ -229,34 +229,19 @@ const chipHeight = 34;
 /** How far a chip can be tapped above and below its edge. */
 export const chipInset = (48 - chipHeight) / 2;
 
-/** A small label that is on or off. */
-export function FilterChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const { colors: c } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      hitSlop={{ top: chipInset, bottom: chipInset }}
-      style={({ pressed }) => [
-        styles.chip,
-        selected ? [{ backgroundColor: c.accentTint }, edge(c.accentLine)] : [{ backgroundColor: c.fill }, edge(c.separator)],
-        pressed && { backgroundColor: c.fillPress },
-      ]}>
-      <NativeText style={[roles.labelLarge, { color: c.labelPrimary }]}>{label}</NativeText>
-    </Pressable>
-  );
-}
-
 /** A small label with an icon that does one thing when tapped. It has a fill in the panel and is glass over the map. */
-export function ActionChip({ label, icon, onPress }: { label: string; icon: IconName; onPress: () => void }) {
+export function ActionChip({ label, icon, accessibilityLabel = label, onPress }: {
+  label: string;
+  icon: IconName;
+  accessibilityLabel?: string;
+  onPress: () => void;
+}) {
   const { colors: c } = useTheme();
   return (
     <GlassSurface elevation="raised" radius={radii.control} style={styles.actionChip}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel}
         onPress={onPress}
         hitSlop={{ top: chipInset, bottom: chipInset }}
         style={({ pressed }) => [styles.chip, pressed && { backgroundColor: c.fillPress }]}>

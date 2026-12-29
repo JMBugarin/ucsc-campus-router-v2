@@ -49,11 +49,6 @@ describe('the schedule', () => {
 
     await schedule.restoreDay(meeting(), '2026-10-14');
     expect(rig.schedule.stored[0]!.skipDates).toEqual([]);
-
-    await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12');
-    await schedule.skipDay(meeting(), '2026-10-16', '2026-10-12');
-    await schedule.restoreAllDays(meeting());
-    expect(rig.schedule.stored.map((m) => m.skipDates)).toEqual([[]]);
   });
 
   it('a class that is no longer there cannot be skipped', async () => {
