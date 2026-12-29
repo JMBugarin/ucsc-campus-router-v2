@@ -296,7 +296,8 @@ function findBands(lines: VisualLine[], h: number): Band[] {
   const bands: Band[] = [];
   let i = 0;
   while (i < lines.length) {
-    if (!marked(lines[i]!)) {
+    const first = lines[i]!
+    if (!marked(first) || (hasClock(first.text) && parts(first, h).some(startsCourse))) {
       i++;
       continue;
     }

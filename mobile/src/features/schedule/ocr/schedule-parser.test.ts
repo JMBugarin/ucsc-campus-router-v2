@@ -5507,3 +5507,42 @@ it.each<FullPhoto>([
     notes: [],
   },
 ])('$name', checkPhoto);
+
+it.each<FullPhoto>([
+  {
+    name: 'headings that start with the course',
+    cells: [
+      [20, 20, 'CSE 30'],
+      [140, 20, 'Section'],
+      [240, 20, 'Days'],
+      [340, 20, 'Time'],
+      [540, 20, 'Room'],
+      [20, 60, 'LEC'],
+      [140, 60, '01'],
+      [240, 60, 'MWF'],
+      [340, 60, '9:20 AM - 10:25 AM'],
+      [540, 60, 'Oakes 105'],
+    ],
+    width: 8,
+    height: 20,
+    page: [900, 200],
+    rows: ['|024|09:20|10:25|Oakes 105|noCourse'],
+    notes: ["Couldn't read everything about CSE 30."],
+  },
+  {
+    name: 'a class with the words Section, Days and Room',
+    cells: [
+      [20, 60, 'ART 20'],
+      [140, 60, 'Section 1'],
+      [240, 60, 'Days TBA'],
+      [340, 60, '9:20 AM - 10:25 AM'],
+      [560, 60, 'Room 105'],
+      [140, 100, '02'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['ART 20||09:20|10:25|Room 105|noDays'],
+    notes: [],
+  },
+])('$name', checkPhoto);
