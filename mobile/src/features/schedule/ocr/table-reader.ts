@@ -368,6 +368,7 @@ function cellAround(words: readonly Token[], i: number, h: number): Token[] {
 }
 
 class Table {
+  readonly unknown: { left: number; right: number }[] = [];
   free: Token[] = [];
   readonly ambiguousDays = new Set<Token>();
   constructor(
@@ -392,6 +393,7 @@ class Table {
     const isOver = (x: { left: number; right: number | null }) =>
       x.right === null ? Math.abs(x.left - left) < this.h : x.left < right && x.right > left;
     const over = this.columns.filter(isOver);
+    if (!over.length && this.unknown.some(isOver)) return null;
     const others = this.unnamed.filter(isOver);
     if (over.length === 0 && others.some((x) => !isHeaderWord(wordOf(x))) && cell.length === 1 && units.test(t.text)) return null;
     if (over.length !== 1 || others.length > 0) return undefined;
@@ -891,6 +893,18 @@ function readBand(
   const reach = 2.6 * h;
   table.free = band.lines.flatMap((line) => line.tokens).filter((t) =>
     !columns.some((c) => t.left >= c.left && t.left < (c.right ?? c.left + h)))
+  // A separate cell such as Final must not extend the room. A heading over room numbers can.
+  const roomColumn = columns.find((c) => c.kind === 'room')
+  if (roomColumn) {
+    const numbers = region.flatMap((line) => parts(line, 0.6 * h))
+      .filter((cell) => cell.length === 1 && roomNumber.test(cell[0]!.text))
+    for (const cell of band.lines.flatMap((line) => parts(line, 0.6 * h))) {
+      const left = cell[0]!.left
+      const right = cell.at(-1)!.right
+      if (left > roomColumn.left && cell.some((t) => !isHeaderWord(wordOf(t))) &&
+        !numbers.some((n) => n[0]!.left < right && n[0]!.right > left)) table.unknown.push({ left, right })
+    }
+  }
   const classes = rowAnchors(region, table, byCourse);
   const others = meetingsWithoutClass(region, table, classes, reach);
   const anchors = dartSort(
