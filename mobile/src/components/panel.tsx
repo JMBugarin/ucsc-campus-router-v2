@@ -213,11 +213,12 @@ export function PanelPage({ title, actions, onBack, head, children }: {
   );
 }
 
-/** The bottom edge of the panel, for the tab bar. The pages scroll behind it. */
+/** The bottom edge of the panel, for the tab bar. The pages scroll behind it. A keyboard takes its place. */
 export function PanelBar({ children }: { children: ReactNode }) {
   const { layout } = usePanel();
   const { colors: c } = useTheme();
   const glass = useGlassOn();
+  if (layout.bar === 0) return null;
   return (
     <View style={[styles.bar, { paddingBottom: layout.barPad }]}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.veil, { borderTopColor: c.separator }]}>

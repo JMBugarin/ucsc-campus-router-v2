@@ -31,9 +31,9 @@ it.each([
   expect([layout.heights.peek, layout.heights.half, layout.heights.full]).toEqual([high, high, high]);
 });
 
-it('goes above the keyboard with its tab bar, but stays behind one on a phone on its side', () => {
-  expect(panelLayout(upright, notch, 0)).toMatchObject({ covered: 82, clear: 102 });
-  expect(panelLayout(upright, notch, 336)).toMatchObject({ bottom: 344, heights: { full: 463 }, covered: 60, clear: 416 });
+it('goes above the keyboard without its tab bar, but stays behind one on a phone on its side', () => {
+  expect(panelLayout(upright, notch, 0)).toMatchObject({ bar: 82, covered: 82, clear: 102 });
+  expect(panelLayout(upright, notch, 336)).toMatchObject({ bottom: 344, heights: { full: 463 }, bar: 0, covered: 0, clear: 356 });
   expect(panelLayout({ width: 874, height: 402, fontScale: 1 }, { ...none, bottom: 21 }, 224)).toMatchObject({ bottom: 8, covered: 216, clear: 236 });
 });
 

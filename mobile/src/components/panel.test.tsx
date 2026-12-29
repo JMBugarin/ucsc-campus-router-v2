@@ -140,10 +140,12 @@ it('is full above the keyboard while a field in it is in use, and as high as bef
   await keyboard('keyboardWillShow', 336);
   await wait(400);
   expect(frame()).toMatchObject({ height: 874 - 344 - 8, bottom: 344 });
+  expect(screen.queryByText('tabs')).toBeNull();
   await keyboard('keyboardWillHide', 0);
   await fireEvent(screen.getByTestId('panel'), 'blur');
   await wait(400);
   expect(frame()).toMatchObject({ height: heights.half, bottom: 8 });
+  expect(screen.getByText('tabs')).toBeOnTheScreen();
 });
 
 it('is a side panel with its full height and without a grabber on a phone on its side', async () => {

@@ -21,6 +21,8 @@ export type PanelLayout = {
   heights: Record<Detent, number>;
   /** The space under the tabs, for the home indicator. */
   barPad: number;
+  /** The height of the tab bar with that space, 0 while a keyboard is open. */
+  bar: number;
   /** How far the tab bar, or a keyboard over the panel, covers the panel from below. */
   covered: number;
   /** The same from the bottom of the window, with a gap: where a message or a card above the tab bar ends. */
@@ -30,7 +32,7 @@ export type PanelLayout = {
 type Window = { width: number; height: number; fontScale: number };
 
 /**
- * Where the panel is and how high it can be. It goes above a [keyboard], except on a phone on its side: there only the
+ * Where the panel is and how high it can be. It goes above a [keyboard] without its tab bar, except on a phone on its side: there only the
  * field and its results fit above the keyboard, so the panel stays and the keyboard covers its lower part.
  */
 export function panelLayout({ width, height, fontScale }: Window, safe: EdgeInsets, keyboard: number): PanelLayout {
@@ -44,8 +46,8 @@ export function panelLayout({ width, height, fontScale }: Window, safe: EdgeInse
   const covering = keyboard > 0 && isTight(height, keyboard);
   const above = keyboard > 0 && !covering;
   const bottom = above ? keyboard + sheetGap : gap;
-  const barPad = above ? space.xxs : Math.max(space.xxs, safe.bottom - gap);
-  const bar = tabBarHeight + barPad;
+  const barPad = Math.max(space.xxs, safe.bottom - gap);
+  const bar = keyboard > 0 ? 0 : tabBarHeight + barPad;
 
   const tallest = height - bottom - (side ? Math.max(gap, safe.top) : safe.top + gap);
   // The head of a page: its title, or the search field of the map with its text of 21 points.
@@ -61,6 +63,7 @@ export function panelLayout({ width, height, fontScale }: Window, safe: EdgeInse
     bottom,
     heights: { peek: side ? full : peek, half: side ? full : half, full },
     barPad,
+    bar,
     covered: covering ? keyboard - bottom : bar,
     clear: (covering ? keyboard : bottom + bar) + space.sm,
   };
