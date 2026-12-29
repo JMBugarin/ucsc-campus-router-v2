@@ -185,6 +185,26 @@ function readBlocks(words: readonly Token[], h: number, notes: string[], readsFA
   });
 }
 
+function headingWords(text: string) {
+  return text.toUpperCase().replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+    .replace(/[^A-Z0-9&+/]/g, ' ').replace(/\b(?:class|classes|today|day|schedule)\b/gi, ' ')
+    .split(/\s+/).filter((w) => /[A-Z]/.test(w) && !/^(?:\d{1,4}(?:st|nd|rd|th)|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)$/i.test(w))
+    .flatMap((w) => w.split(/[&+/]/)).filter((w) => /[A-Z]/.test(w))
+}
+
+function singleDay(name: string) {
+  const days = name === 'S' ? [5] : findDays(name)?.days
+  return days?.length === 1 ? days[0] : undefined
+}
+
+function headingParts(line: VisualLine, h: number) {
+  return lineParts(line, h).flatMap(({ tokens }) => {
+    const cuts = [...tokens.keys()].filter((i) => i && /\d$/.test(tokens[i - 1]!.text) &&
+      /^(?:mon|tue|wed|thu|fri|sat|sun)/i.test(tokens[i]!.text))
+    return [0, ...cuts].map((start, i) => new VisualLine(tokens.slice(start, cuts[i])))
+  })
+}
+
 /**
  * Reads a week view: a column for each day, with a block for each class. With only the hours at the left, the classes
  * have no days.
@@ -193,28 +213,35 @@ export function readWeek(all: readonly Token[], h: number, notes: string[], read
   const tokens = withoutHours(all, h);
   const lines = visualLines(tokens, h);
   const candidates = lines.flatMap((line) => {
-    const names = [];
-    let note = false;
-    for (const part of lineParts(line, h)) {
-      const text = part.text.replace(/,/g, ' ').trim();
-      const words = text.split(/\s+/).filter((w) => !/^(?:\d{1,4}(?:st|nd|rd|th|\/\d{1,2})?|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?$/i.test(w));
-      if (!words.length) continue;
-      const name = words[0]!.toUpperCase();
-      const days = name === 'S' ? [5] : findDays(name)?.days;
-      if (words.length !== 1 || days?.length !== 1) {
-        const day = findDays(text);
-        if (/\d/.test(text) || (day && day.certainty !== 'guessed')) return [];
-        note = true;
-        continue;
+    const names = []
+    let note = false
+    let detail = false
+    if (hasClock(line.text)) return []
+    for (const part of headingParts(line, h)) {
+      const text = part.text
+      if (findCourse(text)) return []
+      const words = headingWords(text)
+      if (!words.length) continue
+      const name = words.join('/')
+      const days = words.map(singleDay)
+      const weekend = days.length > 1 && days.every((d) => d === 5 || d === 6)
+      if (!weekend && (words.length !== 1 || days[0] === undefined)) {
+        const day = findDays(text)
+        if (/\d/.test(text) || (day && day.certainty !== 'guessed')) detail = true
+        note = true
+        continue
       }
-      names.push({ name, day: days[0]!, left: part.left, right: part.right, center: (part.left + part.right) / 2 });
+      names.push({ name, day: weekend ? -1 : days[0]!, weekend, left: part.left, right: part.right, center: (part.left + part.right) / 2 })
     }
-    return names.length ? [{ line, names, optional: note && names.length === 1 && names[0]!.name.length === 1 }] : [];
-  });
-  let bands = candidates.filter(({ names }, i) => names.length > 1 || /^[TS]$/.test(names[0]!.name) ||
+    if (detail && names.filter((n) => !n.weekend).length < 2) return []
+    return names.length ? [{ line, names, optional: note && names.length === 1 && names[0]!.name.length === 1 }] : []
+  })
+  const fullWeek = candidates.some((b) => b.names.length >= 5)
+  let bands = candidates.filter((b) => !fullWeek || !b.names.every((n) => n.weekend)).filter(({ names }, i) => names.length > 1 || /^[TS]$/.test(names[0]!.name) ||
     !candidates.some((b, j) => (j < i || b.names.length > 1) && b.names.some((n) => n.day === names[0]!.day)));
   type Name = (typeof bands)[number]['names'][number];
-  const resolve = (list: Name[]) => {
+  const resolve = (labels: Name[]) => {
+    const list = labels.filter((n) => !n.weekend)
     const columnOrder = list.slice().sort((a, b) => Math.abs(a.left - b.left) <= 1.5 * h ? 0 : a.left - b.left);
     for (const order of [list, columnOrder]) {
       const chosen: number[] = [];
