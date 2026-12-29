@@ -122,6 +122,21 @@ describe('Schedule', () => {
     expect(rig.schedule.stored).toEqual([once('Tour', '2026-10-30')]);
   });
 
+  it('a one-time event that is skipped stays skipped after a change, until it meets after all', async () => {
+    const skipped = once('Visit', '2026-10-30').copyWith({ skipDates: ['2026-10-30'] });
+    const rig = new TestRig({ stored: [skipped], now: mondayNoon });
+    await openApp(rig, 'schedule');
+    await openClass('Visit Lecture');
+    expect(screen.queryByText('Skip a day')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Course'), 'Tour');
+    await tapText('Save');
+    expect(rig.schedule.stored).toEqual([skipped.copyWith({ course: 'Tour' })]);
+    await openClass('Tour Lecture');
+    await tapLabel('Meet on Fri, Oct 30 after all');
+    await tapText('Save');
+    expect(rig.schedule.stored).toEqual([once('Tour', '2026-10-30')]);
+  });
+
   it('a change that is refused shows the reason and keeps the class', async () => {
     const rig = new TestRig({ stored: [meeting()] });
     await openApp(rig, 'schedule');

@@ -124,6 +124,11 @@ export class ClassDraft {
     return this.reasons.length > 0 && !this.edited;
   }
 
+  /** The skipped days that count: a one-time event has only its own day. */
+  get skipped(): readonly string[] {
+    return this.once ? this.skipDates.filter((d) => d === this.startDate) : this.skipDates;
+  }
+
   /** `XYZ 10 Lecture`. */
   get label(): string {
     return [this.course, this.component].filter((s) => s !== '').join(' ');
@@ -181,7 +186,7 @@ export class ClassDraft {
       location: tidy(this.location),
       startDate: this.startDate!,
       endDate: this.once ? this.startDate! : this.endDate!,
-      skipDates: this.once ? [] : this.skipDates,
+      skipDates: this.skipped,
     });
   }
 
