@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Keyboard, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
 import { useAnnouncement } from '@/components/announcement';
@@ -8,8 +7,6 @@ import { Problem } from '@/components/banner';
 import { FilledButton, TextButton } from '@/components/buttons';
 import { ActionChip, OutlinedField } from '@/components/fields';
 import { Dialog, useOverlay } from '@/components/overlay';
-import { useBarInset } from '@/components/panel';
-import { panelLayout } from '@/components/panel-layout';
 import { useSnackbar } from '@/components/snackbar';
 import { Text } from '@/components/text';
 import type { FeedbackResult } from '@/lib/transit/transit-client';
@@ -54,12 +51,10 @@ const notes: Record<NoteKind, { title: string; label: string; placeholder: strin
 function useNote(): (place: string, kind: NoteKind, initial?: string) => Promise<void> {
   const overlay = useOverlay();
   const snackbar = useSnackbar();
-  // The keyboard is gone by the time the note was sent, so the thanks goes where the bar rests without it.
-  const inset = panelLayout(useWindowDimensions(), useSafeAreaInsets(), 0).clear;
   return async (place, kind, initial = '') => {
     Keyboard.dismiss();
     const sent = await overlay.open<true>((close) => <NoteDialog place={place} kind={kind} initial={initial} close={close} />);
-    if (sent) snackbar.show({ message: notes[kind].thanks, inset });
+    if (sent) snackbar.show({ message: notes[kind].thanks });
   };
 }
 
@@ -127,7 +122,6 @@ function NoteDialog({ place, kind, initial, close }: { place: string; kind: Note
 export function RoomFeedback({ room }: { room: string }) {
   const { transit, easyRooms } = useServices();
   const snackbar = useSnackbar();
-  const inset = useBarInset();
   const openNote = useNote();
   const votes = useStore(easyRooms);
   const easy = votes.marked.includes(room);
@@ -136,7 +130,7 @@ export function RoomFeedback({ room }: { room: string }) {
 
   const markEasy = async () => {
     const result = await easyRooms.vote(room, () => transit.sendFeedback({ place: room, kind: 'easy' }));
-    if (result !== null) snackbar.show({ message: result === 'ok' ? 'Thanks. Marked easy to find.' : failureText[result], inset });
+    if (result !== null) snackbar.show({ message: result === 'ok' ? 'Thanks. Marked easy to find.' : failureText[result] });
   };
   return (
     <View style={styles.feedback}>

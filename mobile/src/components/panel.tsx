@@ -11,6 +11,7 @@ import { GlassSurface } from '@/components/glass';
 import { Grabber, sheetCorner } from '@/components/grabber';
 import { useKeyboardHeight, useShownField } from '@/components/keyboard';
 import { detents, grabberHeight, headerGap, nearestDetent, nextDetent, panelLayout, type Detent, type PanelLayout } from '@/components/panel-layout';
+import { useSnackbarFloor } from '@/components/snackbar';
 import { SpokenHeading, Text } from '@/components/text';
 import { useGlassOn, useReduceMotion } from '@/theme/accessibility';
 import { motion, radii, space } from '@/theme/scale';
@@ -34,9 +35,6 @@ export const usePanel = (): PanelState => {
   if (panel === null) throw new Error('A page needs a Panel around it');
   return panel;
 };
-
-/** How far the tab bar reaches up from the bottom of the window, for a message or a card above it. 0 outside of the panel. */
-export const useBarInset = (): number => useContext(Context)?.layout.clear ?? 0;
 
 const ease = Easing.bezier(0.22, 0.61, 0.36, 1);
 /** How far a swipe goes on after the finger leaves, in seconds of its speed. */
@@ -71,6 +69,8 @@ export function Panel({
   const to = layout.heights[shown];
   const height = useSharedValue(to);
   const bottom = useSharedValue(layout.bottom);
+  // A low panel shows little more than its head, so a message goes over it and not into it.
+  useSnackbarFloor(shown === 'peek' && !layout.side ? layout.bottom + to : layout.clear);
 
   const move = (animated: boolean) => {
     const go = (value: number) => (animated && !still ? withTiming(value, { duration: motion.slow, easing: ease }) : value);

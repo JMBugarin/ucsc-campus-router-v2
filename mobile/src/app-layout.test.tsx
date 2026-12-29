@@ -2,6 +2,7 @@ import { screen } from 'expo-router/testing-library';
 import { Dimensions, StyleSheet, type ViewStyle } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
+import { panelLayout } from '@/components/panel-layout';
 import { tabBarHeight } from '@/components/tab-bar';
 import { goToTab, openApp, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
@@ -105,6 +106,18 @@ it('the last schedule and settings rows scroll clear of the tab bar', async () =
     const barTop = (styleOf(bar.props.style).bottom as number) + tabBarHeight;
     expect(styleOf(list.props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(barTop);
   }
+});
+
+it('a message that waits for Undo leaves the search field of the Map page free', async () => {
+  phone(phones['an iPhone 17'], 1);
+  await openApp(rig());
+  await tapLabel('More for XYZ 10 Lecture');
+  await tapText('Skip this day');
+  await goToTab('Map');
+  const message = ancestor(screen.getByText(/^Skipped XYZ 10 Lecture/), (n) => typeof styleOf(n.props.style).bottom === 'number');
+  const { bottom, heights } = panelLayout({ ...phones['an iPhone 17'], fontScale: 1 }, { top: 0, right: 0, bottom: 0, left: 0 }, 0);
+  expect(screen.getByLabelText('Panel height').props.accessibilityValue).toEqual({ text: 'Low' });
+  expect(styleOf(message.props.style).bottom).toBeGreaterThan(bottom + heights.peek);
 });
 
 describe('Today for a screen reader', () => {

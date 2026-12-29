@@ -6,7 +6,7 @@ import { Banner } from '@/components/banner';
 import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { OutlinedField } from '@/components/fields';
 import { Dialog, dialogTextStyle, useOverlay } from '@/components/overlay';
-import { PanelPage, useBarInset } from '@/components/panel';
+import { PanelPage } from '@/components/panel';
 import { LinearProgress, Spinner } from '@/components/progress';
 import { useSnackbar } from '@/components/snackbar';
 import { Card, ClassLine, SectionLabel } from '@/components/surfaces';
@@ -38,11 +38,10 @@ export function ScheduleScreen() {
   const s = useServices();
   const { open } = useOverlay();
   const snackbar = useSnackbar();
-  const inset = useBarInset();
   const schedule = useStore(s.schedule);
   const locations = valueOf(useStore(s.locations)) ?? [];
   const [busy, setBusy] = useState<Busy>(null);
-  const say = (message: string) => snackbar.show({ message, inset, durationMs: 8000 });
+  const say = (message: string) => snackbar.show({ message, durationMs: 8000 });
 
   const run = async (working: string, action: () => Promise<string>) => {
     setBusy({ label: working });
@@ -153,7 +152,6 @@ export function ScheduleScreen() {
     if (undo === null) return;
     snackbar.show({
       message: `Removed ${meeting.label || 'the class'}.`,
-      inset,
       action: { label: 'Undo', onPress: () => void undo() },
     });
   };

@@ -7,8 +7,10 @@ import { getAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Panel, PanelBar, PanelPage } from '@/components/panel';
-import type { Detent } from '@/components/panel-layout';
+import { panelLayout, type Detent } from '@/components/panel-layout';
+import { SnackbarHost, useSnackbar } from '@/components/snackbar';
 import { LookProvider } from '@/theme/accessibility';
+import { space } from '@/theme/scale';
 
 const upright = { width: 402, height: 874, scale: 3, fontScale: 1 };
 const device = Dimensions.get('screen');
@@ -34,10 +36,12 @@ afterEach(async () => {
 const pressed = jest.fn();
 function Sheet({ first }: { first: Detent }) {
   const [detent, setDetent] = useState(first);
+  const { show } = useSnackbar();
   return (
     <Panel detent={detent} onDetent={setDetent} behind={<Text>map</Text>}>
       <PanelPage title="Today" actions={<Pressable accessibilityLabel="Week" onPress={pressed} />}>
         <TextInput accessibilityLabel="Room" />
+        <Text onPress={() => show({ message: 'Skipped', action: { label: 'Undo', onPress: () => {} } })}>Skip</Text>
       </PanelPage>
       <PanelBar>
         <Text>tabs</Text>
@@ -52,7 +56,9 @@ async function open(first: Detent, reduceMotion = false) {
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 402, height: 874 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } }}>
       <LookProvider supported={false} environment={environment}>
         <GestureHandlerRootView>
-          <Sheet first={first} />
+          <SnackbarHost>
+            <Sheet first={first} />
+          </SnackbarHost>
         </GestureHandlerRootView>
       </LookProvider>
     </SafeAreaProvider>,
@@ -78,6 +84,18 @@ it('goes to the next height with each tap on the grabber', async () => {
     await wait(400);
     expect(frame().height).toBe(next);
   }
+});
+
+it('keeps a message over the tab bar, and over the whole panel when it is low', async () => {
+  const bottom = () => flat(screen.container.queryAll((n) => n.props.onAccessibilityEscape !== undefined)[0]!.props.style)!.bottom;
+  const overBar = panelLayout(upright, { top: 0, right: 0, bottom: 0, left: 0 }, 0).clear + space.sm;
+  await open('half');
+  await fireEvent.press(screen.getByText('Skip'));
+  expect(bottom()).toBe(overBar);
+  await fireEvent(handle(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+  expect(bottom()).toBe(8 + heights.peek + space.sm);
+  await size({ ...upright, width: 874, height: 402 });
+  expect(bottom()).toBe(overBar);
 });
 
 it.each(['grabber', 'header'])('follows a drag on the %s and stops at the nearest height', async (part) => {

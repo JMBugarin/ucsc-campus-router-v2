@@ -16,8 +16,6 @@ export type SnackbarRequest = {
   action?: { label: string; onPress: () => void };
   /** Without an action: four seconds unless the screen asks for longer. */
   durationMs?: number;
-  /** How far the bar at the bottom of the screen reaches up, so the message floats above it. */
-  inset?: number;
 };
 
 type Shown = SnackbarRequest & { id: number };
@@ -25,24 +23,25 @@ type Shown = SnackbarRequest & { id: number };
 /** How far down, in points, a pull sends the message away. */
 const swipeAway = 28;
 
-type Snackbars = { show: (request: SnackbarRequest) => void; hide: () => void };
+type Snackbars = { show: (request: SnackbarRequest) => void; hide: () => void; setFloor: (height: number) => void };
 
 const Context = createContext<Snackbars | null>(null);
 
 /** Shows one message at a time above everything: a new one replaces the current one. */
 export function SnackbarHost({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState<Shown | null>(null);
+  const [floor, setFloor] = useState(0);
   const next = useRef(0);
   const show = useCallback((request: SnackbarRequest) => {
     next.current += 1;
     setShown({ ...request, id: next.current });
   }, []);
   const hide = useCallback(() => setShown(null), []);
-  const value = useMemo(() => ({ show, hide }), [show, hide]);
+  const value = useMemo(() => ({ show, hide, setFloor }), [show, hide]);
   return (
     <Context.Provider value={value}>
       {children}
-      {shown !== null ? <Snackbar key={shown.id} shown={shown} onDone={hide} /> : null}
+      {shown !== null ? <Snackbar key={shown.id} shown={shown} floor={floor} onDone={hide} /> : null}
     </Context.Provider>
   );
 }
@@ -53,7 +52,16 @@ export function useSnackbar(): Snackbars {
   return snackbars;
 }
 
-function Snackbar({ shown, onDone }: { shown: Shown; onDone: () => void }) {
+/** Keeps messages above what reaches up to [height] from the bottom of the window, also while it changes. */
+export function useSnackbarFloor(height: number) {
+  const { setFloor } = useSnackbar();
+  useEffect(() => {
+    setFloor(height);
+    return () => setFloor(0);
+  }, [setFloor, height]);
+}
+
+function Snackbar({ shown, floor, onDone }: { shown: Shown; floor: number; onDone: () => void }) {
   const { colors: c } = useTheme();
   const safe = useSafeAreaInsets();
   const still = useReduceMotion();
@@ -69,7 +77,7 @@ function Snackbar({ shown, onDone }: { shown: Shown; onDone: () => void }) {
     const timer = setTimeout(onDone, shown.durationMs ?? 4000);
     return () => clearTimeout(timer);
   }, [stays, onDone, shown.durationMs]);
-  const bottom = Math.max(shown.inset ?? 0, safe.bottom) + space.sm;
+  const bottom = Math.max(floor, safe.bottom) + space.sm;
   // TalkBack has no escape gesture, so what it can focus here offers this.
   const dismissable = { accessibilityActions: [{ name: 'dismiss', label: 'Dismiss' }], onAccessibilityAction: onDone };
   return (

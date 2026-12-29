@@ -11,7 +11,7 @@ import { sheetCorner, sheetGap } from '@/components/grabber';
 import { Modal } from '@/components/modal';
 import { Dialog, OverlayHost, useOverlay } from '@/components/overlay';
 import { isoOf, localDateOf, usePickers } from '@/components/pickers';
-import { SnackbarHost, useSnackbar } from '@/components/snackbar';
+import { SnackbarHost, useSnackbar, useSnackbarFloor } from '@/components/snackbar';
 import { Card } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import type { Place } from '@/features/search/place';
@@ -61,7 +61,7 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
   const [saveBar, setSaveBar] = useState(82);
   const safe = useSafeAreaInsets();
   const below = sheetGap + Math.max(0, safe.bottom - sheetGap);
-  const inset = below + saveBar;
+  useSnackbarFloor(below + saveBar);
   const check = useRoomCheck();
   const checks = useRooms(check, drafts.map((d) => d.location.trim()));
   const checked = (d: ClassDraft) => checks.get(d.location.trim());
@@ -89,7 +89,7 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
     if (index < 0) return;
     setDrafts((all) => all.filter((d) => d.id !== draft.id));
     snackbar.show({
-      message: 'Removed ' + (draft.label || 'the class') + '.', inset,
+      message: 'Removed ' + (draft.label || 'the class') + '.',
       action: { label: 'Undo', onPress: () => setDrafts((all) => [...all.slice(0, index), draft, ...all.slice(index)]) },
     });
   };
@@ -122,7 +122,7 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
       close(await schedule.addChecked(drafts.map((d) => d.toMeeting()), parsed.notes));
     } catch {
       setSaving(false);
-      snackbar.show({ message: "Couldn't save your classes. Try again.", inset });
+      snackbar.show({ message: "Couldn't save your classes. Try again." });
     }
   };
 

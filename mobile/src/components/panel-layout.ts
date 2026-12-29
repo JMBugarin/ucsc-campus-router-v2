@@ -25,7 +25,7 @@ export type PanelLayout = {
   bar: number;
   /** How far the tab bar, or a keyboard over the panel, covers the panel from below. */
   covered: number;
-  /** The same from the bottom of the window, with a gap: where a message or a card above the tab bar ends. */
+  /** The same from the bottom of the window, with a gap: where a message above the tab bar ends. */
   clear: number;
 };
 

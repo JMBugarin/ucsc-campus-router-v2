@@ -8,7 +8,7 @@ import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/componen
 import { GlassIconButton } from '@/components/controls';
 import { Icon, type IconName } from '@/components/icon';
 import { PopupMenuButton } from '@/components/overlay';
-import { PanelPage, useBarInset } from '@/components/panel';
+import { PanelPage } from '@/components/panel';
 import { usePickers } from '@/components/pickers';
 import { Spinner } from '@/components/progress';
 import { ListRow } from '@/components/rows';
@@ -245,14 +245,12 @@ function ClassTile({ occurrence, role, canSkip }: { occurrence: Occurrence; role
 export function useSkipClassDay(): (occurrence: Occurrence) => Promise<void> {
   const s = useServices();
   const snackbar = useSnackbar();
-  const inset = useBarInset();
   return async (occurrence) => {
     const meeting = occurrence.meeting;
     const day = isoDate(occurrence.start);
     const skipped = await s.schedule.skipDay(meeting, day, isoDate(pacificTime(s.clock())));
     const label = dayLabel(utcDay(occurrence.start.year, occurrence.start.month, occurrence.start.day));
     snackbar.show({
-      inset,
       message: skipped
         ? `Skipped ${occurrence.label} on ${label}.`
         : `Can't skip another day for ${occurrence.label}: too many days are already skipped.`,
