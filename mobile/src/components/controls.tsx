@@ -74,6 +74,7 @@ export function GlassSearchField({
         key={fontScale}
         value={value}
         onChangeText={onChangeText}
+        disableFullscreenUI
         placeholder={placeholder}
         placeholderTextColor={c.labelSecondary}
         returnKeyType="search"

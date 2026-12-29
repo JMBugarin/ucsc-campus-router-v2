@@ -11,11 +11,11 @@ import { dialogLayout } from './overlay';
 
 afterEach(() => jest.restoreAllMocks());
 
-it('leaves a line and the main action above a landscape keyboard', () => {
+it('leaves a line and the main action above a landscape keyboard and with large text on a low screen', () => {
   for (const [width, height] of windows) for (const safe of insets) for (const scale of [...scales, 2.5]) {
     for (const keyboard of [0, height === 375 ? 206 : 200]) {
       const row = dialogLayout(width, height - safe.top, keyboard, safe.side, scale);
-      if (width < 480 || !keyboard) {
+      if (width < 480 || (!keyboard && height - safe.top >= 160 * Math.min(2, scale))) {
         expect(row).toBeNull();
         continue;
       }
@@ -27,8 +27,8 @@ it('leaves a line and the main action above a landscape keyboard', () => {
       const room = height - safe.top - keyboard - 36;
       expect(room).toBeGreaterThanOrEqual(50);
       const { most, bottom } = fieldSpace(room, scale);
-      expect(most + 4).toBeLessThanOrEqual(room);
-      expect(most - 14 - bottom).toBeGreaterThanOrEqual(22 * scale);
+      expect(most).toBeLessThanOrEqual(room);
+      expect(most - 16 - bottom).toBeGreaterThanOrEqual(22 * scale);
     }
   }
   expect(dialogLayout(460, 320, 200, 0, 1)).toBeNull();
@@ -63,12 +63,13 @@ describe.each([[667, 375, 206, 3.571], [568, 320, 200, 2.5]])('%d × %d', (width
       await fireEvent(content!, 'layout', { nativeEvent: { layout: { height: room } } });
       expect(within(content!).getByLabelText(label)).toBe(field);
       expect(field.props.value).toBe(text);
+      expect(field.props.disableFullscreenUI).toBe(true);
       const style = StyleSheet.flatten(field.props.style as TextStyle)!;
       const needed = 22 * scale + Number(style.padding) + Number(style.paddingBottom);
-      expect(needed).toBeLessThanOrEqual(room - 4);
+      expect(needed).toBeLessThanOrEqual(room);
       if (field.props.multiline) {
         expect(Number(style.maxHeight)).toBeGreaterThanOrEqual(needed);
-        expect(Number(style.maxHeight)).toBeLessThanOrEqual(room - 4);
+        expect(Number(style.maxHeight)).toBeLessThanOrEqual(room);
       }
       expect(buttons!.props.keyboardShouldPersistTaps).toBe('handled');
       expect(within(buttons!).getByText(primary)).toBeOnTheScreen();

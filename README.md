@@ -6,11 +6,13 @@
 
 There is no account, and your schedule stays on the phone.
 
-| Map | Place card | Today | Schedule | Settings |
+| Map | Room | Today | Schedule | Settings |
 |---|---|---|---|---|
-| <img src="docs/screenshots/mobile/ios/map.png" width="170" alt="The campus map with the day's three classes pinned"> | <img src="docs/screenshots/mobile/ios/map-place.png" width="170" alt="A room with its Walk there and Bus buttons"> | <img src="docs/screenshots/mobile/ios/today.png" width="170" alt="Today's classes"> | <img src="docs/screenshots/mobile/ios/schedule.png" width="170" alt="The schedule"> | <img src="docs/screenshots/mobile/ios/settings.png" width="170" alt="Settings"> |
+| <img src="docs/screenshots/mobile/ios/map.png" width="170" alt="The campus map with the search panel under it"> | <img src="docs/screenshots/mobile/ios/map-place.png" width="170" alt="A room on the map, with its Walk there and Bus buttons"> | <img src="docs/screenshots/mobile/ios/today.png" width="170" alt="Today's classes"> | <img src="docs/screenshots/mobile/ios/schedule.png" width="170" alt="The schedule"> | <img src="docs/screenshots/mobile/ios/settings.png" width="170" alt="Settings"> |
 
-_Captured on 2026-12-26 in the iOS Simulator (iPhone 18 Pro) with an invented schedule; not a real device._
+_Captured on 2026-12-28 in the iOS Simulator (iPhone 18 Pro) with an invented schedule; not a real device._
+
+The phone app and the web app share one design: the same campus map behind every page, one glass panel over it, and the same colors, icons and words, in light and dark. The [design notes](docs/web-app.md#the-same-design-in-the-phone-app) say where they differ, and [status](docs/status.md#only-in-the-web-app) lists what only the web app can do.
 
 ## Campus map on the web
 
@@ -22,8 +24,8 @@ _Captured on 2026-12-26 in the iOS Simulator (iPhone 18 Pro) with an invented sc
 
 ## What it does
 
-- **Today**: the classes of the day with their times, rooms and buildings, the break between them, and what is on now and next. Step to any other day, or open the week.
-- **Map**: search a room or building ("BE 152", "kresge 3201", "thimann 101"; typos and abbreviations are fine). Today's classes are pinned. No schedule needed.
+- **Today**: the classes of the day with their times, rooms and buildings, the break between them, and what is on now and next. The map behind them pins each class. Step to any other day, or open the week.
+- **Map**: search a room or building ("BE 152", "kresge 3201", "thimann 101"; typos and abbreviations are fine), or look through the colleges, libraries, dining halls, bus stops, parking lots and dorms. No schedule needed.
 - **Walk there**: opens walking directions to the room's door in Apple Maps (Google Maps on Android). **Bus** beside it opens transit directions to the same door instead, for when you'd rather ride. The app gives the maps app only the destination; your maps app finds where you are.
 - **Schedule**: paste your MyUCSC class schedule, import a calendar (`.ics`) file, read a screenshot or photo of it, or add a class by hand. The phone reads the picture itself, with Apple's Vision framework or Google's ML Kit. You can skip a single day.
 - **Class reminders**: an optional notification a few minutes before each class over the next week.

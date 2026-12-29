@@ -6,8 +6,8 @@ import { useServices } from '@/app-services';
 import { TextButton } from '@/components/buttons';
 import { OutlinedField } from '@/components/fields';
 import { Icon, type IconName } from '@/components/icon';
-import { isShort, isTight, useKeyboardHeight } from '@/components/keyboard';
-import { BottomSheet, SheetScrollView } from '@/components/overlay';
+import { FieldRoom, isShort, isTight, useKeyboardHeight } from '@/components/keyboard';
+import { BottomSheet, lowHandle, SheetScrollView } from '@/components/overlay';
 import { LinearProgress } from '@/components/progress';
 import { ListRow } from '@/components/rows';
 import { Text } from '@/components/text';
@@ -101,13 +101,17 @@ export function RoomNote({ room }: { room: RoomCheck }) {
 export function RoomFinder({ initial, close }: { initial: string; close: (place?: Place) => void }) {
   const { height } = useWindowDimensions();
   // A keyboard in landscape leaves room for the results only without the title.
-  const tight = isTight(height - useSafeAreaInsets().top, useKeyboardHeight());
+  const [top, keyboard] = [useSafeAreaInsets().top, useKeyboardHeight()];
+  const tight = isTight(height - top, keyboard);
   const { text, setText, results, retry } = usePlaceSearch(initial);
   return (
     <BottomSheet onDismiss={() => close()}>
       <View style={[styles.finder, !isShort(height) && { maxHeight: 0.7 * height + space.md }, tight && styles.tight]}>
         {tight ? null : <Text accessibilityRole="header" variant="titleLarge">Find the room</Text>}
-        <OutlinedField label="Building and room" placeholder="Kresge 3201" value={text} onChangeText={setText} autoFocus />
+        <FieldRoom.Provider value={tight ? height - top - keyboard - lowHandle : Infinity}>
+          <OutlinedField label={tight ? undefined : 'Building and room'} placeholder="Kresge 3201" value={text} onChangeText={setText} autoFocus
+            inputProps={{ accessibilityLabel: 'Building and room' }} />
+        </FieldRoom.Provider>
         <SheetScrollView>
           {results.kind === 'empty' && <Text style={styles.message}>Type a building and a room number.</Text>}
           {results.kind === 'loading' && <View style={styles.message}><LinearProgress /></View>}
@@ -132,7 +136,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   finder: { paddingHorizontal: space.md, paddingBottom: space.md, gap: space.xs, flexShrink: 1 },
-  tight: { paddingBottom: 0 },
+  tight: { paddingBottom: 0, gap: 0 },
   message: { padding: space.xs },
   start: { alignSelf: 'flex-start' },
 });

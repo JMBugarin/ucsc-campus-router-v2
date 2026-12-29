@@ -91,7 +91,8 @@ function openKeyboard() {
 }
 
 export function dialogLayout(width: number, height: number, keyboard: number, side: number, scale: number) {
-  if (!keyboard || !isTight(height, keyboard) || width < 480) return null;
+  const low = keyboard ? isTight(height, keyboard) : height < 160 * Math.min(scale, 2);
+  if (!low || width < 480) return null;
   return { width: Math.min(560, width - 2 * Math.max(space.md, side)), actions: 2 * space.lg + 64 * Math.min(scale, 2) };
 }
 
@@ -118,7 +119,7 @@ export function Dialog({
   const safe = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   const row = dialogLayout(width, height - safe.top, keyboard, Math.max(safe.left, safe.right), fontScale);
-  const small = compact || isTight(height - safe.top, keyboard);
+  const small = compact || row !== null || isTight(height - safe.top, keyboard);
   const gap = small ? space.xs : space.lg;
   const padding = small ? space.sm : space.lg;
   const { room, reveal, view } = useShownField(keyboard);
@@ -308,6 +309,9 @@ export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: re
   );
 }
 
+/** The height of a sheet's handle above a keyboard in landscape. */
+export const lowHandle = 20;
+
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   shrink: { flexShrink: 1 },
@@ -321,7 +325,7 @@ const styles = StyleSheet.create({
   sheetFrame: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: sheetGap },
   sheet: { flexShrink: 1, width: '100%', maxWidth: 640, alignSelf: 'center', marginBottom: sheetGap },
   handleArea: { height: 48, alignItems: 'center', justifyContent: 'center' },
-  lowHandle: { height: 20 },
+  lowHandle: { height: lowHandle },
   touch: { padding: touchInset },
   iconButton: { width: space.tapMin, height: space.tapMin, borderRadius: radii.control, alignItems: 'center', justifyContent: 'center' },
   menu: { position: 'absolute', minWidth: narrowestMenu, maxWidth: 280 },

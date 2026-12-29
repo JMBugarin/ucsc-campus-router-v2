@@ -55,6 +55,12 @@ The address of the web map's transit service holds the server's IP address. Give
 
 `api/openapi.yaml` is a copy of the contract in [classmap-transit](https://github.com/JMBugarin/classmap-transit/blob/main/api/openapi.yaml). When the contract changes, copy it again and run `npm run api:types`.
 
+## The look
+
+The app has the design of the web app: the map behind every page, one glass panel over it, and the same colors, icons and words. `src/theme` holds the colors and sizes, and a test compares them with the web's `tokens.css`. The [design notes](../docs/web-app.md#the-same-design-in-the-phone-app) say where the phone differs.
+
+The app does not blur on Android. Its panels are opaque there, and Settings shows Opaque panels as on.
+
 ## The map
 
 The map is the web app's. `src/features/map/map-style.ts` imports `../web/src/map/style.ts`, so a change to the style changes both maps. Its marker pictures in `assets/images/map/` come from the web's drawing code: after a change to `../web/src/map/markers.ts`, or to the icons or category colors it uses, run `node ../scripts/make_map_markers.mjs`. The script needs the packages in `../web` and Google Chrome.
@@ -73,4 +79,4 @@ The map asks two hosts: `tiles.openfreemap.org` for map tiles and label fonts, a
 
 ## App icon
 
-`swift scripts/make_icon.swift`, run from the top of the repository on a Mac, draws each icon of the phone app and the web app from `web/public/icon.svg`.
+`swift scripts/make_icon.swift`, run from the top of the repository on a Mac, draws each icon of the phone app and the web app from `web/public/icon.svg`. Android also gets a one-color layer, which it tints when the phone's themed icons are on.
