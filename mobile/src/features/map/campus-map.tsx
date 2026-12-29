@@ -219,13 +219,20 @@ export function CampusMap({
 
   // The map answers a tap later. By then another tap, page or place can have taken its turn.
   const taps = useRef(0);
+  /** The tap that a finger began. The map tells of it only after the time for a double tap. */
+  const begun = useRef<number | null>(null);
   useEffect(() => {
     taps.current += 1;
   }, [page, selected]);
+  const touched = () => {
+    taps.current += 1;
+    begun.current = taps.current;
+  };
 
   const tapped = async ({ nativeEvent }: NativeSyntheticEvent<PressEvent>) => {
-    taps.current += 1;
-    const tap = taps.current;
+    const tap = begun.current ?? (taps.current += 1);
+    begun.current = null;
+    if (tap !== taps.current) return;
     const [x, y] = nativeEvent.point;
     const [lon, lat] = nativeEvent.lngLat;
     const around: PixelPointBounds = [
@@ -275,6 +282,7 @@ export function CampusMap({
       <View
         testID="campus-map"
         style={StyleSheet.absoluteFill}
+        onTouchStart={touched}
         accessible
         accessibilityLabel="Campus map"
         // A screen reader can't reach what a layer draws.

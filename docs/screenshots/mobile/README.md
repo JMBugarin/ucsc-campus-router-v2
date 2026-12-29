@@ -38,6 +38,7 @@ The pins of the day are behind Today and Week. The Map tab shows the campus with
 - **iPad.** Every page and dialog on an iPad mini simulator, upright and on its side.
 - **Settings of the phone.** Reduce Transparency, Increase Contrast and Reduce Motion on the iPhone, and animations off on Android.
 - **Back on Android.** The back button closes the open dialog first, then the place, then the search, and leaves the app from the Map tab.
+- **After the last corrections.** On December 29 I looked at the corrected colors on Android again, in light and dark: disabled buttons, switches, selected text, the date and time dialogs, and the pins. I opened the photo picker, the file list, the date and time dialogs, the class form and the room finder, and closed each one by its button, by Back, by leaving the app and by turning the phone. Each one opened again on the next tap. One fault turned up: if you tapped a pin and then a tab at once, the pin's page could cover that tab. That is fixed, and it did not happen in the next 12 tries.
 - **Update from the app before the new look.** I gave that app the four classes, a home, a lead time and a skipped day, turned reminders on, and installed the new one over it on Android. Everything stayed, and the 12 alarms had the same times, each once.
 
 On December 26, 2026, before the new look, I also checked these on both phones:
@@ -51,6 +52,7 @@ On December 26, 2026, before the new look, I also checked these on both phones:
 
 - A screen reader can't reach a single pin, because the map draws its pins itself. The map offers each class of the day as an action instead, and each class in Today opens the same page. I have not tried those actions with TalkBack or VoiceOver.
 - On Android, changing the phone's text size, display size or language while Classmap is open starts its screen again. It opens on Today, or on the map if you have no classes, and an import you haven't saved is gone. Saved classes stay.
+- Android can close Classmap's screen and keep the app running. If you change the phone from light to dark at that moment, the app opens in the right colors, but it misses the next change while it is open. The change after that works again.
 - On an iPhone, if you change the text size from the largest to normal while Classmap is open, the example text in the Course field sits too low until you open the app again.
 - The iPhone's calendar writes the names of the weekdays in a gray of its own, which has 3.3:1 on the light dialog. The app can't change it.
 - In dark, the number of today is weaker than the others in that calendar. If you choose today, it has 3.3:1, because the iPhone writes it in white on the app's blue. If you choose another day, today is blue and has 3.7:1 to 4.1:1. A lighter or darker blue makes one of the two worse.
@@ -75,7 +77,7 @@ On December 26, 2026, I checked a development build of the `feat/expo-departures
 
 On December 26, 2026, I checked reminders on the iPhone 18 Pro simulator (iOS 27.2, development build) and the Pixel 9a emulator (Android 16, release build) with invented classes.
 
-- [iPhone](ios/reminder.png) and [Android](android/reminder.png) show the test notification from Settings, taken again on December 28 with the new look.
+- [iPhone](ios/reminder.png) and [Android](android/reminder.png) show the test notification from Settings, taken again on December 29 with the new look.
 - With the app in the background, the iPhone's reminder for a 4:16 AM class came at 4:06 with sound.
 - With the app closed, Android's reminders came on the second, with sound and vibration. One still came after I restarted the emulator and left the app closed.
 - Android 16 muted a reminder that came while an earlier one was still in the list. Reminders now share [one group](android/reminders-group.png), and each one makes a sound. The picture shows the group on Tuesday, January 5, at 5:30 PM, ten minutes before CSE 130.
