@@ -2769,3 +2769,20 @@ it.each<PhotoCase>([
     expected: { course: 'ART 20', days: [0, 2], start: '08:00', end: '09:05', room: '', issues: ['noRoom'] },
   },
 ])('$name', checkPhoto)
+
+it.each<PhotoCase>([
+  {
+    name: 'a course code beneath Class Days beside Class Search',
+    cells: [
+      [300, 20, 'ART 20 - Drawing'],
+      [20, 95, 'Class Search'],
+      [300, 95, 'Class Days'],
+      [560, 95, 'Subject'],
+      [780, 95, 'Time'],
+      [300, 150, 'ART 20'],
+      [560, 150, 'CSE 30'],
+      [780, 150, '08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '08:00', end: '09:05', room: '', issues: ['noDays', 'noRoom'] },
+  },
+])('$name', checkPhoto)
