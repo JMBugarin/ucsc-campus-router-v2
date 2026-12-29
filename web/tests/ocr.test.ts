@@ -2034,3 +2034,15 @@ it('checks a shifted time when the next class is several lines away and has none
   ], 7.39)
   expect(rows.find((r) => r.course === 'STAT 5')?.issues.has('unsureText')).toBe(true)
 })
+
+it('measures unequal weekday names from their common right edge', () => {
+  const rows = positioned([
+    [364, 20, 'Saturday'], [778, 20, 'Sunday'], [1178, 20, 'Monday'], [1571, 20, 'Tuesday'],
+    [1957, 20, 'Wednesday'], [2364, 20, 'Thursday'], [2778, 20, 'Friday'],
+    [265, 100, 'CSE 30'], [265, 125, '08:00 - 09:00'], [265, 150, 'Cowell Acad 113'],
+    [826, 280, 'HIS 10'], [826, 305, '10:00 - 11:00'], [826, 330, 'Merrill Acad 102'],
+    [1690, 460, 'MATH 19A'], [1690, 485, '12:00 - 13:00'], [1690, 510, 'Merrill Acad 102'],
+    [2426, 640, 'ECON 113'], [2426, 665, '14:00 - 15:00'], [2426, 690, 'Oakes 222'],
+  ], 7)
+  expect(rows.map((r) => r.days)).toEqual([[5], [0], [2], [4]])
+})
