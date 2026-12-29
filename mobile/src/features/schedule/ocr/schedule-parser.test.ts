@@ -2346,3 +2346,11 @@ it('keeps a room number before a complete course code', () => {
   ], 23, 42);
   expect(rows.map((r) => r.location)).toEqual(['Engineering 2192']);
 });
+
+it('checks two numbered rooms that landed on one class', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [220, 20, 'Days'], [350, 20, 'Time'], [610, 20, 'Room'],
+    [30, 80, 'CSE 30'], [220, 80, 'Mo'], [350, 80, '08:00 - 09:05'], [610, 80, 'Kresge Clrm 321 Phys Sci 114'],
+  ]);
+  expect(rows[0]!.issues.has('unsureText')).toBe(true);
+});
