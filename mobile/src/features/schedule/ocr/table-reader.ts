@@ -462,7 +462,7 @@ function moveToCells(columns: Column[], headings: Token[], region: VisualLine[],
   const numbered = new Set<Token>();
   const starts = region.flatMap(({ tokens }) => tokens.filter((t, i) => {
     if (i && t.left - tokens[i - 1]!.right <= 0.6 * h && typed(t) === typed(tokens[i - 1]!)) return false;
-    if (cellAround(tokens, i, h).some((w) => /\d/.test(w.text))) numbered.add(t);
+    if (!/^[A-Z]\. /.test(t.text) && cellAround(tokens, i, h).some((w) => /\d/.test(w.text))) numbered.add(t);
     return true;
   }));
   return columns.map((c) => {
