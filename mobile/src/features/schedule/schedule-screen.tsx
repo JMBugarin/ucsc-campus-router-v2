@@ -1,30 +1,33 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
-import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
-import { GlassIconButton } from '@/components/controls';
+import { Problem } from '@/components/banner';
+import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { OutlinedField } from '@/components/fields';
 import { Dialog, dialogTextStyle, useOverlay } from '@/components/overlay';
 import { PanelPage, useBarInset } from '@/components/panel';
 import { LinearProgress, Spinner } from '@/components/progress';
 import { useSnackbar } from '@/components/snackbar';
-import { Card } from '@/components/surfaces';
+import { Card, SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
-import { shortDayLabel } from '@/features/today/day-plan';
+import { dayLabel, shortDayLabel } from '@/features/today/day-plan';
 import { shown, valueOf } from '@/lib/async-value';
 import { termFor } from '@/lib/campus/terms';
 import { dartErrorText, FormatException } from '@/lib/dart/errors';
+import { compareStr, dartSort } from '@/lib/dart/sort';
+import { dayNames } from '@/lib/format';
 import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
-import { edge, space } from '@/theme/scale';
+import { edge, radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 import { withAlpha } from '@/theme/colors';
 
-import { AddClassDialog } from './add-class-dialog';
 import type { ParsedSchedule } from './ocr/parsed-row';
 import { PictureException } from './ocr/picture-reader';
 import { parseSchedule } from './ocr/schedule-parser';
+import { ClassDraft } from './review/class-draft';
+import { ClassEditor, type Edit } from './review/class-editor';
 import { ImportReview } from './review/import-review';
 import { ScheduleError } from './import/clean';
 import type { LocationInfo, Meeting } from './meeting';
@@ -42,11 +45,11 @@ export function ScheduleScreen() {
   const [busy, setBusy] = useState<Busy>(null);
   const say = (message: string) => snackbar.show({ message, inset, durationMs: 8000 });
 
-  const run = async (working: string, action: () => Promise<ImportSummary>, note?: string) => {
-    setBusy({ label: working, note });
+  const run = async (working: string, action: () => Promise<string>) => {
+    setBusy({ label: working });
     let message: string;
     try {
-      message = (await action()).message;
+      message = await action();
     } catch (error) {
       if (!(error instanceof ScheduleError)) throw error;
       message = `${error.message.charAt(0).toUpperCase()}${error.message.slice(1)}.`;
@@ -63,7 +66,7 @@ export function ScheduleScreen() {
     try {
       const path = await reader.pick();
       if (path === null) return;
-      setBusy({ label: 'Reading your picture…' });
+      setBusy({ label: 'Reading your picture…', note: 'The picture stays on this phone.' });
       try {
         parsed = parseSchedule(await reader.recognize(path));
       } finally {
@@ -92,7 +95,7 @@ export function ScheduleScreen() {
   const paste = async () => {
     const text = await open<string>((close) => <PasteDialog close={close} />);
     if (text === undefined || text.trim() === '') return;
-    await run('Reading your schedule…', () => s.schedule.importText(text));
+    await run('Reading your schedule…', async () => (await s.schedule.importText(text)).message);
   };
 
   const calendar = async () => {
@@ -106,16 +109,27 @@ export function ScheduleScreen() {
     }
     if (text === null) return;
     const picked = text;
-    await run('Reading your schedule…', () => s.schedule.importCalendar(picked));
+    await run('Reading your schedule…', async () => (await s.schedule.importCalendar(picked)).message);
   };
 
   const add = async () => {
     const term = termFor(s.terms, isoDate(pacificTime(s.clock())));
-    const meeting = await open<Meeting>((close) => (
-      <AddClassDialog term={term === null ? null : { start: term.start, end: term.end }} close={close} />
+    const draft = new ClassDraft({ id: 0, component: 'Lecture', startDate: term?.start, endDate: term?.end });
+    const result = await open<Edit>((close) => <ClassEditor title="Add a class" initial={draft} saveLabel="Add" onceAllowed close={close} />);
+    if (result?.kind !== 'save') return;
+    await run('Checking the class…', async () => (await s.schedule.add(result.draft.toMeeting())).message);
+  };
+
+  const change = async (meeting: Meeting) => {
+    const result = await open<Edit>((close) => (
+      <ClassEditor title="Edit class" initial={ClassDraft.fromMeeting(meeting)} saveLabel="Save" removeLabel="Delete class" saved onceAllowed close={close} />
     ));
-    if (meeting === undefined) return;
-    await run('Checking the class…', () => s.schedule.add(meeting));
+    if (result === undefined) return;
+    if (result.kind === 'remove') return remove(meeting);
+    const edited = result.draft.toMeeting();
+    await run('Checking the class…', async () =>
+      (await s.schedule.edit(meeting, edited)) ? `Saved ${edited.label}.` : `${edited.label} is no longer in your schedule.`,
+    );
   };
 
   const confirmClear = async () => {
@@ -146,56 +160,71 @@ export function ScheduleScreen() {
   };
 
   const view = shown(schedule);
-  const meetings = valueOf(schedule) ?? [];
   const idle = busy === null;
+  const today = isoDate(pacificTime(s.clock()));
+  const PasteButton = s.pictures ? OutlinedButton : FilledButton;
   return (
-    <PanelPage
-      title="My schedule"
-      actions={
-        meetings.length > 0 ? <GlassIconButton icon="clearAll" tooltip="Remove all classes" onPress={() => void confirmClear()} /> : undefined
-      }>
+    <PanelPage title="My schedule">
+      {s.pictures && <FilledButton label="Read a photo" icon="camera" onPress={idle ? () => void photo() : null} />}
       <View style={styles.actions}>
-        <FilledButton label="Paste from MyUCSC" icon="paste" onPress={idle ? () => void paste() : null} />
+        <PasteButton label="Paste from MyUCSC" icon="paste" onPress={idle ? () => void paste() : null} />
         <OutlinedButton label="Calendar file" icon="calendar" onPress={idle ? () => void calendar() : null} />
-        {s.pictures && <OutlinedButton label="Read a photo" icon="camera" onPress={idle ? () => void photo() : null} />}
         <OutlinedButton label="Add a class" icon="plus" onPress={idle ? () => void add() : null} />
       </View>
       {busy !== null ? <Working label={busy.label} note={busy.note} /> : null}
-      <Text variant="bodySmall" style={styles.footnote}>
-        Your classes are saved on this phone. Instructor names are never kept.
-      </Text>
       {view.kind === 'loading' ? (
         <View style={styles.center}>
           <Spinner />
         </View>
       ) : view.kind === 'error' ? (
-        <Text>Could not read your saved classes: {dartErrorText(view.error)}</Text>
+        <Problem style={styles.gap} text={`Could not read your saved classes: ${dartErrorText(view.error)}`} />
       ) : view.value.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.centerText}>No classes yet. Paste your schedule, import a calendar, or add one.</Text>
-        </View>
+        <Text style={styles.gap}>No classes yet. Paste your schedule, import a calendar, or add one.</Text>
       ) : (
-        view.value.map((meeting, i) => (
-          <MeetingTile
-            key={`${i}|${meeting.label}|${meeting.start}`}
-            meeting={meeting}
-            location={i < locations.length ? locations[i]! : null}
-            onDelete={() => void remove(meeting)}
-            onRestore={() => void s.schedule.restoreAllDays(meeting)}
-          />
-        ))
+        <>
+          {weekOf(view.value).map(({ name, classes }) => (
+            <View key={name}>
+              <SectionLabel>{name}</SectionLabel>
+              <View style={styles.rows}>
+                {classes.map(({ meeting, index }) => (
+                  <ClassRow key={index} meeting={meeting} location={locations[index] ?? null} today={today} onPress={() => void change(meeting)} />
+                ))}
+              </View>
+            </View>
+          ))}
+          <SectionLabel>Your data</SectionLabel>
+        </>
+      )}
+      <Text variant="bodySmall" style={styles.footnote}>
+        Your classes are saved on this phone. Instructor names are never kept.
+      </Text>
+      {(valueOf(schedule) ?? []).length > 0 && (
+        <OutlinedButton label="Remove all classes" icon="clearAll" style={styles.start} onPress={() => void confirmClear()} />
       )}
     </PanelPage>
   );
 }
 
+type Listed = { meeting: Meeting; index: number };
+
+/** The classes under each weekday they meet on, by time; then those that meet once, by date. */
+function weekOf(meetings: readonly Meeting[]): { name: string; classes: Listed[] }[] {
+  const all = meetings.map((meeting, index) => ({ meeting, index }));
+  const by = (key: (m: Meeting) => string) => (a: Listed, b: Listed) => compareStr(key(a.meeting), key(b.meeting));
+  const time = (m: Meeting) => `${m.start} ${m.end}`;
+  return [
+    ...dayNames.map((name, day) => ({ name, classes: dartSort(all.filter(({ meeting }) => meeting.days.includes(day)), by(time)) })),
+    { name: 'One-off', classes: dartSort(all.filter(({ meeting }) => meeting.days.length === 0), by((m) => `${m.startDate} ${time(m)}`)) },
+  ].filter(({ classes }) => classes.length > 0);
+}
+
 function Working({ label, note }: { label: string; note?: string }) {
   return (
-    <View style={styles.working}>
+    <Card style={styles.working}>
       <LinearProgress />
       <Text style={styles.workingLabel}>{label}</Text>
-      {note !== undefined ? <Text>{note}</Text> : null}
-    </View>
+      {note !== undefined ? <Text variant="bodySmall">{note}</Text> : null}
+    </Card>
   );
 }
 
@@ -214,52 +243,62 @@ const placeOf = (info: LocationInfo | null, meeting: Meeting): string | null => 
   }
 };
 
-const skipLabel = (iso: string) => {
+const dayOf = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number);
-  return shortDayLabel(utcDay(y!, m!, d!));
+  return utcDay(y!, m!, d!);
 };
 
-function MeetingTile({
-  meeting,
-  location,
-  onDelete,
-  onRestore,
-}: {
-  meeting: Meeting;
-  location: LocationInfo | null;
-  onDelete: () => void;
-  onRestore: () => void;
-}) {
+/** A class in the list: its time, or its date if it meets once, beside its name and room. A tap opens the form. */
+function ClassRow({ meeting, location, today, onPress }: { meeting: Meeting; location: LocationInfo | null; today: string; onPress: () => void }) {
   const { colors: c } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const beside = fontScale <= 1.5;
+  const once = meeting.days.length === 0;
   const place = placeOf(location, meeting);
   const unknown = location?.kind === 'unknown';
+  const title = meeting.label === '' ? '(untitled)' : meeting.label;
+  const when = once ? dayLabel(dayOf(meeting.startDate)) : meeting.timeLabel;
+  const room = meeting.location === '' ? (place ?? 'No room') : `${meeting.location}${place === null ? '' : ` (${place})`}`;
+  const skipped = meeting.skipDates.filter((d) => d >= today).map((d) => shortDayLabel(dayOf(d)));
+  const lines = [...(once ? [meeting.timeLabel] : []), room, ...(skipped.length > 0 ? [`Not meeting ${skipped.join(', ')}`] : [])];
   return (
-    <Card style={[styles.meeting, unknown && edge(withAlpha(c.warning, 0.5), 1.5)]}>
-      <View style={styles.tile}>
-        <View style={styles.grow}>
-          <Text style={type.headline}>{meeting.label === '' ? '(untitled)' : meeting.label}</Text>
-          <Text style={type.subhead} color="labelSecondary">
-            {`${meeting.whenLabel}  ${meeting.timeLabel}\n${meeting.location}${place === null ? '' : ` (${place})`}`}
-          </Text>
-          {meeting.skipDates.length > 0 ? (
-            <View style={styles.skipRow}>
-              <Text variant="bodySmall" style={styles.grow}>
-                Not meeting {meeting.skipDates.map(skipLabel).join(', ')}
-              </Text>
-              <TextButton label="Restore" onPress={onRestore} />
-            </View>
-          ) : null}
-        </View>
-        <IconButton icon="close" tooltip={`Remove ${meeting.label}`} color={c.labelSecondary} onPress={onDelete} />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[title, when, ...lines].join(', ')}
+      accessibilityHint="Opens the class to change it"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        beside && styles.beside,
+        { backgroundColor: pressed ? c.fillPress : c.fill },
+        unknown ? edge(withAlpha(c.warning, 0.5), 1.5) : edge(c.separator),
+      ]}>
+      <Text style={[type.footnote, styles.time, beside && [styles.timeColumn, { width: timeWidth * fontScale }]]} color="labelSecondary">
+        {when.replace(/ (?=[AP]M)/g, '\u00A0')}
+      </Text>
+      <View style={[styles.rowMain, beside && styles.grow]}>
+        <Text style={type.headline}>{title}</Text>
+        {lines.map((line) => (
+          <Text key={line} style={type.footnote} color="labelSecondary">{line}</Text>
+        ))}
       </View>
-    </Card>
+    </Pressable>
   );
 }
+
+/** Room for `10:40 AM–11:45 AM` in the footnote size. */
+const timeWidth = 124;
 
 function DialogText({ children }: { children: string }) {
   const { colors: c } = useTheme();
   return <Text style={[dialogTextStyle, { color: c.labelPrimary }]}>{children}</Text>;
 }
+
+const pasteSteps = [
+  'In MyUCSC open Enrollment, then Class Schedule.',
+  'Select the whole page and copy it.',
+  'Paste it here. It is read on this phone and sent nowhere.',
+];
 
 function PasteDialog({ close }: { close: (text?: string) => void }) {
   const [text, setText] = useState('');
@@ -270,10 +309,15 @@ function PasteDialog({ close }: { close: (text?: string) => void }) {
       actions={
         <>
           <TextButton label="Cancel" onPress={() => close()} />
-          <FilledButton label="Import" onPress={() => close(text)} />
+          <FilledButton label="Import" onPress={text.trim() === '' ? null : () => close(text)} />
         </>
       }>
-      <DialogText>In MyUCSC open Enrollment, then Class Schedule. Select the whole page, copy it, and paste it here.</DialogText>
+      {pasteSteps.map((step, i) => (
+        <View key={step} style={styles.step}>
+          <Text style={type.subhead} color="labelSecondary">{`${i + 1}.`}</Text>
+          <Text style={[type.subhead, styles.grow]}>{step}</Text>
+        </View>
+      ))}
       <OutlinedField
         placeholder="Paste here"
         value={text}
@@ -289,16 +333,20 @@ function PasteDialog({ close }: { close: (text?: string) => void }) {
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  working: { paddingTop: space.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs },
+  working: { padding: space.sm, marginTop: space.xs },
   workingLabel: { marginTop: space.xs },
-  footnote: { marginTop: space.xs, marginBottom: space.sm },
-  center: { alignItems: 'center' },
-  empty: { paddingVertical: space.xxl, alignItems: 'center' },
-  centerText: { textAlign: 'center' },
-  meeting: { marginBottom: 6 },
-  tile: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space.sm, paddingStart: space.sm, gap: space.xs },
+  gap: { marginTop: space.sm },
+  footnote: { marginVertical: space.xs },
+  center: { alignItems: 'center', padding: space.md },
+  start: { alignSelf: 'flex-start' },
+  rows: { gap: space.xxs },
+  row: { minHeight: 56, gap: 2, paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radii.card },
+  beside: { flexDirection: 'row', gap: 10 },
+  time: { fontVariant: ['tabular-nums'] },
+  timeColumn: { maxWidth: '40%', paddingTop: 3 },
+  rowMain: { gap: 1 },
+  step: { flexDirection: 'row', gap: 6, marginBottom: space.xxs },
   grow: { flex: 1 },
-  skipRow: { flexDirection: 'row', alignItems: 'center' },
-  pasteField: { marginTop: space.sm },
+  pasteField: { marginTop: space.xs },
 });

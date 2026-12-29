@@ -270,6 +270,6 @@ const styles = StyleSheet.create({
   natural: { flexShrink: 0 },
   line: { flexDirection: 'row', alignItems: 'center' },
   grow: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs },
   column: { gap: space.xs },
 });

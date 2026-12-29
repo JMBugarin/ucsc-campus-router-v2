@@ -15,14 +15,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAnnouncement } from '@/components/announcement';
-import { Problem } from '@/components/banner';
 import { LabelLimit, touchInset, useTooltip } from '@/components/buttons';
 import { MenuRow, menuInset } from '@/components/fields';
 import { GlassSurface } from '@/components/glass';
 import { Grabber, sheetCorner, sheetGap } from '@/components/grabber';
 import { Icon } from '@/components/icon';
-import { FieldRoom, isTight, useKeyboardHeight, useShownField } from '@/components/keyboard';
+import { FieldRoom, isTight, Reveal, useKeyboardHeight, useShownField } from '@/components/keyboard';
 import { Modal, useCloseOnResize } from '@/components/modal';
 import { usePullDown } from '@/components/pull-down';
 import { radii, space } from '@/theme/scale';
@@ -104,15 +102,12 @@ export function dialogLayout(width: number, height: number, keyboard: number, si
 export function Dialog({
   title,
   children,
-  problem = null,
   actions,
   onDismiss,
   compact = false,
 }: {
   title: string;
   children: ReactNode;
-  /** What is wrong with the input. It stays above the actions while the content scrolls. */
-  problem?: string | null;
   actions: ReactNode;
   onDismiss: () => void;
   /** With small margins, for a phone on its side. */
@@ -126,12 +121,8 @@ export function Dialog({
   const small = compact || isTight(height - safe.top, keyboard);
   const gap = small ? space.xs : space.lg;
   const padding = small ? space.sm : space.lg;
-  const { room, view } = useShownField(keyboard);
+  const { room, reveal, view } = useShownField(keyboard);
   const fieldRoom = Platform.OS === 'android' && !row ? Infinity : room;
-  useAnnouncement(problem);
-  const message = problem === null ? null : (
-    <Problem text={problem} maxFontSizeMultiplier={2} style={styles.problem} />
-  );
   return (
     <Modal
       transparent
@@ -156,10 +147,10 @@ export function Dialog({
               <NativeText accessibilityRole="header" maxFontSizeMultiplier={2} style={[type.title3, styles.dialogTitle, { color: c.labelPrimary }]}>
                 {title}
               </NativeText>
-              <FieldRoom.Provider value={fieldRoom}>{children}</FieldRoom.Provider>
-              {row ? message : null}
+              <FieldRoom.Provider value={fieldRoom}>
+                <Reveal.Provider value={reveal}>{children}</Reveal.Provider>
+              </FieldRoom.Provider>
             </ScrollView>
-            {row ? null : message}
             <LabelLimit.Provider value={2}>
               {row ? (
                 <ScrollView
@@ -322,7 +313,6 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   dialogTitle: { marginBottom: space.sm },
   dialogScroll: { flexGrow: 0 },
-  problem: { marginTop: space.sm },
   rowInside: { flexDirection: 'row', gap: space.xs },
   rowContent: { flex: 1 },
   actionScroll: { flexGrow: 0, flexShrink: 0 },

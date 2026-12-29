@@ -118,6 +118,7 @@ it('shows the classes without saving and releases the temporary image', async ()
   shows('XYZ 10 Lecture');
   shows('MoWeFr 2:40 PM–3:45 PM');
   shows('Kresge Acad 3201');
+  shows('On the map: Kresge College Academic Building 3201');
   shows('Save 4 classes');
   expect(picker.recognize).toHaveBeenCalledWith(path);
   expect(picker.release).toHaveBeenCalledTimes(1);
@@ -201,6 +202,7 @@ it.each(['Cancel', 'Cancel import', 'back'])('asks before discarding with %s', a
 it('marks uncertain days without preventing save', async () => {
   await setup(cards('MoWer')).read();
   shows('Found 2 classes, 1 needs a look.');
+  shows('Tap a class to fix its room, time or days.');
   shows('The days may be wrong.');
   expect(screen.getByRole('button', { name: 'Save 2 classes' })).toBeEnabled();
 });
@@ -210,7 +212,9 @@ it('accepts an edited class and clears the uncertainty', async () => {
   await read();
   await tapText('BME 160 Lecture');
   shows('Edit class');
+  shows('Check this one: The days may be wrong.');
   await tapText('Fr');
+  absent(/Check this one/);
   await tapText('Done');
   absent('The days may be wrong.');
   shows('Found 2 classes.');
@@ -356,7 +360,7 @@ it('preserves individual dates when shared dates change', async () => {
     const { read, rig } = setup(cards());
     await read();
     await tapText('BME 160 Lecture');
-    await tapText('2026-09-24');
+    await tapText('Sep 24, 2026');
     await tapText('Done');
     await tapText('Change dates');
     await tapText('Save 2 classes');

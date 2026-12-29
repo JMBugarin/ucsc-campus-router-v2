@@ -1,5 +1,5 @@
 import { createContext, useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Dimensions, Keyboard, Platform, TextInput, type LayoutChangeEvent, type ScrollView } from 'react-native';
+import { Dimensions, Keyboard, Platform, TextInput, type LayoutChangeEvent, type ScrollView, type View } from 'react-native';
 
 import { space } from '@/theme/scale';
 
@@ -30,8 +30,11 @@ export const isTight = (height: number, keyboard: number): boolean => height - k
 /** How high a dialog shows its content. A field of many lines stays below it, so that the line in use is never hidden. */
 export const FieldRoom = createContext(Infinity);
 
+/** Scrolls a dialog's content to a view in it, such as a field that needs a change. */
+export const Reveal = createContext<(view: ComponentRef<typeof View>) => void>(() => {});
+
 /**
- * Keeps the field in use in view: [view] goes to the scroll view around it and [room] to [FieldRoom]. Android does that
+ * Keeps the field in use in view: [view] goes to the scroll view around it, [room] to [FieldRoom] and [reveal] to [Reveal]. Android does that
  * by itself, and an iPhone does only for a field of one line. [covered] is the height of what lies over the view's end.
  */
 export function useShownField(keyboard: number, covered = 0) {
@@ -58,6 +61,10 @@ export function useShownField(keyboard: number, covered = 0) {
     const shown = Keyboard.addListener('keyboardDidShow', () => show(false));
     return () => shown.remove();
   }, [keyboard, room, show]);
+  const reveal = useCallback((view: ComponentRef<typeof View>) => {
+    const content = ref.current?.getInnerViewRef();
+    if (content) view.measureLayout(content, (_x, y) => ref.current?.scrollTo({ y: Math.max(0, y - space.xs) }));
+  }, []);
   const onLayout = (e: LayoutChangeEvent) => setSeen(e.nativeEvent.layout.height);
-  return { room, view: Platform.OS === 'ios' ? { ref, onLayout, onContentSizeChange: () => show(true) } : { onLayout } };
+  return { room, reveal, view: { ref, onLayout, onContentSizeChange: Platform.OS === 'ios' ? () => show(true) : undefined } };
 }

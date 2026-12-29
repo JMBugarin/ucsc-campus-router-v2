@@ -139,11 +139,6 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     await this.update(meeting, (m) => m.meetingOn(iso));
   }
 
-  /** Every day skipped for [meeting] meets again. */
-  async restoreAllDays(meeting: Meeting): Promise<void> {
-    await this.update(meeting, (m) => m.copyWith({ skipDates: [] }));
-  }
-
   private update(meeting: Meeting, edit: (saved: Meeting) => Meeting | null): Promise<boolean> {
     return this.change(async (classes) => {
       const i = placeIn(classes, meeting);
