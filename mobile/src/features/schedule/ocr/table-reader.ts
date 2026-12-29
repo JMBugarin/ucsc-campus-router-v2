@@ -169,6 +169,7 @@ function findBands(lines: VisualLine[], h: number): Band[] {
   // a meeting can hold a heading word, such as the teacher `A Instructor`; in a tilted photo it can also share its line
   // with the last words of the heading, which are beyond the ends of the words above
   const isMeeting = (l: VisualLine, above: Token[]) => {
+    if (findCourse(l.text) && findDays(l.text)) return true;
     if (!hasClock(l.text)) return false;
     const left = above.map((t) => t.left).reduce((a, b) => Math.min(a, b));
     const right = above.map((t) => t.right).reduce((a, b) => Math.max(a, b));
@@ -393,6 +394,15 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
   for (const [i, t] of words.entries()) {
     const last = words[i - 1];
     const before = kinds[i - 1] ?? null;
+    // A right-aligned subject can begin under Description while its number
+    // sits under Class. Keep the pair together when it spans that heading.
+    const number = words[i + 1];
+    if (number && t.line === number.line && number.left - t.right < table.h &&
+      table.columns.some((c) => c.kind === 'course' && t.left < c.left - table.tolerance && number.right > c.left && t.left > c.left - 4 * table.h) &&
+      endsCourse(t.text, number.text)) {
+      kinds.push('course');
+      continue;
+    }
     if (last && /^[A-Z]\.?$/.test(last.text) && t.line === last.line && t.left - last.right < table.h &&
       t.text.length >= 3 && typedKinds(t.text)?.kinds.has('days') &&
       table.columns.some((c) => c.kind === 'instructor' && Math.abs(last.left - c.left) < 0.5 * table.h)) {
