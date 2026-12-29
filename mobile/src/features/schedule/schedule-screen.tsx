@@ -124,6 +124,8 @@ export function ScheduleScreen() {
       <ClassEditor title="Edit class" initial={ClassDraft.fromMeeting(meeting)} saveLabel="Save" removeLabel="Delete class" saved onceAllowed close={close} />
     )));
     if (result === undefined) return;
+    // An Undo from before looks for the class as it was.
+    snackbar.hide();
     if (result.kind === 'remove') return remove(meeting);
     const edited = result.draft.toMeeting();
     await run('Checking the class…', async () =>

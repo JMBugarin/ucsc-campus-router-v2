@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 
 import { Meeting } from '@/features/schedule/meeting';
-import { answerMeasurements, goToTab, openApp, tap, tapLabel, tapText } from '@/test/app';
+import { answerMeasurements, goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { onItsSide } from '@/test/landscape';
 import { TestRig } from '@/test/rig';
@@ -50,6 +50,25 @@ describe('skipping a day on Today', () => {
     }
     await tapText('Undo');
     expect(skips()).toEqual([['First', ['2026-10-12']], ['Second', []]]);
+  });
+
+  it('Undo is gone while a change to the class is saved', async () => {
+    const rig = rigFor();
+    await openApp(rig);
+    await skipFromMenu('XYZ 10 Lecture');
+    await goToTab('Schedule');
+    await tap(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[0]!);
+    await fireEvent.changeText(screen.getByLabelText('Room'), 'Thim Lecture 003');
+    expect(screen.getByText('Undo')).toBeOnTheScreen();
+    const hold = Promise.withResolvers<void>();
+    rig.schedule.saveHold = hold.promise;
+    await tapText('Save');
+    expect(screen.getByText('Checking the class…')).toBeOnTheScreen();
+    expect(screen.queryByText('Undo')).toBeNull();
+    hold.resolve();
+    await settle();
+    expect(screen.getByText('Saved XYZ 10 Lecture.')).toBeOnTheScreen();
+    expect(only(rig.schedule.stored)).toMatchObject({ location: 'Thim Lecture 003', skipDates: ['2026-10-12'] });
   });
 
   it('the menu of a class at the bottom of the screen stays on it, and closes when the phone turns', async () => {
