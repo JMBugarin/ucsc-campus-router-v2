@@ -2258,3 +2258,10 @@ it('lets a dotted name align Instructor beside a room number', () => {
   ], 10)
   expect(rows.map((r) => r.location)).toEqual(['Merrill Acad 102', 'Porter Acad 148'])
 })
+it('checks two numbered rooms that landed on one class', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [220, 20, 'Days'], [350, 20, 'Time'], [610, 20, 'Room'],
+    [30, 80, 'CSE 30'], [220, 80, 'Mo'], [350, 80, '08:00 - 09:05'], [610, 80, 'Kresge Clrm 321 Phys Sci 114'],
+  ])
+  expect(rows[0].issues.has('unsureText')).toBe(true)
+})

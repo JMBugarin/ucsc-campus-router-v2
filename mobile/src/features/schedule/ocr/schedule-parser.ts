@@ -20,7 +20,10 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   if (words.length === 0) return { rows: [], notes: [], problem: 'noText' };
   const plain = readClasses(words, reading.readsFAsE);
   const level = straighten(words);
-  return level === null ? plain : settle(plain, readClasses(level.words, reading.readsFAsE), level.clear);
+  const result = level === null ? plain : settle(plain, readClasses(level.words, reading.readsFAsE), level.clear);
+  // Check the final room after leveling so the two readings still compare independently.
+  const joinedRooms = /\b[A-Z]?\d{3,4}\s+[A-Za-z].*\b[A-Z]?\d{3,4}$/i;
+  return { ...result, rows: result.rows.map((r) => joinedRooms.test(r.location ?? '') ? ask(r) : r) };
 }
 
 function readClasses(tokens: readonly Token[], readsFAsE: boolean): ParsedSchedule {

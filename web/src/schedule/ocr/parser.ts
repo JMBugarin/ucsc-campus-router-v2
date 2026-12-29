@@ -204,7 +204,10 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   if (!words.length) return { rows: [], notes: [], problem: 'noText' }
   const plain = readClasses(words)
   const level = straighten(words)
-  return level ? settle(plain, readClasses(level.words), level.clear) : plain
+  const result = level ? settle(plain, readClasses(level.words), level.clear) : plain
+  // Check the final room after leveling so the two readings still compare independently.
+  const joinedRooms = /\b[A-Z]?\d{3,4}\s+[A-Za-z].*\b[A-Z]?\d{3,4}$/i
+  return { ...result, rows: result.rows.map((r) => joinedRooms.test(r.location ?? '') ? ask(r) : r) }
 }
 
 function readClasses(tokens: Token[]): ParsedSchedule {
