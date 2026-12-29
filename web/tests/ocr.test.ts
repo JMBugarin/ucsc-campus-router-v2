@@ -1745,3 +1745,13 @@ it('keeps a right-aligned course together after a description', () => {
   ], 11.52)
   expect(rows.map((r) => r.course)).toEqual(['ANTH 2', 'ECON 113'])
 })
+
+it('does not move the teacher column onto repeated room numbers', () => {
+  const rows = positioned([
+    [30, 20, 'Time'], [184, 20, 'Course'], [288, 20, 'Room'], [406, 20, 'Instructor'], [510, 20, 'Days'],
+    [30, 73, '11:40AM - 1:15PM'], [184, 73, 'ART 20'], [288, 73, 'Porter Acad'], [406, 73, 'Th. Mann'], [529, 73, 'Fri'], [349, 101, '144'],
+    [34, 145, '1:20PM - 2:25PM'], [184, 145, 'CHEM 1B'], [334, 145, 'Crown'], [406, 145, 'Mo Salah'], [510, 145, 'Tue, Thu'],
+    [303, 174, 'Classroom'], [349, 203, '208'],
+  ])
+  expect(rows[0].location).toBe('Porter Acad 144')
+})
