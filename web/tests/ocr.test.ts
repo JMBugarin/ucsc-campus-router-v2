@@ -2647,3 +2647,12 @@ it('takes the room from Time before Days', () => {
   ])
   expect(rows[0].location === 'Oakes 222').toBe(true)
 })
+
+it('keeps a Friday box beside a To Do heading', () => {
+  const rows = positioned([
+    [40, 20, 'Mon'], [390, 20, 'Tue'], [40, 60, 'CSE 30'], [40, 90, '08:00 - 09:00'], [40, 120, 'Oakes 222'],
+    [40, 210, 'Wed'], [390, 210, 'Thu'], [390, 250, 'HIS 10'], [390, 280, '10:00 - 11:00'], [390, 310, 'Oakes 222'],
+    [40, 400, 'Fri'], [390, 400, 'To Do'], [40, 440, 'ART 20'], [40, 470, '12:00 - 13:00'], [40, 500, 'Oakes 222'],
+  ])
+  expect(rows.find((r) => r.course === 'ART 20')?.days).toEqual([4])
+})

@@ -202,7 +202,8 @@ export function readWeek(all: readonly Token[], h: number, notes: string[], read
       const name = words[0]!.toUpperCase();
       const days = name === 'S' ? [5] : findDays(name)?.days;
       if (words.length !== 1 || days?.length !== 1) {
-        if (/\d/.test(text) || findDays(text)) return [];
+        const day = findDays(text);
+        if (/\d/.test(text) || (day && day.certainty !== 'guessed')) return [];
         note = true;
         continue;
       }
