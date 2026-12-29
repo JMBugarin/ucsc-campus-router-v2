@@ -1775,3 +1775,129 @@ it.each<PhotoCase>([
     expected: { course: 'CSE 30', days: [1], start: '', end: '', room: '', issues: ['guessedDays', 'noRoom', 'noTime'] },
   },
 ])('$name', checkPhoto)
+
+it.each<PhotoCase>([
+  {
+    name: 'a separate Time follows Disc Day',
+    cells: [
+      [20, 20, 'Course'],
+      [345, 20, 'Disc Day'],
+      [515, 20, 'Time'],
+      [20, 80, 'ART 20'],
+      [345, 80, 'Fri'],
+      [515, 80, '08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [4], start: '08:00', end: '09:05', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+  {
+    name: 'a separate Time follows Lab Meeting Day',
+    cells: [
+      [20, 20, 'Course'],
+      [345, 20, 'Lab Meeting Day'],
+      [515, 20, 'Time'],
+      [20, 80, 'ART 20'],
+      [345, 80, 'Fri'],
+      [515, 80, '08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [4], start: '08:00', end: '09:05', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+])('$name', checkPhoto)
+
+it.each<PhotoCase>([
+  {
+    name: 'two competing weekday headings',
+    cells: [
+      [20, 20, 'Course Days'],
+      [275, 20, 'Days'],
+      [480, 20, 'Time'],
+      [20, 80, 'ART 20'],
+      [275, 80, 'Mon'],
+    ],
+    expected: { course: 'ART 20', days: [0], start: '', end: '', room: '', issues: ['guessedDays', 'noRoom', 'noTime'] },
+  },
+])('$name', checkPhoto)
+
+it.each<PhotoCase>([
+  {
+    name: 'a course code shares the next line with Days',
+    cells: [
+      [20, 20, 'Course'],
+      [180, 20, 'Days'],
+      [540, 20, 'Time'],
+      [20, 45, 'ART 20'],
+      [180, 45, 'Days'],
+      [20, 120, 'CSE 30'],
+      [180, 120, 'Mon'],
+      [540, 120, '10:00 - 12:00'],
+    ],
+    expected: { course: 'CSE 30', days: [0], start: '10:00', end: '12:00', room: '', issues: ['guessedTime', 'noRoom'] },
+  },
+])('$name', checkPhoto)
+
+it.each<PhotoCase>([
+  {
+    name: 'a clock and code close to the last heading',
+    cells: [
+      [20, 20, 'Course'],
+      [540, 20, 'Time'],
+      [800, 20, 'Room'],
+      [20, 32, 'ART 20'],
+      [540, 32, '08:00 - 09:05'],
+      [20, 100, 'CSE 30'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '08:00', end: '09:05', room: '', issues: ['noDays', 'noRoom'] },
+  },
+])('$name', checkPhoto)
+
+it.each<PhotoCase>([
+  {
+    name: 'a lecture hall number before Section',
+    cells: [
+      [180, 20, 'Section'],
+      [400, 20, 'Course'],
+      [580, 20, 'Days'],
+      [20, 80, 'Kresge Acad 3201'],
+      [400, 165, 'CSE 30'],
+    ],
+    expected: { course: 'CSE 30', days: [], start: '', end: '', room: '', issues: ['noDays', 'noRoom', 'noTime'] },
+  },
+])('$name', checkPhoto)
+
+it.each<PhotoCase>([
+  {
+    name: 'a weekday beneath Met in Days Met',
+    cells: [
+      [30, 30, 'Course Name'],
+      [188.6, 30, 'Days Met'],
+      [374.3, 30, 'Time'],
+      [30, 88.1, 'CHEM 1B'],
+      [251.8, 158.7, 'T'],
+      [324.7, 158.7, '3:20PM - 4:55PM'],
+    ],
+    width: 9.027268833480774,
+    expected: { course: 'CHEM 1B', days: [1], start: '15:20', end: '16:55', room: '', issues: ['guessedCourse', 'noRoom'] },
+  },
+  {
+    name: 'a weekday beneath a nearby units heading',
+    cells: [
+      [20, 20, 'Course'],
+      [180, 20, 'Days Units'],
+      [540, 20, 'Time'],
+      [20, 80, 'ART 20'],
+      [214, 80, 'Mon'],
+    ],
+    expected: { course: 'ART 20', days: [0], start: '', end: '', room: '', issues: ['guessedDays', 'noRoom', 'noTime'] },
+  },
+  {
+    name: 'Exam overlaps the Days Times heading',
+    cells: [
+      [20, 20, 'Course'],
+      [180, 20, 'Days Times'],
+      [240, 44, 'Exam'],
+      [600, 44, 'Instructor'],
+      [20, 120, 'CSE 30'],
+      [260, 120, 'M'],
+    ],
+    expected: { course: 'CSE 30', days: [0], start: '', end: '', room: '', issues: ['guessedDays', 'noRoom', 'noTime'] },
+  },
+])('$name', checkPhoto)
