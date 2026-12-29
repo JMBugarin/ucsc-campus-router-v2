@@ -4,7 +4,7 @@ import { Dimensions, Keyboard, ScrollView, StyleSheet, type ViewStyle } from 're
 import type { TestInstance } from 'test-renderer';
 
 import { tabBarHeight } from '@/components/tab-bar';
-import { goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
+import { doubleTap, goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 import { announced } from '@/test/voice-over';
@@ -122,17 +122,12 @@ describe('Schedule', () => {
   it('a double tap opens one form, for a class, a new class, a paste and for Remove all', async () => {
     const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
     await openApp(rig, 'schedule');
-    const twice = async (button: TestInstance) => {
-      await fireEvent.press(button);
-      await fireEvent.press(button);
-      await settle();
-    };
     for (const [button, title] of [['Add a class', 'Add a class'], ['Paste from MyUCSC', 'Paste from MyUCSC'], ['Remove all classes', 'Remove all classes?']] as const) {
-      await twice(screen.getByRole('button', { name: button }));
+      await doubleTap(screen.getByRole('button', { name: button }));
       expect(screen.getAllByRole('header', { name: title })).toHaveLength(1);
       await tapText('Cancel');
     }
-    await twice(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[0]!);
+    await doubleTap(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[0]!);
     await fireEvent.changeText(screen.getByLabelText('Room'), 'Thim Lecture 003');
     await tapText('Save');
     expect(screen.queryByText('Edit class')).toBeNull();
@@ -140,6 +135,26 @@ describe('Schedule', () => {
     expect(rig.schedule.stored).toEqual([meeting({ location: 'Thim Lecture 003' })]);
     await openClass('XYZ 10 Lecture');
     expect(screen.getByText('Edit class')).toBeOnTheScreen();
+  });
+
+  it('a double tap in the form opens one picker for a time or a date, and one search for the room', async () => {
+    const answers: ((none: null) => void)[] = [];
+    const pick = jest.fn(() => new Promise<null>((resolve) => answers.push(resolve)));
+    const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate: pick, pickTime: pick });
+    try {
+      await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'schedule');
+      await openClass('XYZ 10 Lecture');
+      for (const [n, name] of [/^Starts/, /^Ends/, /^First day/, /^Last day/].entries()) {
+        await doubleTap(screen.getByRole('button', { name }));
+        expect(pick).toHaveBeenCalledTimes(n + 1);
+        answers[n]!(null);
+        await settle();
+      }
+      await doubleTap(screen.getByRole('button', { name: 'Find the room' }));
+      expect(screen.getAllByLabelText('Building and room')).toHaveLength(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('opens no form with the old values while a change is saved', async () => {
@@ -406,6 +421,24 @@ describe('Schedule', () => {
       } finally {
         spy.mockRestore();
       }
+    });
+
+    it('opens no form with the old values while Try again saves', async () => {
+      const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+      await openApp(rig, 'schedule');
+      await openClass('XYZ 10 Lecture');
+      await fireEvent.changeText(screen.getByLabelText('Title (optional)'), 'Sample Title');
+      rig.schedule.saveFails = new Error('disk full');
+      await tapText('Save');
+      rig.schedule.saveFails = null;
+      const hold = Promise.withResolvers<void>();
+      rig.schedule.saveHold = hold.promise;
+      await tapText('Try again');
+      await openClass('XYZ 10 Lecture');
+      expect(screen.queryByText('Edit class')).toBeNull();
+      hold.resolve();
+      await settle();
+      expect(screen.getByDisplayValue('Sample Title')).toBeOnTheScreen();
     });
 
     it('says so for the Undo of a deletion', async () => {

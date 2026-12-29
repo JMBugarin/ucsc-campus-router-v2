@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 
-import { openApp, settle, tapLabel, tapText } from '@/test/app';
+import { doubleTap, openApp, settle, tapLabel, tapText } from '@/test/app';
 import { FakeTransit } from '@/test/fakes';
 import { repoRoot, testCampus } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
@@ -95,6 +95,12 @@ describe('feedback on a room', () => {
     await settle();
     await write('How to find the room', 'Right');
     expect(screen.getByDisplayValue('Right')).toBeOnTheScreen();
+  });
+
+  it('a double tap opens one note', async () => {
+    await openRoom(new TestRig({ transit: new FakeTransit() }));
+    await doubleTap(screen.getByText('Add a tip'));
+    expect(screen.getAllByLabelText('How to find the room')).toHaveLength(1);
   });
 
   it('sends a tip, trimmed, and keeps the text when sending fails', async () => {

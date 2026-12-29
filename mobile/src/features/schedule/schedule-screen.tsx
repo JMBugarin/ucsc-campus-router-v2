@@ -33,8 +33,6 @@ import type { LocationInfo, Meeting } from './meeting';
 import type { ImportSummary } from './schedule-controller';
 import { useStoreChange } from './use-store-change';
 
-type Busy = { label: string; note?: string } | null;
-
 export function ScheduleScreen() {
   const s = useServices();
   const { open } = useOverlay();
@@ -43,11 +41,12 @@ export function ScheduleScreen() {
   const snackbar = useSnackbar();
   const schedule = useStore(s.schedule);
   const locations = valueOf(useStore(s.locations)) ?? [];
-  const [busy, setBusy] = useState<Busy>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
   const say = (message: string) => snackbar.show({ message, durationMs: 8000 });
 
   const run = (working: string, action: () => Promise<string>) => store(async () => {
-    setBusy({ label: working });
+    setBusy(working);
     let message: string;
     try {
       message = await action();
@@ -67,11 +66,11 @@ export function ScheduleScreen() {
     try {
       const path = await alone(() => reader.pick());
       if (path == null) return;
-      setBusy({ label: 'Reading your picture…', note: 'The picture stays on this phone.' });
+      setReading(true);
       try {
         parsed = parseSchedule(await reader.recognize(path));
       } finally {
-        setBusy(null);
+        setReading(false);
         try {
           await reader.release(path);
         } catch {
@@ -120,7 +119,10 @@ export function ScheduleScreen() {
     await run('Checking the class…', async () => (await s.schedule.add(result.draft.toMeeting())).message);
   };
 
-  const change = async (meeting: Meeting) => {
+  const change = async (row: Meeting) => {
+    // An Undo or a Try again can still be on its way to the phone.
+    const meeting = await s.schedule.asSaved(row);
+    if (meeting === null) return;
     const result = await open<Edit>((close) => (
       <ClassEditor title="Edit class" initial={ClassDraft.fromMeeting(meeting)} saveLabel="Save" removeLabel="Delete class" saved onceAllowed close={close} />
     ));
@@ -163,7 +165,7 @@ export function ScheduleScreen() {
   });
 
   const view = shown(schedule);
-  const idle = busy === null;
+  const idle = busy === null && !reading;
   const today = isoDate(pacificTime(s.clock()));
   const PasteButton = s.pictures ? OutlinedButton : FilledButton;
   return (
@@ -174,7 +176,11 @@ export function ScheduleScreen() {
         <OutlinedButton label="Calendar file" icon="calendar" style={styles.action} onPress={idle ? () => void alone(calendar) : null} />
         <OutlinedButton label="Add a class" icon="plus" style={styles.action} onPress={idle ? () => void alone(add) : null} />
       </View>
-      {busy !== null ? <Working label={busy.label} note={busy.note} /> : null}
+      {reading ? (
+        <Working label="Reading your picture…" note="The picture stays on this phone." />
+      ) : busy !== null ? (
+        <Working label={busy} />
+      ) : null}
       {view.kind === 'loading' ? (
         <View style={styles.center}>
           <Spinner />

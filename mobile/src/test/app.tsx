@@ -74,6 +74,12 @@ export async function tap(element: TestInstance): Promise<void> {
   await settle();
 }
 
+/** Taps a button again before the first tap shows anything. */
+export async function doubleTap(element: TestInstance): Promise<void> {
+  await fireEvent.press(element);
+  await tap(element);
+}
+
 export const tapText = (text: string | RegExp) => tap(screen.getByText(text));
 
 /** Taps a button by what a screen reader says for it. */

@@ -4,7 +4,7 @@ import { Dimensions, Platform } from 'react-native';
 import { nameInset } from '@/components/surfaces';
 import { transitDirectionsUri, walkingDirectionsUri, walkTarget } from '@/features/directions/directions';
 import { Meeting } from '@/features/schedule/meeting';
-import { goToTab, openApp, tapLabel, tapText } from '@/test/app';
+import { doubleTap, goToTab, openApp, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon, testCampus, testHousing } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 import { utcMs } from '@/lib/time/tz-date-time';
@@ -151,11 +151,11 @@ describe('Today', () => {
     mapTabShowing();
   });
 
-  it('a tap on the date opens the calendar', async () => {
+  it('a tap on the date opens the calendar, and a double tap opens one', async () => {
     onPlatform('ios');
     await openApp(new TestRig({ stored: [everyDay()], now: mondayNoon }));
-    await tapLabel('Today, Mon, Oct 12');
-    expect(screen.getByText('Select date')).toBeOnTheScreen();
+    await doubleTap(screen.getByLabelText('Today, Mon, Oct 12'));
+    expect(screen.getAllByText('Select date')).toHaveLength(1);
   });
 
   it('an online class has nothing to walk to', async () => {
