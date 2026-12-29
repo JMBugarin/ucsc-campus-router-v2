@@ -31,4 +31,4 @@ The phone app can't do these yet:
 - For buses: how late each one is, METRO's service alerts, where the buses are and how full. The web also carries METRO's schedule for when the live service is down.
 - The page about the campus shuttles, and the note about parking permits.
 
-The phone app has two things that the web doesn't: reminders while the app is closed, and import from a calendar file.
+The phone app has three things that the web doesn't: reminders while the app is closed, import from a calendar file, and a page with a whole week.
