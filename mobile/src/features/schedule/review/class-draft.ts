@@ -113,7 +113,8 @@ export class ClassDraft {
       end: m.end,
       location: m.location,
       startDate: m.startDate,
-      endDate: m.endDate,
+      // The one day of an event is not the last day of a class that it becomes.
+      endDate: m.days.length === 0 ? null : m.endDate,
       once: m.days.length === 0,
       skipDates: m.skipDates,
     });

@@ -72,7 +72,9 @@ describe('ClassDraft', () => {
   it('a one-time event has one date and no days', () => {
     const once = ready.copyWith({ once: true, days: [], skipDates: ['2026-10-14'] });
     expect(once.toMeeting()).toMatchObject({ days: [], startDate: '2026-09-24', endDate: '2026-09-24', skipDates: [] });
-    expect(ClassDraft.fromMeeting(once.toMeeting())).toMatchObject({ once: true, issue: null });
+    const event = ClassDraft.fromMeeting(once.toMeeting());
+    expect(event).toMatchObject({ once: true, issue: null });
+    expect(event.copyWith({ once: false, days: [1] }).issue).toEqual({ field: 'dates', text: 'Pick the first and last dates.' });
     const undated = new ClassDraft({ id: 1, course: 'A 1', start: '09:00', end: '10:00', once: true });
     expect(undated.issue).toEqual({ field: 'dates', text: 'Pick the date.' });
   });
