@@ -5,6 +5,7 @@ import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
 import { FilledButton, TextButton } from '@/components/buttons';
 import { Text } from '@/components/text';
+import { on, parse, ratio, type Rgb } from '@/test/contrast';
 import { categoryColors, categoryInk, darkColors, lightColors, secondLine, toneColor, toneWash, withAlpha, type AppColors, type Category, type ColorToken } from '@/theme/colors';
 import { elevation, radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
@@ -15,28 +16,6 @@ jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule
 const colorScheme = jest.requireMock<{ default: jest.Mock }>('react-native/Libraries/Utilities/useColorScheme').default;
 
 const web = (file: string) => readFileSync(join(__dirname, '../../../web/src', file), 'utf8');
-
-type Rgb = readonly [number, number, number];
-
-const parse = (hex: string): { rgb: Rgb; a: number } => {
-  const n = (i: number) => parseInt(hex.slice(i, i + 2), 16);
-  return { rgb: [n(1), n(3), n(5)], a: hex.length === 9 ? n(7) / 255 : 1 };
-};
-
-const lin = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : Math.pow((v / 255 + 0.055) / 1.055, 2.4));
-const lum = ([r, g, b]: Rgb) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-
-/** What shows of [color] on [back]. */
-function on(back: Rgb, color: string, strength = 1): Rgb {
-  const { rgb, a } = parse(color);
-  const mix = (i: 0 | 1 | 2) => a * strength * rgb[i] + (1 - a * strength) * back[i];
-  return [mix(0), mix(1), mix(2)];
-}
-
-function ratio(color: string, back: Rgb): number {
-  const [x, y] = [lum(on(back, color)), lum(back)];
-  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-}
 
 /** The colors that fill areas of the map. The blur of the glass spreads its thin lines and its labels over them. */
 function mapColors(theme: 'LIGHT' | 'DARK'): Rgb[] {

@@ -9,6 +9,24 @@ type WebLayer = StyleSpecification['layers'][number];
 const web = { light: buildStyle('light'), dark: buildStyle('dark') };
 const sourceOf = (layer: WebLayer) => ('source' in layer ? layer.source : null);
 
+/** Text of the web map that is under 4.5:1 there gets these colors on the phone. */
+const parkingCount = { 'parking-cluster': { 'circle-color': '#5b687c', 'circle-opacity': 1 } };
+const phonePaint: Record<Theme, Record<string, object>> = {
+  light: { ...parkingCount, 'water-label': { 'text-color': '#396d9b' }, 'class-label': { 'text-color': '#0a66cc' } },
+  dark: parkingCount,
+};
+
+const phoneLayer = (theme: Theme) => (l: WebLayer): WebLayer => {
+  // A single number as the padding of an icon closes the app on Android, so it goes in a list.
+  const padding = l.type === 'symbol' ? l.layout?.['icon-padding'] : undefined;
+  const paint = phonePaint[theme][l.id];
+  return {
+    ...l,
+    ...(paint && { paint: { ...l.paint, ...paint } }),
+    ...(typeof padding === 'number' && { layout: { ...l.layout, 'icon-padding': [padding] } }),
+  } as WebLayer;
+};
+
 /** The web map's style without its own data: land, terrain, water, buildings, roads, paths and their names. */
 function baseStyle(theme: Theme): StyleSpecification {
   const { sources, layers } = web[theme];
@@ -16,24 +34,20 @@ function baseStyle(theme: Theme): StyleSpecification {
   return {
     ...web[theme],
     sources: tiles,
-    layers: layers.filter((l) => {
-      const source = sourceOf(l);
-      return source === null || source in tiles;
-    }),
+    layers: layers
+      .filter((l) => {
+        const source = sourceOf(l);
+        return source === null || source in tiles;
+      })
+      .map(phoneLayer(theme)),
   };
 }
 
 export const mapStyles = { light: baseStyle('light'), dark: baseStyle('dark') };
 
-/** A single number as the padding of an icon closes the app on Android, so it goes in a list. */
-function phoneLayer(l: WebLayer): WebLayer {
-  const padding = l.type === 'symbol' ? l.layout?.['icon-padding'] : undefined;
-  return l.type === 'symbol' && typeof padding === 'number' ? { ...l, layout: { ...l.layout, 'icon-padding': [padding] } } : l;
-}
-
 /** What the web map draws from one of its own sources, the lowest layer first. */
 export const layersOf = (theme: Theme, source: string): WebLayer[] =>
-  web[theme].layers.filter((l) => sourceOf(l) === source).map(phoneLayer);
+  web[theme].layers.filter((l) => sourceOf(l) === source).map(phoneLayer(theme));
 
 const parking = web.light.sources.parking;
 /** How the web map groups its parking lots. */

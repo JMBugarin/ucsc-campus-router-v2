@@ -47,6 +47,7 @@ Both apps have one look: the campus map behind every page, one glass panel over 
 |---|---|
 | The tabs are at the bottom of the panel, with Settings as the fourth | A phone is held there. The tabs go away while the keyboard is open |
 | The glass has a stronger tint | The blur on a phone has no brightness filter, and text needs a contrast of 4.5:1 over every map color |
+| On the map, the parking counts, the day's classes and the names of water are darker | They had less than 4.5:1 there. `mobile/src/features/map/map-style.ts` sets their colors |
 | Android, and an iPhone before iOS 26, draw opaque panels | The app has no blur there, so its panels look like "Opaque panels" on the web |
 | The largest type sizes are bigger, and rows go below each other | Text follows the phone's own size setting, up to 200 percent on Android and 357 percent on an iPhone |
 | Walk there and Bus instead of Directions | The phone's maps app does the directions |

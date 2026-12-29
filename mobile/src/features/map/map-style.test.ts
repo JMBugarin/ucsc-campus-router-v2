@@ -1,3 +1,6 @@
+import { on, parse, ratio } from '@/test/contrast';
+
+import { palette } from '../../../../web/src/map/style';
 import { layersOf, mapCredits, mapStyles, parkingClusters } from './map-style';
 
 /** The hosts of the addresses in the style. The links inside its credits don't count: the map does not open them. */
@@ -29,6 +32,33 @@ describe('map style', () => {
       layersOf('light', source).flatMap((l) => (l.type === 'symbol' && l.layout?.['icon-padding'] !== undefined ? [l.layout['icon-padding']] : [])),
     );
     expect(paddings).toEqual([[3], [4], [4], [2]]);
+  });
+
+  it.each(['light', 'dark'] as const)('the text of every layer is at least 4.5:1 in %s, on land, water and forest', (theme) => {
+    const drawn = [...mapStyles[theme].layers, ...['parking', 'places', 'classes', 'selected'].flatMap((source) => layersOf(theme, source))];
+    const texts = drawn.flatMap((l) => (l.type === 'symbol' && l.layout?.['text-field'] !== undefined ? [l] : []));
+    expect(texts.map((l) => l.id)).toEqual([
+      'road-label', 'water-label', 'place-label',
+      'parking-cluster-count', 'parking-pin', 'place-pin', 'place-pin-minor', 'place-pin-housing', 'class-label', 'selected-pin',
+    ]);
+    const { land, water, wood, hillShadow } = palette(theme);
+    const areas = {
+      land: parse(land).rgb,
+      water: parse(water).rgb,
+      forest: parse(wood).rgb,
+      'a shaded slope': on(parse(land).rgb, hillShadow, 0.3),
+      'forest on a shaded slope': on(parse(wood).rgb, hillShadow, 0.3),
+    };
+    const weak = texts.flatMap((l) => {
+      const halo = l.paint?.['text-halo-color'];
+      const circle = drawn.find((c) => c.type === 'circle' && c.id === l.id.replace('-count', ''))?.paint as Record<string, unknown> | undefined;
+      const [behind, strength] = halo === undefined ? [circle!['circle-color'], circle!['circle-opacity'] ?? 1] : [halo, 1];
+      return Object.entries(areas).flatMap(([area, color]) => {
+        const found = ratio(l.paint!['text-color'] as string, on(color, behind as string, strength as number));
+        return found >= 4.5 ? [] : [`${l.id} on ${area}: ${found.toFixed(2)}`];
+      });
+    });
+    expect(weak).toEqual([]);
   });
 
   it('credits the tiles, the map data and the terrain', () => {
