@@ -1,3 +1,4 @@
+import { MAX_DELAY } from './schedule'
 import type { Departure, Departures } from './serviceClient'
 
 export type ServiceState = 'off' | 'loading' | 'unavailable' | 'fresh' | 'stale' | 'scheduled'
@@ -28,5 +29,5 @@ export function predictedDelay(predictions: Departure[], trip: string, stop: str
   const p = predictions.find(x => x.trip === trip && x.stop === stop)
   if (!p) return null
   const delay = p.time - nowEpoch - (scheduledSecs - nowSecs)
-  return Math.abs(delay) > 6 * 3600 ? null : delay
+  return Math.abs(delay) > MAX_DELAY ? null : delay
 }
