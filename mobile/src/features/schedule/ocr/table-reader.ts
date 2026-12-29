@@ -95,7 +95,7 @@ function columnsOf(tokens: Token[], h: number): Column[] {
       if (['nbr', '#', 'no', 'num', 'number'].includes(at(i + 1) ?? '\u0000')) {
         kind = 'nbr';
         consumed = 1;
-      } else if (!hasNbr) {
+      } else if (!hasNbr || at(i + 1) === 'name') {
         columns.push(column('course', sorted[i]!.left, { weak: true, right: sorted[i]!.right }));
       }
     } else if (w.startsWith('start') && w.includes('/')) {
@@ -469,7 +469,8 @@ function moveToCells(columns: Column[], headings: Token[], region: VisualLine[],
       ...headings.filter((t) => t.left < c.left - 0.6 * h).map((t) => t.right),
       ...columns.filter((other) => other.left < c.left).map((other) => other.left + 1.5 * h),
     );
-    const lefts = starts.filter((t) => (c.kind !== 'instructor' || (!numbered.has(t) && !typedKinds(t.text)?.kinds.has('days'))) && t.left > before && t.left < c.left + 0.7 * h).map((t) => t.left);
+    const lefts = starts.filter((t) => (c.kind !== 'course' || !/^\d+$/.test(t.text)) &&
+      (c.kind !== 'instructor' || (!numbered.has(t) && !typedKinds(t.text)?.kinds.has('days'))) && t.left > before && t.left < c.left + 0.7 * h).map((t) => t.left);
     const at = (x: number) => lefts.filter((y) => Math.abs(y - x) < 0.4 * h).length;
     const most = Math.max(...lefts.map(at));
     return most > Math.max(1, at(c.left)) ? { ...c, left: Math.min(...lefts.filter((x) => at(x) === most)) } : c;
@@ -497,7 +498,7 @@ const endsCourse = (subject: string, number: string) => {
 /** An initial and surname may arrive as two words or as one protected name. */
 function startsName(words: readonly Token[], i: number): boolean {
   const first = words[i];
-  return !!first && (first.line === words[i + 1]?.line || /^[A-Z]\. \w/.test(first.text));
+  return !!first && !first.text.startsWith('.') && (first.line === words[i + 1]?.line || /^[A-Z]\. \w/.test(first.text));
 }
 
 /** Initials can have exactly the spacing of the preceding days. Look across the cell boundary too. */
@@ -543,6 +544,25 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
   for (const [i, t] of words.entries()) {
     const last = words[i - 1];
     const before = kinds[i - 1] ?? null;
+    // A second weekday under a separate heading can be a deadline or office hour.
+    if (typedKinds(t.text)?.kinds.has('days') && table.unnamed.some((x) =>
+      !isHeaderWord(wordOf(x)) && Math.abs(x.left - t.left) < 0.7 * table.h &&
+      table.columns.every((c) => !dayColumn(c.kind) || Math.abs(c.left - t.left) > 2 * table.h))) {
+      kinds.push(null);
+      continue;
+    }
+    if (typedKinds(t.text)?.kinds.has('days') && /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}\/\d{1,2})/i.test(words[i + 1]?.text ?? '') &&
+      table.unnamed.some((x) => x.left >= t.left && x.left <= t.right + table.h)) {
+      kinds.push(null);
+      continue;
+    }
+    // A number can reach the Name heading in a narrow Course Name cell.
+    if (before === 'course' && last && endsCourse(last.text, t.text) &&
+      ((t.left - last.right < table.h && table.columns.some((c) => c.kind === 'title' && Math.abs(c.left - t.right) < 2 * table.h)) ||
+        table.unnamed.some((x) => /^no\.?$/i.test(x.text) && Math.abs(x.left - t.left) < table.h))) {
+      kinds.push('course');
+      continue;
+    }
     // A right-aligned subject can begin under Description while its number
     // sits under Class. Keep the pair together when it spans that heading.
     const number = words[i + 1];
@@ -949,7 +969,10 @@ function readBand(
     for (const [kind, tokens] of cells[k]!) {
       const text = textOf(tokens);
       // days beside a time on two lines are between its two parts
-      const isBetween = kind === 'daysTimes' && findTimeRange(text) === null;
+      // A comma can continue the day list below an intervening clock range.
+      const continued = tokens.some((t) => t.text.endsWith(',') && findDays(t.text)) &&
+        tokens.some((t) => hasClock(t.text) && tokens.some((u) => u.centerY > t.centerY + h / 2 && findDays(u.text)));
+      const isBetween = kind === 'daysTimes' && (continued || !findTimeRange(text));
       const isDay = (t: Token) => isBetween && typedKinds(t.text)?.kinds.has('days') === true;
       row.cells.set(kind, isBetween ? `${textOf(tokens.filter(isDay))} ${textOf(tokens.filter((t) => !isDay(t)))}` : text);
     }

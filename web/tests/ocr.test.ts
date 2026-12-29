@@ -1784,17 +1784,17 @@ describe('a letter or a 1 that can be a bar', () => {
   })
 })
 
-function positioned(cells: [number, number, string][], width = 8) {
+function positioned(cells: [number, number, string][], width = 8, height = 20, pageWidth = 2048, pageHeight = 1024) {
   const lines = cells.map(([left, y, text]) => {
     let x = left
     const words = text.split(' ').map((word) => {
-      const box = new Box(x, y, x + width * word.length, y + 20)
+      const box = new Box(x, y, x + width * word.length, y + height)
       x = box.right + width
       return { text: word, box }
     })
-    return { text, words, box: new Box(left, y, x - width, y + 20), confidence: 1 }
+    return { text, words, box: new Box(left, y, x - width, y + height), confidence: 1 }
   })
-  return parseSchedule({ width: 2048, height: 1024, lines }).rows
+  return parseSchedule({ width: pageWidth, height: pageHeight, lines }).rows
 }
 
 describe('ownership of days and clocks', () => {
@@ -2045,4 +2045,106 @@ it('measures unequal weekday names from their common right edge', () => {
     [2426, 640, 'ECON 113'], [2426, 665, '14:00 - 15:00'], [2426, 690, 'Oakes 222'],
   ], 7)
   expect(rows.map((r) => r.days)).toEqual([[5], [0], [2], [4]])
+})
+it('keeps a detached period with the instructor beside a wrapped clock', () => {
+  const rows = positioned([
+    [45, 150, 'Course'], [253, 150, 'Days'], [398, 150, 'Time'], [554, 150, 'Location'], [783, 150, 'Instructor'],
+    [399, 206, '6:00 PM -'], [554, 206, 'Kresge Clrm'], [46, 224, 'MATH 21'], [251, 224, 'Th'],
+    [399, 242, '8:00 PM'], [554, 242, '325'], [783, 224, 'S'], [802, 225, '. Rivera'],
+    [44, 316, 'AM 10'], [253, 317, 'MoWe'], [400, 300, '7:10 PM -'], [552, 300, 'J Baskin Engr'],
+    [804, 317, '. Lee'], [399, 334, '8:45 PM'], [555, 334, '152'],
+  ], 11)
+  expect(rows[0].days).toEqual([3])
+})
+
+it('reads finals before days', () => {
+  const rows = positioned([
+    [55, 20, 'Course'], [255, 20, 'Finals'], [455, 20, 'Days'],
+    [650, 20, 'Times'], [880, 20, 'Room'], [20, 80, 'STAT 5'],
+    [185, 80, 'Tuesday, Dec 8'], [410, 80, 'Mon, Wed, Fri'], [575, 80, '11:40 AM-1:15 PM'],
+    [805, 80, 'Media Theater M110'],
+  ], 12.5, 23, 1073, 440)
+  expect(rows.some((r) => r.course === 'STAT 5' && r.start === '11:40' && r.days.join('') === '024')).toBe(true)
+})
+
+it('reads finals before one day', () => {
+  const rows = positioned([
+    [20, 20, 'Course'], [140, 20, 'Finals'], [310, 20, 'Day'],
+    [420, 20, 'Class Time'], [560, 20, 'Location'], [560, 80, 'Baskin'],
+    [20, 120, 'LING 50'], [140, 120, 'Tuesday, Dec 8'], [310, 120, 'Mon'],
+    [420, 120, '1:30-3:05pm'], [560, 120, 'Auditorium'], [560, 150, '101'],
+  ], 11, 22, 832, 800)
+  expect(rows.some((r) => r.course === 'LING 50' && r.start === '13:30' && r.days.join('') === '0')).toBe(true)
+})
+
+it('reads office hours before days', () => {
+  const rows = positioned([
+    [20, 20, 'Class'], [140, 20, 'Office Hours'], [290, 20, 'Day/Time'],
+    [660, 20, 'Room'], [20, 60, 'CSE 30'], [140, 60, 'Tue 2pm'],
+    [290, 60, 'MWF 9:20 AM - 10:25 AM'], [660, 60, 'Thimann Lecture 003'], [20, 95, 'MATH 19A'],
+    [140, 95, 'Mon 1pm'], [290, 95, 'Tu 11:40 AM - 1:15 PM'], [660, 95, 'Cowell Acad 113'],
+  ], 10.5, 21, 1000, 260)
+  expect(rows.some((r) => r.course === 'CSE 30' && r.start === '09:20' && r.days.join('') === '024')).toBe(true)
+  expect(rows.some((r) => r.course === 'MATH 19A' && r.start === '11:40' && r.days.join('') === '1')).toBe(true)
+})
+
+it('reads row number beside the course', () => {
+  const rows = positioned([
+    [65, 20, 'Course Name'], [230, 20, 'Day'], [365, 20, 'Times'],
+    [540, 20, 'Location'], [65, 50, 'CRWN 1'], [20, 85, '3'],
+    [65, 85, 'FILM 20A'], [200, 85, 'Tue Thu'], [305, 85, '9:20am - 10:25am'],
+    [485, 85, 'Nat Sci 2 Annex 101'],
+  ], 12, 21, 973, 245)
+  expect(rows.some((r) => r.course === 'FILM 20A' && r.start === '09:20' && r.days.join('') === '13')).toBe(true)
+})
+
+it('reads subject and number in two columns', () => {
+  const rows = positioned([
+    [20, 20, 'Class Number'], [180, 20, 'Subject'], [280, 20, 'No.'],
+    [350, 20, 'Day'], [470, 20, 'TIME'], [610, 20, 'Building & Room'],
+    [20, 60, '26047'], [180, 60, 'EART'], [280, 60, '5'],
+    [350, 60, 'Wed'], [470, 60, '19:10-20:45'], [610, 60, 'Steven Acad 150'],
+  ], 12.5, 21, 1310, 480)
+  expect(rows.some((r) => r.course === 'EART 5' && r.start === '19:10' && r.days.join('') === '2')).toBe(true)
+})
+
+it('reads row number becomes a course number', () => {
+  const rows = positioned([
+    [130, 20, 'Class'], [180, 20, 'Name'], [330, 20, 'Days'],
+    [375, 20, '&'], [395, 20, 'Times'], [545, 20, 'Room'],
+    [20, 50, '2'], [90, 50, 'OCEA'], [150, 50, '1'],
+    [165, 50, 'The'], [200, 50, 'Oceans'], [360, 50, 'Online'],
+    [300, 85, 'Mon'], [340, 85, '2:40PM-3:45PM'], [485, 85, 'Media'],
+    [540, 85, 'Theater'], [605, 85, 'M110'], [20, 115, '4'],
+  ], 10.5, 21, 856, 281)
+  expect(rows.some((r) => r.course === 'OCEA 1' && r.start === '14:40' && r.days.join('') === '0')).toBe(true)
+})
+
+it('reads teacher Thu Le under Lecturer', () => {
+  const rows = positioned([
+    [20, 20, 'Class'], [140, 20, 'Lecturer'], [250, 20, 'Day/Time'],
+    [620, 20, 'Room'], [20, 60, 'CSE 30'], [140, 60, 'Thu Le'],
+    [250, 60, 'MWF 9:20 AM - 10:25 AM'], [620, 60, 'Thimann Lecture 003'], [20, 95, 'MATH 19A'],
+    [140, 95, 'Mo Salah'], [250, 95, 'Tu 11:40 AM - 1:15 PM'], [620, 95, 'Cowell Acad 113'],
+  ], 10.5, 21, 1000, 260)
+  expect(rows.some((r) => r.course === 'CSE 30' && r.start === '09:20' && r.days.join('') === '024')).toBe(true)
+  expect(rows.some((r) => r.course === 'MATH 19A' && r.start === '11:40' && r.days.join('') === '1')).toBe(true)
+})
+
+it('reads class name and class nbr', () => {
+  const rows = positioned([
+    [20, 20, 'Class Name'], [170, 20, 'Class Nbr'], [330, 20, 'Day/Time'],
+    [520, 20, 'Location'], [510, 90, 'R Carson'], [30, 100, 'BME 160'],
+    [190, 100, '57231'], [310, 100, 'Tu 08:00-09:35'], [510, 110, 'Acad 240'],
+  ], 11, 22, 887, 696)
+  expect(rows.some((r) => r.course === 'BME 160' && r.start === '08:00' && r.days.join('') === '1')).toBe(true)
+})
+
+it('reads days in two lines', () => {
+  const rows = positioned([
+    [20, 20, 'Class Name'], [456, 20, 'Day'], [842, 20, 'Where'],
+    [456, 80, 'Monday, Wednesday, '], [20, 92, 'HAVC 10: Art of Africa'], [698, 92, '12:00 - 13:05'],
+    [842, 92, 'Media Theater M110'], [456, 104, 'Friday'],
+  ], 9.5, 20, 1149, 380)
+  expect(rows.some((r) => r.course === 'HAVC 10' && r.start === '12:00' && r.days.join('') === '024')).toBe(true)
 })
