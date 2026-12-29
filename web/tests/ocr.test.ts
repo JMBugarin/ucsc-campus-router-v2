@@ -2014,3 +2014,12 @@ it('keeps the second day before a grouped name', () => {
   ])
   expect(rows[0].days).toEqual([0, 2])
 })
+
+it('keeps a numeric section note with its course when the clock wraps', () => {
+  const rows = positioned([
+    [40, 60, 'CSE 30 - Programming'], [40, 140, 'Section'], [310, 140, 'Days & Times'], [640, 140, 'Room'],
+    [40, 180, 'LEC 01'], [310, 180, 'MoWe 5:20PM - 6:55PM'], [640, 180, 'Cowell Acad 113'],
+    [40, 220, 'XYZ 01A - 123'], [310, 245, 'Fr 8:00AM - 9:05AM'], [640, 245, 'Merrill Acad 102'],
+  ])
+  expect(rows.map((r) => r.course)).toEqual(['CSE 30', 'CSE 30'])
+})
