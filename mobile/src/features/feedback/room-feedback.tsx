@@ -6,7 +6,7 @@ import { useAnnouncement } from '@/components/announcement';
 import { Problem } from '@/components/banner';
 import { FilledButton, TextButton } from '@/components/buttons';
 import { ActionChip, OutlinedField } from '@/components/fields';
-import { Dialog, useOverlay } from '@/components/overlay';
+import { Dialog, useAlone, useOverlay } from '@/components/overlay';
 import { useSnackbar } from '@/components/snackbar';
 import { Text } from '@/components/text';
 import type { FeedbackResult } from '@/lib/transit/transit-client';
@@ -49,11 +49,12 @@ const notes: Record<NoteKind, { title: string; label: string; placeholder: strin
 
 /** Opens the note, sends it and says thanks. The note stays open with its text until it was sent or cancelled. */
 function useNote(): (place: string, kind: NoteKind, initial?: string) => Promise<void> {
-  const overlay = useOverlay();
+  const { open } = useOverlay();
+  const alone = useAlone();
   const snackbar = useSnackbar();
   return async (place, kind, initial = '') => {
     Keyboard.dismiss();
-    const sent = await overlay.open<true>((close) => <NoteDialog place={place} kind={kind} initial={initial} close={close} />);
+    const sent = await alone(() => open<true>((close) => <NoteDialog place={place} kind={kind} initial={initial} close={close} />));
     if (sent) snackbar.show({ message: notes[kind].thanks });
   };
 }

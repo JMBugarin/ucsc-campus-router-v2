@@ -5,7 +5,7 @@ import { useServices, useStore } from '@/app-services';
 import { Banner } from '@/components/banner';
 import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { OutlinedField } from '@/components/fields';
-import { Dialog, dialogTextStyle, useOverlay } from '@/components/overlay';
+import { Dialog, dialogTextStyle, useAlone, useOverlay } from '@/components/overlay';
 import { PanelPage } from '@/components/panel';
 import { LinearProgress, Spinner } from '@/components/progress';
 import { useSnackbar } from '@/components/snackbar';
@@ -37,6 +37,7 @@ type Busy = { label: string; note?: string } | null;
 export function ScheduleScreen() {
   const s = useServices();
   const { open } = useOverlay();
+  const alone = useAlone();
   const snackbar = useSnackbar();
   const schedule = useStore(s.schedule);
   const locations = valueOf(useStore(s.locations)) ?? [];
@@ -91,7 +92,7 @@ export function ScheduleScreen() {
   };
 
   const paste = async () => {
-    const text = await open<string>((close) => <PasteDialog close={close} />);
+    const text = await alone(() => open<string>((close) => <PasteDialog close={close} />));
     if (text === undefined || text.trim() === '') return;
     await run('Reading your schedule…', async () => (await s.schedule.importText(text)).message);
   };
@@ -113,15 +114,15 @@ export function ScheduleScreen() {
   const add = async () => {
     const term = termFor(s.terms, isoDate(pacificTime(s.clock())));
     const draft = new ClassDraft({ id: 0, component: 'Lecture', startDate: term?.start, endDate: term?.end });
-    const result = await open<Edit>((close) => <ClassEditor title="Add a class" initial={draft} saveLabel="Add" onceAllowed close={close} />);
+    const result = await alone(() => open<Edit>((close) => <ClassEditor title="Add a class" initial={draft} saveLabel="Add" onceAllowed close={close} />));
     if (result?.kind !== 'save') return;
     await run('Checking the class…', async () => (await s.schedule.add(result.draft.toMeeting())).message);
   };
 
   const change = async (meeting: Meeting) => {
-    const result = await open<Edit>((close) => (
+    const result = await alone(() => open<Edit>((close) => (
       <ClassEditor title="Edit class" initial={ClassDraft.fromMeeting(meeting)} saveLabel="Save" removeLabel="Delete class" saved onceAllowed close={close} />
-    ));
+    )));
     if (result === undefined) return;
     if (result.kind === 'remove') return remove(meeting);
     const edited = result.draft.toMeeting();
@@ -131,7 +132,7 @@ export function ScheduleScreen() {
   };
 
   const confirmClear = async () => {
-    const ok = await open<boolean>((close) => (
+    const ok = await alone(() => open<boolean>((close) => (
       <Dialog
         title="Remove all classes?"
         onDismiss={() => close()}
@@ -143,7 +144,7 @@ export function ScheduleScreen() {
         }>
         <DialogText>This clears the schedule saved on this phone.</DialogText>
       </Dialog>
-    ));
+    )));
     if (ok === true) await s.schedule.clear();
   };
 

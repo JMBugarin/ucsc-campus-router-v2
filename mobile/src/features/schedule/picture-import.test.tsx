@@ -199,6 +199,19 @@ it.each(['Cancel', 'Cancel import', 'back'])('asks before discarding with %s', a
   expect(rig.schedule.stored).toHaveLength(0);
 });
 
+it('opens one form and one question after a double tap', async () => {
+  await setup().read();
+  for (const [button, title, back] of [[/^XYZ 10 Lecture/, 'Edit class', 'Cancel'], ['Cancel import', 'Discard this import?', 'Keep checking']] as const) {
+    const once = screen.getByRole('button', { name: button });
+    await fireEvent.press(once);
+    await fireEvent.press(once);
+    await settle();
+    expect(screen.getAllByText(title)).toHaveLength(1);
+    await tap(screen.getAllByRole('button', { name: back }).at(-1)!);
+    absent(title);
+  }
+});
+
 it('marks uncertain days without preventing save', async () => {
   await setup(cards('MoWer')).read();
   shows('Found 2 classes, 1 needs a look.');

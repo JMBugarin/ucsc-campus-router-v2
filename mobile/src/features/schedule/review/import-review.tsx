@@ -9,7 +9,7 @@ import { FilledButton, IconButton, LabelLimit, OutlinedButton, TextButton, touch
 import { GlassSurface } from '@/components/glass';
 import { sheetCorner, sheetGap } from '@/components/grabber';
 import { Modal } from '@/components/modal';
-import { Dialog, OverlayHost, useOverlay } from '@/components/overlay';
+import { Dialog, OverlayHost, useAlone, useOverlay } from '@/components/overlay';
 import { isoOf, localDateOf, usePickers } from '@/components/pickers';
 import { SnackbarHost, useSnackbar, useSnackbarFloor } from '@/components/snackbar';
 import { Card } from '@/components/surfaces';
@@ -49,6 +49,7 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
   const { schedule, clock, terms } = useServices();
   const { colors } = useTheme();
   const { open } = useOverlay();
+  const alone = useAlone();
   const snackbar = useSnackbar();
   const { pickDate } = usePickers();
   const [dates, setDates] = useState<{ start: string; end: string } | null>(() => termFor(terms, isoDate(pacificTime(clock()))));
@@ -90,26 +91,26 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
     });
   };
   const edit = async (draft: ClassDraft) => {
-    const result = await open<Edit>((done) => <ClassEditor title="Edit class" initial={draft} saveLabel="Done" removeLabel="Remove" check={check} close={done} />);
+    const result = await alone(() => open<Edit>((done) => <ClassEditor title="Edit class" initial={draft} saveLabel="Done" removeLabel="Remove" check={check} close={done} />));
     if (!result) return;
     if (result.kind === 'remove') return remove(draft);
     if (result.draft.startDate !== dates?.start || result.draft.endDate !== dates?.end) setUndated((ids) => { const next = new Set(ids); next.delete(draft.id); return next; });
     replace(result.draft);
   };
   const find = async (draft: ClassDraft) => {
-    const place = await open<Place>((done) => <RoomFinder initial={draft.location} close={done} />);
+    const place = await alone(() => open<Place>((done) => <RoomFinder initial={draft.location} close={done} />));
     if (place) replace(draft.copyWith({ location: place.query }));
   };
   const cancel = async () => {
     if (saving) return;
-    if (!count || await open<boolean>((done) => (
+    if (!count || await alone(() => open<boolean>((done) => (
       <Dialog title="Discard this import?" onDismiss={() => done()} actions={<>
         <TextButton label="Keep checking" onPress={() => done(false)} />
         <FilledButton label="Discard" onPress={() => done(true)} />
       </>}>
         <Text>Nothing has been saved.</Text>
       </Dialog>
-    ))) close();
+    )))) close();
   };
   useEffect(() => { backRef.current = cancel; });
   const save = async () => {
@@ -155,7 +156,7 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
               <Card style={styles.dates}>
                 <Text style={type.subhead}>{dates ? 'The picture shows no dates for some classes, so they run ' + dateLabel(dates.start) + ' to ' + dateLabel(dates.end) + '.'
                   : 'The picture shows no dates for some classes. Choose when they run.'}</Text>
-                <OutlinedButton icon="calendar" style={styles.start} label={dates ? 'Change dates' : 'Choose dates'} onPress={() => void chooseDates()} />
+                <OutlinedButton icon="calendar" style={styles.start} label={dates ? 'Change dates' : 'Choose dates'} onPress={() => void alone(chooseDates)} />
               </Card>
             )}
             {drafts.map((d) => (

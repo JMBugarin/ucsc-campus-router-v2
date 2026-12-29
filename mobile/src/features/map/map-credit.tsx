@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { useServices } from '@/app-services';
 import { IconButton, TextButton } from '@/components/buttons';
-import { Dialog, useOverlay } from '@/components/overlay';
+import { Dialog, useAlone, useOverlay } from '@/components/overlay';
 import { Text } from '@/components/text';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
@@ -13,6 +13,7 @@ import { mapCredits } from './map-style';
 export function MapCredit() {
   const { openUrl } = useServices();
   const { open } = useOverlay();
+  const alone = useAlone();
   const show = () =>
     open((close) => (
       <Dialog title="Map credits" onDismiss={() => close()} actions={<TextButton label="Close" onPress={() => close()} />}>
@@ -27,7 +28,7 @@ export function MapCredit() {
         ))}
       </Dialog>
     ));
-  return <IconButton icon="info" tooltip="Map credits" onPress={() => void show()} />;
+  return <IconButton icon="info" tooltip="Map credits" onPress={() => void alone(show)} />;
 }
 
 const styles = StyleSheet.create({

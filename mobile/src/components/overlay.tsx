@@ -82,6 +82,20 @@ export function useOverlay(): Overlays {
   return overlays;
 }
 
+/** Opens one thing at a time, and answers undefined to a second tap, which can land before the first thing shows. */
+export function useAlone(): <T>(work: () => Promise<T>) => Promise<T | undefined> {
+  const busy = useRef(false);
+  return async (work) => {
+    if (busy.current) return undefined;
+    busy.current = true;
+    try {
+      return await work();
+    } finally {
+      busy.current = false;
+    }
+  };
+}
+
 /** Android opens no keyboard for a field that took focus before its dialog's window did, so the field takes it again. */
 function openKeyboard() {
   if (Platform.OS !== 'android' || Keyboard.isVisible()) return;

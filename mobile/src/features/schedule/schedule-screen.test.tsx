@@ -117,6 +117,51 @@ describe('Schedule', () => {
     }
   });
 
+  it('a double tap opens one form, for a class, a new class, a paste and for Remove all', async () => {
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    await openApp(rig, 'schedule');
+    const twice = async (button: TestInstance) => {
+      await fireEvent.press(button);
+      await fireEvent.press(button);
+      await settle();
+    };
+    for (const [button, title] of [['Add a class', 'Add a class'], ['Paste from MyUCSC', 'Paste from MyUCSC'], ['Remove all classes', 'Remove all classes?']] as const) {
+      await twice(screen.getByRole('button', { name: button }));
+      expect(screen.getAllByRole('header', { name: title })).toHaveLength(1);
+      await tapText('Cancel');
+    }
+    await twice(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[0]!);
+    await fireEvent.changeText(screen.getByLabelText('Room'), 'Thim Lecture 003');
+    await tapText('Save');
+    expect(screen.queryByText('Edit class')).toBeNull();
+    expect(screen.getByText('Saved XYZ 10 Lecture.')).toBeOnTheScreen();
+    expect(rig.schedule.stored).toEqual([meeting({ location: 'Thim Lecture 003' })]);
+    await openClass('XYZ 10 Lecture');
+    expect(screen.getByText('Edit class')).toBeOnTheScreen();
+  });
+
+  it('keeps each skipped day, also after a double tap on Skip a day', async () => {
+    const answers: ((day: Date) => void)[] = [];
+    const pickDate = jest.fn(() => new Promise<Date | null>((resolve) => answers.push(resolve)));
+    const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate, pickTime: jest.fn() });
+    try {
+      const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+      await openApp(rig, 'schedule');
+      await openClass('XYZ 10 Lecture');
+      for (const [n, day] of [14, 16].entries()) {
+        await fireEvent.press(screen.getByText('Skip a day'));
+        await fireEvent.press(screen.getByText('Skip a day'));
+        expect(answers).toHaveLength(n + 1);
+        answers[n]!(new Date(2026, 9, day));
+        await settle();
+      }
+      await tapText('Save');
+      expect(rig.schedule.stored[0]!.skipDates).toEqual(['2026-10-14', '2026-10-16']);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('a one-time event can be changed and stays one', async () => {
     const rig = new TestRig({ stored: [once('Visit', '2026-10-30')], now: mondayNoon });
     await openApp(rig, 'schedule');

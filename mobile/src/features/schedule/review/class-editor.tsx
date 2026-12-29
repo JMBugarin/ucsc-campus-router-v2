@@ -7,7 +7,7 @@ import { Banner } from '@/components/banner';
 import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { TwoUp } from '@/components/controls';
 import { ActionChip, Dropdown, OutlinedField } from '@/components/fields';
-import { Dialog, useOverlay } from '@/components/overlay';
+import { Dialog, useAlone, useOverlay } from '@/components/overlay';
 import { hhmm, isoOf, localDateOf, usePickers } from '@/components/pickers';
 import { SwitchRow } from '@/components/rows';
 import { Text } from '@/components/text';
@@ -60,6 +60,7 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
 }) {
   const { clock } = useServices();
   const { open } = useOverlay();
+  const alone = useAlone();
   const { pickDate, pickTime } = usePickers();
   const { width, fontScale } = useWindowDimensions();
   const [draft, setDraft] = useState(initial);
@@ -77,16 +78,16 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
   const wrong = (field: FormField) => issue?.field === field;
 
   const find = async () => {
-    const place = await open<Place>((done) => <RoomFinder initial={draft.location} close={done} />);
+    const place = await alone(() => open<Place>((done) => <RoomFinder initial={draft.location} close={done} />));
     if (place) update({ location: place.query });
   };
   const date = async (key: 'startDate' | 'endDate') => {
-    const picked = await pickDate({ initial: localDateOf(draft[key] ?? '') ?? new Date(), first: new Date(2020, 0, 1), last: new Date(2100, 0, 1) });
+    const picked = await alone(() => pickDate({ initial: localDateOf(draft[key] ?? '') ?? new Date(), first: new Date(2020, 0, 1), last: new Date(2100, 0, 1) }));
     if (picked) update({ [key]: isoOf(picked) });
   };
   const time = async (key: 'start' | 'end') => {
     const [hour = 9, minute = 0] = (draft[key] ?? '09:00').split(':').map(Number);
-    const picked = await pickTime({ hour, minute });
+    const picked = await alone(() => pickTime({ hour, minute }));
     if (picked) update({ [key]: hhmm(picked) });
   };
   const skip = async () => {
@@ -94,7 +95,7 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
     const first = localDateOf(draft.startDate ?? '') ?? new Date(2020, 0, 1);
     const last = localDateOf(draft.endDate ?? '') ?? new Date(2100, 0, 1);
     const now = localDateOf(today)!;
-    const picked = await pickDate({ title: 'Day to skip', initial: now < first ? first : now > last ? last : now, first, last: last < first ? first : last });
+    const picked = await alone(() => pickDate({ title: 'Day to skip', initial: now < first ? first : now > last ? last : now, first, last: last < first ? first : last }));
     if (!picked) return;
     const skipDates = [...new Set([...draft.skipDates.filter((d) => d >= today), isoOf(picked)])].sort();
     if (skipDates.length > Meeting.maxSkipDates) setIssue({ field: 'skipDates', text: "Can't skip another day: too many days are already skipped." });

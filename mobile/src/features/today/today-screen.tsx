@@ -7,7 +7,7 @@ import { Banner } from '@/components/banner';
 import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { GlassIconButton } from '@/components/controls';
 import { Icon, type IconName } from '@/components/icon';
-import { PopupMenuButton } from '@/components/overlay';
+import { PopupMenuButton, useAlone } from '@/components/overlay';
 import { PanelPage } from '@/components/panel';
 import { usePickers } from '@/components/pickers';
 import { Spinner } from '@/components/progress';
@@ -135,6 +135,7 @@ function DayHead({ viewDay }: { viewDay: Day | null }) {
   const router = useRouter();
   const { colors: c } = useTheme();
   const { pickDate } = usePickers();
+  const alone = useAlone();
   const meetings = valueOf(useStore(s.schedule)) ?? [];
   const nowPacific = pacificTime(useStore(s.now));
   const today = utcDay(nowPacific.year, nowPacific.month, nowPacific.day);
@@ -153,7 +154,7 @@ function DayHead({ viewDay }: { viewDay: Day | null }) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={viewDay === null ? `Today, ${dayLabel(today)}` : dayLabel(shown)}
-          onPress={() => void pick()}
+          onPress={() => void alone(pick)}
           hitSlop={{ top: space.sm }}
           style={({ pressed }) => [styles.date, pressed && { backgroundColor: c.fillPress }]}>
           {({ pressed }) => (
