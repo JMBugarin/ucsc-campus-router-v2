@@ -34,9 +34,15 @@ The pins of the day are behind Today and Week. The Map tab shows the campus with
 - **Contrast.** I measured the smallest text in screenshots with forest, a pale plaza, many labels and water behind the panel. The lowest was 5.0:1 on both phones.
 - **Large text.** At the iPhone's largest size and at twice the normal size on Android, I went through every page and dialog. Text wraps, and a dialog scrolls when it doesn't fit.
 - **On its side.** Every page and dialog, on both. The panel moves to the left and the map stays beside it. While you type on Android, you see the app and not only the keyboard's own text field.
-- **Small phones.** Many Android phones are 360 dp wide, and Android's largest display size makes them 320 dp wide. I gave the emulator both widths, upright and on its side, at normal and double text size. The small iPhone was an iPhone SE.
+- **Small phones.** Many Android phones are 360 dp wide, and Android's largest display size makes them 320 dp wide. I gave the emulator both widths, upright and on its side, at normal and double text size. The small iPhone was an iPhone SE, which is 375 points wide. For 320 points, the narrowest an iPhone can be, I made the app's window narrower on it.
 - **iPad.** Every page and dialog on an iPad mini simulator, upright and on its side.
 - **Settings of the phone.** Reduce Transparency, Increase Contrast and Reduce Motion on the iPhone, and animations off on Android.
+- **The iPhone again on December 29, 2026.** After the last changes to colors, switches, buttons and the review's close button, I went through them in light, dark and the largest text, at 402 and 320 points. I also tapped twice fast on everything that opens something, and only one window opened each time. I found and fixed five things:
+  - Discarding an import while the tip on a class was still being sent left an empty window over the app, and nothing could be tapped.
+  - At 320 points the calendar lost its Saturday column. It uses wheels there now.
+  - At the largest text, "Couldn't save your classes on this phone." had almost no room and its Try again button was off the screen.
+  - At the largest text, only the first word of the message under Skip a day was visible.
+  - The number of today was hard to read in the dark calendar.
 - **Back on Android.** The back button closes the open dialog first, then the place, then the search, and leaves the app from the Map tab.
 - **Update from the app before the new look.** I gave that app the four classes, a home, a lead time and a skipped day, turned reminders on, and installed the new one over it on Android. Everything stayed, and the 12 alarms had the same times, each once.
 
@@ -54,6 +60,7 @@ On December 26, 2026, before the new look, I also checked these on both phones:
 - On an iPhone, if you change the text size from the largest to normal while Classmap is open, the example text in the Course field sits too low until you open the app again.
 - The iPhone's calendar writes the names of the weekdays in a gray of its own, which has 3.3:1 on the light dialog. The app can't change it.
 - In dark, the number of today is weaker than the others in that calendar. If you choose today, it has 3.3:1, because the iPhone writes it in white on the app's blue. If you choose another day, today is blue and has 3.7:1 to 4.1:1. A lighter or darker blue makes one of the two worse.
+- At 320 points and the largest text, an iPhone breaks a few long words inside, such as Appearance and Wednesday.
 - I have not tried a physical phone since the new look, VoiceOver itself, a picture taken with a phone's camera, or an Android version before 16.
 
 ## Bus stops and room feedback on both phones
@@ -75,7 +82,7 @@ On December 26, 2026, I checked a development build of the `feat/expo-departures
 
 On December 26, 2026, I checked reminders on the iPhone 18 Pro simulator (iOS 27.2, development build) and the Pixel 9a emulator (Android 16, release build) with invented classes.
 
-- [iPhone](ios/reminder.png) and [Android](android/reminder.png) show the test notification from Settings, taken again on December 28 with the new look.
+- [iPhone](ios/reminder.png) and [Android](android/reminder.png) show the test notification from Settings, taken again on December 28 and 29 with the new look.
 - With the app in the background, the iPhone's reminder for a 4:16 AM class came at 4:06 with sound.
 - With the app closed, Android's reminders came on the second, with sound and vibration. One still came after I restarted the emulator and left the app closed.
 - Android 16 muted a reminder that came while an earlier one was still in the list. Reminders now share [one group](android/reminders-group.png), and each one makes a sound. The picture shows the group on Tuesday, January 5, at 5:30 PM, ten minutes before CSE 130.
