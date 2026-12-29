@@ -1,16 +1,19 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
 import { IconButton } from '@/components/buttons';
 import { PanelPage } from '@/components/panel';
-import { ListRow } from '@/components/rows';
-import { Card } from '@/components/surfaces';
+import { sectionText } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { valueOf } from '@/lib/async-value';
 import { holidaysOf } from '@/lib/campus/terms';
+import { clock12 } from '@/lib/format';
 import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
+import { edge, radii, space } from '@/theme/scale';
+import { type } from '@/theme/typography';
+import { useTheme } from '@/theme/use-theme';
 
 import { dayLabel, type Day } from './day-plan';
 import { scheduleSpan, weekDayText, weekFrom, type WeekDay } from './week';
@@ -55,23 +58,53 @@ export function WeekScreen() {
   );
 }
 
+/** A day under its name, with a row for each class. The whole day is one button, which opens it in Today. */
 function WeekRow({ day, isToday, isShown, onPress }: { day: WeekDay; isToday: boolean; isShown: boolean; onPress: () => void }) {
-  const quiet = day.classes.length === 0;
+  const { colors: c } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const name = isToday ? `Today, ${dayLabel(day.day)}` : dayLabel(day.day);
+  const times = day.classes.map((o) => `${clock12(o.start.hour, o.start.minute)}–${clock12(o.end.hour, o.end.minute)}`);
+  const spoken = day.classes.map((o, i) => `${o.label}, ${times[i]}, ${o.meeting.location || 'No room'}.`);
   return (
-    <Card style={styles.card}>
-      <ListRow
-        title={isToday ? `Today, ${dayLabel(day.day)}` : dayLabel(day.day)}
-        subtitle={weekDayText(day)}
-        selected={isShown}
-        quiet={quiet}
-        onPress={onPress}
-      />
-    </Card>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[`${name}.`, weekDayText(day), ...spoken].join(' ')}
+      accessibilityState={{ selected: isShown }}
+      onPress={onPress}>
+      {({ pressed }) => {
+        const face = [styles.class, { backgroundColor: pressed ? c.fillPress : isShown ? c.accentTint : c.fill }, isShown && edge(c.accentLine)];
+        return (
+          <>
+            <View style={styles.name}>
+              <Text style={[type.caption, sectionText]} color="labelSecondary">{name}</Text>
+            </View>
+            {day.classes.length === 0 ? (
+              <View style={face}>
+                <Text style={type.footnote} color="labelSecondary">{weekDayText(day)}</Text>
+              </View>
+            ) : null}
+            {day.classes.map((o, i) => (
+              <View key={`${o.label}|${times[i]}|${i}`} style={face}>
+                <Text style={[type.footnote, styles.time, { width: 124 * fontScale }]} color="labelSecondary">{times[i]}</Text>
+                <View style={[styles.main, { flexBasis: 110 * fontScale }]}>
+                  <Text style={[type.callout, styles.course]}>{o.label}</Text>
+                  <Text style={type.caption} color="labelSecondary">{o.meeting.location || 'No room'}</Text>
+                </View>
+              </View>
+            ))}
+          </>
+        );
+      }}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   range: { flex: 1, textAlign: 'center' },
-  card: { marginTop: 6 },
+  name: { paddingTop: space.md, paddingBottom: space.xxs, paddingHorizontal: space.sm },
+  class: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, marginBottom: space.xxs, paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radii.card, minHeight: space.tapMin, alignItems: 'center' },
+  time: { maxWidth: '100%', fontVariant: ['tabular-nums'] },
+  main: { flexGrow: 1, flexShrink: 1, gap: 1 },
+  course: { fontWeight: '600' },
 });

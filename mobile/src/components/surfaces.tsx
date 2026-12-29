@@ -110,11 +110,14 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, { backgroundColor: c.fill }, edge(c.separator), style]}>{children}</View>;
 }
 
+/** The look of a small heading, with `type.caption`. */
+export const sectionText = { fontWeight: '600', letterSpacing: 0.7, textTransform: 'uppercase' } as const;
+
 /** The small heading over a part of a page. */
 export function SectionLabel({ children, style }: { children: string; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.section, style]}>
-      <Text accessibilityRole="header" style={[type.caption, styles.sectionText]} color="labelSecondary">{children}</Text>
+      <Text accessibilityRole="header" style={[type.caption, sectionText]} color="labelSecondary">{children}</Text>
     </View>
   );
 }
@@ -147,6 +150,5 @@ const styles = StyleSheet.create({
   action: { marginTop: space.xs },
   card: { borderRadius: radii.card, overflow: 'hidden' },
   section: { paddingTop: space.md, paddingBottom: space.xxs },
-  sectionText: { fontWeight: '600', letterSpacing: 0.7, textTransform: 'uppercase' },
   divider: { height: 1, alignSelf: 'stretch' },
 });
