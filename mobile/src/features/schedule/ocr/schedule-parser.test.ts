@@ -207,7 +207,7 @@ describe('leveling a schedule photo', () => {
   });
 
   it.each([
-    [1.06, 'Pat Doe', '', ' unsureText'],
+    [1.06, 'Pat Doe', '', ''],
     [3.5, 'Pat Doe', ' unsureText', ''],
     [1.5, 'Pat Day', '', ''],
   ])('asks only about the rooms that leveling changes (%s degrees)', (angle, teacher, first, second) => {
@@ -278,7 +278,7 @@ describe('leveling a schedule photo', () => {
     ]);
   });
 
-  it('asks about dates that leveling changes', () => {
+  it('keeps the correct dates after leveling', () => {
     const { lines, rowAt } = turned(-1.5);
     const row = rowAt([40, 170, 400, 590]);
     row(100, 'Course', 'Days & Times', 'Room', 'Start/End Date');
@@ -288,7 +288,7 @@ describe('leveling a schedule photo', () => {
     for (const page of [lines, withWordSlope(0.1, lines)]) {
       expect(read(page)).toEqual([
         'CSE 30 024 09:20-10:25 Oakes 222 2026-09-24',
-        'HIS 10 13 13:20-14:55 Thimann 101 2026-11-02 unsureText',
+        'HIS 10 13 13:20-14:55 Thimann 101 2026-11-02',
         'ECON 113 4 17:20-18:55 Oakes 105 2026-09-24',
       ]);
     }
@@ -906,10 +906,11 @@ describe('a cell that does not start at its heading', () => {
       { 40: '1:20PM-2:25PM', 330: 'TuTh', 460: 'CSE 30', 640: 'Thimann 101' },
       'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
     ],
-  ])('is read whole: %s', (_, heads, cells, expected) => {
+  ])('is read whole: %s', (name, heads, cells, expected) => {
+    const checkDays = /^(the last of three days|days with wide spaces, close beside a section)/.test(name);
     const result = table(heads, cells);
     expect(briefs(result)).toEqual([expected]);
-    expect(issuesOf(result.rows[0]!)).toEqual(new Set());
+    expect(issuesOf(result.rows[0]!)).toEqual(new Set(checkDays ? ['guessedDays'] : []));
   });
 
   it.each<Cells>([{ 40: 'CSE', 106: '30', 170: 'Systems' }, { 40: 'CSE30', 126: 'Systems' }])('leaves the title of a course beside it: %j', (course) => {
@@ -2799,4 +2800,20 @@ it('keeps the first course beside Class Search below a heading', () => {
     [800, 98, 'Oakes 105'],
   ]);
   expect(rows.map((r) => r.course)).toEqual(['CSE 30', 'ART 20']);
+});
+
+it('checks a final weekday under another heading', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [190, 20, 'Days'],
+    [320, 20, 'Final'],
+    [520, 20, 'Time'],
+    [780, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [190, 80, 'Mon'],
+    [320, 80, 'Wed'],
+    [520, 80, '08:00 - 09:05'],
+    [780, 80, 'Oakes 222'],
+  ]);
+  expect(rows[0]!.issues.has('guessedDays')).toBe(true);
 });

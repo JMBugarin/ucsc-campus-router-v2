@@ -585,6 +585,48 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
   return kinds;
 }
 
+function dayHeadings(band: Band, h: number) {
+  const columns = band.columns.filter((c) => dayColumn(c.kind));
+  const own = new Set<Token>();
+  const all = band.lines.flatMap((l) => l.tokens);
+  for (const line of band.lines) {
+    for (const [i, t] of line.tokens.entries()) {
+      if (otherEvents.has(wordOf(t)) || !columns.some((c) => t.left >= c.left && t.left < (c.right ?? c.left))) continue;
+      own.add(t);
+      const next = line.tokens[i + 1];
+      if (next && next.left - t.right <= 0.7 * h && !isHeaderWord(wordOf(next)) &&
+          !otherEvents.has(wordOf(next)) && !/^(?:units|credits|status|grading)$/.test(wordOf(next))) own.add(next);
+    }
+  }
+  return { own: [...own], other: all.filter((t) => !own.has(t)) };
+}
+
+function misplacedDay(lines: VisualLine[], days: readonly number[], headings: ReturnType<typeof dayHeadings>, h: number) {
+  if (!headings.own.length) return false;
+  const suspect = new Set<number>();
+  const supported = new Set<number>();
+  for (const line of lines) {
+    for (const cell of parts(line, 0.6 * h)) {
+      const overlaps = (t: Token) => t.left < cell.at(-1)!.right && t.right > cell[0]!.left;
+      const elsewhere = headings.other.some(overlaps) && !headings.own.some(overlaps);
+      for (const t of cell) {
+        const match = findDays(t.text);
+        if (!match || match.from !== 0 || match.to !== t.text.replace(/[,;]+$/, '').length || /^US$/i.test(t.text)) continue;
+        const previous = line.tokens[line.tokens.indexOf(t) - 1];
+        const initial = previous && /[a-z]/i.test(previous.text) &&
+          ((/,$/.test(previous.text) && /^[MTWRFSU]$/.test(t.text)) || /^[MTWRFSU] [MTWRFSU]/.test(t.text));
+        for (const day of match.days) {
+          if (!days.includes(day)) {
+            if (headings.own.some((x) => x.left < t.right && x.right > t.left)) return true;
+          } else if (elsewhere || (initial && !findDays(t.text.slice(1))?.days.includes(day))) suspect.add(day);
+          else supported.add(day);
+        }
+      }
+    }
+  }
+  return [...suspect].some((day) => !supported.has(day));
+}
+
 const daySeparator = /^[+/&,|•·-]+$/;
 const monthName = /^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)$/i;
 
@@ -885,6 +927,7 @@ function readBand(
     return (k: number) => shifted.has(k) && gaps.some((y) =>
       y === anchors[k - 1]?.y || y === anchors[k + 1]?.y || Math.abs(y - anchors[k]!.y) < 2 * reach);
   }
+  const headings = dayHeadings(band, h);
   const labels = band.lines.flatMap((l) => l.tokens.map((t) => wordOf(t)));
   const otherDays = labels.some((label) => otherEvents.has(label)) || labels.filter((label) => /^days?$/.test(label)).length > 1;
   const displacedDays = check(true);
@@ -898,8 +941,9 @@ function readBand(
     // A day under an unfamiliar heading can have no cell at all.
     // Check the complete visual lines, keeping the parsed cells unchanged.
     const assigned = new Set(row.tokens);
-    const words = region.flatMap((line) => line.tokens.some((t) => assigned.has(t)) ? line.tokens : []);
-    row.checkDays = (days) => checkTableDays(words, cells[k]!, days, otherDays, h);
+    const rowLines = region.filter((line) => line.tokens.some((t) => assigned.has(t)));
+    const words = rowLines.flatMap((line) => line.tokens);
+    row.checkDays = (days) => misplacedDay(rowLines, days, headings, h) || checkTableDays(words, cells[k]!, days, otherDays, h);
     row.displacedTime = columns.some((c) => c.askTime) || displacedTime(k);
     for (const [kind, tokens] of cells[k]!) {
       row.cells.set(
