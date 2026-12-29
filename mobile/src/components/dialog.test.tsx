@@ -36,7 +36,7 @@ it('leaves a line and the main action above a landscape keyboard', () => {
 
 describe.each([[667, 375, 206, 3.571], [568, 320, 200, 2.5]])('%d × %d', (width, height, keyboard, scale) => {
   it.each([
-    ['Paste here', 'Paste from MyUCSC', 'Import'],
+    ['Schedule text', 'Paste from MyUCSC', 'Import'],
     ['Course', 'Add a class', 'Add'],
     ['How to find the room', 'Add a tip', 'Send'],
   ])('keeps %s and both actions in their own scroll views', async (label, open, primary) => {

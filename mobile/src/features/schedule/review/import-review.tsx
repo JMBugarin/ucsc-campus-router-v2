@@ -26,7 +26,7 @@ import { useTheme } from '@/theme/use-theme';
 import type { ParsedSchedule } from '../ocr/parsed-row';
 import type { ImportSummary } from '../schedule-controller';
 import { ClassDraft, roomNeedsLook } from './class-draft';
-import { ClassEditor, type Edit } from './class-editor';
+import { ClassEditor, dateLabel, type Edit } from './class-editor';
 import { Note, RoomFinder, RoomNote, useRoomCheck, useRooms, type RoomCheck } from './rooms';
 
 type Props = { parsed: ParsedSchedule; close: (summary?: ImportSummary) => void };
@@ -131,8 +131,7 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
       <GlassSurface strong radius={{ top: radii.panel, bottom: sheetCorner(0, safe.bottom) }} style={styles.sheet} contentStyle={[styles.inside, { paddingBottom: below - sheetGap }]}>
         <View accessibilityViewIsModal onAccessibilityEscape={() => void cancel()} style={styles.fill}>
           <View style={styles.bar}>
-            <Text style={styles.fill} variant="displayMedium" accessibilityRole="header">Check your classes</Text>
-            <IconButton tooltip="Cancel import" icon="close" onPress={saving ? null : () => void cancel()} />
+            <Text maxFontSizeMultiplier={2} variant="titleLarge" accessibilityRole="header">Check your classes</Text>
           </View>
           <ScrollView style={styles.fill} contentContainerStyle={styles.list}>
             {looks > 0 ? (
@@ -152,7 +151,7 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
             )}
             {drafts.some((d) => undated.has(d.id)) && (
               <Card style={styles.dates}>
-                <Text style={type.subhead}>{dates ? 'The picture shows no dates for some classes, so they run ' + dates.start + ' to ' + dates.end + '.'
+                <Text style={type.subhead}>{dates ? 'The picture shows no dates for some classes, so they run ' + dateLabel(dates.start) + ' to ' + dateLabel(dates.end) + '.'
                   : 'The picture shows no dates for some classes. Choose when they run.'}</Text>
                 <OutlinedButton icon="calendar" style={styles.start} label={dates ? 'Change dates' : 'Choose dates'} onPress={() => void chooseDates()} />
               </Card>
@@ -165,8 +164,8 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
           </ScrollView>
           <View style={[styles.save, { borderTopColor: colors.separator }]} onLayout={(e) => setSaveBar(e.nativeEvent.layout.height)}>
             <LabelLimit.Provider value={2}>
+              <TextButton label="Cancel" onPress={saving ? null : () => void cancel()} />
               <FilledButton icon="check" label={'Save ' + amount} onPress={saving || invalid || !count ? null : () => void save()} />
-              <OutlinedButton label="Cancel" onPress={saving ? null : () => void cancel()} />
             </LabelLimit.Provider>
           </View>
         </View>
@@ -187,7 +186,7 @@ function DraftCard({ draft: d, room, onEdit, onFind, onRemove, onUse }: {
   const beside = useWindowDimensions().fontScale <= 1.5;
   const { suggestion } = room;
   const lost = roomNeedsLook(room.state);
-  const when = [d.daysLabel, d.timeLabel].filter(Boolean).join('  ');
+  const when = [d.daysLabel, d.timeLabel].filter(Boolean).join(' · ');
   const editButton = <TextButton label="Edit" onPress={onEdit} />;
   return (
     <Card style={(d.problem || d.flagged || lost) && edge(d.problem ? c.danger : withAlpha(c.warning, 0.5), 1.5)}>
@@ -225,7 +224,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   sheet: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center', marginBottom: sheetGap },
   inside: { flex: 1, overflow: 'hidden' },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingTop: space.xs, paddingStart: space.md, paddingEnd: space.xs },
+  bar: { paddingTop: space.lg, paddingBottom: space.sm, paddingHorizontal: space.lg },
   list: { paddingHorizontal: space.sm, paddingBottom: space.sm, gap: space.xs },
   dates: { padding: space.sm, gap: space.xxs },
   start: { alignSelf: 'flex-start' },
@@ -234,5 +233,5 @@ const styles = StyleSheet.create({
   end: { alignItems: 'flex-end', justifyContent: 'space-between' },
   notes: { paddingStart: space.sm, paddingBottom: 10, gap: space.xxs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' },
-  save: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.xs, borderTopWidth: StyleSheet.hairlineWidth },
+  save: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', columnGap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.xs, borderTopWidth: StyleSheet.hairlineWidth },
 });

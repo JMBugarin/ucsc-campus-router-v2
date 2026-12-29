@@ -39,13 +39,13 @@ describe('Today', () => {
     expect(screen.getByText('Add your classes')).toBeOnTheScreen();
 
     await tapText('Go to Schedule');
-    expect(screen.getByText('My schedule')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Schedule' })).toBeOnTheScreen();
     expect(screen.queryByText('Add your classes')).toBeNull();
   });
 
   it('with no classes it still offers the map', async () => {
     await openApp(new TestRig({ now: mondayNoon }));
-    await tapText('Find a room on the map');
+    await tapText('Find a room');
     mapTabShowing();
   });
 

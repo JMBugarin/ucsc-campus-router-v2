@@ -1,12 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
 import { IconButton } from '@/components/buttons';
 import { PanelPage } from '@/components/panel';
-import { pageWidth } from '@/components/panel-layout';
-import { sectionText } from '@/components/surfaces';
+import { ClassLine, SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { valueOf } from '@/lib/async-value';
 import { holidaysOf } from '@/lib/campus/terms';
@@ -59,47 +58,34 @@ export function WeekScreen() {
   );
 }
 
-const timeWidth = 124;
-
 /** A day under its name, with a row for each class. The whole day is one button, which opens it in Today. */
 function WeekRow({ day, isToday, isShown, onPress }: { day: WeekDay; isToday: boolean; isShown: boolean; onPress: () => void }) {
   const { colors: c } = useTheme();
-  const window = useWindowDimensions();
-  const { fontScale } = window;
-  const stacked = (timeWidth + 110) * fontScale > pageWidth(window) - 30;
   const name = isToday ? `Today, ${dayLabel(day.day)}` : dayLabel(day.day);
-  const times = day.classes.map((o) => `${clock12(o.start.hour, o.start.minute)}–${clock12(o.end.hour, o.end.minute)}`);
-  const spoken = day.classes.map((o, i) => `${o.label}, ${times[i]}, ${o.meeting.location || 'No room'}.`);
+  const classes = day.classes.map((o) => ({
+    title: o.label,
+    when: `${clock12(o.start.hour, o.start.minute)}–${clock12(o.end.hour, o.end.minute)}`,
+    room: o.meeting.location || 'No room',
+  }));
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[`${name}.`, weekDayText(day), ...spoken].join(' ')}
+      accessibilityLabel={[`${name}.`, weekDayText(day), ...classes.map(({ title, when, room }) => `${title}, ${when}, ${room}.`)].join(' ')}
       accessibilityState={{ selected: isShown }}
       onPress={onPress}>
-      {({ pressed }) => {
-        const face = [styles.class, !stacked && styles.beside, { backgroundColor: pressed ? c.fillPress : isShown ? c.accentTint : c.fill }, isShown && edge(c.accentLine)];
-        return (
-          <>
-            <View style={styles.name}>
-              <Text style={[type.caption, sectionText]} color="labelSecondary">{name}</Text>
+      {({ pressed }) => (
+        <>
+          <SectionLabel spoken={false}>{name}</SectionLabel>
+          {classes.length === 0 ? (
+            <View style={[styles.none, { backgroundColor: pressed ? c.fillPress : isShown ? c.accentTint : c.fill }, isShown && edge(c.accentLine)]}>
+              <Text style={type.footnote} color="labelSecondary">{weekDayText(day)}</Text>
             </View>
-            {day.classes.length === 0 ? (
-              <View style={face}>
-                <Text style={type.footnote} color="labelSecondary">{weekDayText(day)}</Text>
-              </View>
-            ) : null}
-            {day.classes.map((o, i) => (
-              <View key={`${stacked}|${i}`} style={face}>
-                <Text style={[type.footnote, styles.time, !stacked && { width: timeWidth * fontScale }]} color="labelSecondary">{times[i]}</Text>
-                <View style={[styles.main, !stacked && styles.grow]}>
-                  <Text style={[type.callout, styles.course]}>{o.label}</Text>
-                  <Text style={type.caption} color="labelSecondary">{o.meeting.location || 'No room'}</Text>
-                </View>
-              </View>
-            ))}
-          </>
-        );
-      }}
+          ) : null}
+          {classes.map(({ title, when, room }, i) => (
+            <ClassLine key={i} when={when} title={title} lines={[room]} pressed={pressed} selected={isShown} />
+          ))}
+        </>
+      )}
     </Pressable>
   );
 }
@@ -107,11 +93,5 @@ function WeekRow({ day, isToday, isShown, onPress }: { day: WeekDay; isToday: bo
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   range: { flex: 1, textAlign: 'center' },
-  name: { paddingTop: space.md, paddingBottom: space.xxs, paddingHorizontal: space.sm },
-  class: { justifyContent: 'center', marginBottom: space.xxs, paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radii.card, minHeight: space.tapMin },
-  beside: { flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', gap: 10 },
-  grow: { flex: 1 },
-  time: { fontVariant: ['tabular-nums'] },
-  main: { gap: 1 },
-  course: { fontWeight: '600' },
+  none: { justifyContent: 'center', marginBottom: space.xxs, paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radii.card, minHeight: space.tapMin },
 });

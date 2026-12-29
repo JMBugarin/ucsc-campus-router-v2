@@ -38,6 +38,10 @@ export default function TabsLayout() {
   const setHeight = (of: TabRoute, detent: Detent) => setHeights((all) => ({ ...all, [of]: detent }));
   const placeChanged = useEffectEvent(() => setHeight('index', mapHeight()));
   useEffect(() => focusedPlace.subscribe(() => placeChanged()), [focusedPlace]);
+  const categoryChanged = useEffectEvent(() => {
+    if (mapSearch.state.category !== null) setHeight('index', half);
+  });
+  useEffect(() => mapSearch.subscribe(() => categoryChanged()), [mapSearch]);
   return (
     <Panel
       detent={heights[tab]}

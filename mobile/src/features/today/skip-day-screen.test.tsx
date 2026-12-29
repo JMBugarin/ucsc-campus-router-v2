@@ -97,12 +97,12 @@ describe('skipped days on the Schedule', () => {
     await openApp(rig);
     await goToTab('Schedule');
 
-    expect(screen.getAllByText('Not meeting Oct 14, Oct 21')).toHaveLength(3);
+    expect(screen.getAllByText('Skipping Oct 14, Oct 21')).toHaveLength(3);
     await tap(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[0]!);
     await tapLabel('Meet on Wed, Oct 14 after all');
     await tapLabel('Meet on Wed, Oct 21 after all');
     await tapText('Save');
-    expect(screen.queryByText(/Not meeting/)).toBeNull();
+    expect(screen.queryByText(/Skipping/)).toBeNull();
     expect(only(rig.schedule.stored).skipDates).toEqual([]);
   });
 });

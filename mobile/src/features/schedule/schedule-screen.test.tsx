@@ -28,7 +28,7 @@ async function deleteClass(label: string) {
 
 async function paste(text: string) {
   await tapText('Paste from MyUCSC');
-  await fireEvent.changeText(screen.getByPlaceholderText('Paste here'), text);
+  await fireEvent.changeText(screen.getByLabelText('Schedule text'), text);
   await tapText('Import');
 }
 
@@ -68,7 +68,7 @@ describe('Schedule', () => {
     await openApp(rig, 'schedule');
     const shown = screen.getAllByRole('button', { name: /Lecture/ }).map((row) => row.props.accessibilityLabel.split(',').slice(0, 2).join(','));
     expect(shown).toEqual(['A Lecture, 9:20 AM–10:25 AM', 'B Lecture, 2:40 PM–3:45 PM', 'B Lecture, 2:40 PM–3:45 PM', 'Early Lecture, Fri', 'Late Lecture, Fri']);
-    expect(screen.getAllByRole('header').map((h) => h.children.join(''))).toEqual(['My schedule', 'Monday', 'Tuesday', 'One-off', 'Your data']);
+    expect(screen.getAllByRole('header').map((h) => h.children.join(''))).toEqual(['Schedule', 'Monday', 'Tuesday', 'One-off', 'Your data']);
   });
 
   it('a change to a class is valid for all its days and keeps the rest of it', async () => {
@@ -98,14 +98,14 @@ describe('Schedule', () => {
     try {
       const rig = new TestRig({ stored: [meeting().copyWith({ skipDates: ['2026-10-14'] })], now: mondayNoon });
       await openApp(rig, 'schedule');
-      expect(rows('XYZ 10 Lecture')[0]).toMatch(/, Not meeting Oct 14$/);
+      expect(rows('XYZ 10 Lecture')[0]).toMatch(/, Skipping Oct 14$/);
       await openClass('XYZ 10 Lecture');
       await tapText('Skip a day');
       expect(pickDate).toHaveBeenCalledWith({ title: 'Day to skip', initial: new Date(2026, 9, 12), first: new Date(2026, 8, 24), last: new Date(2026, 11, 4) });
       await tapLabel('Meet on Wed, Oct 14 after all');
       await tapText('Save');
       expect(rig.schedule.stored[0]!.skipDates).toEqual(['2026-10-21']);
-      expect(rows('XYZ 10 Lecture')[0]).toMatch(/, Not meeting Oct 21$/);
+      expect(rows('XYZ 10 Lecture')[0]).toMatch(/, Skipping Oct 21$/);
     } finally {
       spy.mockRestore();
     }
@@ -276,7 +276,7 @@ describe('Schedule', () => {
     for (const label of ['Course', 'Room']) expect(screen.getByLabelText(label).props.autoCorrect).toBe(false);
     await tapText('Cancel');
     await tapText('Paste from MyUCSC');
-    expect(screen.getByLabelText('Paste here').props.autoCorrect).toBeUndefined();
+    expect(screen.getByLabelText('Schedule text').props.autoCorrect).toBeUndefined();
   });
 
   it('scrolls to the field that needs a change and says why there', async () => {

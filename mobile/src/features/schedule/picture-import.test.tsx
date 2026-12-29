@@ -41,7 +41,7 @@ function setup(reading = page) {
   rig.search = search;
   const read = async () => {
     await openApp(rig, 'schedule');
-    await tapText('Read a photo');
+    await tapText('Read a picture');
   };
   return { rig, picker, search, read };
 }
@@ -51,7 +51,7 @@ const absent = (message: string | RegExp) => expect(screen.queryByText(message))
 
 it('keeps all other imports when the phone cannot read a photo', async () => {
   await openApp(new TestRig(), 'schedule');
-  absent('Read a photo');
+  absent('Read a picture');
   ['Paste from MyUCSC', 'Calendar file', 'Add a class'].forEach(shows);
 });
 
@@ -70,7 +70,7 @@ it('disables import while reading and opens the review when done', async () => {
   picker.recognize.mockReturnValue(hold.promise);
   await read();
   shows('Reading your picture…');
-  expect(screen.getByRole('button', { name: 'Read a photo' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Read a picture' })).toBeDisabled();
   hold.resolve(page);
   await settle();
   absent('Reading your picture…');
@@ -95,7 +95,7 @@ it.each([
   shows(message);
   absent('Reading your picture…');
   expect(picker.release).toHaveBeenCalledWith(path);
-  expect(screen.getByRole('button', { name: 'Read a photo' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Read a picture' })).toBeEnabled();
 });
 
 it.each([
@@ -116,7 +116,7 @@ it('shows the classes without saving and releases the temporary image', async ()
   shows('Found 4 classes.');
   shows(/Read on this phone/);
   shows('XYZ 10 Lecture');
-  shows('MoWeFr 2:40 PM–\u200B3:45 PM');
+  shows('MoWeFr · 2:40 PM–\u200B3:45 PM');
   shows('Kresge Acad 3201');
   shows('On the map: Kresge College Academic Building 3201');
   shows('Save 4 classes');
@@ -156,7 +156,7 @@ it('cannot cancel an in-flight save', async () => {
   rig.schedule.saveHold = hold.promise;
   await read();
   await tapText('Save 4 classes');
-  expect(screen.getByLabelText('Cancel import')).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
   hold.resolve();
   await settle();
   absent('Check your classes');
@@ -182,14 +182,13 @@ it('shows notes both before and after saving', async () => {
   shows(/Added 2 classes.*Skipped DEF 30/);
 });
 
-it.each(['Cancel', 'Cancel import', 'back'])('asks before discarding with %s', async (where) => {
+it.each(['Cancel', 'back'])('asks before discarding with %s', async (where) => {
   const { read, rig } = setup();
   await read();
   if (where === 'back') {
     const modal = screen.container.queryAll((node) => typeof node.type === 'string' && !!node.props.onRequestClose)[0]!;
     await fireEvent(modal, 'requestClose');
-  } else if (where === 'Cancel') await tapText(where);
-  else await tapLabel(where);
+  } else await tapText(where);
   shows('Nothing has been saved.');
   await tapText('Keep checking');
   shows('Check your classes');
@@ -348,7 +347,7 @@ it('reports failed room checks and saves the rooms as read', async () => {
 it('fills absent dates from the current term', async () => {
   const { read, rig } = setup(cards());
   await read();
-  shows(/run 2026-09-24 to 2026-12-04/);
+  shows(/run Sep 24, 2026 to Dec 4, 2026/);
   await tapText('Save 2 classes');
   expect(rig.schedule.stored.map((m) => [m.startDate, m.endDate])).toEqual(Array(2).fill(['2026-09-24', '2026-12-04']));
 });

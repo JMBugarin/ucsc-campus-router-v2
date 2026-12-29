@@ -1,27 +1,26 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
-import { Problem } from '@/components/banner';
+import { Banner } from '@/components/banner';
 import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { OutlinedField } from '@/components/fields';
 import { Dialog, dialogTextStyle, useOverlay } from '@/components/overlay';
 import { PanelPage, useBarInset } from '@/components/panel';
 import { LinearProgress, Spinner } from '@/components/progress';
 import { useSnackbar } from '@/components/snackbar';
-import { Card, SectionLabel } from '@/components/surfaces';
+import { Card, ClassLine, SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { dayLabel, shortDayLabel } from '@/features/today/day-plan';
 import { shown, valueOf } from '@/lib/async-value';
 import { termFor } from '@/lib/campus/terms';
 import { dartErrorText, FormatException } from '@/lib/dart/errors';
 import { compareStr, dartSort } from '@/lib/dart/sort';
-import { dayNames, wholeTimes } from '@/lib/format';
+import { dayNames } from '@/lib/format';
 import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
-import { edge, radii, space } from '@/theme/scale';
+import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
-import { withAlpha } from '@/theme/colors';
 
 import type { ParsedSchedule } from './ocr/parsed-row';
 import { PictureException } from './ocr/picture-reader';
@@ -164,12 +163,12 @@ export function ScheduleScreen() {
   const today = isoDate(pacificTime(s.clock()));
   const PasteButton = s.pictures ? OutlinedButton : FilledButton;
   return (
-    <PanelPage title="My schedule">
-      {s.pictures && <FilledButton label="Read a photo" icon="camera" onPress={idle ? () => void photo() : null} />}
+    <PanelPage title="Schedule">
+      {s.pictures && <FilledButton label="Read a picture" icon="camera" onPress={idle ? () => void photo() : null} />}
       <View style={styles.actions}>
-        <PasteButton label="Paste from MyUCSC" icon="paste" onPress={idle ? () => void paste() : null} />
-        <OutlinedButton label="Calendar file" icon="calendar" onPress={idle ? () => void calendar() : null} />
-        <OutlinedButton label="Add a class" icon="plus" onPress={idle ? () => void add() : null} />
+        <PasteButton label="Paste from MyUCSC" icon="paste" style={styles.action} onPress={idle ? () => void paste() : null} />
+        <OutlinedButton label="Calendar file" icon="calendar" style={styles.action} onPress={idle ? () => void calendar() : null} />
+        <OutlinedButton label="Add a class" icon="plus" style={styles.action} onPress={idle ? () => void add() : null} />
       </View>
       {busy !== null ? <Working label={busy.label} note={busy.note} /> : null}
       {view.kind === 'loading' ? (
@@ -177,19 +176,26 @@ export function ScheduleScreen() {
           <Spinner />
         </View>
       ) : view.kind === 'error' ? (
-        <Problem style={styles.gap} text={`Could not read your saved classes: ${dartErrorText(view.error)}`} />
+        <Banner tone="danger" title="Could not read your saved classes" style={styles.gap}>
+          <Text style={type.subhead}>{dartErrorText(view.error)}</Text>
+          <FilledButton label="Try again" style={styles.start} onPress={() => void s.schedule.reload()} />
+        </Banner>
       ) : view.value.length === 0 ? (
-        <Text style={styles.gap}>No classes yet. Paste your schedule, import a calendar, or add one.</Text>
+        <Banner icon="calendar" title="No classes yet" style={styles.gap}>
+          <Text style={type.subhead}>
+            {s.pictures
+              ? 'Take a screenshot of your Class Schedule page in MyUCSC, paste the page, import a calendar file, or add each class by hand.'
+              : 'Paste your Class Schedule page from MyUCSC, import a calendar file, or add each class by hand.'}
+          </Text>
+        </Banner>
       ) : (
         <>
           {weekOf(view.value).map(({ name, classes }) => (
             <View key={name}>
               <SectionLabel>{name}</SectionLabel>
-              <View style={styles.rows}>
-                {classes.map(({ meeting, index }) => (
-                  <ClassRow key={index} meeting={meeting} location={locations[index] ?? null} today={today} onPress={() => void change(meeting)} />
-                ))}
-              </View>
+              {classes.map(({ meeting, index }) => (
+                <ClassRow key={index} meeting={meeting} location={locations[index] ?? null} today={today} onPress={() => void change(meeting)} />
+              ))}
             </View>
           ))}
           <SectionLabel>Your data</SectionLabel>
@@ -228,6 +234,14 @@ function Working({ label, note }: { label: string; note?: string }) {
   );
 }
 
+const dayOf = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return utcDay(y!, m!, d!);
+};
+
+const unplaced = "Not recognised, so it can't be shown on the map";
+
+/** What the campus data makes of a room. */
 const placeOf = (info: LocationInfo | null, meeting: Meeting): string | null => {
   switch (info?.kind) {
     case 'building':
@@ -237,61 +251,32 @@ const placeOf = (info: LocationInfo | null, meeting: Meeting): string | null => 
     case 'tba':
       return 'No room yet';
     case 'unknown':
-      return "Not recognised, so it can't be shown on the map";
+      return unplaced;
     default:
       return null;
   }
 };
 
-const dayOf = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return utcDay(y!, m!, d!);
-};
-
-/** A class in the list: its time, or its date if it meets once, beside its name and room. A tap opens the form. */
+/** A class in the list with its time, or its date if it meets once. A tap opens the form. */
 function ClassRow({ meeting, location, today, onPress }: { meeting: Meeting; location: LocationInfo | null; today: string; onPress: () => void }) {
-  const { colors: c } = useTheme();
-  const { width, fontScale } = useWindowDimensions();
-  const beside = fontScale <= 1.5;
-  const timeWidth = width < 360 * fontScale ? timeOnTwoLines : timeOnOneLine;
   const once = meeting.days.length === 0;
   const place = placeOf(location, meeting);
   const unknown = location?.kind === 'unknown';
   const title = meeting.label === '' ? '(untitled)' : meeting.label;
   const when = once ? dayLabel(dayOf(meeting.startDate)) : meeting.timeLabel;
-  const room = meeting.location === '' ? (place ?? 'No room') : `${meeting.location}${place === null ? '' : ` (${place})`}`;
+  const room = meeting.location || (place ?? 'No room');
   const skipped = meeting.skipDates.filter((d) => d >= today).map((d) => shortDayLabel(dayOf(d)));
-  const lines = [...(once ? [meeting.timeLabel] : []), room, ...(skipped.length > 0 ? [`Not meeting ${skipped.join(', ')}`] : [])];
+  const lines = (...where: string[]) => [...(once ? [meeting.timeLabel] : []), ...where, ...(skipped.length > 0 ? [`Skipping ${skipped.join(', ')}`] : [])];
   return (
     <Pressable
-      // As in `TwoUp`: a row that was a column keeps the widths of the column unless it is new.
-      key={String(beside)}
       accessibilityRole="button"
-      accessibilityLabel={[title, when, ...lines].join(', ')}
+      accessibilityLabel={[title, when, ...lines(meeting.location === '' || place === null ? room : `${room} (${place})`)].join(', ')}
       accessibilityHint="Opens the class to change it"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        beside && styles.beside,
-        { backgroundColor: pressed ? c.fillPress : c.fill },
-        unknown ? edge(withAlpha(c.warning, 0.5), 1.5) : edge(c.separator),
-      ]}>
-      <Text style={[type.footnote, styles.time, beside && [styles.timeColumn, { width: timeWidth * fontScale }]]} color="labelSecondary">
-        {wholeTimes(when)}
-      </Text>
-      <View style={[styles.rowMain, beside && styles.grow]}>
-        <Text style={type.headline}>{title}</Text>
-        {lines.map((line) => (
-          <Text key={line} style={type.footnote} color="labelSecondary">{line}</Text>
-        ))}
-      </View>
+      onPress={onPress}>
+      {({ pressed }) => <ClassLine when={when} title={title} lines={unknown ? lines(room, unplaced) : lines(room)} pressed={pressed} flagged={unknown} />}
     </Pressable>
   );
 }
-
-/** Room for `10:40 AM–11:45 AM` in the footnote size, and for `10:40 AM–`. */
-const timeOnOneLine = 124;
-const timeOnTwoLines = 72;
 
 function DialogText({ children }: { children: string }) {
   const { colors: c } = useTheme();
@@ -308,7 +293,7 @@ function PasteDialog({ close }: { close: (text?: string) => void }) {
   const [text, setText] = useState('');
   return (
     <Dialog
-      title="Paste your schedule"
+      title="Paste from MyUCSC"
       onDismiss={() => close()}
       actions={
         <>
@@ -323,14 +308,13 @@ function PasteDialog({ close }: { close: (text?: string) => void }) {
         </View>
       ))}
       <OutlinedField
+        label="Schedule text"
         placeholder="Paste here"
         value={text}
         onChangeText={setText}
         multiline
         minLines={5}
         maxLines={8}
-        style={styles.pasteField}
-        inputProps={{ accessibilityLabel: 'Paste here' }}
       />
     </Dialog>
   );
@@ -338,20 +322,14 @@ function PasteDialog({ close }: { close: (text?: string) => void }) {
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.xxs, paddingTop: space.xxs },
+  action: { flexGrow: 1 },
   working: { padding: space.sm, marginTop: space.xs },
   workingLabel: { marginTop: space.xs },
   gap: { marginTop: space.sm },
   footnote: { marginVertical: space.xs },
-  center: { alignItems: 'center', padding: space.md },
+  center: { alignItems: 'center', padding: space.lg },
   start: { alignSelf: 'flex-start' },
-  rows: { gap: space.xxs },
-  row: { minHeight: 56, gap: 2, paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radii.card },
-  beside: { flexDirection: 'row', gap: 10 },
-  time: { fontVariant: ['tabular-nums'] },
-  timeColumn: { maxWidth: '40%', paddingTop: 3 },
-  rowMain: { gap: 1 },
   number: { fontVariant: ['tabular-nums'] },
   step: { flexDirection: 'row', gap: 6, marginBottom: space.xxs },
   grow: { flex: 1 },
-  pasteField: { marginTop: space.xs },
 });

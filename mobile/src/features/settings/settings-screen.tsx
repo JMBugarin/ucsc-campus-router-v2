@@ -10,10 +10,10 @@ import { Dropdown } from '@/components/fields';
 import { PanelPage } from '@/components/panel';
 import { pageWidth } from '@/components/panel-layout';
 import { SwitchRow } from '@/components/rows';
-import { Divider, SectionLabel } from '@/components/surfaces';
+import { Divider } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { activityOn, participantCode } from '@/features/activity/activity';
-import { useSelectTab } from '@/features/navigation/tabs';
+import { useChooseHome } from '@/features/navigation/tabs';
 import { valueOf } from '@/lib/async-value';
 import { usePhoneLook } from '@/theme/accessibility';
 import { space } from '@/theme/scale';
@@ -39,7 +39,7 @@ const phoneDecides = "Your phone's settings turn this on.";
 
 export function SettingsScreen() {
   const s = useServices();
-  const selectTab = useSelectTab();
+  const chooseHome = useChooseHome();
   const phone = usePhoneLook();
   const settings = useStore(s.settings);
   const planProblem = valueOf(useStore(s.reminders)) ?? null;
@@ -85,11 +85,11 @@ export function SettingsScreen() {
         controlWidth={115}
         subtitle={
           home === null
-            ? 'Not set. Search your dorm or apartment on the map, then tap Set as home.'
+            ? 'Not set. Pick your dorm or apartment, then tap Set as home.'
             : `${home.name}. The map and Today offer the walk home.`
         }>
         {home === null ? (
-          <OutlinedButton label="Choose" icon="home" onPress={() => selectTab('map')} />
+          <OutlinedButton label="Choose" icon="home" onPress={chooseHome} />
         ) : (
           <OutlinedButton label="Remove" icon="close" onPress={() => void s.home.set(null)} />
         )}
@@ -148,7 +148,7 @@ export function SettingsScreen() {
           <Divider style={styles.divider} />
         </>
       ) : null}
-      <SectionLabel>Your data</SectionLabel>
+      <Heading>Your data</Heading>
       <Line>
         {counting || buses
           ? 'Your schedule is saved only on this phone. There is no account.'
@@ -166,14 +166,14 @@ export function SettingsScreen() {
           location. Feedback on a room sends the room and your note, without your name.
         </Line>
       ) : null}
-      <SectionLabel>Data and credits</SectionLabel>
+      <Heading>Data and credits</Heading>
       <Line>
         The map is OpenFreeMap with OpenMapTiles, and its hill shading comes from Mapzen terrain tiles. Building outlines, doors,
         stops, parking and landmarks are © OpenStreetMap contributors (ODbL). Room names and positions come from the public UCSC
         classroom directory and campus map.
       </Line>
       {buses ? <Line>Bus stops and times are open data from Santa Cruz METRO (CC BY 4.0), which does not endorse this app.</Line> : null}
-      <SectionLabel>Limits</SectionLabel>
+      <Heading>Limits</Heading>
       <Line>A pin can be wrong: check the room number on your schedule.</Line>
       <Line>Not affiliated with or endorsed by UC Santa Cruz.</Line>
     </PanelPage>
@@ -195,6 +195,8 @@ function Setting({ title, subtitle, controlWidth, children }: { title: string; s
   );
 }
 
+const Heading = ({ children }: { children: string }) => <Text accessibilityRole="header" style={[type.headline, styles.heading]}>{children}</Text>;
+
 function Line({ children }: { children: ReactNode }) {
   return <Text style={[type.footnote, styles.line]} color="labelSecondary">{children}</Text>;
 }
@@ -208,5 +210,6 @@ const styles = StyleSheet.create({
   divider: { marginVertical: space.xs },
   problem: { marginBottom: space.xxs },
   start: { alignItems: 'flex-start' },
+  heading: { marginTop: space.md },
   line: { paddingTop: 6 },
 });

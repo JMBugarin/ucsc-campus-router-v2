@@ -62,9 +62,9 @@ for (const [name, size] of Object.entries(phones)) {
       it('the paste and add-a-class dialogs', async () => {
         await openApp(rig(), 'schedule');
         await tapText('Paste from MyUCSC');
-        expect(screen.getByText('Paste your schedule')).toBeOnTheScreen();
+        expect(screen.getByRole('header', { name: 'Paste from MyUCSC' })).toBeOnTheScreen();
         await tapText('Cancel');
-        expect(screen.queryByText('Paste your schedule')).toBeNull();
+        expect(screen.queryByRole('header', { name: 'Paste from MyUCSC' })).toBeNull();
 
         await tapText('Add a class');
         expect(screen.getByLabelText('Course')).toBeOnTheScreen();

@@ -60,7 +60,7 @@ it.each([
 it('gives the found rooms the space of the title above a keyboard in landscape', async () => {
   const phone = onItsSide();
   await openApp(withPicture(), 'schedule');
-  await tapText('Read a photo');
+  await tapText('Read a picture');
   await tapText('XYZ 10 Lecture');
   await fireEvent.press(screen.getByLabelText('Find the room'));
   const title = screen.getByRole('header', { name: 'Find the room' });
@@ -74,7 +74,7 @@ it('gives the found rooms the space of the title above a keyboard in landscape',
 it('opens a menu longer than the screen at its chosen item, and closes it when the phone turns', async () => {
   const phone = onItsSide();
   await openApp(withPicture(), 'schedule');
-  await tapText('Read a photo');
+  await tapText('Read a picture');
   await tapText('XYZ 10 Lecture');
   const scrolled = async (button: string) => {
     await fireEvent.press(screen.getByLabelText(button));
@@ -90,7 +90,7 @@ it('opens a menu longer than the screen at its chosen item, and closes it when t
 
 it('closes one layer of the class editor for each escape gesture of VoiceOver', async () => {
   await openApp(withPicture(), 'schedule');
-  await tapText('Read a photo');
+  await tapText('Read a picture');
   await tapText('XYZ 10 Lecture');
   await fireEvent.press(screen.getByLabelText('Type, Lecture'));
   expect(screen.getByText('Studio')).toBeOnTheScreen();
@@ -120,7 +120,7 @@ it('presents the iOS date picker inside Add a class and returns the chosen date'
 
 it('presents another sheet or a picker inside the editor and keeps its edits', async () => {
   await openApp(withPicture(), 'schedule');
-  await tapText('Read a photo');
+  await tapText('Read a picture');
   await tapText('XYZ 10 Lecture');
   const depth = modalDepth(screen.getByText('Edit class'));
   expect(depth).toBe(2);

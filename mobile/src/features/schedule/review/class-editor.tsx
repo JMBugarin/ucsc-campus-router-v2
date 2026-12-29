@@ -32,7 +32,7 @@ const dayOf = (iso: string) => {
   return utcDay(y!, m!, d!);
 };
 /** `Oct 12, 2026`. */
-const dateLabel = (iso: string | null) => (iso === null ? null : `${shortDayLabel(dayOf(iso))}, ${dayOf(iso).year}`);
+export const dateLabel = (iso: string) => `${shortDayLabel(dayOf(iso))}, ${dayOf(iso).year}`;
 
 function useSettled(text: string): string {
   const [settled, setSettled] = useState(text);
@@ -163,8 +163,8 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
       </View>
       <FormPart {...part('dates')}>
         <TwoUp
-          first={<PickField label={draft.once ? 'Date' : 'First day'} icon="calendar" value={dateLabel(draft.startDate)} invalid={wrong('dates')} onPress={() => void date('startDate')} />}
-          second={draft.once ? undefined : <PickField label="Last day" icon="calendar" value={dateLabel(draft.endDate)} invalid={wrong('dates')} onPress={() => void date('endDate')} />} />
+          first={<PickField label={draft.once ? 'Date' : 'First day'} icon="calendar" value={draft.startDate && dateLabel(draft.startDate)} invalid={wrong('dates')} onPress={() => void date('startDate')} />}
+          second={draft.once ? undefined : <PickField label="Last day" icon="calendar" value={draft.endDate && dateLabel(draft.endDate)} invalid={wrong('dates')} onPress={() => void date('endDate')} />} />
       </FormPart>
       {saved && !draft.once && (
         <FormPart {...part('skipDates')}>

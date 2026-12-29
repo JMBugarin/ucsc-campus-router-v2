@@ -87,8 +87,6 @@ export function MapScreen() {
   const pick = (next: Category | null) => {
     Keyboard.dismiss();
     s.mapSearch.pick(next);
-    // The map shows the places of the category too.
-    if (next !== null && fontScale <= 1.5) show('half');
   };
 
   const back = useEffectEvent(() => {
@@ -225,7 +223,7 @@ function Start({ onChoose, onSearch, onPick }: { onChoose: (p: Place) => void; o
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <View>
-    <SectionLabel style={styles.section}>{title}</SectionLabel>
+    <SectionLabel>{title}</SectionLabel>
     {children}
   </View>
 );
@@ -280,7 +278,6 @@ const styles = StyleSheet.create({
   search: { paddingHorizontal: space.sm, marginBottom: headerGap },
   chips: { gap: 6, paddingHorizontal: space.sm, paddingVertical: chipInset },
   list: { paddingHorizontal: space.xs },
-  section: { paddingHorizontal: space.sm },
   message: { margin: space.xxs },
   retry: { alignSelf: 'flex-start', marginStart: -14 },
 });

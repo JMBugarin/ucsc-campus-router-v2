@@ -2,6 +2,7 @@ import { screen } from 'expo-router/testing-library';
 import { Dimensions } from 'react-native';
 
 import type { Meeting } from '@/features/schedule/meeting';
+import { wholeTimes } from '@/lib/format';
 import { openApp, tapLabel, tapText } from '@/test/app';
 import { meeting } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
@@ -31,7 +32,7 @@ describe('the Week screen', () => {
     expect(screen.getByText('Wed, Oct 21')).toBeOnTheScreen();
     expect(screen.getAllByLabelText(/\. 2 classes, 9:00 AM to 1:50 PM\. /)).toHaveLength(2);
     expect(screen.getAllByLabelText(/\. 1 class, 9:00 AM to 9:50 AM\. /)).toHaveLength(1);
-    expect(screen.getAllByText('9:00 AM–9:50 AM')).toHaveLength(3);
+    expect(screen.getAllByText(wholeTimes('9:00 AM–9:50 AM'))).toHaveLength(3);
     expect(screen.getAllByText('ABC 20 Lecture')).toHaveLength(2);
     expect(screen.getAllByText('Kresge Acad 3201')).toHaveLength(5);
     expect(tile('Fri, Oct 23')).toHaveAccessibleName(

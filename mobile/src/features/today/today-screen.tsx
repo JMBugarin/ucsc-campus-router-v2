@@ -17,7 +17,7 @@ import { Card, ClassCard, nameInset, type ClassRole, type ClassRoom } from '@/co
 import { SpokenHeading, Text } from '@/components/text';
 import { walkTarget } from '@/features/directions/directions';
 import { GoButtons, useOpenDirections } from '@/features/directions/go-buttons';
-import { useSelectTab } from '@/features/navigation/tabs';
+import { useChooseHome, useSelectTab } from '@/features/navigation/tabs';
 import { isRoom, placeFor } from '@/features/search/place';
 import { valueOf } from '@/lib/async-value';
 import { clock12, durationText } from '@/lib/format';
@@ -65,12 +65,11 @@ function TodayBody({ plan, hasSchedule }: { plan: DayPlan; hasSchedule: boolean 
         icon="calendar"
         title="Add your classes"
         body={
-          'Paste your MyUCSC schedule, import a calendar file, or add classes by hand. Then this ' +
-          'screen shows what is on today, where each room is, and a button to walk there. ' +
-          'No schedule yet? You can still find any room on the map.'
+          'Paste your schedule from MyUCSC, import a calendar file, or add classes by hand. They stay on this phone. ' +
+          'Without a schedule you can still find any room on the map.'
         }>
         <FilledButton label="Go to Schedule" onPress={() => selectTab('schedule')} />
-        <OutlinedButton label="Find a room on the map" onPress={() => selectTab('map')} />
+        <OutlinedButton label="Find a room" onPress={() => selectTab('map')} />
       </Message>
     );
   }
@@ -112,13 +111,13 @@ function Break({ minutes }: { minutes: number | null }) {
 /** After the day's last class, the walk back to the saved dorm or apartment. */
 function HeadHome({ last }: { last: Occurrence }) {
   const s = useServices();
-  const selectTab = useSelectTab();
+  const chooseHome = useChooseHome();
   const homeId = useStore(s.home);
   const now = pacificTime(useStore(s.now));
   const home = s.housing().byId(homeId);
   if (now.isAfter(last.end.add(3_600_000))) return null;
   if (home === null) {
-    return <ListRow icon="home" category="housing" title="Set your home" subtitle="For the walk back after your last class" onPress={() => selectTab('map')} />;
+    return <ListRow icon="home" category="housing" title="Set your home" subtitle="See the walk back after your last class" onPress={chooseHome} />;
   }
   return (
     <Card style={styles.home}>
@@ -226,7 +225,7 @@ function ClassTile({ occurrence, role, canSkip }: { occurrence: Occurrence; role
       trailing={
         way === null && more.length === 0 ? null : (
           <>
-            {way === null ? null : <GlassIconButton icon="route" tooltip={`Walk to ${label}`} onPress={() => void walk(way)} />}
+            {way === null ? null : <IconButton icon="route" tooltip={`Walk to ${label}`} onPress={() => void walk(way)} />}
             {more.length === 0 ? null : <PopupMenuButton tooltip={`More for ${label}`} items={more} />}
           </>
         )

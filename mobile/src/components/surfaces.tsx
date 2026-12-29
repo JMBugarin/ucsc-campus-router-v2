@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions, type ScaledSize, type
 import { Icon, type IconName } from '@/components/icon';
 import { pageWidth } from '@/components/panel-layout';
 import { Text } from '@/components/text';
+import { wholeTimes } from '@/lib/format';
 import { toneColor, toneWash, withAlpha, type Tone } from '@/theme/colors';
 import { edge, radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
@@ -34,7 +35,8 @@ export const nameInset = (window: ScaledSize): number => cardInset + (roomBeside
 
 /**
  * One class of a day: its time in a column, its name with a pill for the role, its room, and [trailing] beside them or,
- * where the text needs the room, under them. [action] is the main button. A class that is over has weaker colors.
+ * where the text needs the room, under them. The name of the class that is on goes over [trailing], so that its pill fits
+ * beside it. [action] is the main button. A class that is over has weaker colors.
  */
 export function ClassCard({
   role,
@@ -61,8 +63,9 @@ export function ClassCard({
   const { fontScale } = window;
   const rest = roomBeside(window);
   const stacked = rest < 0;
-  const beside = rest >= columnGap + (role === 'next' ? 48 : 92);
+  const beside = rest >= columnGap + (role === 'next' ? 48 : 96);
   const aside = trailing === undefined || trailing === null ? null : <View style={styles.trailing}>{trailing}</View>;
+  const under = beside && role === 'now' && aside !== null;
   const past = role === 'past';
   const line = role === 'next' ? edge(c.accentLine, 1.5) : role === 'now' ? edge(withAlpha(c.success, 0.6), 1.5) : null;
   const strong = past ? 'labelSecondary' : 'labelPrimary';
@@ -79,9 +82,16 @@ export function ClassCard({
             {role === 'next' ? <StatusPill label="Next" /> : null}
             {role === 'now' ? <StatusPill label="Now" tone="success" /> : null}
           </View>
-          <Room {...room} past={past} />
+          {under ? (
+            <View style={styles.roomRow}>
+              <View style={styles.grow}><Room {...room} past={past} /></View>
+              {aside}
+            </View>
+          ) : (
+            <Room {...room} past={past} />
+          )}
         </View>
-        {beside ? aside : null}
+        {beside && !under ? aside : null}
       </View>
       {beside ? null : aside}
       {flag !== undefined ? (
@@ -118,20 +128,48 @@ function Room({ text, icon, onPress, label, spoken, past }: ClassRoom & { past: 
   );
 }
 
+/**
+ * A class in the list of a day: [when] in a column beside its name and [lines], or over them where the text needs the
+ * room. It has no button of its own. [flagged] marks a class that needs a look.
+ */
+export function ClassLine({ when, title, lines, pressed, selected = false, flagged = false }: {
+  when: string;
+  title: string;
+  lines: readonly string[];
+  pressed: boolean;
+  selected?: boolean;
+  flagged?: boolean;
+}) {
+  const { colors: c } = useTheme();
+  const window = useWindowDimensions();
+  const fits = (column: number) => (column + mainWidth) * window.fontScale + 3 * columnGap <= pageWidth(window);
+  const column = [timeOnOneLine, timeOnTwoLines].find(fits);
+  const line = selected ? edge(c.accentLine) : flagged ? edge(withAlpha(c.warning, 0.5), 1.5) : null;
+  return (
+    // Yoga keeps the widths of a column in a row unless the view is new.
+    <View key={String(column)} style={[styles.classLine, column !== undefined && styles.beside, { backgroundColor: pressed ? c.fillPress : selected ? c.accentTint : c.fill }, line]}>
+      <Text style={[type.footnote, styles.until, column !== undefined && [styles.when, { width: column * window.fontScale }]]} color="labelSecondary">
+        {wholeTimes(when)}
+      </Text>
+      <View style={[styles.lineMain, column !== undefined && styles.grow]}>
+        <Text style={type.headline}>{title}</Text>
+        {lines.map((text) => <Text key={text} style={type.footnote} color="labelSecondary">{text}</Text>)}
+      </View>
+    </View>
+  );
+}
+
 /** A group of rows or lines on a fill. */
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors: c } = useTheme();
   return <View style={[styles.card, { backgroundColor: c.fill }, edge(c.separator), style]}>{children}</View>;
 }
 
-/** The look of a small heading, with `type.caption`. */
-export const sectionText = { fontWeight: '600', letterSpacing: 0.7, textTransform: 'uppercase' } as const;
-
-/** The small heading over a part of a page. */
-export function SectionLabel({ children, style }: { children: string; style?: StyleProp<ViewStyle> }) {
+/** The small heading over a part of a page. [spoken] is false in a button that says it. */
+export function SectionLabel({ children, spoken = true }: { children: string; spoken?: boolean }) {
   return (
-    <View style={[styles.section, style]}>
-      <Text accessibilityRole="header" style={[type.caption, sectionText]} color="labelSecondary">{children}</Text>
+    <View style={styles.section}>
+      <Text accessibilityRole={spoken ? 'header' : undefined} style={[type.caption, styles.sectionText]} color="labelSecondary">{children}</Text>
     </View>
   );
 }
@@ -142,8 +180,11 @@ export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 
 /** The columns of a class at the normal text size. */
-export const timeWidth = 64;
+const timeWidth = 64;
 const mainWidth = 118;
+/** Room for `10:40 AM–11:45 AM` in the footnote size, and for `10:40 AM–`. */
+const timeOnOneLine = 124;
+const timeOnTwoLines = 72;
 const cardInset = 10;
 const columnGap = 10;
 
@@ -155,6 +196,11 @@ const styles = StyleSheet.create({
   classRow: { flexDirection: 'row', alignItems: 'center', gap: columnGap },
   classColumn: { gap: space.xxs },
   classMain: { gap: 2 },
+  roomRow: { flexDirection: 'row', alignItems: 'center', gap: columnGap },
+  classLine: { minHeight: 56, gap: 2, marginBottom: space.xxs, paddingHorizontal: cardInset, paddingVertical: space.xs, borderRadius: radii.card },
+  beside: { flexDirection: 'row', gap: columnGap },
+  when: { paddingTop: 3 },
+  lineMain: { gap: 1 },
   classTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2 },
   time: { fontWeight: '600', fontVariant: ['tabular-nums'] },
   until: { fontVariant: ['tabular-nums'] },
@@ -165,6 +211,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   action: { marginTop: space.xs },
   card: { borderRadius: radii.card, overflow: 'hidden' },
-  section: { paddingTop: space.md, paddingBottom: space.xxs },
+  section: { paddingTop: space.md, paddingBottom: space.xxs, paddingHorizontal: space.sm },
+  sectionText: { fontWeight: '600', letterSpacing: 0.7, textTransform: 'uppercase' },
   divider: { height: 1, alignSelf: 'stretch' },
 });
