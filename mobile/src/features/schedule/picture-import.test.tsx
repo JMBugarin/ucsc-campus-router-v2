@@ -116,7 +116,7 @@ it('shows the classes without saving and releases the temporary image', async ()
   shows('Found 4 classes.');
   shows(/Read on this phone/);
   shows('XYZ 10 Lecture');
-  shows('MoWeFr 2:40 PM–3:45 PM');
+  shows('MoWeFr 2:40 PM–\u200B3:45 PM');
   shows('Kresge Acad 3201');
   shows('On the map: Kresge College Academic Building 3201');
   shows('Save 4 classes');

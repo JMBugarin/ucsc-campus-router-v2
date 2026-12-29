@@ -16,6 +16,7 @@ import { Card } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import type { Place } from '@/features/search/place';
 import { termFor } from '@/lib/campus/terms';
+import { wholeTimes } from '@/lib/format';
 import { isoDate, pacificTime } from '@/lib/time/pacific';
 import { withAlpha } from '@/theme/colors';
 import { edge, radii, space } from '@/theme/scale';
@@ -194,7 +195,7 @@ function DraftCard({ draft: d, room, onEdit, onFind, onRemove, onUse }: {
         <View style={styles.fill}>
           <Pressable accessibilityRole="button" onPress={onEdit} style={({ pressed }) => [styles.class, pressed && { backgroundColor: c.fillHover }]}>
             <Text style={type.headline}>{d.label || '(no course)'}</Text>
-            {when !== '' && <Text style={type.subhead} color="labelSecondary">{when}</Text>}
+            {when !== '' && <Text style={type.subhead} color="labelSecondary">{wholeTimes(when)}</Text>}
             <Text style={type.subhead} color="labelSecondary">{d.location || 'No room'}</Text>
           </Pressable>
           <View style={styles.notes}>

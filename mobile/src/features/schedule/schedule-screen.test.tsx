@@ -148,6 +148,17 @@ describe('Schedule', () => {
     }
   });
 
+  it('the time of a class breaks after the dash, never inside a time', async () => {
+    await openApp(new TestRig({ stored: [meeting()] }), 'schedule');
+    expect(screen.getAllByText('2:40\u00A0PM–\u200B3:45\u00A0PM', { normalizer: (text) => text })).toHaveLength(3);
+  });
+
+  it('the note about the room keeps its width beside Find the room', async () => {
+    await openApp(new TestRig({ stored: [meeting({ location: '' })] }), 'schedule');
+    await openClass('XYZ 10 Lecture');
+    expect(screen.getByText('No room yet.').parent).toHaveStyle({ minWidth: 140 });
+  });
+
   it('pasting a schedule imports it and says what happened', async () => {
     const rig = new TestRig();
     rig.schedule.nextImport = {

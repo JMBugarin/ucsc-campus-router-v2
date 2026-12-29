@@ -16,7 +16,7 @@ import { shown, valueOf } from '@/lib/async-value';
 import { termFor } from '@/lib/campus/terms';
 import { dartErrorText, FormatException } from '@/lib/dart/errors';
 import { compareStr, dartSort } from '@/lib/dart/sort';
-import { dayNames } from '@/lib/format';
+import { dayNames, wholeTimes } from '@/lib/format';
 import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
 import { edge, radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
@@ -251,8 +251,9 @@ const dayOf = (iso: string) => {
 /** A class in the list: its time, or its date if it meets once, beside its name and room. A tap opens the form. */
 function ClassRow({ meeting, location, today, onPress }: { meeting: Meeting; location: LocationInfo | null; today: string; onPress: () => void }) {
   const { colors: c } = useTheme();
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const beside = fontScale <= 1.5;
+  const timeWidth = width < 360 * fontScale ? timeOnTwoLines : timeOnOneLine;
   const once = meeting.days.length === 0;
   const place = placeOf(location, meeting);
   const unknown = location?.kind === 'unknown';
@@ -276,7 +277,7 @@ function ClassRow({ meeting, location, today, onPress }: { meeting: Meeting; loc
         unknown ? edge(withAlpha(c.warning, 0.5), 1.5) : edge(c.separator),
       ]}>
       <Text style={[type.footnote, styles.time, beside && [styles.timeColumn, { width: timeWidth * fontScale }]]} color="labelSecondary">
-        {when.replace(/ (?=[AP]M)/g, '\u00A0')}
+        {wholeTimes(when)}
       </Text>
       <View style={[styles.rowMain, beside && styles.grow]}>
         <Text style={type.headline}>{title}</Text>
@@ -288,8 +289,9 @@ function ClassRow({ meeting, location, today, onPress }: { meeting: Meeting; loc
   );
 }
 
-/** Room for `10:40 AM–11:45 AM` in the footnote size. */
-const timeWidth = 124;
+/** Room for `10:40 AM–11:45 AM` in the footnote size, and for `10:40 AM–`. */
+const timeOnOneLine = 124;
+const timeOnTwoLines = 72;
 
 function DialogText({ children }: { children: string }) {
   const { colors: c } = useTheme();

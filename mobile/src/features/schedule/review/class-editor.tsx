@@ -189,7 +189,7 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
 const styles = StyleSheet.create({
   group: { paddingTop: space.xs, gap: space.xxs },
   room: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.xs, paddingTop: space.xxs },
-  roomNote: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
+  roomNote: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 140 },
   skips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
   remove: { marginEnd: 'auto' },
 });
