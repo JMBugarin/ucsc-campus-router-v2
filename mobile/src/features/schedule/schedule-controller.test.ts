@@ -68,6 +68,24 @@ describe('schedule', () => {
     expect(saved(s)).toEqual([]);
   });
 
+  it('an edited class is checked, then takes the place of the old one', async () => {
+    const rig = new TestRig({ stored: [meeting(), meeting({ course: 'ABC 20' })] });
+    const s = rig.services();
+    const [first] = await s.schedule.meetings();
+
+    expect(await s.schedule.edit(first!, first!.copyWith({ location: 'Thim Lecture 003', days: [1, 3] }))).toBe(true);
+    expect(rig.schedule.calls).toEqual(['clean:1']);
+    expect(rig.schedule.stored.map((m) => [m.course, m.whenLabel, m.location])).toEqual([
+      ['XYZ 10', 'TuTh', 'Thim Lecture 003'],
+      ['ABC 20', 'MoWeFr', 'Kresge Acad 3201'],
+    ]);
+    expect(await s.schedule.edit(first!, first!)).toBe(false);
+
+    rig.schedule.failWith = new ScheduleError('the end time must be after the start time');
+    await expect(s.schedule.edit(saved(s)[0]!, first!)).rejects.toThrow('the end time');
+    expect(rig.schedule.stored[0]!.whenLabel).toBe('TuTh');
+  });
+
   it('removing and clearing', async () => {
     const rig = new TestRig({ stored: [meeting(), meeting({ course: 'ABC 20' })] });
     const s = rig.services();
