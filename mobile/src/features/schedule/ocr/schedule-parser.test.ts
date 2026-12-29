@@ -5082,3 +5082,195 @@ it.each<PhotoCase>([
     expected: { course: 'ART 20', days: [3], start: '08:00', end: '09:05', room: '', issues: ['guessedDays', 'noRoom'] },
   },
 ])('$name', checkPhoto);
+
+it.each<PhotoCase>([
+  {
+    name: 'an initial S starts a Sunday week',
+    cells: [
+      [102.5, 14, 'S'],
+      [474.7, 14, 'T'],
+      [396.5, 45.5, 'CSE 30'],
+      [396.5, 66.5, '9:20 – 10:25am'],
+      [102.8, 339.5, 'T'],
+    ],
+    width: 9.334839241269604,
+    height: 16,
+    expected: { course: 'CSE 30', days: [1], start: '09:20', end: '10:25', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+  {
+    name: 'Sunday precedes an ambiguous T',
+    cells: [
+      [133.5, 52.6, 'Su'],
+      [653.2, 52.6, 'T'],
+      [538.5, 78.9, 'CSE 101'],
+      [538.5, 96.4, '8:30 AM – 12:00 PM'],
+      [133.9, 254.2, 'Th'],
+    ],
+    width: 10.501918025869768,
+    height: 16,
+    expected: { course: 'CSE 101', days: [1], start: '08:30', end: '12:00', room: '', issues: ['noRoom'] },
+  },
+  {
+    name: 'weekday initials increase down columns',
+    cells: [
+      [64, 61.5, 'M'],
+      [492, 61.5, 'Th'],
+      [64, 266.7, 'T'],
+      [64, 299.1, 'ECON 113 11:40 AM – 1:15 PM'],
+    ],
+    width: 13.110473632203819,
+    height: 16,
+    expected: { course: 'ECON 113', days: [1], start: '11:40', end: '13:15', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+  {
+    name: 'an out-of-order F beside Notes has no day',
+    cells: [
+      [370, 20, 'Tue'],
+      [60, 250, 'F'],
+      [370, 250, 'Notes'],
+      [60, 298, 'HIS 10'],
+      [60, 325, '12:00 - 13:05'],
+      [60, 480, 'Wed'],
+    ],
+    expected: { course: 'HIS 10', days: [], start: '12:00', end: '13:05', room: '', issues: ['noDays', 'noRoom'] },
+  },
+  {
+    name: 'an ambiguous T with no valid reading order',
+    cells: [
+      [60, 20, 'T'],
+      [370, 20, 'F'],
+      [60, 68, 'ART 20'],
+      [60, 95, '08:00 - 09:05'],
+      [60, 250, 'M'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '08:00', end: '09:05', room: '', issues: ['noDays', 'noRoom'] },
+  },
+])('$name', checkPhoto);
+
+it.each<PhotoCase>([
+  {
+    name: 'matching columns in repeated weekday headings',
+    cells: [
+      [392.9, 82, 'MON'],
+      [582.1, 82, 'TUE'],
+      [33.8, 182.7, 'S'],
+      [60.8, 182.7, 'M'],
+      [321, 393, 'PHIL 11: Personal Identity'],
+      [321, 408, '1:30 – 3:05pm'],
+      [695.9, 393, 'PHIL 11: Personal Identity'],
+    ],
+    width: 6,
+    height: 16,
+    expected: { course: 'PHIL 11', days: [0], start: '13:30', end: '15:05', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+  {
+    name: 'repeated Monday with conflicting column headings',
+    cells: [
+      [60, 20, 'Mon'],
+      [370, 20, 'Tue'],
+      [60, 68, 'ART 20'],
+      [60, 95, '08:00 - 09:05'],
+      [60, 480, 'Mon'],
+      [370, 480, 'Fri'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '08:00', end: '09:05', room: '', issues: ['noDays', 'noRoom'] },
+  },
+  {
+    name: 'a repeated calendar heading in the same columns',
+    cells: [
+      [392.9, 82, 'MON'],
+      [1518.7, 82, 'SUN'],
+      [33.8, 182.7, 'S'],
+      [321, 393, 'PHIL 11: Personal Identity'],
+      [321, 408, '1:30 – 3:05pm'],
+      [695.9, 393, 'PHIL 11: Personal Identity'],
+    ],
+    width: 6,
+    height: 16,
+    expected: { course: 'PHIL 11', days: [0], start: '13:30', end: '15:05', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+])('$name', checkPhoto);
+
+it.each<PhotoCase>([
+  {
+    name: 'a class repeated under an empty heading',
+    cells: [
+      [60, 20, 'Mon'],
+      [370, 20, 'Tue'],
+      [370, 68, 'CSE 30'],
+      [370, 95, '10:00 - 11:05'],
+      [370, 122, 'Oakes 222'],
+      [60, 480, 'Fri'],
+      [370, 528, 'CSE 30'],
+      [370, 555, '10:00 - 11:05'],
+      [370, 582, 'Oakes 222'],
+    ],
+    expected: { course: 'CSE 30', days: [1], start: '10:00', end: '11:05', room: 'Oakes 222', issues: ['guessedDays', 'guessedTime'] },
+  },
+  {
+    name: 'a short row leaves an unnamed box',
+    cells: [
+      [60, 20, 'Mon'],
+      [370, 20, 'Tue'],
+      [60, 480, 'Fri'],
+      [370, 528, 'CSE 30'],
+      [370, 555, '10:00 - 11:05'],
+    ],
+    expected: { course: 'CSE 30', days: [], start: '10:00', end: '11:05', room: '', issues: ['guessedTime', 'noDays', 'noRoom'] },
+  },
+  {
+    name: 'Sunday below a full row leaves other columns alone',
+    cells: [
+      [20, 40, 'Monday'],
+      [239.8, 40, 'Tuesday'],
+      [459.7, 40, 'Wednesday'],
+      [679.5, 40, 'Thursday'],
+      [899.3, 40, 'Friday'],
+      [239.8, 477.1, 'WRIT 2'],
+      [239.8, 498.1, '2:00 – 6:00 PM'],
+      [1119.2, 216.4, 'Sunday'],
+    ],
+    width: 8.30195908241639,
+    height: 16,
+    expected: { course: 'WRIT 2', days: [1], start: '14:00', end: '18:00', room: '', issues: ['noRoom'] },
+  },
+])('$name', checkPhoto);
+
+it.each<PhotoCase>([
+  {
+    name: 'dated headings above left-aligned class blocks',
+    cells: [
+      [64, 52.6, 'Mon 1/4'],
+      [257.2, 52.6, 'Tue 1/5'],
+      [64, 78.9, 'ASTR 3'],
+      [64, 96.4, '9:20 – 10:25am'],
+      [64, 254.2, 'Thu 1/7'],
+      [60, 526, 'To do'],
+    ],
+    height: 16,
+    expected: { course: 'ASTR 3', days: [0], start: '09:20', end: '10:25', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+])('$name', checkPhoto);
+
+it.each<PhotoCase>([
+  {
+    name: 'crowded columns retain classes without days',
+    cells: [
+      [30, 20, 'Mon'],
+      [180, 20, 'Tue'],
+      [30, 70, 'ART 20'],
+      [30, 100, '08:00 - 09:05'],
+      [30, 130, 'Oakes 222'],
+      [30, 230, 'Wed'],
+      [90, 280, 'HIS 10'],
+      [90, 310, '10:00 - 11:05'],
+      [90, 340, 'Oakes 105'],
+      [30, 470, 'CSE 30'],
+      [30, 500, '12:00 - 13:05'],
+      [30, 600, 'SomethingLongerThanTwoColumnsCombined'],
+      [180, 470, 'STAT 7'],
+      [180, 500, '14:00 - 15:05'],
+    ],
+    expected: { course: 'CSE 30', days: [], start: '12:00', end: '13:05', room: '', issues: ['noDays', 'noRoom'] },
+  },
+])('$name', checkPhoto);
