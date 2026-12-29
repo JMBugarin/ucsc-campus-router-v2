@@ -89,7 +89,7 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   if (dates.length < 2) issues.add('noDates')
 
   const lowest = raw.tokens.reduce((m, t) => Math.min(m, t.confidence), 1)
-  if (lowest < UNSURE_BELOW || raw.displacedTime || raw.guessedRoom || (raw.structure === 'table' && (NEEDS_NUMBER.test(room) || isMixed(timeText, range)))) issues.add('unsureText')
+  if (lowest < UNSURE_BELOW || raw.displacedTime || raw.guessedRoom || NEEDS_NUMBER.test(room) || (raw.structure === 'table' && isMixed(timeText, range))) issues.add('unsureText')
 
   let confidence = STRUCTURE_CERTAINTY[raw.structure]
   for (const issue of issues) confidence *= issueFactor(issue)

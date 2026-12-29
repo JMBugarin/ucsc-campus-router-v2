@@ -1493,3 +1493,10 @@ it('checks mixed weekday styles within a single word', () => {
   ])
   expect(rows[0].issues.has('guessedDays')).toBe(true)
 })
+
+it('checks an incomplete room in a list', () => {
+  const rows = positioned([
+    [20, 20, 'ART 20 MW 08:00 - 09:05 Soc Sci 2'],
+  ])
+  expect(rows[0].issues.has('unsureText')).toBe(true)
+})

@@ -1,7 +1,7 @@
 import { compareNum, dartSort } from '@/lib/dart/sort';
 import { dartToLowerCase } from '@/lib/dart/string';
 
-import { courseStatus, editDistance, findCourse, findDates, findDays, findTimeRange, hasClock, possibleFriday, withFriday } from './fields';
+import { courseStatus, editDistance, findCourse, findDates, findDays, findTimeRange, hasClock, isNoRoom, possibleFriday, withFriday } from './fields';
 import { cellBreak, Token, VisualLine, visualLines } from './layout';
 import { ColumnKind, RawRow } from './raw-row';
 
@@ -972,6 +972,17 @@ function readBand(
     above = row.cells.get('course');
     moveTimeSuffix(row, cells[k]!, previous);
     moveRoomNumber(row);
+    const room = row.cells.get('room');
+    const roomWords = cells[k]!.get('room') ?? [];
+    if (room && !/\d/.test(room) && !isNoRoom(room) && roomWords.length) {
+      const bottom = Math.max(...roomWords.map((t) => t.bottom));
+      const left = Math.min(...roomWords.map((t) => t.left));
+      const right = Math.max(...roomWords.map((t) => t.right));
+      if (region.some((l) => l.top - bottom >= 0.6 * h && l.top - bottom <= 1.6 * h &&
+          !parts(l, 0.6 * h).some(startsCourse) &&
+          l.tokens.some((t) => t.left < right && t.right > left && !roomWords.includes(t)))) row.guessedRoom = true;
+    }
+
     return row;
   });
 }

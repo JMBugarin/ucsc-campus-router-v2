@@ -1,4 +1,4 @@
-import { courseStatus, editDistance, findCourse, findDates, findDays, findTimeRange, hasClock, withFriday } from './fields'
+import { courseStatus, editDistance, findCourse, findDates, findDays, findTimeRange, hasClock, isNoRoom, withFriday } from './fields'
 import { CELL_BREAK, visualLines, type Token, type VisualLine } from './layout'
 import { RawRow, type ColumnKind } from './rows'
 
@@ -911,6 +911,17 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
     above = row.cells.get('course')
     moveTimeSuffix(row, cells[k], previous)
     moveRoomNumber(row)
+    const room = row.cells.get('room')
+    const roomWords = cells[k].get('room') ?? []
+    if (room && !/\d/.test(room) && !isNoRoom(room) && roomWords.length) {
+      const bottom = Math.max(...roomWords.map((t) => t.bottom))
+      const left = Math.min(...roomWords.map((t) => t.left))
+      const right = Math.max(...roomWords.map((t) => t.right))
+      if (region.some((l) => l.top - bottom >= 0.6 * h && l.top - bottom <= 1.6 * h &&
+          !parts(l, 0.6 * h).some(startsCourse) &&
+          l.tokens.some((t) => t.left < right && t.right > left && !roomWords.includes(t)))) row.guessedRoom = true
+    }
+
     return row
   })
 }
