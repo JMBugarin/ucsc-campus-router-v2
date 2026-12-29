@@ -100,6 +100,7 @@ const zoomTime = 220;
  * buttons in the toolbar.
  */
 export function CampusMap({
+  page,
   selected,
   classPins,
   category = null,
@@ -109,6 +110,8 @@ export function CampusMap({
   onMove,
   children,
 }: {
+  /** The page over the map. A tap counts only while its page is open. */
+  page: string;
   selected: Place | null;
   classPins: readonly ClassPin[];
   /** Shows the places of one kind only, at every zoom. */
@@ -214,7 +217,15 @@ export function CampusMap({
   /** The chosen place or the class that a marker stands for. */
   const marked = ({ properties }: GeoJSON.Feature) => [selected, ...classPins.map((pin) => pin.place)].find((p) => p?.label === properties?.id) ?? null;
 
+  // The map answers a tap later. By then another tap, page or place can have taken its turn.
+  const taps = useRef(0);
+  useEffect(() => {
+    taps.current += 1;
+  }, [page, selected]);
+
   const tapped = async ({ nativeEvent }: NativeSyntheticEvent<PressEvent>) => {
+    taps.current += 1;
+    const tap = taps.current;
     const [x, y] = nativeEvent.point;
     const [lon, lat] = nativeEvent.lngLat;
     const around: PixelPointBounds = [
@@ -228,12 +239,12 @@ export function CampusMap({
       closest(at, under.filter((found) => marked(found) !== null)) ??
       closest(at, under) ??
       closest(at, (await map.current?.queryRenderedFeatures(around, { layers: layerIds })) ?? []);
-    if (marker === null) return;
+    if (marker === null || tap !== taps.current) return;
     const { id, cluster_id: cluster } = marker.properties ?? {};
     if (typeof cluster === 'number') {
       const opensAt = await parking.current?.getClusterExpansionZoom(cluster);
       const [lon, lat] = marker.geometry.coordinates;
-      if (opensAt === undefined) return;
+      if (opensAt === undefined || tap !== taps.current) return;
       moved.current = true;
       move({ center: [lon!, lat!], zoom: opensAt + 0.5 }, CameraMotion.ease);
       return;

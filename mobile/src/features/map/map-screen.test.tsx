@@ -26,12 +26,12 @@ const { cameraCalls, mapLoad } = maplibre as unknown as {
   mapLoad: { delayMs: number };
 };
 const pins = (source: 'classes' | 'selected') => (screen.getByTestId(`source-${source}`, { includeHiddenElements: true }).props.data as GeoJSON.FeatureCollection).features;
-const { drawn } = maplibre as unknown as { drawn: { under: GeoJSON.Feature[] } };
+const { drawn } = maplibre as unknown as { drawn: { under: GeoJSON.Feature[] | Promise<GeoJSON.Feature[]> } };
 /** The place that the page describes. */
 const opened = (name: string) => screen.getByRole('header', { name });
 const height = () => screen.getByLabelText('Panel height').props.accessibilityValue.text as string;
-async function tapMarker(marker: GeoJSON.Feature) {
-  drawn.under = [marker];
+async function tapMarker(marker: GeoJSON.Feature | Promise<GeoJSON.Feature[]>) {
+  drawn.under = marker instanceof Promise ? marker : [marker];
   await fireEvent(screen.getByTestId('maplibre-map', { includeHiddenElements: true }), 'press', { nativeEvent: { point: [1, 1], lngLat: [-122.06, 37] } });
   await settle();
 }
@@ -231,6 +231,17 @@ describe('Map tab', () => {
     await tapText('Walk there');
     expect(destinations(rig.urls.opened)).toHaveLength(1);
     expect(counted).not.toHaveBeenCalled();
+  });
+
+  it.each(['Schedule', 'Settings'])('a marker tapped on Today does not take the student back from %s', async (tab) => {
+    const s = await openApp(new TestRig(), 'today');
+    const answer = Promise.withResolvers<GeoJSON.Feature[]>();
+    await tapMarker(answer.promise);
+    await goToTab(tab);
+    answer.resolve([cafe]);
+    await settle();
+    expect(screen.getByRole('tab', { name: tab })).toBeSelected();
+    expect(s.focusedPlace.state).toBeNull();
   });
 
   it('a class shown from Today opens on the map and stays chosen', async () => {

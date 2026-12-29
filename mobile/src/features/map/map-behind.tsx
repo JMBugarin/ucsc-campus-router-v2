@@ -1,3 +1,4 @@
+import { usePathname } from 'expo-router';
 import { Keyboard, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -44,6 +45,7 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
   const selectTab = useSelectTab();
   const { land } = useTheme().colors;
   const { detent, layout } = usePanel();
+  const page = usePathname();
   const window = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const place = useStore(s.focusedPlace);
@@ -71,6 +73,7 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
       accessibilityElementsHidden={covered}
       importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
       <CampusMap
+        page={page}
         selected={marks === 'place' ? place : null}
         classPins={marks === 'classes' ? classPins : []}
         category={marks === 'place' ? category : null}

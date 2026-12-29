@@ -19,7 +19,7 @@ const colorScheme = jest.requireMock<{ default: jest.Mock }>('react-native/Libra
 
 const { cameraCalls, drawn } = maplibre as unknown as {
   cameraCalls: { method: string; options: { center: [number, number]; zoom: number; duration?: number; padding: object } }[];
-  drawn: { under: GeoJSON.Feature[]; near: GeoJSON.Feature[]; point: [number, number] };
+  drawn: { under: GeoJSON.Feature[] | Promise<GeoJSON.Feature[]>; near: GeoJSON.Feature[]; point: [number, number] };
 };
 
 const kresge = placeFor(testCampus, 'Kresge Acad 3201')!;
@@ -31,7 +31,7 @@ type Props = Partial<Parameters<typeof CampusMap>[0]>;
 const element = (props: Props) => (
   <ServicesProvider services={services}>
     <LookProvider supported={false} environment={deviceAccessibility}>
-      <CampusMap selected={null} classPins={[]} cover={{}} onSelect={onSelect} {...props} />
+      <CampusMap page="/" selected={null} classPins={[]} cover={{}} onSelect={onSelect} {...props} />
     </LookProvider>
   </ServicesProvider>
 );
@@ -191,6 +191,50 @@ describe('campus map', () => {
       await tapMap();
       expect(onSelect).not.toHaveBeenCalled();
       expect(cameraCalls).toMatchObject([{ method: 'easeTo', options: { center: [-122.05, 36.99], zoom: 16.5, duration: 450 } }]);
+    });
+  });
+
+  describe('a tap that the map answers late', () => {
+    const library = marker('mchenry-library', -122.06, 37);
+    const heldTap = async () => {
+      const answer = Promise.withResolvers<GeoJSON.Feature[]>();
+      drawn.under = answer.promise;
+      await tapMap();
+      return async (found: GeoJSON.Feature) => {
+        answer.resolve([found]);
+        await settle(0);
+      };
+    };
+
+    it('gives way to a newer one', async () => {
+      await open();
+      const first = await heldTap();
+      const second = await heldTap();
+      await second(library);
+      await first(marker('baskin-engineering', -122.06, 37));
+      expect(onSelect.mock.calls.map(([p]) => p.label)).toEqual(['McHenry Library']);
+    });
+
+    it.each([
+      ['page', { page: '/schedule' }],
+      ['place', { selected: cowell }],
+    ])('opens nothing once another %s is open', async (_, next) => {
+      const update = await open();
+      const answer = await heldTap();
+      await update(next);
+      cameraCalls.length = 0;
+      await answer(library);
+      expect(onSelect).not.toHaveBeenCalled();
+      await (await heldTap())(library);
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the camera to a newer one when it was on a parking cluster', async () => {
+      await open();
+      const first = await heldTap();
+      await (await heldTap())(library);
+      await first(marker('', -122.05, 36.99, { cluster_id: 7, point_count: 3 }));
+      expect(cameraCalls).toEqual([]);
     });
   });
 
