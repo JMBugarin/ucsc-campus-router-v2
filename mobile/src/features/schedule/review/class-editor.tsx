@@ -172,8 +172,10 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
             <PartLabel>Skipped days</PartLabel>
             <View style={styles.skips}>
               {draft.skipDates.map((iso) => (
-                <ActionChip key={iso} icon="close" label={dayLabel(dayOf(iso))} accessibilityLabel={`Meet on ${dayLabel(dayOf(iso))} after all`}
-                  onPress={() => update({ skipDates: draft.skipDates.filter((d) => d !== iso) })} />
+                <View key={iso}>
+                  <ActionChip icon="close" label={dayLabel(dayOf(iso))} accessibilityLabel={`Meet on ${dayLabel(dayOf(iso))} after all`}
+                    onPress={() => update({ skipDates: draft.skipDates.filter((d) => d !== iso) })} />
+                </View>
               ))}
               <OutlinedButton icon="plus" label="Skip a day" onPress={() => void skip()} />
             </View>

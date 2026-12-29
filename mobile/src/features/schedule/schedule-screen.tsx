@@ -263,6 +263,8 @@ function ClassRow({ meeting, location, today, onPress }: { meeting: Meeting; loc
   const lines = [...(once ? [meeting.timeLabel] : []), room, ...(skipped.length > 0 ? [`Not meeting ${skipped.join(', ')}`] : [])];
   return (
     <Pressable
+      // As in `TwoUp`: a row that was a column keeps the widths of the column unless it is new.
+      key={String(beside)}
       accessibilityRole="button"
       accessibilityLabel={[title, when, ...lines].join(', ')}
       accessibilityHint="Opens the class to change it"
@@ -314,7 +316,7 @@ function PasteDialog({ close }: { close: (text?: string) => void }) {
       }>
       {pasteSteps.map((step, i) => (
         <View key={step} style={styles.step}>
-          <Text style={type.subhead} color="labelSecondary">{`${i + 1}.`}</Text>
+          <Text style={[type.subhead, styles.number]} color="labelSecondary">{`${i + 1}.`}</Text>
           <Text style={[type.subhead, styles.grow]}>{step}</Text>
         </View>
       ))}
@@ -333,7 +335,7 @@ function PasteDialog({ close }: { close: (text?: string) => void }) {
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.xxs, paddingTop: space.xxs },
   working: { padding: space.sm, marginTop: space.xs },
   workingLabel: { marginTop: space.xs },
   gap: { marginTop: space.sm },
@@ -346,6 +348,7 @@ const styles = StyleSheet.create({
   time: { fontVariant: ['tabular-nums'] },
   timeColumn: { maxWidth: '40%', paddingTop: 3 },
   rowMain: { gap: 1 },
+  number: { fontVariant: ['tabular-nums'] },
   step: { flexDirection: 'row', gap: 6, marginBottom: space.xxs },
   grow: { flex: 1 },
   pasteField: { marginTop: space.xs },

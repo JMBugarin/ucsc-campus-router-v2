@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   issue: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingTop: space.xxs },
   label: { fontWeight: '600' },
   pick: { paddingTop: space.xs, gap: space.xxs },
-  value: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: space.xxs, paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radii.control },
+  value: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: space.xxs, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radii.control },
   days: { gap: dayGap },
   dayRow: { flexDirection: 'row', gap: dayGap },
   day: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radii.control },

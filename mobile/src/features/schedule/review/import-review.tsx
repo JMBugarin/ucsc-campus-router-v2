@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useServices } from '@/app-services';
@@ -183,29 +183,38 @@ function DraftCard({ draft: d, room, onEdit, onFind, onRemove, onUse }: {
   onUse: (place: Place) => void;
 }) {
   const { colors: c } = useTheme();
+  const beside = useWindowDimensions().fontScale <= 1.5;
   const { suggestion } = room;
   const lost = roomNeedsLook(room.state);
   const when = [d.daysLabel, d.timeLabel].filter(Boolean).join('  ');
+  const editButton = <TextButton label="Edit" onPress={onEdit} />;
   return (
     <Card style={(d.problem || d.flagged || lost) && edge(d.problem ? c.danger : withAlpha(c.warning, 0.5), 1.5)}>
-      <Pressable accessibilityRole="button" onPress={onEdit} style={({ pressed }) => [styles.class, pressed && { backgroundColor: c.fillHover }]}>
-        <Text style={[type.headline, styles.label]}>{d.label || '(no course)'}</Text>
-        {when !== '' && <Text style={type.subhead} color="labelSecondary">{when}</Text>}
-        <Text style={type.subhead} color="labelSecondary">{d.location || 'No room'}</Text>
-      </Pressable>
-      <View style={styles.remove}>
-        <IconButton icon="close" color={c.labelSecondary} tooltip={'Remove ' + (d.label || 'this class')} onPress={onRemove} />
+      <View style={styles.row}>
+        <View style={styles.fill}>
+          <Pressable accessibilityRole="button" onPress={onEdit} style={({ pressed }) => [styles.class, pressed && { backgroundColor: c.fillHover }]}>
+            <Text style={type.headline}>{d.label || '(no course)'}</Text>
+            {when !== '' && <Text style={type.subhead} color="labelSecondary">{when}</Text>}
+            <Text style={type.subhead} color="labelSecondary">{d.location || 'No room'}</Text>
+          </Pressable>
+          <View style={styles.notes}>
+            {d.problem ? <Note icon="warn" color="danger" text={d.problem} /> :
+              d.flagged && d.reasons.map((reason) => <Note key={reason} icon="warn" color="warning" text={reason} />)}
+            <RoomNote room={room} />
+          </View>
+        </View>
+        <View style={styles.end}>
+          <IconButton icon="close" color={c.labelSecondary} tooltip={'Remove ' + (d.label || 'this class')} onPress={onRemove} />
+          {beside && editButton}
+        </View>
       </View>
-      <View style={styles.notes}>
-        {d.problem ? <Note icon="warn" color="danger" text={d.problem} /> :
-          d.flagged && d.reasons.map((reason) => <Note key={reason} icon="warn" color="warning" text={reason} />)}
-        <RoomNote room={room} />
-      </View>
-      <View style={styles.actions}>
-        {suggestion && <TextButton icon="check" label={'Use ' + suggestion.label} onPress={() => onUse(suggestion)} />}
-        {lost && <TextButton icon="search" label="Find the room" onPress={onFind} />}
-        <TextButton label="Edit" onPress={onEdit} />
-      </View>
+      {(lost || !beside) && (
+        <View style={styles.actions}>
+          {suggestion && <TextButton icon="check" label={'Use ' + suggestion.label} onPress={() => onUse(suggestion)} />}
+          {lost && <TextButton icon="search" label="Find the room" onPress={onFind} />}
+          {!beside && editButton}
+        </View>
+      )}
     </Card>
   );
 }
@@ -217,12 +226,12 @@ const styles = StyleSheet.create({
   inside: { flex: 1, overflow: 'hidden' },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingTop: space.xs, paddingStart: space.md, paddingEnd: space.xs },
   list: { paddingHorizontal: space.sm, paddingBottom: space.sm, gap: space.xs },
-  dates: { padding: space.sm },
+  dates: { padding: space.sm, gap: space.xxs },
   start: { alignSelf: 'flex-start' },
-  class: { paddingHorizontal: space.sm, paddingTop: 10, paddingBottom: space.xxs, gap: 2 },
-  label: { paddingEnd: 40 },
-  remove: { position: 'absolute', top: 0, right: 0 },
-  notes: { paddingHorizontal: space.sm, gap: space.xxs },
+  class: { paddingStart: space.sm, paddingTop: 10, paddingBottom: space.xxs, gap: 2 },
+  row: { flexDirection: 'row' },
+  end: { alignItems: 'flex-end', justifyContent: 'space-between' },
+  notes: { paddingStart: space.sm, paddingBottom: 10, gap: space.xxs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' },
   save: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.xs, borderTopWidth: StyleSheet.hairlineWidth },
 });

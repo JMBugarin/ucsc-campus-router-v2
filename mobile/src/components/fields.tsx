@@ -135,7 +135,7 @@ export function Dropdown<T>({ label, value, options, onChange }: {
         accessibilityLabel={`${label}, ${chosen}`}
         onPress={() => anchor.current?.measureInWindow((x, y, width, height) => setMenu({ x, y, width, height }))}
         style={({ pressed }) => [styles.field, styles.dropdown, { backgroundColor: pressed ? c.fillPress : c.fill }, edge(c.separator)]}>
-        <NativeText numberOfLines={1} style={[type.body, styles.grow, { color: c.labelPrimary }]}>
+        <NativeText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[type.body, styles.grow, { color: c.labelPrimary }]}>
           {chosen}
         </NativeText>
         <Icon name="down" size={20} color={c.labelSecondary} />
