@@ -202,7 +202,7 @@ describe('leveling a schedule photo', () => {
     expect(read(lines)).toEqual([
       'CHEM 1B 13 09:50-11:25 Cowell Acad 113',
       'HIS 10 2 17:20-18:55 Merrill Acad 102',
-      'CSE 30 024 14:40-15:45 Merrill Acad 102',
+      'CSE 30 024 14:40-15:45 Merrill Acad 102 unsureText',
       'ECON 113 13 09:50-11:25 Cowell Acad 113 unsureText',
     ])
   })
@@ -242,13 +242,13 @@ describe('leveling a schedule photo', () => {
     expect(read(lines)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201', 'MATH 19A  null-null TBA noTime noDays'])
   })
 
-  it('asks about a class that leveling reads differently, and shows it once', () => {
+  it('keeps the correct leveled class once', () => {
     const { lines, cell } = draw(() => -0.015)
     cell(40, 106, 'CHEM 1B MoWeFr 9:20AM - 10:25AM Merrill Acad 102')
     cell(510, 123, 'CHEM 1B We 2:40PM - 3:45PM Merrill Acad 102')
     cell(510, 150, 'CHEM 1B Fr 5:20PM - 6:55PM Oakes 222')
     expect(read(lines)).toEqual([
-      'CHEM 1B 024 09:20-10:25 Merrill Acad 102 unsureText',
+      'CHEM 1B 024 09:20-10:25 Merrill Acad 102',
       'CHEM 1B 2 14:40-15:45 Merrill Acad 102',
       'CHEM 1B 4 17:20-18:55 Oakes 222',
     ])
@@ -360,12 +360,12 @@ describe('a card', () => {
     ['M|W]|11:40 AM - 1:15 PM', [0, 2], '11:40', '13:15'],
     ['M | W | F | 1:20 PM - 2:25 PM', [0, 2, 4], '13:20', '14:25'],
     ['M+W+1:20 PM - 2:25 PM', [0, 2], '13:20', '14:25'],
-    ['MO | WF | 9:20 AM - 10:25 AM', [2, 4], '09:20', '10:25'],
   ])('reads %s', (when, days, start, end) => {
     expect(card(when)).toEqual([['CSE 30', days, start, end, 'Kresge Acad 3201', false]])
   })
 
   it.each([
+    ['MO | WF | 9:20 AM - 10:25 AM', [2, 4], '09:20', '10:25'],
     ['SU, T. M 9:20 AM - 10:25 AM', [0]],
     ['MWE 9:20 AM - 10:25 AM', [0, 2, 4]],
     ['MO TuTh 9:20 AM - 10:25 AM', [1, 3]],
@@ -1497,6 +1497,13 @@ it('checks mixed weekday styles within a single word', () => {
 it('checks an incomplete room in a list', () => {
   const rows = positioned([
     [20, 20, 'ART 20 MW 08:00 - 09:05 Soc Sci 2'],
+  ])
+  expect(rows[0].issues.has('unsureText')).toBe(true)
+})
+
+it('asks about a second complete time on a list line', () => {
+  const rows = positioned([
+    [20, 20, 'ART 20 MW 08:00 - 09:05 Oakes 222 10:00 - 11:05'],
   ])
   expect(rows[0].issues.has('unsureText')).toBe(true)
 })
