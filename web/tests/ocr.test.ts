@@ -5268,3 +5268,18 @@ it.each<FullPhoto>([
     notes: [],
   },
 ])('$name', checkPhoto)
+
+it.each<PhotoCase>([
+  {
+    name: 'a numbered project beside a lone Sunday below a planner',
+    cells: [
+      [20, 40, 'Mon'],
+      [190, 40, 'Tue'],
+      [20, 100, 'PHYS 5A'],
+      [20, 130, '1:20 – 2:25pm'],
+      [500, 220, 'Project 2'],
+      [20, 220, 'Sun'],
+    ],
+    expected: { course: 'PHYS 5A', days: [], start: '13:20', end: '14:25', room: '', issues: ['noDays', 'noRoom'] },
+  },
+])('$name', checkPhoto)
