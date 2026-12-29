@@ -848,7 +848,11 @@ function readBand(
     row.withoutClass = withoutClass;
     row.tokens.push(...used[k]!);
     row.guessedDays = uncertain.has(k) || displacedDays(k) || row.tokens.some((t) => table.ambiguousDays.has(t));
-    row.checkDays = (days) => checkTableDays(row.tokens, cells[k]!, days, otherDays, h);
+    // A day under an unfamiliar heading can have no cell at all.
+    // Check the complete visual lines, keeping the parsed cells unchanged.
+    const assigned = new Set(row.tokens);
+    const words = region.flatMap((line) => line.tokens.some((t) => assigned.has(t)) ? line.tokens : []);
+    row.checkDays = (days) => checkTableDays(words, cells[k]!, days, otherDays, h);
     row.displacedTime = displacedTime(k);
     for (const [kind, tokens] of cells[k]!) {
       row.cells.set(
