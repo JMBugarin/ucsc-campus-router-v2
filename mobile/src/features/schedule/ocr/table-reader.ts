@@ -1088,7 +1088,7 @@ function readBand(
   const hidesCourse = time !== undefined && columns.length > 1 && unnamed.some((x) => x.left > columns[1]!.left && x.left < time.left);
   const table = new Table(columns, h, unnamed, end);
   table.free = headingLines.flatMap((line) => line.tokens).filter((t) =>
-    !columns.some((c) => t.left >= c.left && t.left < (c.right ?? c.left + h)))
+    !columns.some((c) => !(byCourse && c.kind === 'nbr') && t.left >= c.left && t.left < (c.right ?? c.left + h)))
   // A separate cell such as Final must not extend the room. A heading over room numbers can.
   const roomColumn = columns.find((c) => c.kind === 'room')
   if (roomColumn) {
