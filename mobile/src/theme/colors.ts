@@ -21,7 +21,7 @@ export type AppColors = {
   readonly accentTint: string;
   /** The edge of what is chosen or in use. In light it is stronger than the web's, for 3:1. */
   readonly accentLine: string;
-  /** The accent of the iPhone's own calendar, which writes days in it, also on a light tint of it. */
+  /** The accent of the iPhone's own calendar: today is written in it on a tint of it, or in white on it while it is the chosen day. */
   readonly accentPicker: string;
   readonly success: string;
   readonly warning: string;
@@ -99,7 +99,7 @@ export const darkColors: AppColors = {
   accentOnFill: rgb(4, 22, 34),
   accentTint: rgb(90, 200, 250, 0.14),
   accentLine: rgb(90, 200, 250, 0.7),
-  accentPicker: rgb(90, 200, 250),
+  accentPicker: rgb(0, 144, 255),
   success: rgb(48, 209, 88),
   warning: rgb(255, 214, 10),
   danger: rgb(255, 105, 97),

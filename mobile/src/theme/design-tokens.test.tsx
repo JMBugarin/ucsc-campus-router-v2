@@ -205,10 +205,13 @@ describe.each(themes)('contrast in the %s theme', (theme, c, map) => {
     }
   });
 
-  it("a day in the accent of the iPhone's calendar is at least 4.5:1, also on a tint of it", () => {
+  // In dark a lighter accent is worse under the white number, and a darker one on the dialog.
+  const today = map === 'DARK' ? 3.2 : 4.5;
+  it(`today in the iPhone's calendar is at least ${today}:1, chosen or not`, () => {
+    expect(ratio('#FFFFFF', parse(c.accentPicker).rgb)).toBeGreaterThanOrEqual(today);
     for (const back of [...solid, ...dialog]) {
-      expect(ratio(c.accentPicker, back)).toBeGreaterThanOrEqual(4.5);
-      expect(ratio(c.accentPicker, on(back, withAlpha(c.accentPicker, 0.12)))).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(c.accentPicker, back)).toBeGreaterThanOrEqual(today);
+      expect(ratio(c.accentPicker, on(back, withAlpha(c.accentPicker, 0.12)))).toBeGreaterThanOrEqual(today);
     }
   });
 

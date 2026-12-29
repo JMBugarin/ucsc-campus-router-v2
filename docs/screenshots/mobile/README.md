@@ -53,6 +53,7 @@ On December 26, 2026, before the new look, I also checked these on both phones:
 - On Android, changing the phone's text size, display size or language while Classmap is open starts its screen again. It opens on Today, or on the map if you have no classes, and an import you haven't saved is gone. Saved classes stay.
 - On an iPhone, if you change the text size from the largest to normal while Classmap is open, the example text in the Course field sits too low until you open the app again.
 - The iPhone's calendar writes the names of the weekdays in a gray of its own, which has 3.3:1 on the light dialog. The app can't change it.
+- In dark, the number of today is weaker than the others in that calendar. If you choose today, it has 3.3:1, because the iPhone writes it in white on the app's blue. If you choose another day, today is blue and has 3.7:1 to 4.1:1. A lighter or darker blue makes one of the two worse.
 - I have not tried a physical phone since the new look, VoiceOver itself, a picture taken with a phone's camera, or an Android version before 16.
 
 ## Bus stops and room feedback on both phones
