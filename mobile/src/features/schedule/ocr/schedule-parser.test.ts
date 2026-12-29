@@ -3260,3 +3260,141 @@ it.each<PhotoCase>([
     expected: { course: 'CSE 30', days: [0], start: '', end: '', room: '', issues: ['guessedDays', 'noRoom', 'noTime'] },
   },
 ])('$name', checkPhoto);
+
+it.each<PhotoCase>([
+  {
+    name: 'a surname ending in a comma before an initial',
+    cells: [
+      [20, 20, 'Course'],
+      [150, 20, 'Instructor'],
+      [300, 20, 'Meeting Days'],
+      [20, 80, 'ART 20'],
+      [233, 80, 'Garcia, M'],
+    ],
+    expected: { course: 'ART 20', days: [0], start: '', end: '', room: '', issues: ['guessedDays', 'noRoom', 'noTime'] },
+  },
+  {
+    name: 'an initial joined to a weekday',
+    cells: [
+      [20, 20, 'Course'],
+      [150, 20, 'Instructor'],
+      [300, 20, 'Meeting Days'],
+      [20, 80, 'ART 20'],
+      [219, 80, 'Garcia, W F'],
+    ],
+    expected: { course: 'ART 20', days: [2, 4], start: '', end: '', room: '', issues: ['guessedDays', 'noRoom', 'noTime'] },
+  },
+])('$name', checkPhoto);
+
+it.each<PhotoCase>([
+  {
+    name: 'a date too far away to explain a weekday',
+    cells: [
+      [30, 30, 'Class Name'],
+      [180.3, 30, 'Time'],
+      [306.4, 30, 'Day'],
+      [38, 61, 'ECON 113'],
+      [140, 92, '9:50AM-11:25AM'],
+      [282.2, 92, 'Mon + Wed'],
+      [392.3, 92, '3/18'],
+    ],
+    width: 9,
+    expected: { course: 'ECON 113', days: [0], start: '09:50', end: '11:25', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+])('$name', checkPhoto);
+
+it.each<PhotoCase>([
+  {
+    name: 'a sign connects days across columns',
+    cells: [
+      [20, 20, 'Course'],
+      [180, 20, 'Days'],
+      [325, 20, 'Name'],
+      [20, 80, 'ART 20'],
+      [271, 80, 'M + W'],
+    ],
+    expected: { course: 'ART 20', days: [0], start: '', end: '', room: '', issues: ['guessedDays', 'noRoom', 'noTime'] },
+  },
+  {
+    name: 'a sign connects a letter to a weekday on its right',
+    cells: [
+      [20, 20, 'Course'],
+      [180, 20, 'Instructor'],
+      [325, 20, 'Days'],
+      [20, 80, 'ART 20'],
+      [262, 80, 'M + W'],
+    ],
+    expected: { course: 'ART 20', days: [2], start: '', end: '', room: '', issues: ['guessedDays', 'noRoom', 'noTime'] },
+  },
+])('$name', checkPhoto);
+
+it.each<PhotoCase>([
+  {
+    name: 'a weekday list continues into unrelated text',
+    cells: [
+      [20, 20, 'Course'],
+      [180, 20, 'Days'],
+      [325, 20, 'Name'],
+      [20, 80, 'ART 20'],
+      [190, 80, 'M • W Enrolled'],
+    ],
+    expected: { course: 'ART 20', days: [0], start: '', end: '', room: '', issues: ['guessedDays', 'noRoom', 'noTime'] },
+  },
+])('$name', checkPhoto);
+
+it.each<PhotoCase>([
+  {
+    name: 'a placeholder room above another line',
+    cells: [
+      [20, 20, 'Course'],
+      [180, 20, 'Days'],
+      [800, 20, 'Room'],
+      [20, 80, 'ART 20'],
+      [800, 80, 'TBA'],
+      [800, 108, 'Study'],
+      [20, 124, 'CSE 30'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '', end: '', room: 'TBA', issues: ['noDays', 'noTime'] },
+  },
+  {
+    name: 'a separate line too far below the room',
+    cells: [
+      [20, 20, 'Course'],
+      [180, 20, 'Days'],
+      [800, 20, 'Room'],
+      [20, 80, 'ART 20'],
+      [800, 80, 'Oakes'],
+      [800, 128, 'Study'],
+      [20, 160, 'CSE 30'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '', end: '', room: 'Oakes', issues: ['noDays', 'noTime'] },
+  },
+  {
+    name: 'a new class directly below the room',
+    cells: [
+      [20, 20, 'Course'],
+      [180, 20, 'Days'],
+      [800, 20, 'Room'],
+      [20, 80, 'ART 20'],
+      [800, 80, 'Oakes'],
+      [20, 104, 'ART 25'],
+      [800, 104, 'Study'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '', end: '', room: 'Oakes', issues: ['noDays', 'noTime'] },
+  },
+  {
+    name: 'a room number recovered from the next column',
+    cells: [
+      [20, 20, 'Course'],
+      [180, 20, 'Days'],
+      [800, 20, 'Room'],
+      [20, 80, 'ART 20'],
+      [800, 80, 'Oakes'],
+      [800, 108, 'Study'],
+      [20, 124, 'CSE 30'],
+      [980, 20, 'Instructor'],
+      [980, 80, '222 Jones'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '', end: '', room: 'Oakes 222', issues: ['noDays', 'noTime'] },
+  },
+])('$name', checkPhoto);
