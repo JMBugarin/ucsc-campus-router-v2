@@ -14,6 +14,7 @@ export const drawn: { under: GeoJSON.Feature[]; near: GeoJSON.Feature[]; point: 
 type MapHandle = {
   queryRenderedFeatures: (at: [number, number] | [[number, number], [number, number]]) => Promise<GeoJSON.Feature[]>;
   project: () => Promise<[number, number]>;
+  unproject: () => Promise<[number, number]>;
 };
 
 export function Map({
@@ -38,6 +39,7 @@ export function Map({
   useImperativeHandle(ref, () => ({
     queryRenderedFeatures: async ([first]) => (typeof first === 'number' ? drawn.under : drawn.near),
     project: async () => drawn.point,
+    unproject: async () => [-122.06, 37],
   }));
   return (
     <View testID="maplibre-map" {...props} {...{ mapStyle }}>

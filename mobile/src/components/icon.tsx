@@ -23,6 +23,8 @@ export const iconPaths = {
   home: 'M4 11.2 12 4.5l8 6.7M6.3 9.6V19.5h11.4V9.6M10 19.5v-5.2h4v5.2',
   chevron: 'M9 6l6 6-6 6',
   plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5 5-2z',
 
   map: 'M3 6.5L9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20zM9 4v13.5M15 6.5V20',
   today: 'M5 5.5h14v15H5zM5 10h14M8.5 3v4M15.5 3v4M10 13.5h4v3.5h-4z',

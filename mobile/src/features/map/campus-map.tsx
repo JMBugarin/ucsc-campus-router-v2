@@ -12,7 +12,7 @@ import {
   type PressEvent,
   type ViewPadding,
 } from '@maplibre/maplibre-react-native';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions, type NativeSyntheticEvent } from 'react-native';
 
 import { useServices } from '@/app-services';
@@ -24,7 +24,8 @@ import { useTheme } from '@/theme/use-theme';
 import { CameraMotion, type Category } from '../../../../web/src/design/tokens';
 import { placeFeatures, type Theme } from '../../../../web/src/map/style';
 import { campusPlaces, kindOf, placeFromMarker } from './campus-places';
-import { campusCenter, campusZoom, layersOf, lngLatOf, mapStyles, parkingClusters, placeZoom, zoomLimits } from './map-style';
+import { MapControls } from './map-controls';
+import { campusCenter, campusZoom, fitted, layersOf, lngLatOf, mapStyles, parkingClusters, placeZoom, zoomLimits } from './map-style';
 
 /** The pictures that the layers name. `scripts/make_map_markers.mjs` draws them. */
 const markers = {
@@ -80,17 +81,24 @@ function closest(at: GeoPoint, found: readonly GeoJSON.Feature[]): GeoJSON.Featu
   return best?.feature ?? null;
 }
 
+/** How long the web map takes for one step of the zoom buttons. */
+const zoomTime = 220;
+
 /**
  * The campus map of the web app: its style, markers and places in light and dark, the day's classes, and the chosen
- * place with its ring. The camera goes to [selected] and keeps it clear of what [cover] says a panel hides. Layers draw
- * the markers, because Android passes no touches to React views on a map.
+ * place with its ring. The camera goes to [selected], or else shows all [classPins], clear of what [cover] says a panel
+ * hides. Layers draw the markers, because Android passes no touches to React views on a map. [children] are more
+ * buttons in the toolbar.
  */
 export function CampusMap({
   selected,
   classPins,
   category = null,
   cover,
+  controls = { top: 0, right: 0 },
   onSelect,
+  onMove,
+  children,
 }: {
   selected: Place | null;
   classPins: readonly ClassPin[];
@@ -98,7 +106,12 @@ export function CampusMap({
   category?: Category | null;
   /** Points at each edge that something covers. */
   cover: ViewPadding;
+  /** Where the toolbar is. */
+  controls?: { top: number; right: number };
   onSelect: (place: Place) => void;
+  /** A finger started to move the map. */
+  onMove?: () => void;
+  children?: ReactNode;
 }) {
   const s = useServices();
   const theme = useTheme().dark ? 'dark' : 'light';
@@ -110,37 +123,75 @@ export function CampusMap({
   const zoom = useRef(campusZoom);
   const shown = useRef<Place | null>(null);
   const landsAt = useRef(0);
+  const pinsShown = useRef('');
+  /** The student has the camera, so a panel that makes room does not move it. */
+  const moved = useRef(false);
+  const lastCover = useRef<{ top: number; right: number; bottom: number; left: number }>({ top: 0, right: 0, bottom: 0, left: 0 });
   const [ready, setReady] = useState(false);
+  const [turned, setTurned] = useState(false);
   const { top = 0, right = 0, bottom = 0, left = 0 } = cover;
 
-  const move = (to: { center: LngLat; zoom: number }, duration: number) => {
+  const move = (to: { center: LngLat; zoom?: number; bearing?: number; pitch?: number }, duration: number) => {
     const stop = { ...to, padding: { top, right, bottom, left } };
     if (reduceMotion) camera.current?.jumpTo(stop);
     else if (duration === CameraMotion.fly) camera.current?.flyTo({ ...stop, duration });
     else camera.current?.easeTo({ ...stop, duration });
   };
 
-  const show = useEffectEvent((place: Place) => {
+  const show = (place: Place, grew: boolean) => {
     if (place.point === null) return;
     const center = lngLatOf(place.point);
     if (shown.current !== place || Date.now() < landsAt.current) {
       shown.current = place;
       landsAt.current = Date.now() + CameraMotion.fly;
-      move({ center, zoom: Math.max(zoom.current, placeZoom) }, CameraMotion.fly);
+      moved.current = false;
+      zoom.current = Math.max(zoom.current, placeZoom);
+      move({ center, zoom: zoom.current }, CameraMotion.fly);
       return;
     }
-    // The panel grew. A place that the student moved off the screen stays there.
+    if (!grew) return;
+    // A place that the student moved off the screen stays there.
     void map.current?.project(center).then(([x, y]) => {
       const onScreen = x >= 0 && x <= width && y >= 0 && y <= height;
       const clear = x >= left && x <= width - right && y >= top && y <= height - bottom;
       if (onScreen && !clear && shown.current === place) move({ center, zoom: zoom.current }, CameraMotion.ease);
     });
+  };
+
+  const spots = classPins.flatMap(({ place }) => (place.point === null ? [] : [lngLatOf(place.point)]));
+  const pins = spots.join(' ');
+  const showPins = () => {
+    if (moved.current && pinsShown.current === pins) return;
+    pinsShown.current = pins;
+    moved.current = false;
+    const to = fitted(spots, { width: width - left - right, height: height - top - bottom });
+    zoom.current = to.zoom;
+    move({ ...to, bearing: 0, pitch: 0 }, CameraMotion.fly);
+  };
+
+  const follow = useEffectEvent(() => {
+    const last = lastCover.current;
+    lastCover.current = { top, right, bottom, left };
+    if (selected === null) shown.current = null;
+    if (selected !== null || spots.length === 0) pinsShown.current = '';
+    if (selected !== null) show(selected, top > last.top || right > last.right || bottom > last.bottom || left > last.left);
+    else if (spots.length > 0) showPins();
   });
   useEffect(() => {
-    if (!ready) return;
-    if (selected === null) shown.current = null;
-    else show(selected);
-  }, [ready, selected, top, right, bottom, left]);
+    if (ready) follow();
+  }, [ready, selected, pins, top, right, bottom, left]);
+
+  /** Changes the view around the middle of the visible part of the map. */
+  const turnTo = (to: { zoom?: number; bearing?: number; pitch?: number }, duration: number) => {
+    moved.current = true;
+    const middle: [number, number] = [(left + width - right) / 2, (top + height - bottom) / 2];
+    void map.current?.unproject(middle).then((center) => move({ center, ...to }, duration));
+  };
+  const zoomBy = (by: 1 | -1) => {
+    // The map tells its zoom only once it has stopped, and a second tap can come before that.
+    zoom.current = Math.min(zoomLimits.maxZoom, Math.max(zoomLimits.minZoom, zoom.current + by));
+    turnTo({ zoom: zoom.current }, zoomTime);
+  };
 
   const tapped = async ({ nativeEvent }: NativeSyntheticEvent<PressEvent>) => {
     const [x, y] = nativeEvent.point;
@@ -183,47 +234,59 @@ export function CampusMap({
   };
 
   return (
-    <View
-      testID="campus-map"
-      style={StyleSheet.absoluteFill}
-      accessible
-      accessibilityLabel="Campus map"
-      // A screen reader can't reach what a layer draws.
-      accessibilityActions={classPins.map(({ place }) => ({ name: place.label, label: place.label }))}
-      onAccessibilityAction={({ nativeEvent }) => {
-        const pin = classPins.find(({ place }) => place.label === nativeEvent.actionName);
-        if (pin !== undefined) onSelect(pin.place);
-      }}>
-      {/* With Android's default surface view, the strip behind the gesture bar turns black on the other tabs. */}
-      <Map
-        ref={map}
+    <View style={StyleSheet.absoluteFill}>
+      <View
+        testID="campus-map"
         style={StyleSheet.absoluteFill}
-        mapStyle={mapStyles[theme]}
-        logo={false}
-        compass={false}
-        attribution={false}
-        androidView="texture"
-        // Unlike the map's own event, this one comes without a network too.
-        onDidFinishLoadingStyle={() => setReady(true)}
-        onRegionDidChange={(e) => {
-          zoom.current = e.nativeEvent.zoom;
-        }}
-        onPress={(e) => void tapped(e)}>
-        <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} {...zoomLimits} />
-        <Images images={markers} />
-        {sources.map((source) => (
-          <GeoJSONSource
-            key={source.id}
-            id={source.id}
-            data={data[source.of]}
-            {...(source.id === 'parking' && { ref: parking, ...parkingClusters })}>
-            {drawn(theme, source).map((l) => (
-              // After a change of theme, Android adds the sources in any order.
-              <Layer key={l.id} {...l} minzoom={category === null ? l.minzoom : 0} afterId={layerIds[layerIds.indexOf(l.id) - 1]} />
-            ))}
-          </GeoJSONSource>
-        ))}
-      </Map>
+        accessible
+        accessibilityLabel="Campus map"
+        // A screen reader can't reach what a layer draws.
+        accessibilityActions={classPins.map(({ place }) => ({ name: place.label, label: place.label }))}
+        onAccessibilityAction={({ nativeEvent }) => {
+          const pin = classPins.find(({ place }) => place.label === nativeEvent.actionName);
+          if (pin !== undefined) onSelect(pin.place);
+        }}>
+        {/* With Android's default surface view, the strip behind the gesture bar turns black on the other tabs. */}
+        <Map
+          ref={map}
+          style={StyleSheet.absoluteFill}
+          mapStyle={mapStyles[theme]}
+          logo={false}
+          compass={false}
+          attribution={false}
+          androidView="texture"
+          // Unlike the map's own event, this one comes without a network too.
+          onDidFinishLoadingStyle={() => setReady(true)}
+          onRegionWillChange={({ nativeEvent }) => {
+            if (!nativeEvent.userInteraction) return;
+            moved.current = true;
+            landsAt.current = 0;
+            onMove?.();
+          }}
+          onRegionDidChange={({ nativeEvent: { zoom: at, bearing } }) => {
+            zoom.current = at;
+            setTurned(Math.min(bearing, 360 - bearing) > 1);
+          }}
+          onPress={(e) => void tapped(e)}>
+          <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} {...zoomLimits} />
+          <Images images={markers} />
+          {sources.map((source) => (
+            <GeoJSONSource
+              key={source.id}
+              id={source.id}
+              data={data[source.of]}
+              {...(source.id === 'parking' && { ref: parking, ...parkingClusters })}>
+              {drawn(theme, source).map((l) => (
+                // After a change of theme, Android adds the sources in any order.
+                <Layer key={l.id} {...l} minzoom={category === null ? l.minzoom : 0} afterId={layerIds[layerIds.indexOf(l.id) - 1]} />
+              ))}
+            </GeoJSONSource>
+          ))}
+        </Map>
+      </View>
+      <MapControls {...controls} onZoom={zoomBy} onNorth={turned ? () => turnTo({ bearing: 0, pitch: 0 }, CameraMotion.ease) : null}>
+        {children}
+      </MapControls>
     </View>
   );
 }
