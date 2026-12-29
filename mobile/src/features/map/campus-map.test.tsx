@@ -1,6 +1,6 @@
 import * as maplibre from '@maplibre/maplibre-react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 import { ServicesProvider } from '@/app-services';
 import { placeFor, type Place } from '@/features/search/place';
@@ -114,6 +114,25 @@ describe('campus map', () => {
     await update({ cover: { top: 1 } });
     expect(screen.getByTestId('maplibre-map').props.mapStyle).toBe(mapStyles.dark);
     expect(ring()).toBe('#5ac8fa');
+  });
+
+  it('draws the markers again on Android once the pictures of a new style are there', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await open({ selected: kresge });
+    const data = () => JSON.stringify(screen.getByTestId('source-selected-name').props.data);
+    const styleLoads = () => fireEvent(screen.getByTestId('maplibre-map'), 'didFinishLoadingStyle');
+    let before = data();
+    for (let n = 0; n < 2; n++) {
+      await styleLoads();
+      await settle(500);
+      await styleLoads();
+      await settle(900);
+      expect(data()).toBe(before);
+      await settle(200);
+      expect(data()).not.toBe(before);
+      expect(features('selected-name')).toHaveLength(1);
+      before = data();
+    }
   });
 
   it('draws the chosen place with its kind, and the classes with their labels', async () => {

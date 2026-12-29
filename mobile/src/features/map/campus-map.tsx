@@ -13,7 +13,7 @@ import {
   type ViewPadding,
 } from '@maplibre/maplibre-react-native';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View, useWindowDimensions, type NativeSyntheticEvent } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions, type NativeSyntheticEvent } from 'react-native';
 
 import { useServices } from '@/app-services';
 import type { Place } from '@/features/search/place';
@@ -87,6 +87,9 @@ const gone = () => {};
 /** What the name of a class needs beside its pin's margin to end clear of the toolbar. */
 const toolbarRoom = 40;
 
+/** How long after a style Android's marker pictures are there at the latest. */
+const picturesTime = 1000;
+
 /** How long the web map takes for one step of the zoom buttons. */
 const zoomTime = 220;
 
@@ -134,6 +137,8 @@ export function CampusMap({
   const moved = useRef(false);
   const lastCover = useRef<{ top: number; right: number; bottom: number; left: number }>({ top: 0, right: 0, bottom: 0, left: 0 });
   const [ready, setReady] = useState(false);
+  const [style, setStyle] = useState(0);
+  const [drawnAgain, setDrawnAgain] = useState(0);
   const [turned, setTurned] = useState(false);
   const { top = 0, right = 0, bottom = 0, left = 0 } = cover;
 
@@ -186,6 +191,13 @@ export function CampusMap({
   useEffect(() => {
     if (ready) follow();
   }, [ready, selected, pins, top, right, bottom, left]);
+
+  // Android loads the pictures after each style. A marker that it draws at the same moment stays empty until its data change.
+  useEffect(() => {
+    if (Platform.OS !== 'android' || style === 0) return;
+    const timer = setTimeout(() => setDrawnAgain(style), picturesTime);
+    return () => clearTimeout(timer);
+  }, [style]);
 
   /** Changes the view around the middle of the visible part of the map. */
   const turnTo = (to: { zoom?: number; bearing?: number; pitch?: number }, duration: number) => {
@@ -262,7 +274,10 @@ export function CampusMap({
           attribution={false}
           androidView="texture"
           // Unlike the map's own event, this one comes without a network too.
-          onDidFinishLoadingStyle={() => setReady(true)}
+          onDidFinishLoadingStyle={() => {
+            setReady(true);
+            setStyle((n) => n + 1);
+          }}
           onRegionWillChange={({ nativeEvent }) => {
             if (!nativeEvent.userInteraction) return;
             moved.current = true;
@@ -280,7 +295,7 @@ export function CampusMap({
             <GeoJSONSource
               key={source.id}
               id={source.id}
-              data={data[source.of]}
+              data={drawnAgain === 0 ? data[source.of] : Object.assign(data[source.of], { drawnAgain })}
               {...(source.id === 'parking' && { ref: parking, ...parkingClusters })}>
               {drawn(theme, source).map((l) => (
                 // After a change of theme, Android adds the sources in any order.
