@@ -122,6 +122,10 @@ function unwrap(lines: VisualLine[], h: number): VisualLine[] {
     if (/[-–] ?[1Il|]$/.test(line.text) && hasClock(after)) line = withoutEnd(line)
     const goesOn = /^[ap]m$/i.test(after) || (!findTimeRange(line.text) && findTimeRange(`${line.text} ${after}`))
     if (hasClock(line.text) && goesOn) line = joined(line, lines[++i], h)
+    const range = findTimeRange(line.text)
+    if (range && /[a-z]/i.test(line.text.slice(range.to)) && ROOM_NUMBER.test(lines[i + 1]?.text ?? '')) {
+      line = joined(line, lines[++i], h)
+    }
     const above = out.at(-1)
     const isRoom = above && findTimeRange(above.text) && !hasClock(line.text) && !isNoRoom(line.text)
     for (let more = 0; isRoom && more < 2; more++) {
@@ -158,6 +162,10 @@ function readBlocks(words: Token[], h: number, notes: string[]): RawRow[] {
   return blocksOf(visualLines(words, h), h).flatMap((block) => {
     const lines = unwrap(withSeparators(block).map(withMinutes), h)
     const read = readLines(lines, h, notes)
+    for (const row of read) {
+      const room = row.cells.get('room')
+      if (room?.startsWith(',')) row.cells.set('room', room.slice(1).trimStart())
+    }
     const seen = new Set(read.flatMap((row) => row.tokens))
     for (const line of lines) {
       if (line.tokens.some((t) => seen.has(t)) || !findCourse(line.text)) continue

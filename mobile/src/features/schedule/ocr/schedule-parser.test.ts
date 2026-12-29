@@ -3453,3 +3453,12 @@ it('ignores word breaks in an all-day banner when placing day boundaries', () =>
   ], 8, 18)
   expect(rows.map((r) => r.days)).toEqual([[1, 3]])
 })
+
+it('keeps the room number after a timed building and removes the comma', () => {
+  const rows = positioned([
+    [40, 20, 'Mon'], [460, 20, 'Tue'], [880, 20, 'Wed'],
+    [40, 70, 'ART 20'], [40, 100, '1:20 - 4:50 PM, Soc Sci 1'], [40, 130, '110'],
+    [460, 180, 'CSE 30'], [460, 210, '8:00AM - 9:05AM, J Baskin Engr 156'],
+  ])
+  expect(rows.map((r) => r.location).sort()).toEqual(['J Baskin Engr 156', 'Soc Sci 1 110'])
+})
