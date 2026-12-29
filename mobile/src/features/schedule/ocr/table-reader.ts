@@ -812,12 +812,16 @@ function meetingsWithoutClass(region: VisualLine[], table: Table, classes: reado
   const without = ({ away, left }: Match, m: Meeting): Match => ({ away: away + reach, left: [...left, m] });
   let best: Match[] = [{ away: 0, left: [] }];
   for (const m of meetings) best.push(without(best.at(-1)!, m));
-  for (const { centerY } of classes) {
+  const zone = 0.9 * table.h
+  for (const [index, { centerY }] of classes.entries()) {
+    const previous = classes[index - 1]
+    const covered = previous && meetings.some((m) => m.top <= previous.centerY + zone && m.bottom >= previous.centerY - zone)
     const next = [best[0]!];
     for (const [i, m] of meetings.entries()) {
       const away = Math.max(m.top - centerY, centerY - m.bottom, 0);
       const options = [best[i + 1]!, without(next[i]!, m)];
-      if (away <= (hasRoom(centerY) && hasRoom(m.top, m.bottom) ? 1.2 * table.h : reach)) options.push({ away: best[i]!.away + away, left: best[i]!.left });
+      const between = covered && m.top > previous.centerY && m.bottom < centerY - zone
+      if (!between && away <= (hasRoom(centerY) && hasRoom(m.top, m.bottom) ? 1.2 * table.h : reach)) options.push({ away: best[i]!.away + away, left: best[i]!.left });
       next.push(options.reduce((a, b) => (b.away < a.away ? b : a)));
     }
     best = next;
