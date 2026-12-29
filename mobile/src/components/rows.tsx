@@ -5,7 +5,7 @@ import { SwitchTrack } from '@/components/fields';
 import { Icon, type IconName } from '@/components/icon';
 import { Text } from '@/components/text';
 import { categoryInk, withAlpha, type Category } from '@/theme/colors';
-import { edge, radii, space } from '@/theme/scale';
+import { radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
@@ -31,7 +31,6 @@ export function ListRow({
   subtitle,
   trailing,
   flagged = false,
-  selected = false,
   quiet = false,
   flush = false,
   onPress,
@@ -42,7 +41,6 @@ export function ListRow({
   subtitle?: string;
   trailing?: ReactNode;
   flagged?: boolean;
-  selected?: boolean;
   /** The title in the secondary color, for a row with nothing in it. */
   quiet?: boolean;
   /** Without space at the sides, for a row in a card that has its own. */
@@ -71,9 +69,8 @@ export function ListRow({
     <Pressable
       accessible
       accessibilityRole="button"
-      accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [layout, styles.touch, selected && [{ backgroundColor: c.accentTint }, edge(c.accentLine)], pressed && { backgroundColor: c.fill }]}>
+      style={({ pressed }) => [layout, styles.touch, pressed && { backgroundColor: c.fill }]}>
       {content}
     </Pressable>
   );

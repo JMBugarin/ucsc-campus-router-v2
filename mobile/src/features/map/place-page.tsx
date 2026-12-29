@@ -31,7 +31,7 @@ const accessText: Record<string, string> = {
 };
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** When and how a room guide was checked (`_checkedText`). Dart reads the date in local time, as here. */
+/** When and how a room guide was checked. */
 export function checkedText(g: RoomGuide): string {
   const parsed = dartDateTimeTryParse(g.checked);
   let when = g.checked;
@@ -44,7 +44,7 @@ export function checkedText(g: RoomGuide): string {
   return g.source === 'student-tip' ? `From a student tip, checked ${when}.` : `Checked on foot ${when}.`;
 }
 
-/** Where the room is from the door Walk there ends at (`_fromDoor`). */
+/** Where the room is from the door Walk there ends at. */
 export function fromDoor(door: GeoPoint, room: GeoPoint): string {
   const m = door.metresTo(room);
   if (m < 6) return 'Walk there ends at the door nearest the room.';

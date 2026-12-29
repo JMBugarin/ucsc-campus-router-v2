@@ -16,7 +16,7 @@ import { LookProvider } from '@/theme/accessibility';
 
 import type { TestRig } from './rig';
 
-/** Lets loads, animations and short delays finish, but not a message's display time (Flutter's `pumpAndSettle`). */
+/** Lets loads, animations and short delays finish, but not a message's display time. */
 export async function settle(ms = 400): Promise<void> {
   await act(async () => {
     await jest.advanceTimersByTimeAsync(ms);
@@ -33,7 +33,7 @@ export function answerMeasurements(x = 0, y = 0, width = 320, height = 48) {
   methods.measureInWindow.mockImplementation((callback) => callback(x, y, width, height));
 }
 
-/** Opens the whole app on [tab] with the rig's fakes, as the Flutter tests' `open` did. `first` is where the app itself starts. */
+/** Opens the whole app on [tab] with the rig's fakes. `first` is where the app itself starts. */
 export async function openApp(rig: TestRig, tab: Tab | 'first' = 'today', before?: (services: AppServices) => void): Promise<AppServices> {
   answerMeasurements();
   const services = rig.appServices();
@@ -76,7 +76,7 @@ export async function tap(element: TestInstance): Promise<void> {
 
 export const tapText = (text: string | RegExp) => tap(screen.getByText(text));
 
-/** Taps a button by what a screen reader says for it (Flutter's `find.byTooltip` and `find.bySemanticsLabel`). */
+/** Taps a button by what a screen reader says for it. */
 export const tapLabel = (label: string) => tap(screen.getByLabelText(label));
 
 export const goToTab = (label: string) => tap(screen.getByRole('tab', { name: label }));

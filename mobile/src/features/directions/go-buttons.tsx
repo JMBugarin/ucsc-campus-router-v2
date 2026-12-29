@@ -9,7 +9,7 @@ import { useSnackbar } from '@/components/snackbar';
 
 import { transitDirectionsUri, walkingDirectionsUri, type WalkTarget } from './directions';
 
-/** Opens walking or bus directions in the maps app, or says it could not (`walkThere` and `busThere`). */
+/** Opens walking or bus directions in the maps app, or says it could not. */
 export function useOpenDirections(): { walk: (target: WalkTarget) => Promise<void>; bus: (target: WalkTarget) => Promise<void> } {
   const { openUrl } = useServices();
   const snackbar = useSnackbar();

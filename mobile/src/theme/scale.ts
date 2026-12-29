@@ -31,12 +31,11 @@ export const motion = {
   ease: Easing.bezier(0.22, 0.61, 0.36, 1),
 } as const;
 
-export type Elevation = 'floating' | 'raised' | 'flat';
+export type Elevation = 'floating' | 'raised';
 
 const drops: Record<Elevation, readonly (readonly [dy: number, blur: number, alpha: number])[]> = {
   floating: [[12, 26, 0.34], [2, 5, 0.28]],
   raised: [[3, 10, 0.18], [1, 2.5, 0.22]],
-  flat: [],
 };
 
 /** The hairline around a glass surface and the shadows under it. */

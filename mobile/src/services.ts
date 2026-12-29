@@ -40,7 +40,7 @@ const once = <T>(make: () => T): (() => T) => {
   return () => (made ??= { value: make() }).value;
 };
 
-/** Everything the screens use, made once at start. It stands where the Flutter app's Riverpod providers were. */
+/** Everything the screens use, made once at start. */
 export function createServices(o: ServiceOptions) {
   const clock = o.clock ?? Date.now;
   const terms = o.terms ?? bundledTerms();

@@ -9,7 +9,7 @@ import { MapPrefs, type PrefValue } from '@/lib/storage/prefs';
 import { FakeActivitySender, FakeReminderScheduler, FakeScheduleRepository, FakeUrlOpener, type FakeTransit } from './fakes';
 import { testCampus, testHousing, testTerms } from './helpers';
 
-/** The app's services with fakes for the phone, exposed so tests can look at them (the Flutter tests' `TestRig`). */
+/** The app's services with fakes for the phone, exposed so tests can look at them. */
 export class TestRig {
   readonly schedule: FakeScheduleRepository;
   readonly scheduler = new FakeReminderScheduler();

@@ -100,7 +100,7 @@ export function GlassSearchField({
   );
 }
 
-export type Segment<T> = { value: T; label: string; icon?: IconName };
+export type Segment<T> = { value: T; label: string };
 
 const segmentInset = 2;
 
@@ -145,7 +145,6 @@ export function SegmentedControl<T>({
             accessibilityState={{ selected: on }}
             onPress={() => onSelected(o.value)}
             style={({ pressed }) => [styles.segment, pressed && !on && { backgroundColor: c.fill }]}>
-            {o.icon === undefined ? null : <Icon name={o.icon} size={20} color={color} />}
             <NativeText maxFontSizeMultiplier={2} style={[type.subhead, styles.segmentText, { color }]}>{o.label}</NativeText>
           </Pressable>
         );
@@ -259,12 +258,8 @@ const styles = StyleSheet.create({
     minHeight: space.tapMin,
     padding: space.xxs,
     borderRadius: radii.pill,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
-    alignContent: 'center',
-    gap: 5,
   },
   segmentText: { fontWeight: '600' },
   measure: { position: 'absolute', top: 0, left: 0, width: 10000, flexDirection: 'row', alignItems: 'flex-start', opacity: 0 },

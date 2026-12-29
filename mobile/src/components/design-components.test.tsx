@@ -269,8 +269,8 @@ describe.each(looks)('components in %s', (look) => {
     await pumpLook(
       <SegmentedControl
         options={[
-          { value: 'walk', label: 'Walk', icon: 'walk' },
-          { value: 'bus', label: 'Bus', icon: 'transit' },
+          { value: 'walk', label: 'Walk' },
+          { value: 'bus', label: 'Bus' },
         ]}
         selected="bus"
         onSelected={(v) => (picked = v)}

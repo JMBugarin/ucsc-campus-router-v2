@@ -166,9 +166,9 @@ describe('spacing, radii and shadows', () => {
     expect([radii.control, radii.card, radii.sheet, radii.panel]).toEqual([10, 12, 18, 20]);
   });
 
-  it('a surface has a hairline and, unless it is flat, two shadows', () => {
-    expect(elevation(lightColors, 'flat')).toBe(`0px 0px 0px 1px ${lightColors.edge}`);
+  it('a surface has a hairline and two shadows', () => {
     expect(elevation(lightColors, 'floating').split(', ')).toHaveLength(3);
+    expect(elevation(lightColors, 'floating')).toContain(`0px 0px 0px 1px ${lightColors.edge}`);
     expect(elevation(darkColors, 'raised')).toContain('0px 3px 10px #02061');
   });
 

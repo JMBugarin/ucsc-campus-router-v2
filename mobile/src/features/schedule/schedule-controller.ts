@@ -189,7 +189,7 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
 }
 
 /**
- * What the campus data made of each class's room, to flag the ones it cannot place (`locationInfoProvider`). It is
+ * What the campus data made of each class's room, to flag the ones it cannot place. It is
  * worked out when first wanted, and again after each schedule change while something listens or waits; otherwise only
  * when next wanted. A schedule that failed to load is this store's error too; a failure to clean gives an empty list.
  */
