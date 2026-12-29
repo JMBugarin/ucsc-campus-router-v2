@@ -60,6 +60,17 @@ describe('Settings', () => {
     expect(rig.scheduler.shown).toEqual(['test']);
   });
 
+  it('a test notification says when notifications were blocked later', async () => {
+    const rig = new TestRig();
+    await openApp(rig, 'settings');
+    await tap(reminders());
+
+    rig.scheduler.allowed = false;
+    await tapText('Send a test notification');
+    expect(rig.scheduler.shown).toEqual([]);
+    expect(screen.getAllByText(/Notifications are blocked/)).toHaveLength(1);
+  });
+
   it('the lead time is chosen from a list and remembered', async () => {
     const rig = new TestRig();
     await openApp(rig, 'settings');

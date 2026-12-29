@@ -50,26 +50,28 @@ export function SettingsScreen() {
   const code = participantCode(activity);
   const [reminderMessage, setReminderMessage] = useState<string | null>(null);
 
+  const allowed = async () => {
+    const yes = await s.scheduler.requestPermission();
+    setReminderMessage(yes ? null : "Notifications are blocked for this app. Allow them in the phone's settings.");
+    return yes;
+  };
+
   const setReminders = async (on: boolean) => {
-    if (on) {
-      const allowed = await s.scheduler.requestPermission();
-      if (!allowed) {
-        setReminderMessage("Notifications are blocked for this app. Allow them in the phone's settings.");
-        return;
-      }
-    }
+    if (on && !(await allowed())) return;
     setReminderMessage(null);
     await s.settings.setRemindersOn(on);
   };
 
-  const sendTest = () =>
-    s.scheduler.show({
+  const sendTest = async () => {
+    if (!(await allowed())) return;
+    await s.scheduler.show({
       stage: 'class',
       key: 'test',
       inSeconds: 0,
       title: 'XYZ 10 Lecture in 10 min (test)',
       body: 'This is what a class reminder looks like.',
     });
+  };
 
   const problem = reminderMessage ?? planProblem;
   useAnnouncement(problem);
