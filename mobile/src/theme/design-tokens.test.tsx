@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Platform, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
-import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
-import { GlassSearchField } from '@/components/controls';
-import { OutlinedField } from '@/components/fields';
+import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
+import { GlassIconButton, GlassSearchField } from '@/components/controls';
+import { OutlinedField, SwitchTrack } from '@/components/fields';
 import { Text } from '@/components/text';
 import { on, parse, ratio, type Rgb } from '@/test/contrast';
 import { categoryColors, categoryInk, darkColors, lightColors, secondLine, toneColor, toneWash, withAlpha, type AppColors, type Category, type ColorToken } from '@/theme/colors';
@@ -143,6 +143,52 @@ describe.each(themes)('contrast in the %s theme', (theme, c, map) => {
         for (const mark of [selectionHandleColor, cursorColor]) expect(ratio(mark, field)).toBeGreaterThanOrEqual(3);
       }
     }
+  });
+
+  it('the icon of a button that is off is at least 4.5:1, and not that of one that works', async () => {
+    colorScheme.mockReturnValue(theme);
+    const buttons = (onPress: (() => void) | null) => (
+      <>
+        <IconButton icon="back" tooltip="Plain" onPress={onPress} />
+        <GlassIconButton icon="week" tooltip="Framed" onPress={onPress} />
+      </>
+    );
+    const { rerender } = await render(buttons(() => {}));
+    const ink = (name: string) => {
+      const [line] = screen.getByTestId(`icon-${name}`, { includeHiddenElements: true }).queryAll((n) => n.type === 'RNSVGPath');
+      const argb = (line!.props.stroke.payload as number).toString(16);
+      return `#${argb.slice(2)}${argb.slice(0, 2)}`;
+    };
+    const working = ['back', 'week'].map(ink);
+    await rerender(buttons(null));
+    for (const [i, name] of ['back', 'week'].entries()) {
+      expect(ink(name)).not.toBe(working[i]);
+      for (const back of surfaces) expect(ratio(ink(name), on(back, c.fillOff))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('the shape of a switch is at least 3:1 in each state, and one that is off differs from one that works', async () => {
+    colorScheme.mockReturnValue(theme);
+    const drawn = async (value: boolean, enabled: boolean) => {
+      const { unmount } = await render(<SwitchTrack value={value} enabled={enabled} />);
+      const track = screen.root!;
+      const [face, thumb] = [track, track.children[0] as typeof track].map((view) => StyleSheet.flatten(view.props.style as ViewStyle)!);
+      await unmount();
+      expect([face!.opacity, thumb!.opacity]).toEqual([undefined, undefined]);
+      return { face: face!.backgroundColor as string, line: face!.outlineColor as string | undefined, thumb: thumb!.backgroundColor as string };
+    };
+    const live = { on: await drawn(true, true), off: await drawn(false, true) };
+    const still = { on: await drawn(true, false), off: await drawn(false, false) };
+    for (const back of surfaces.flatMap((b) => [b, on(b, c.fill)])) {
+      for (const { face } of [live.on, still.on]) expect(ratio(face, back)).toBeGreaterThanOrEqual(3);
+      for (const { face, line } of [live.off, still.off]) {
+        expect(ratio(line!, back)).toBeGreaterThanOrEqual(3);
+        expect(ratio(line!, on(back, face))).toBeGreaterThanOrEqual(3);
+      }
+      for (const { face, thumb } of [still.on, still.off]) expect(ratio(thumb, on(back, face))).toBeGreaterThanOrEqual(3);
+    }
+    expect(still.on.face).not.toBe(live.on.face);
+    expect(still.off.thumb).not.toBe(live.off.thumb);
   });
 
   it('icons and dots are at least 3:1', () => {

@@ -15,7 +15,6 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { disabledOpacity } from '@/components/buttons';
 import { GlassSurface } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
 import { FieldRoom } from '@/components/keyboard';
@@ -281,7 +280,10 @@ export function ActionChip({ label, icon, accessibilityLabel = label, onPress }:
   );
 }
 
-/** The track and the thumb of a switch. The row around it takes the tap and speaks for it (`SwitchRow`). */
+/**
+ * The track and the thumb of a switch. The row around it takes the tap and speaks for it (`SwitchRow`). One that cannot
+ * change now is flat and has only the secondary color: a full track for on, a line with a dot for off.
+ */
 export function SwitchTrack({ value, enabled }: { value: boolean; enabled: boolean }) {
   const { colors: c } = useTheme();
   const still = useReduceMotion();
@@ -289,9 +291,10 @@ export function SwitchTrack({ value, enabled }: { value: boolean; enabled: boole
   useEffect(() => {
     Animated.timing(position, { toValue: value ? 1 : 0, duration: still ? 0 : motion.base, easing: motion.ease, useNativeDriver: true }).start();
   }, [position, still, value]);
+  const [on, off] = enabled ? [c.accentFill, c.fillPress] : [c.labelSecondary, c.fillOff];
   return (
-    <View style={[styles.track, { backgroundColor: value ? c.accentFill : c.fillPress }, edge(c.separator), !enabled && styles.disabled]}>
-      <Animated.View style={[styles.thumb, { transform: [{ translateX: Animated.multiply(position, trackWidth - trackHeight) }] }]} />
+    <View style={[styles.track, { backgroundColor: value ? on : off }, !value ? edge(c.labelSecondary) : enabled && edge(c.separator)]}>
+      <Animated.View style={[styles.thumb, enabled ? styles.liveThumb : { backgroundColor: value ? c.solidTop : c.labelSecondary }, { transform: [{ translateX: Animated.multiply(position, trackWidth - trackHeight) }] }]} />
     </View>
   );
 }
@@ -312,7 +315,6 @@ export function fieldSpace(room: number, scale: number) {
 }
 
 const styles = StyleSheet.create({
-  disabled: { opacity: disabledOpacity },
   labelled: { gap: space.xxs, paddingTop: space.xs },
   label: { fontWeight: '600' },
   field: { flexDirection: 'row', alignItems: 'center', borderRadius: radii.control },
@@ -328,5 +330,6 @@ const styles = StyleSheet.create({
   actionChip: { maxWidth: '100%', alignSelf: 'flex-start' },
   chipLabel: { flexShrink: 1 },
   track: { width: trackWidth, height: trackHeight, borderRadius: radii.pill },
-  thumb: { position: 'absolute', top: 3, left: 3, width: trackHeight - 6, height: trackHeight - 6, borderRadius: radii.pill, backgroundColor: '#FFFFFF', boxShadow: '0px 1px 3px #00000059' },
+  thumb: { position: 'absolute', top: 3, left: 3, width: trackHeight - 6, height: trackHeight - 6, borderRadius: radii.pill },
+  liveThumb: { backgroundColor: '#FFFFFF', boxShadow: '0px 1px 3px #00000059' },
 });
