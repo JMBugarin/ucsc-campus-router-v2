@@ -42,7 +42,8 @@ export function shiftDay(c: Clock, n: number): Clock {
 }
 export const previousDay = (c: Clock) => shiftDay(c, -1)
 
-const MAX_DELAY = 3600 // seconds; a bus that is later than this isn't looked for
+/** Seconds. A longer delay belongs to another day's bus. */
+export const MAX_DELAY = 6 * 3600
 
 /** Departures from these stops: today's remaining ones, else the first day within a week that has any. `delay` says how many seconds late a bus runs, if anyone knows. */
 export function upcoming(data: TransitData, stops: number[], now: Clock, limit = 8, delay: (d: Departure) => number | null = () => null): { day: Clock; today: boolean; list: Departure[] } {
