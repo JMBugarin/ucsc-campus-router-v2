@@ -267,7 +267,7 @@ export function ActionChip({ label, icon, accessibilityLabel = label, onPress }:
         hitSlop={{ top: chipInset, bottom: chipInset }}
         style={({ pressed }) => [styles.chip, pressed && { backgroundColor: c.fillPress }]}>
         <Icon name={icon} size={18} color={c.labelPrimary} />
-        <NativeText numberOfLines={1} style={[roles.labelLarge, styles.chipLabel, { color: c.labelPrimary }]}>{label}</NativeText>
+        <NativeText style={[roles.labelLarge, styles.chipLabel, { color: c.labelPrimary }]}>{label}</NativeText>
       </Pressable>
     </GlassSurface>
   );
