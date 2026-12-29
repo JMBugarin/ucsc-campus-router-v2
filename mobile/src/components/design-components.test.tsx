@@ -16,6 +16,7 @@ import {
   deviceAccessibility,
   LookProvider,
   osSupportsGlass,
+  usePhoneLook,
   type AccessibilityEnvironment,
   type LookSettings,
 } from '@/theme/accessibility';
@@ -89,6 +90,25 @@ describe('the glass or solid decision', () => {
     expect(blurs()).toBe(1);
     await act(() => fake.onChange!({ reduceTransparency: true }));
     expect(blurs()).toBe(0);
+  });
+
+  it('a change before the first read ends wins over that read, each setting on its own', async () => {
+    const read = Promise.withResolvers<LookSettings>();
+    const fake = new FakeAccessibility();
+    fake.current = () => read.promise;
+    const seen = jest.fn();
+    function Look() {
+      const { glass, still } = usePhoneLook();
+      seen({ glass, still });
+      return null;
+    }
+    await pumpLook(<Look />, { accessibility: fake });
+    await act(() => fake.onChange!({ reduceMotion: true }));
+    expect(seen).toHaveBeenLastCalledWith({ glass: true, still: true });
+    await act(async () => read.resolve({ reduceTransparency: true, increaseContrast: false, reduceMotion: false }));
+    expect(seen).toHaveBeenLastCalledWith({ glass: false, still: true });
+    await act(() => fake.onChange!({ reduceMotion: false }));
+    expect(seen).toHaveBeenLastCalledWith({ glass: false, still: false });
   });
 
   it('Increase Contrast turns glass into solid', async () => {

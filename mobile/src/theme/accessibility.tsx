@@ -66,11 +66,17 @@ export function LookProvider({
   const [settings, setSettings] = useState<LookSettings>(none);
   useEffect(() => {
     let live = true;
+    // The first read can end after a change, with the value from before it.
+    let changed: Partial<LookSettings> = {};
+    const stop = environment.listen((change) => {
+      if (!live) return;
+      changed = { ...changed, ...change };
+      setSettings((before) => ({ ...before, ...change }));
+    });
     environment.current().then(
-      (now) => live && setSettings(now),
+      (now) => live && setSettings({ ...now, ...changed }),
       () => {},
     );
-    const stop = environment.listen((change) => live && setSettings((before) => ({ ...before, ...change })));
     return () => {
       live = false;
       stop();
