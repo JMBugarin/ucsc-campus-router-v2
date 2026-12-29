@@ -142,6 +142,22 @@ describe('Schedule', () => {
     expect(screen.getByText('Edit class')).toBeOnTheScreen();
   });
 
+  it('opens no form with the old values while a change is saved', async () => {
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    await openApp(rig, 'schedule');
+    await openClass('XYZ 10 Lecture');
+    await fireEvent.changeText(screen.getByLabelText('Room'), 'Thim Lecture 003');
+    const hold = Promise.withResolvers<void>();
+    rig.schedule.saveHold = hold.promise;
+    await tapText('Save');
+    await openClass('XYZ 10 Lecture');
+    expect(screen.queryByText('Edit class')).toBeNull();
+    hold.resolve();
+    await settle();
+    await openClass('XYZ 10 Lecture');
+    expect(screen.getByDisplayValue('Thim Lecture 003')).toBeOnTheScreen();
+  });
+
   it('keeps each skipped day, also after a double tap on Skip a day', async () => {
     const answers: ((day: Date) => void)[] = [];
     const pickDate = jest.fn(() => new Promise<Date | null>((resolve) => answers.push(resolve)));

@@ -94,20 +94,20 @@ export function ScheduleScreen() {
   };
 
   const paste = async () => {
-    const text = await alone(() => open<string>((close) => <PasteDialog close={close} />));
+    const text = await open<string>((close) => <PasteDialog close={close} />);
     if (text === undefined || text.trim() === '') return;
     await run('Reading your schedule…', async () => (await s.schedule.importText(text)).message);
   };
 
   const calendar = async () => {
-    let text: string | null | undefined;
+    let text: string | null;
     try {
-      text = await alone(s.pickCalendarText);
+      text = await s.pickCalendarText();
     } catch (error) {
       say(error instanceof FormatException ? error.message : "Couldn't open that file. Try again.");
       return;
     }
-    if (text == null) return;
+    if (text === null) return;
     const picked = text;
     await run('Reading your schedule…', async () => (await s.schedule.importCalendar(picked)).message);
   };
@@ -115,15 +115,15 @@ export function ScheduleScreen() {
   const add = async () => {
     const term = termFor(s.terms, isoDate(pacificTime(s.clock())));
     const draft = new ClassDraft({ id: 0, component: 'Lecture', startDate: term?.start, endDate: term?.end });
-    const result = await alone(() => open<Edit>((close) => <ClassEditor title="Add a class" initial={draft} saveLabel="Add" onceAllowed close={close} />));
+    const result = await open<Edit>((close) => <ClassEditor title="Add a class" initial={draft} saveLabel="Add" onceAllowed close={close} />);
     if (result?.kind !== 'save') return;
     await run('Checking the class…', async () => (await s.schedule.add(result.draft.toMeeting())).message);
   };
 
   const change = async (meeting: Meeting) => {
-    const result = await alone(() => open<Edit>((close) => (
+    const result = await open<Edit>((close) => (
       <ClassEditor title="Edit class" initial={ClassDraft.fromMeeting(meeting)} saveLabel="Save" removeLabel="Delete class" saved onceAllowed close={close} />
-    )));
+    ));
     if (result === undefined) return;
     // An Undo from before looks for the class as it was.
     snackbar.hide();
@@ -135,7 +135,7 @@ export function ScheduleScreen() {
   };
 
   const confirmClear = async () => {
-    const ok = await alone(() => open<boolean>((close) => (
+    const ok = await open<boolean>((close) => (
       <Dialog
         title="Remove all classes?"
         onDismiss={() => close()}
@@ -147,7 +147,7 @@ export function ScheduleScreen() {
         }>
         <DialogText>This clears the schedule saved on this phone.</DialogText>
       </Dialog>
-    )));
+    ));
     if (ok === true) await store(() => s.schedule.clear());
   };
 
@@ -168,9 +168,9 @@ export function ScheduleScreen() {
     <PanelPage title="Schedule">
       {s.pictures && <FilledButton label="Read a picture" icon="camera" onPress={idle ? () => void photo() : null} />}
       <View style={styles.actions}>
-        <PasteButton label="Paste from MyUCSC" icon="paste" style={styles.action} onPress={idle ? () => void paste() : null} />
-        <OutlinedButton label="Calendar file" icon="calendar" style={styles.action} onPress={idle ? () => void calendar() : null} />
-        <OutlinedButton label="Add a class" icon="plus" style={styles.action} onPress={idle ? () => void add() : null} />
+        <PasteButton label="Paste from MyUCSC" icon="paste" style={styles.action} onPress={idle ? () => void alone(paste) : null} />
+        <OutlinedButton label="Calendar file" icon="calendar" style={styles.action} onPress={idle ? () => void alone(calendar) : null} />
+        <OutlinedButton label="Add a class" icon="plus" style={styles.action} onPress={idle ? () => void alone(add) : null} />
       </View>
       {busy !== null ? <Working label={busy.label} note={busy.note} /> : null}
       {view.kind === 'loading' ? (
@@ -196,7 +196,7 @@ export function ScheduleScreen() {
             <View key={name}>
               <SectionLabel>{name}</SectionLabel>
               {classes.map(({ meeting, index }) => (
-                <ClassRow key={index} day={name} meeting={meeting} location={locations[index] ?? null} today={today} onPress={() => void change(meeting)} />
+                <ClassRow key={index} day={name} meeting={meeting} location={locations[index] ?? null} today={today} onPress={() => void alone(() => change(meeting))} />
               ))}
             </View>
           ))}
@@ -207,7 +207,7 @@ export function ScheduleScreen() {
         Your classes are saved on this phone. Instructor names are never kept.
       </Text>
       {(valueOf(schedule) ?? []).length > 0 && (
-        <OutlinedButton label="Remove all classes" icon="clearAll" style={styles.start} onPress={() => void confirmClear()} />
+        <OutlinedButton label="Remove all classes" icon="clearAll" style={styles.start} onPress={() => void alone(confirmClear)} />
       )}
     </PanelPage>
   );
