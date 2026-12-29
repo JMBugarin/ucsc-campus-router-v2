@@ -2131,9 +2131,9 @@ function positioned(cells: [number, number, string][], width = 8, height = 20, p
     const words = text.split(' ').map((word) => {
       const box = new Box(x, y, x + width * word.length, y + height);
       x = box.right + width;
-      return { text: word, box }
+      return { text: word, box };
     });
-    return { text, words, box: new Box(left, y, x - width, y + height), confidence: 1 }
+    return { text, words, box: new Box(left, y, x - width, y + height), confidence: 1 };
   });
   return parseSchedule(new RecognizedText(pageWidth, pageHeight, lines)).rows;
 }
@@ -2141,34 +2141,66 @@ function positioned(cells: [number, number, string][], width = 8, height = 20, p
 describe('ownership of days and clocks', () => {
   function spaced(name: string, heading = 250, first = 'M', second = 'W') {
     return positioned([
-      [30, 20, 'Course'], [180, 20, 'Days'], [heading, 20, 'Instructor'], [490, 20, 'Time'], [750, 20, 'Room'],
-      [30, 80, 'CSE 30'], [180, 80, first], [215, 80, second], [250, 80, name], [490, 80, '8:00AM - 9:00AM'], [750, 80, 'Cowell Acad 113'],
-    ])[0]!
+      [30, 20, 'Course'],
+      [180, 20, 'Days'],
+      [heading, 20, 'Instructor'],
+      [490, 20, 'Time'],
+      [750, 20, 'Room'],
+      [30, 80, 'CSE 30'],
+      [180, 80, first],
+      [215, 80, second],
+      [250, 80, name],
+      [490, 80, '8:00AM - 9:00AM'],
+      [750, 80, 'Cowell Acad 113'],
+    ])[0]!;
   }
   it.each(['F Smith', 'F. Smith', 'F M Smith', 'T Smith', 'S Smith', 'Sa Smith'])('keeps %s with the instructor', (name) => {
     expect(spaced(name).days).toEqual([0, 2]);
   });
   it('uses the gap to the surname when the heading is offset', () => {
     expect(spaced('F Smith', 278).days).toEqual([0, 2]);
-    expect(spaced("F Smith", 278).issues.has("guessedDays")).toBe(true)
+    expect(spaced('F Smith', 278).issues.has('guessedDays')).toBe(true);
     expect(spaced('F Smith', 278, 'T', 'R').days).toEqual([1, 3]);
   });
   it('keeps a final day with no surname', () => {
     expect(spaced('F').days).toEqual([0, 2, 4]);
   });
   it('questions a day from another column beside detached days', () => {
-    const rows = positioned([
-      [30, 20, 'Class'], [145, 20, 'Day'], [241, 20, 'Time'], [356, 20, 'Instructor'], [462, 20, 'Room'],
-      [30, 237, 'ECON 113'], [241, 237, '14:00 - 17:00'], [356, 237, 'A Friday'], [462, 237, 'Cowell Acad 113'], [145, 252, 'M W'],
-    ], 7.5);
+    const rows = positioned(
+      [
+        [30, 20, 'Class'],
+        [145, 20, 'Day'],
+        [241, 20, 'Time'],
+        [356, 20, 'Instructor'],
+        [462, 20, 'Room'],
+        [30, 237, 'ECON 113'],
+        [241, 237, '14:00 - 17:00'],
+        [356, 237, 'A Friday'],
+        [462, 237, 'Cowell Acad 113'],
+        [145, 252, 'M W'],
+      ],
+      7.5,
+    );
     expect(rows[0]!.issues.has('guessedDays') || rows[0]!.days.join('') === '02').toBe(true);
   });
   it('checks both shifted rows when the last days are left over', () => {
     const rows = positioned([
-      [30, 20, 'Course'], [341, 20, 'Days'], [635, 20, 'Time'], [849, 20, 'Location'],
-      [30, 114, 'ECON 113'], [341, 166, 'Wed'], [635, 114, '1:00PM - 2:00PM'], [849, 140, 'Oakes 222'],
-      [30, 196, 'LIT 1'], [341, 248, 'Mon Wed Fri'], [635, 196, '1:20PM - 2:25PM'], [849, 222, 'Soc Sci 2 075'],
-      [30, 277, 'MATH 19A'], [341, 304, 'Wed'], [635, 277, '1:00PM - 2:00PM'], [849, 290, 'Kresge Acad 3201'],
+      [30, 20, 'Course'],
+      [341, 20, 'Days'],
+      [635, 20, 'Time'],
+      [849, 20, 'Location'],
+      [30, 114, 'ECON 113'],
+      [341, 166, 'Wed'],
+      [635, 114, '1:00PM - 2:00PM'],
+      [849, 140, 'Oakes 222'],
+      [30, 196, 'LIT 1'],
+      [341, 248, 'Mon Wed Fri'],
+      [635, 196, '1:20PM - 2:25PM'],
+      [849, 222, 'Soc Sci 2 075'],
+      [30, 277, 'MATH 19A'],
+      [341, 304, 'Wed'],
+      [635, 277, '1:00PM - 2:00PM'],
+      [849, 290, 'Kresge Acad 3201'],
     ]);
     expect(rows.filter((r) => r.issues.has('guessedDays')).map((r) => r.course)).toEqual(['LIT 1', 'MATH 19A']);
   });
@@ -2176,221 +2208,494 @@ describe('ownership of days and clocks', () => {
 
 it('keeps a separate final day next to another initial', () => {
   const rows = positioned([
-    [30, 20, 'Course'], [180, 20, 'Days'], [245, 20, 'Instructor'], [490, 20, 'Time'], [750, 20, 'Room'],
-    [30, 80, 'CSE 30'], [180, 80, 'M'], [208, 80, 'W'], [236, 80, 'F'], [253, 80, 'W Smith'], [490, 80, '8:00AM - 9:00AM'], [750, 80, 'Cowell Acad 113'],
+    [30, 20, 'Course'],
+    [180, 20, 'Days'],
+    [245, 20, 'Instructor'],
+    [490, 20, 'Time'],
+    [750, 20, 'Room'],
+    [30, 80, 'CSE 30'],
+    [180, 80, 'M'],
+    [208, 80, 'W'],
+    [236, 80, 'F'],
+    [253, 80, 'W Smith'],
+    [490, 80, '8:00AM - 9:00AM'],
+    [750, 80, 'Cowell Acad 113'],
   ]);
   expect(rows[0]!.days).toEqual([0, 2, 4]);
 });
 
 it('checks a displaced time beside an empty time cell', () => {
   const rows = positioned([
-    [30, 20, 'Course'], [180, 20, 'Days'], [510, 20, 'Time'], [810, 20, 'Room'],
-    [30, 100, 'MATH 19A'], [180, 100, 'MoWeFr'], [510, 130, '12:00 - 13:00'], [810, 100, 'Oakes 222'],
-    [30, 180, 'ECON 113'], [180, 180, 'TuTh'], [810, 180, 'Oakes 222'],
+    [30, 20, 'Course'],
+    [180, 20, 'Days'],
+    [510, 20, 'Time'],
+    [810, 20, 'Room'],
+    [30, 100, 'MATH 19A'],
+    [180, 100, 'MoWeFr'],
+    [510, 130, '12:00 - 13:00'],
+    [810, 100, 'Oakes 222'],
+    [30, 180, 'ECON 113'],
+    [180, 180, 'TuTh'],
+    [810, 180, 'Oakes 222'],
   ]);
-  expect(rows.map((r) => [r.course, r.start])).toEqual([['MATH 19A', '12:00'], ['ECON 113', null]]);
+  expect(rows.map((r) => [r.course, r.start])).toEqual([
+    ['MATH 19A', '12:00'],
+    ['ECON 113', null],
+  ]);
   expect(rows[0]!.issues.has('unsureText')).toBe(true);
 });
 
 it('keeps a day-shaped surname with its initial across a narrow gap', () => {
   const rows = positioned([
-    [38, 20, 'Course'], [146, 20, 'Days'], [228, 20, 'Professor'], [391, 20, 'Time'], [574, 20, 'Room'],
-    [42, 76, 'LIT 1'], [146, 76, 'Mon, Wed'], [228, 76, 'A Friday'], [355, 76, '13:30 - 15:05'], [514, 76, 'Crown Classroom 208'],
+    [38, 20, 'Course'],
+    [146, 20, 'Days'],
+    [228, 20, 'Professor'],
+    [391, 20, 'Time'],
+    [574, 20, 'Room'],
+    [42, 76, 'LIT 1'],
+    [146, 76, 'Mon, Wed'],
+    [228, 76, 'A Friday'],
+    [355, 76, '13:30 - 15:05'],
+    [514, 76, 'Crown Classroom 208'],
   ]);
   expect(rows[0]!.days).toEqual([0, 2]);
 });
 
 it('keeps a class row ending in Day below the headings even when the time wraps', () => {
   const rows = positioned([
-    [30, 20, 'Course'], [142, 20, 'Days & Times'], [283, 20, 'Room'], [533, 20, 'Professor'],
-    [30, 50, 'LIT 1'], [172, 50, 'M W F'], [283, 50, 'Kresge Acad 3201'], [544, 50, 'Pat Day'],
-    [154, 75, '1:20PM -'], [166, 99, '2:25PM'],
-    [30, 142, 'STAT 5'], [190, 142, 'Tu'], [283, 142, 'Oakes 222'], [538, 142, 'Th. Mann'],
-    [154, 166, '5:20PM -'], [166, 189, '6:55PM'],
+    [30, 20, 'Course'],
+    [142, 20, 'Days & Times'],
+    [283, 20, 'Room'],
+    [533, 20, 'Professor'],
+    [30, 50, 'LIT 1'],
+    [172, 50, 'M W F'],
+    [283, 50, 'Kresge Acad 3201'],
+    [544, 50, 'Pat Day'],
+    [154, 75, '1:20PM -'],
+    [166, 99, '2:25PM'],
+    [30, 142, 'STAT 5'],
+    [190, 142, 'Tu'],
+    [283, 142, 'Oakes 222'],
+    [538, 142, 'Th. Mann'],
+    [154, 166, '5:20PM -'],
+    [166, 189, '6:55PM'],
   ]);
-  expect(rows.map((r) => [r.course, r.days])).toEqual([['LIT 1', [0, 2, 4]], ['STAT 5', [1]]]);
+  expect(rows.map((r) => [r.course, r.days])).toEqual([
+    ['LIT 1', [0, 2, 4]],
+    ['STAT 5', [1]],
+  ]);
 });
 
 it('keeps a right-aligned course together after a description', () => {
-  const rows = positioned([
-    [30, 20, 'Days'], [98, 20, 'Room'], [334, 20, 'Description'], [570, 20, 'Class'], [645, 20, 'Time'],
-    [30, 50, 'T'], [98, 50, 'Science 2'], [334, 50, 'World Music'], [558, 50, 'ANTH 2'], [645, 50, '09:50 - 11:25'],
-    [334, 77, 'Introduction to'], [30, 89, 'MW'], [98, 89, 'Nat Sci 2 Annex 101'], [535, 89, 'ECON 113'], [645, 89, '08:00 - 09:05'],
-    [334, 100, 'Economics'],
-  ], 11.52);
+  const rows = positioned(
+    [
+      [30, 20, 'Days'],
+      [98, 20, 'Room'],
+      [334, 20, 'Description'],
+      [570, 20, 'Class'],
+      [645, 20, 'Time'],
+      [30, 50, 'T'],
+      [98, 50, 'Science 2'],
+      [334, 50, 'World Music'],
+      [558, 50, 'ANTH 2'],
+      [645, 50, '09:50 - 11:25'],
+      [334, 77, 'Introduction to'],
+      [30, 89, 'MW'],
+      [98, 89, 'Nat Sci 2 Annex 101'],
+      [535, 89, 'ECON 113'],
+      [645, 89, '08:00 - 09:05'],
+      [334, 100, 'Economics'],
+    ],
+    11.52,
+  );
   expect(rows.map((r) => r.course)).toEqual(['ANTH 2', 'ECON 113']);
 });
 
 it('keeps the second day before a grouped name', () => {
   const rows = positioned([
-    [30, 20, 'Course'], [180, 20, 'Days'], [245, 20, 'Instructor'], [510, 20, 'Time'], [810, 20, 'Room'],
-    [30, 80, 'CSE 30'], [180, 80, 'M'], [212, 80, 'W'], [237, 80, 'Sa Jones'], [510, 80, '08:00 - 09:00'], [810, 80, 'Cowell Acad 113'],
+    [30, 20, 'Course'],
+    [180, 20, 'Days'],
+    [245, 20, 'Instructor'],
+    [510, 20, 'Time'],
+    [810, 20, 'Room'],
+    [30, 80, 'CSE 30'],
+    [180, 80, 'M'],
+    [212, 80, 'W'],
+    [237, 80, 'Sa Jones'],
+    [510, 80, '08:00 - 09:00'],
+    [810, 80, 'Cowell Acad 113'],
   ]);
   expect(rows[0]!.days).toEqual([0, 2]);
 });
 
 it('checks a shifted time when the next class is several lines away and has none', () => {
-  const rows = positioned([
-    [30, 20, 'Course'], [104, 20, 'Name'], [200, 20, 'Time'], [329, 20, 'Instructor'], [434, 20, 'Days'], [494, 20, 'Room'],
-    [30, 226, 'LIT 1'], [108, 226, 'Statistics'], [200, 226, '10:40 - 11:45'], [329, 226, 'W Day'], [434, 226, 'F'], [494, 226, 'Science 2'],
-    [123, 253, 'Modern'], [200, 253, '13:00 - 14:00'], [329, 253, 'T. Wu'], [104, 282, 'Physics for'], [434, 282, 'MW'],
-    [30, 311, 'STAT 5'], [112, 311, 'Engineers'], [494, 311, 'Soc Sci 2 075'],
-    [130, 338, 'Data'], [200, 338, '15:20 - 16:55'], [329, 338, 'Mo Salah'], [108, 367, 'Structures'], [434, 382, 'F'],
-    [134, 396, 'and'], [30, 425, 'PSYC 1'], [108, 425, 'Algorithms'], [494, 425, 'Science 2'],
-  ], 7.39);
+  const rows = positioned(
+    [
+      [30, 20, 'Course'],
+      [104, 20, 'Name'],
+      [200, 20, 'Time'],
+      [329, 20, 'Instructor'],
+      [434, 20, 'Days'],
+      [494, 20, 'Room'],
+      [30, 226, 'LIT 1'],
+      [108, 226, 'Statistics'],
+      [200, 226, '10:40 - 11:45'],
+      [329, 226, 'W Day'],
+      [434, 226, 'F'],
+      [494, 226, 'Science 2'],
+      [123, 253, 'Modern'],
+      [200, 253, '13:00 - 14:00'],
+      [329, 253, 'T. Wu'],
+      [104, 282, 'Physics for'],
+      [434, 282, 'MW'],
+      [30, 311, 'STAT 5'],
+      [112, 311, 'Engineers'],
+      [494, 311, 'Soc Sci 2 075'],
+      [130, 338, 'Data'],
+      [200, 338, '15:20 - 16:55'],
+      [329, 338, 'Mo Salah'],
+      [108, 367, 'Structures'],
+      [434, 382, 'F'],
+      [134, 396, 'and'],
+      [30, 425, 'PSYC 1'],
+      [108, 425, 'Algorithms'],
+      [494, 425, 'Science 2'],
+    ],
+    7.39,
+  );
   expect(rows.find((r) => r.course === 'STAT 5')?.issues.has('unsureText')).toBe(true);
 });
 
 it('keeps a detached period with the instructor beside a wrapped clock', () => {
-  const rows = positioned([
-    [45, 150, 'Course'], [253, 150, 'Days'], [398, 150, 'Time'], [554, 150, 'Location'], [783, 150, 'Instructor'],
-    [399, 206, '6:00 PM -'], [554, 206, 'Kresge Clrm'], [46, 224, 'MATH 21'], [251, 224, 'Th'],
-    [399, 242, '8:00 PM'], [554, 242, '325'], [783, 224, 'S'], [802, 225, '. Rivera'],
-    [44, 316, 'AM 10'], [253, 317, 'MoWe'], [400, 300, '7:10 PM -'], [552, 300, 'J Baskin Engr'],
-    [804, 317, '. Lee'], [399, 334, '8:45 PM'], [555, 334, '152'],
-  ], 11);
+  const rows = positioned(
+    [
+      [45, 150, 'Course'],
+      [253, 150, 'Days'],
+      [398, 150, 'Time'],
+      [554, 150, 'Location'],
+      [783, 150, 'Instructor'],
+      [399, 206, '6:00 PM -'],
+      [554, 206, 'Kresge Clrm'],
+      [46, 224, 'MATH 21'],
+      [251, 224, 'Th'],
+      [399, 242, '8:00 PM'],
+      [554, 242, '325'],
+      [783, 224, 'S'],
+      [802, 225, '. Rivera'],
+      [44, 316, 'AM 10'],
+      [253, 317, 'MoWe'],
+      [400, 300, '7:10 PM -'],
+      [552, 300, 'J Baskin Engr'],
+      [804, 317, '. Lee'],
+      [399, 334, '8:45 PM'],
+      [555, 334, '152'],
+    ],
+    11,
+  );
   expect(rows[0]!.days).toEqual([3]);
 });
 
 it('reads finals before days', () => {
-  const rows = positioned([
-    [55, 20, 'Course'], [255, 20, 'Finals'], [455, 20, 'Days'],
-    [650, 20, 'Times'], [880, 20, 'Room'], [20, 80, 'STAT 5'],
-    [185, 80, 'Tuesday, Dec 8'], [410, 80, 'Mon, Wed, Fri'], [575, 80, '11:40 AM-1:15 PM'],
-    [805, 80, 'Media Theater M110'],
-  ], 12.5, 23, 1073, 440);
+  const rows = positioned(
+    [
+      [55, 20, 'Course'],
+      [255, 20, 'Finals'],
+      [455, 20, 'Days'],
+      [650, 20, 'Times'],
+      [880, 20, 'Room'],
+      [20, 80, 'STAT 5'],
+      [185, 80, 'Tuesday, Dec 8'],
+      [410, 80, 'Mon, Wed, Fri'],
+      [575, 80, '11:40 AM-1:15 PM'],
+      [805, 80, 'Media Theater M110'],
+    ],
+    12.5,
+    23,
+    1073,
+    440,
+  );
   expect(rows.some((r) => r.course === 'STAT 5' && r.start === '11:40' && r.days.join('') === '024')).toBe(true);
 });
 
 it('reads finals before one day', () => {
-  const rows = positioned([
-    [20, 20, 'Course'], [140, 20, 'Finals'], [310, 20, 'Day'],
-    [420, 20, 'Class Time'], [560, 20, 'Location'], [560, 80, 'Baskin'],
-    [20, 120, 'LING 50'], [140, 120, 'Tuesday, Dec 8'], [310, 120, 'Mon'],
-    [420, 120, '1:30-3:05pm'], [560, 120, 'Auditorium'], [560, 150, '101'],
-  ], 11, 22, 832, 800);
+  const rows = positioned(
+    [
+      [20, 20, 'Course'],
+      [140, 20, 'Finals'],
+      [310, 20, 'Day'],
+      [420, 20, 'Class Time'],
+      [560, 20, 'Location'],
+      [560, 80, 'Baskin'],
+      [20, 120, 'LING 50'],
+      [140, 120, 'Tuesday, Dec 8'],
+      [310, 120, 'Mon'],
+      [420, 120, '1:30-3:05pm'],
+      [560, 120, 'Auditorium'],
+      [560, 150, '101'],
+    ],
+    11,
+    22,
+    832,
+    800,
+  );
   expect(rows.some((r) => r.course === 'LING 50' && r.start === '13:30' && r.days.join('') === '0')).toBe(true);
 });
 
 it('reads office hours before days', () => {
-  const rows = positioned([
-    [20, 20, 'Class'], [140, 20, 'Office Hours'], [290, 20, 'Day/Time'],
-    [660, 20, 'Room'], [20, 60, 'CSE 30'], [140, 60, 'Tue 2pm'],
-    [290, 60, 'MWF 9:20 AM - 10:25 AM'], [660, 60, 'Thimann Lecture 003'], [20, 95, 'MATH 19A'],
-    [140, 95, 'Mon 1pm'], [290, 95, 'Tu 11:40 AM - 1:15 PM'], [660, 95, 'Cowell Acad 113'],
-  ], 10.5, 21, 1000, 260);
+  const rows = positioned(
+    [
+      [20, 20, 'Class'],
+      [140, 20, 'Office Hours'],
+      [290, 20, 'Day/Time'],
+      [660, 20, 'Room'],
+      [20, 60, 'CSE 30'],
+      [140, 60, 'Tue 2pm'],
+      [290, 60, 'MWF 9:20 AM - 10:25 AM'],
+      [660, 60, 'Thimann Lecture 003'],
+      [20, 95, 'MATH 19A'],
+      [140, 95, 'Mon 1pm'],
+      [290, 95, 'Tu 11:40 AM - 1:15 PM'],
+      [660, 95, 'Cowell Acad 113'],
+    ],
+    10.5,
+    21,
+    1000,
+    260,
+  );
   expect(rows.some((r) => r.course === 'CSE 30' && r.start === '09:20' && r.days.join('') === '024')).toBe(true);
   expect(rows.some((r) => r.course === 'MATH 19A' && r.start === '11:40' && r.days.join('') === '1')).toBe(true);
 });
 
 it('reads row number beside the course', () => {
-  const rows = positioned([
-    [65, 20, 'Course Name'], [230, 20, 'Day'], [365, 20, 'Times'],
-    [540, 20, 'Location'], [65, 50, 'CRWN 1'], [20, 85, '3'],
-    [65, 85, 'FILM 20A'], [200, 85, 'Tue Thu'], [305, 85, '9:20am - 10:25am'],
-    [485, 85, 'Nat Sci 2 Annex 101'],
-  ], 12, 21, 973, 245);
+  const rows = positioned(
+    [
+      [65, 20, 'Course Name'],
+      [230, 20, 'Day'],
+      [365, 20, 'Times'],
+      [540, 20, 'Location'],
+      [65, 50, 'CRWN 1'],
+      [20, 85, '3'],
+      [65, 85, 'FILM 20A'],
+      [200, 85, 'Tue Thu'],
+      [305, 85, '9:20am - 10:25am'],
+      [485, 85, 'Nat Sci 2 Annex 101'],
+    ],
+    12,
+    21,
+    973,
+    245,
+  );
   expect(rows.some((r) => r.course === 'FILM 20A' && r.start === '09:20' && r.days.join('') === '13')).toBe(true);
 });
 
 it('reads subject and number in two columns', () => {
-  const rows = positioned([
-    [20, 20, 'Class Number'], [180, 20, 'Subject'], [280, 20, 'No.'],
-    [350, 20, 'Day'], [470, 20, 'TIME'], [610, 20, 'Building & Room'],
-    [20, 60, '26047'], [180, 60, 'EART'], [280, 60, '5'],
-    [350, 60, 'Wed'], [470, 60, '19:10-20:45'], [610, 60, 'Steven Acad 150'],
-  ], 12.5, 21, 1310, 480);
+  const rows = positioned(
+    [
+      [20, 20, 'Class Number'],
+      [180, 20, 'Subject'],
+      [280, 20, 'No.'],
+      [350, 20, 'Day'],
+      [470, 20, 'TIME'],
+      [610, 20, 'Building & Room'],
+      [20, 60, '26047'],
+      [180, 60, 'EART'],
+      [280, 60, '5'],
+      [350, 60, 'Wed'],
+      [470, 60, '19:10-20:45'],
+      [610, 60, 'Steven Acad 150'],
+    ],
+    12.5,
+    21,
+    1310,
+    480,
+  );
   expect(rows.some((r) => r.course === 'EART 5' && r.start === '19:10' && r.days.join('') === '2')).toBe(true);
 });
 
 it('keeps a section suffix with the course beside spreadsheet row numbers', () => {
   const rows = positioned([
-    [70, 55, 'Class'], [125, 55, 'Title'], [176, 55, 'Days of Week'], [306, 55, 'Time'], [443, 55, 'Location'],
-    [20, 82, '2'], [70, 82, 'PSYC'], [125, 82, '1-01'], [176, 82, 'We'], [306, 82, '2:40-3:45pm'], [443, 82, 'Cowell Acad 113'],
+    [70, 55, 'Class'],
+    [125, 55, 'Title'],
+    [176, 55, 'Days of Week'],
+    [306, 55, 'Time'],
+    [443, 55, 'Location'],
+    [20, 82, '2'],
+    [70, 82, 'PSYC'],
+    [125, 82, '1-01'],
+    [176, 82, 'We'],
+    [306, 82, '2:40-3:45pm'],
+    [443, 82, 'Cowell Acad 113'],
     [20, 110, '3'],
   ]);
   expect(rows[0]!.course).toBe('PSYC 1');
 });
 
 it('keeps the first word of a building beside a teacher', () => {
-  const rows = positioned([
-    [30, 20, 'Times'], [231, 20, 'Days'], [313, 20, 'Professor'], [463, 20, 'Location'], [584, 20, 'Course'],
-    [30, 59, '9:20 AM - 10:25 AM'], [231, 59, 'MoWe'], [313, 59, 'Mo Salah'], [426, 59, 'J Baskin Engr 156'], [584, 59, 'CHEM 1B'],
-  ], 8.2);
+  const rows = positioned(
+    [
+      [30, 20, 'Times'],
+      [231, 20, 'Days'],
+      [313, 20, 'Professor'],
+      [463, 20, 'Location'],
+      [584, 20, 'Course'],
+      [30, 59, '9:20 AM - 10:25 AM'],
+      [231, 59, 'MoWe'],
+      [313, 59, 'Mo Salah'],
+      [426, 59, 'J Baskin Engr 156'],
+      [584, 59, 'CHEM 1B'],
+    ],
+    8.2,
+  );
   expect(rows.map((r) => r.location)).toEqual(['J Baskin Engr 156']);
 });
 
 it('keeps classes with a wrapped Schedule column', () => {
   const rows = positioned([
-    [30, 20, 'Course'], [106, 20, 'Schedule'], [216, 20, 'Instructor'], [338, 20, 'Credits'], [451, 20, 'Location'],
-    [30, 50, 'LIT 1'], [106, 50, 'We'], [216, 50, 'W Day'], [451, 50, 'Porter Acad 144'],
-    [106, 77, '11:40 AM -'], [106, 104, '1:15 PM'],
-    [30, 129, 'ASTR 3'], [106, 129, 'TuTh'], [216, 129, 'L Nguyen'], [451, 129, 'Oakes 222'],
-    [106, 156, '11:40 AM -'], [106, 183, '1:15 PM'],
+    [30, 20, 'Course'],
+    [106, 20, 'Schedule'],
+    [216, 20, 'Instructor'],
+    [338, 20, 'Credits'],
+    [451, 20, 'Location'],
+    [30, 50, 'LIT 1'],
+    [106, 50, 'We'],
+    [216, 50, 'W Day'],
+    [451, 50, 'Porter Acad 144'],
+    [106, 77, '11:40 AM -'],
+    [106, 104, '1:15 PM'],
+    [30, 129, 'ASTR 3'],
+    [106, 129, 'TuTh'],
+    [216, 129, 'L Nguyen'],
+    [451, 129, 'Oakes 222'],
+    [106, 156, '11:40 AM -'],
+    [106, 183, '1:15 PM'],
   ]);
   expect(rows.map((r) => r.course)).toContain('ASTR 3');
 });
 
 it('checks a final day grouped with a dotted initial', () => {
   const rows = positioned([
-    [30, 20, 'Course'], [180, 20, 'Days'], [250, 20, 'Instructor'], [510, 20, 'Time'], [810, 20, 'Room'],
-    [30, 80, 'CSE 30'], [180, 80, 'M'], [212, 80, 'W'], [230, 80, 'F. Jones'], [510, 80, '08:00 - 09:00'], [810, 80, 'Cowell Acad 113'],
+    [30, 20, 'Course'],
+    [180, 20, 'Days'],
+    [250, 20, 'Instructor'],
+    [510, 20, 'Time'],
+    [810, 20, 'Room'],
+    [30, 80, 'CSE 30'],
+    [180, 80, 'M'],
+    [212, 80, 'W'],
+    [230, 80, 'F. Jones'],
+    [510, 80, '08:00 - 09:00'],
+    [810, 80, 'Cowell Acad 113'],
   ]);
   expect(rows[0]!.issues.has('guessedDays')).toBe(true);
 });
 
 it('keeps a room number before a complete course code', () => {
-  const rows = positioned([
-    [199, 20, 'Days & Times'], [735, 20, 'Location'], [1039, 20, 'Subject'], [1264, 20, 'Instructor'],
-    [69, 80, 'F 12:40 PM - 02:10 PM'], [639, 80, 'Engineering 2192 WRIT2 Webb'],
-  ], 23, 42);
+  const rows = positioned(
+    [
+      [199, 20, 'Days & Times'],
+      [735, 20, 'Location'],
+      [1039, 20, 'Subject'],
+      [1264, 20, 'Instructor'],
+      [69, 80, 'F 12:40 PM - 02:10 PM'],
+      [639, 80, 'Engineering 2192 WRIT2 Webb'],
+    ],
+    23,
+    42,
+  );
   expect(rows.map((r) => r.location)).toEqual(['Engineering 2192']);
 });
 
 it('checks two numbered rooms that landed on one class', () => {
   const rows = positioned([
-    [30, 20, 'Course'], [220, 20, 'Days'], [350, 20, 'Time'], [610, 20, 'Room'],
-    [30, 80, 'CSE 30'], [220, 80, 'Mo'], [350, 80, '08:00 - 09:05'], [610, 80, 'Kresge Clrm 321 Phys Sci 114'],
+    [30, 20, 'Course'],
+    [220, 20, 'Days'],
+    [350, 20, 'Time'],
+    [610, 20, 'Room'],
+    [30, 80, 'CSE 30'],
+    [220, 80, 'Mo'],
+    [350, 80, '08:00 - 09:05'],
+    [610, 80, 'Kresge Clrm 321 Phys Sci 114'],
   ]);
   expect(rows[0]!.issues.has('unsureText')).toBe(true);
 });
 
 it.each(['Meeting Days', 'Days of Week'])('reads the whole %s column beside a lab day', (heading) => {
   const rows = positioned([
-    [20, 20, 'Course'], [190, 20, heading], [380, 20, 'Time'], [630, 20, 'Room'], [860, 20, 'Lab Day'],
-    [20, 80, 'CSE 30'], [190, 80, 'MWF'], [380, 80, '08:00 - 09:05'], [630, 80, 'Oakes 222'], [860, 80, 'Tu'],
-  ])
-  expect(rows[0]!.days).toEqual([0, 2, 4])
-})
+    [20, 20, 'Course'],
+    [190, 20, heading],
+    [380, 20, 'Time'],
+    [630, 20, 'Room'],
+    [860, 20, 'Lab Day'],
+    [20, 80, 'CSE 30'],
+    [190, 80, 'MWF'],
+    [380, 80, '08:00 - 09:05'],
+    [630, 80, 'Oakes 222'],
+    [860, 80, 'Tu'],
+  ]);
+  expect(rows[0]!.days).toEqual([0, 2, 4]);
+});
 
 it('keeps a weekday in the title out of the Course Name column', () => {
   const rows = positioned([
-    [30, 20, 'Course Name'], [200, 20, 'Title'], [460, 20, 'Days'], [600, 20, 'Time'], [850, 20, 'Room'],
-    [30, 60, 'CSE 30'], [200, 60, 'Friday Seminar'], [460, 60, 'Mon Wed'], [600, 60, '8:00AM - 9:00AM'], [850, 60, 'Cowell Acad 113'],
-  ])
-  expect(rows[0]!.days).toEqual([0, 2])
-})
+    [30, 20, 'Course Name'],
+    [200, 20, 'Title'],
+    [460, 20, 'Days'],
+    [600, 20, 'Time'],
+    [850, 20, 'Room'],
+    [30, 60, 'CSE 30'],
+    [200, 60, 'Friday Seminar'],
+    [460, 60, 'Mon Wed'],
+    [600, 60, '8:00AM - 9:00AM'],
+    [850, 60, 'Cowell Acad 113'],
+  ]);
+  expect(rows[0]!.days).toEqual([0, 2]);
+});
 
 it('ignores a menu schedule beside a combined timing heading', () => {
   const rows = positioned([
-    [20, 100, 'Class Schedule'], [340, 100, 'Class'], [450, 100, 'Description'], [620, 100, 'Days/Times'], [820, 100, 'Room'],
-    [300, 134, 'CSE 30-01'], [450, 134, 'Programming'], [620, 144, 'TuTh 9:50AM - 11:25AM'], [820, 144, 'Soc Sci 2 075'],
-  ])
-  expect(rows[0]!.start).toBe('09:50')
-})
+    [20, 100, 'Class Schedule'],
+    [340, 100, 'Class'],
+    [450, 100, 'Description'],
+    [620, 100, 'Days/Times'],
+    [820, 100, 'Room'],
+    [300, 134, 'CSE 30-01'],
+    [450, 134, 'Programming'],
+    [620, 144, 'TuTh 9:50AM - 11:25AM'],
+    [820, 144, 'Soc Sci 2 075'],
+  ]);
+  expect(rows[0]!.start).toBe('09:50');
+});
 
 it('excludes a dotted initial under Taught by', () => {
   const rows = positioned([
-    [20, 20, 'Course'], [200, 20, 'Days'], [300, 20, 'Taught by'], [490, 20, 'Time'], [760, 20, 'Room'],
-    [20, 80, 'CSE 30'], [200, 80, 'MWF'], [300, 80, 'T. Jones'], [490, 80, '08:00 - 09:05'], [760, 80, 'Oakes 222'],
-  ])
-  expect(rows[0]!.days).toEqual([0, 2, 4])
-})
+    [20, 20, 'Course'],
+    [200, 20, 'Days'],
+    [300, 20, 'Taught by'],
+    [490, 20, 'Time'],
+    [760, 20, 'Room'],
+    [20, 80, 'CSE 30'],
+    [200, 80, 'MWF'],
+    [300, 80, 'T. Jones'],
+    [490, 80, '08:00 - 09:05'],
+    [760, 80, 'Oakes 222'],
+  ]);
+  expect(rows[0]!.days).toEqual([0, 2, 4]);
+});
 
 it('asks about a day separated from another by a different column', () => {
   const rows = positioned([
-    [20, 20, 'Course'], [160, 20, 'Title'], [410, 20, 'Days'], [600, 20, 'Time'], [870, 20, 'Room'],
-    [20, 80, 'ART 20'], [160, 80, 'Drawing'], [298, 80, 'M'], [340, 80, '+'], [410, 80, 'W'], [600, 80, '08:00 - 09:05'], [870, 80, 'Oakes 222'],
-  ])
-  expect(rows[0]!.issues.has('guessedDays')).toBe(true)
-})
+    [20, 20, 'Course'],
+    [160, 20, 'Title'],
+    [410, 20, 'Days'],
+    [600, 20, 'Time'],
+    [870, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [160, 80, 'Drawing'],
+    [298, 80, 'M'],
+    [340, 80, '+'],
+    [410, 80, 'W'],
+    [600, 80, '08:00 - 09:05'],
+    [870, 80, 'Oakes 222'],
+  ]);
+  expect(rows[0]!.issues.has('guessedDays')).toBe(true);
+});
