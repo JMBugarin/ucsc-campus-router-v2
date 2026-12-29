@@ -5,7 +5,7 @@ import type { TestInstance } from 'test-renderer';
 
 import { place, type Place } from '@/features/search/place';
 import type { RoomResolution } from '@/features/search/search-repository';
-import { openApp, settle, tapLabel, tapText } from '@/test/app';
+import { openApp, settle, tap, tapLabel, tapText } from '@/test/app';
 import { mondayNoon } from '@/test/helpers';
 import { classRow, course, myUcscPage, OcrPage, sampleCourses } from '@/test/ocr-pages';
 import { TestRig } from '@/test/rig';
@@ -157,7 +157,7 @@ it('cannot cancel an in-flight save', async () => {
   rig.schedule.saveHold = hold.promise;
   await read();
   await tapText('Save 4 classes');
-  expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  for (const name of ['Cancel import', 'Cancel']) expect(screen.getByRole('button', { name })).toBeDisabled();
   hold.resolve();
   await settle();
   absent('Check your classes');
@@ -183,13 +183,13 @@ it('shows notes both before and after saving', async () => {
   shows(/Added 2 classes.*Skipped DEF 30/);
 });
 
-it.each(['Cancel', 'back'])('asks before discarding with %s', async (where) => {
+it.each(['Cancel', 'Cancel import', 'back'])('asks before discarding with %s', async (where) => {
   const { read, rig } = setup();
   await read();
   if (where === 'back') {
     const modal = screen.container.queryAll((node) => typeof node.type === 'string' && !!node.props.onRequestClose)[0]!;
     await fireEvent(modal, 'requestClose');
-  } else await tapText(where);
+  } else await tap(screen.getByRole('button', { name: where }));
   shows('Nothing has been saved.');
   await tapText('Keep checking');
   shows('Check your classes');
@@ -407,6 +407,10 @@ it.each([1, 2, 3])('opens the review and editor at %ix text', async (fontScale) 
     const { read, search } = setup(cards('MoWer'));
     search.resolve.mockResolvedValueOnce({ kind: 'unknown', roomKnown: null });
     await read();
+    const close = screen.getByRole('button', { name: 'Cancel import' });
+    expect(close).toBeEnabled();
+    expect(close.parent!.parent).toHaveStyle({ position: 'absolute', top: 8, end: 12 });
+    expect(screen.getByText('Check your classes').parent).toHaveStyle({ paddingTop: 20, paddingStart: 12, paddingEnd: 60 });
     await tapText('BME 160 Lecture');
     shows('Edit class');
   } finally { await act(async () => { Dimensions.set({ window, screen: size }); }); }

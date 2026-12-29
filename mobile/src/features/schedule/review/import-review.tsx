@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useServices } from '@/app-services';
 import { useAnnouncement } from '@/components/announcement';
 import { Banner, Problem } from '@/components/banner';
-import { FilledButton, IconButton, LabelLimit, OutlinedButton, TextButton } from '@/components/buttons';
+import { FilledButton, IconButton, LabelLimit, OutlinedButton, TextButton, touchInset } from '@/components/buttons';
 import { GlassSurface } from '@/components/glass';
 import { sheetCorner, sheetGap } from '@/components/grabber';
 import { Modal } from '@/components/modal';
@@ -131,6 +131,9 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
       <GlassSurface strong radius={{ top: radii.panel, bottom: sheetCorner(0, safe.bottom) }} style={styles.sheet} contentStyle={[styles.inside, { paddingBottom: below - sheetGap }]}>
         <View accessibilityViewIsModal onAccessibilityEscape={() => void cancel()} style={styles.fill}>
           <View style={styles.bar}>
+            <View style={styles.close}>
+              <IconButton icon="close" tooltip="Cancel import" onPress={saving ? null : () => void cancel()} />
+            </View>
             <Text maxFontSizeMultiplier={2} variant="titleLarge" accessibilityRole="header">Check your classes</Text>
           </View>
           <ScrollView style={styles.fill} contentContainerStyle={styles.list}>
@@ -226,12 +229,16 @@ function DraftCard({ draft: d, room, onEdit, onFind, onRemove, onUse }: {
   );
 }
 
+const closeWidth = space.tapMin + 2 * touchInset;
+
 const styles = StyleSheet.create({
   window: { flex: 1 },
   fill: { flex: 1 },
   sheet: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center', marginBottom: sheetGap },
   inside: { flex: 1, overflow: 'hidden' },
-  bar: { paddingTop: space.lg, paddingBottom: space.sm, paddingHorizontal: space.sm },
+  bar: { paddingTop: space.lg, paddingBottom: space.sm, paddingStart: space.sm, paddingEnd: space.sm + closeWidth },
+  // Out of the row, so that the title stands where it would without it, in every text size.
+  close: { position: 'absolute', top: space.xs, end: space.sm },
   list: { paddingHorizontal: space.sm, paddingBottom: space.sm, gap: space.xs },
   dates: { padding: space.sm, gap: space.xxs },
   start: { alignSelf: 'flex-start' },
