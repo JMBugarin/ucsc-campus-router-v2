@@ -96,6 +96,12 @@ function columnsOf(tokens: Token[], h: number, below: VisualLine[]): Column[] {
   }
   const hasCode = (t: Token) => below.some((line) => parts(line, 0.6 * h).some((cell) =>
     cell[0]!.left < t.right && cell.at(-1)!.right > t.left && startsCourse(cell)));
+  const numberBelow = (i: number) => {
+    const heading = sorted[i]!
+    return ['subject', 'course', 'class', 'dept', 'department'].includes(words[i - 1] ?? '') &&
+      below.some((line) => parts(line, 0.6 * h).some(([t, ...rest]) =>
+        !rest.length && t && /^\d{1,3}[A-Z]{0,2}$/.test(t.text) && t.left < heading.right && t.right > heading.left))
+  }
   const beforeMeeting = (i: number) => {
     const next = sorted[i + 1];
     const name = words[i + 1] ?? '';
@@ -104,7 +110,7 @@ function columnsOf(tokens: Token[], h: number, below: VisualLine[]): Column[] {
   };
   const joinedCourse = new Set<number>();
   for (const [i, name] of words.entries()) {
-    if (name !== 'course' || !beforeMeeting(i) || hasCode(sorted[i]!)) continue;
+    if (numberBelow(i) || name !== 'course' || !beforeMeeting(i) || hasCode(sorted[i]!)) continue;
     if (words.some((w, j) => j !== i && (courseHeadings.has(j) || (w === 'class' && !beforeMeeting(j))))) {
       courseHeadings.delete(i);
       joinedCourse.add(i);
@@ -172,7 +178,7 @@ function columnsOf(tokens: Token[], h: number, below: VisualLine[]): Column[] {
           (n === 2 || words.some((w, j) => j !== i && /^days?(?:$|[&/])/.test(w)));
         const other = sectionDay || otherEvents.has(prefix);
         if (!other && !meetingWords.has(prefix) && !joinedCourse.has(i - n)) break;
-        if (prefix === 'class' && hasCode(previous)) break;
+        if (prefix === 'class' && (hasCode(previous) || numberBelow(i - n))) break;
         if (other || secondary.delete(left)) secondary.add(previous.left);
         left = previous.left;
         if (columns.at(-1)?.left === left) columns.pop();
