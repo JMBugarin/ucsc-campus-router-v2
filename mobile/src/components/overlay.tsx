@@ -91,7 +91,8 @@ function openKeyboard() {
 }
 
 export function dialogLayout(width: number, height: number, keyboard: number, side: number, scale: number) {
-  if (!keyboard || !isTight(height, keyboard) || width < 480) return null;
+  const low = keyboard ? isTight(height, keyboard) : height < 160 * Math.min(scale, 2);
+  if (!low || width < 480) return null;
   return { width: Math.min(560, width - 2 * Math.max(space.md, side)), actions: 2 * space.lg + 64 * Math.min(scale, 2) };
 }
 
@@ -118,7 +119,7 @@ export function Dialog({
   const safe = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   const row = dialogLayout(width, height - safe.top, keyboard, Math.max(safe.left, safe.right), fontScale);
-  const small = compact || isTight(height - safe.top, keyboard);
+  const small = compact || row !== null || isTight(height - safe.top, keyboard);
   const gap = small ? space.xs : space.lg;
   const padding = small ? space.sm : space.lg;
   const { room, reveal, view } = useShownField(keyboard);

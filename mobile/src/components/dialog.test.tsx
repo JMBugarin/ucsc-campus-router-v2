@@ -11,11 +11,11 @@ import { dialogLayout } from './overlay';
 
 afterEach(() => jest.restoreAllMocks());
 
-it('leaves a line and the main action above a landscape keyboard', () => {
+it('leaves a line and the main action above a landscape keyboard and with large text on a low screen', () => {
   for (const [width, height] of windows) for (const safe of insets) for (const scale of [...scales, 2.5]) {
     for (const keyboard of [0, height === 375 ? 206 : 200]) {
       const row = dialogLayout(width, height - safe.top, keyboard, safe.side, scale);
-      if (width < 480 || !keyboard) {
+      if (width < 480 || (!keyboard && height - safe.top >= 160 * Math.min(2, scale))) {
         expect(row).toBeNull();
         continue;
       }
