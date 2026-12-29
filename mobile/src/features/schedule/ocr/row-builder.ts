@@ -107,7 +107,7 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
     section = /^\s*-\s*(\d{2}[A-Z]?)(?![0-9:])/.exec(courseText.substring(course.to))?.[1] ?? '';
   }
   // a table without a column for the room has it after the time
-  const inTimes = raw.structure === 'table' && !raw.cells.has('room') && raw.cells.has('daysTimes') && range !== null ? timeText.slice(range.to) : '';
+  const inTimes = raw.structure === 'table' && !raw.cells.has('room') && (raw.cells.has('daysTimes') || raw.cells.has('times')) && range !== null ? timeText.slice(range.to) : '';
   const room = cleanRoom(cell('room') || inTimes);
   // a footer can have one of these too
   if (raw.withoutClass && [daysMatch !== null, range !== null, room.length > 2].filter(Boolean).length < 2) return null;
@@ -118,7 +118,7 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   for (const t of raw.tokens) {
     if (t.confidence < lowest) lowest = t.confidence;
   }
-  const isCutShort = raw.structure === 'table' && (needsNumber.test(room) || isMixed(timeText, range));
+  const isCutShort = needsNumber.test(room) || (raw.structure === 'table' && isMixed(timeText, range));
   // no class starts before seven in the morning
   if (lowest < unsureBelow || raw.displacedTime || raw.unsure || isCutShort || (range !== null && range.start < '07:00')) issues.add('unsureText');
   let confidence = structureCertainty[raw.structure];

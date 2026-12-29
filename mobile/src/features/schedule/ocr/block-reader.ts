@@ -162,6 +162,14 @@ export function readLines(lines: VisualLine[], h: number, notes: string[], reads
     const head = withoutTitle(breaksToSpaces(course.text));
     const hint = breaksToSpaces(`${head} ${course.between} ${before}`);
     const row = new RawRow('lines');
+    row.displacedTime = findTimeRange(text.slice(timeTo)) !== null;
+    const words = breaksToSpaces(before).trim().split(/\s+/);
+    row.checkDays = (days) => words.some((w, j) => {
+      const next = words[j + 1] ?? '';
+      if (!/^[a-z]{2,}$/i.test(w) || /^\d{1,2}\/\d/.test(next)) return false;
+      const day = findDays(w);
+      return day !== null && day.from === 0 && day.to === w.length && day.days.some((d) => !days.includes(d));
+    });
     row.guessedCourse = course.inherited;
     row.cells.set('course', breaksToSpaces(course.text));
     row.cells.set('component', hint);

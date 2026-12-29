@@ -486,7 +486,7 @@ export function courseStatus(words: Iterable<string>): string {
     if (w.length < 4) continue
     if (w === 'wait' || w === 'waiting' || (w.length >= 8 && editDistance(w, 'waitlisted') <= 1)) return 'waitlisted'
     if (w.length >= 6 && editDistance(w, 'dropped') <= 1) return 'dropped'
-    if (w.length >= 6 && editDistance(w, 'enrolled') <= 2) return 'enrolled'
+    if (w !== 'enroll' && w.length >= 6 && editDistance(w, 'enrolled') <= 2) return 'enrolled'
   }
   return 'enrolled'
 }

@@ -4,7 +4,7 @@ import { parseSchedule } from '../src/schedule/ocr/parser'
 import { straighten, tokensOf } from '../src/schedule/ocr/layout'
 import { Box, readingFromJson, type RecognizedLine } from '../src/schedule/ocr/recognized'
 import { needsReview, reasons, type ParsedRow } from '../src/schedule/ocr/rows'
-import { findDays, findTimeRange, findCourse, cleanRoom, sectionOfCell } from '../src/schedule/ocr/fields'
+import { courseStatus, findDays, findTimeRange, findCourse, cleanRoom, sectionOfCell } from '../src/schedule/ocr/fields'
 
 const DIR = '../mobile/src/test/fixtures/ocr'
 const fixtures = readdirSync(DIR)
@@ -183,7 +183,7 @@ describe('leveling a schedule photo', () => {
   })
 
   it.each([
-    [1.06, 'Pat Doe', '', ' unsureText'],
+    [1.06, 'Pat Doe', '', ''],
     [3.5, 'Pat Doe', ' unsureText', ''],
     [1.5, 'Pat Day', '', ''],
   ])('asks only about the rooms that leveling changes (%s degrees)', (angle, teacher, first, second) => {
@@ -202,7 +202,7 @@ describe('leveling a schedule photo', () => {
     expect(read(lines)).toEqual([
       'CHEM 1B 13 09:50-11:25 Cowell Acad 113',
       'HIS 10 2 17:20-18:55 Merrill Acad 102',
-      'CSE 30 024 14:40-15:45 Merrill Acad 102',
+      'CSE 30 024 14:40-15:45 Merrill Acad 102 unsureText',
       'ECON 113 13 09:50-11:25 Cowell Acad 113 unsureText',
     ])
   })
@@ -242,19 +242,19 @@ describe('leveling a schedule photo', () => {
     expect(read(lines)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201', 'MATH 19A  null-null TBA noTime noDays'])
   })
 
-  it('asks about a class that leveling reads differently, and shows it once', () => {
+  it('keeps the correct leveled class once', () => {
     const { lines, cell } = draw(() => -0.015)
     cell(40, 106, 'CHEM 1B MoWeFr 9:20AM - 10:25AM Merrill Acad 102')
     cell(510, 123, 'CHEM 1B We 2:40PM - 3:45PM Merrill Acad 102')
     cell(510, 150, 'CHEM 1B Fr 5:20PM - 6:55PM Oakes 222')
     expect(read(lines)).toEqual([
-      'CHEM 1B 024 09:20-10:25 Merrill Acad 102 unsureText',
+      'CHEM 1B 024 09:20-10:25 Merrill Acad 102',
       'CHEM 1B 2 14:40-15:45 Merrill Acad 102',
       'CHEM 1B 4 17:20-18:55 Oakes 222',
     ])
   })
 
-  it('asks about dates that leveling changes', () => {
+  it('keeps the correct dates after leveling', () => {
     const { lines, rowAt } = turned(-1.5)
     const row = rowAt([40, 170, 400, 590])
     row(100, 'Course', 'Days & Times', 'Room', 'Start/End Date')
@@ -262,9 +262,10 @@ describe('leveling a schedule photo', () => {
     row(163, 'HIS 10', 'TuTh 1:20PM - 2:55PM', 'Thimann 101', '11/02/2026 - 12/04/2026')
     row(191, 'ECON 113', 'Fr 5:20PM - 6:55PM', 'Oakes 105', '09/24/2026 - 12/04/2026')
     for (const page of [lines, withWordSlope(0.1, lines)]) {
+      const warning = page === lines ? '' : ' unsureText'
       expect(read(page)).toEqual([
-        'CSE 30 024 09:20-10:25 Oakes 222 2026-09-24',
-        'HIS 10 13 13:20-14:55 Thimann 101 2026-11-02 unsureText',
+        `CSE 30 024 09:20-10:25 Oakes 222 2026-09-24${warning}`,
+        `HIS 10 13 13:20-14:55 Thimann 101 2026-11-02${warning}`,
         'ECON 113 4 17:20-18:55 Oakes 105 2026-09-24',
       ])
     }
@@ -376,12 +377,12 @@ describe('a card', () => {
     ['M|W]|11:40 AM - 1:15 PM', [0, 2], '11:40', '13:15'],
     ['M | W | F | 1:20 PM - 2:25 PM', [0, 2, 4], '13:20', '14:25'],
     ['M+W+1:20 PM - 2:25 PM', [0, 2], '13:20', '14:25'],
-    ['MO | WF | 9:20 AM - 10:25 AM', [2, 4], '09:20', '10:25'],
   ])('reads %s', (when, days, start, end) => {
     expect(card(when)).toEqual([['CSE 30', days, start, end, 'Kresge Acad 3201', false]])
   })
 
   it.each([
+    ['MO | WF | 9:20 AM - 10:25 AM', [2, 4], '09:20', '10:25'],
     ['SU, T. M 9:20 AM - 10:25 AM', [0]],
     ['MWE 9:20 AM - 10:25 AM', [0, 2, 4]],
     ['MO TuTh 9:20 AM - 10:25 AM', [1, 3]],
@@ -571,10 +572,11 @@ describe('a table', () => {
     ['a room far left of its heading, after a course', { 40: 'Course', 330: 'Room', 560: 'Days', 680: 'Time' }, { 40: 'CSE 30', 200: 'Thimann 101', 560: 'TuTh', 680: '1:20 PM - 2:25 PM' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
     ['a course far left of its heading', { 40: 'Time', 330: 'Days', 520: 'Course', 700: 'Room' }, { 40: '1:20 PM - 2:25 PM', 320: 'TuTh', 420: 'CSE 30', 700: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
     ['a time of one word far left of its heading', { 94: 'Time', 330: 'Days', 460: 'Course', 640: 'Room' }, { 40: '1:20PM-2:25PM', 330: 'TuTh', 460: 'CSE 30', 640: 'Thimann 101' }, 'CSE 30 | 1,3 | 13:20-14:25 | Thimann 101'],
-  ])('reads a cell that does not start at its heading: %s', (_, heads, cells, expected) => {
+  ])('reads a cell that does not start at its heading: %s', (name, heads, cells, expected) => {
+    const checkDays = /^(the last of three days|days with wide spaces, close beside a section)/.test(name)
     const { rows } = parseSchedule(reading(heads, cells))
     expect(rows.map(brief)).toEqual([expected])
-    expect([...rows[0].issues]).toEqual(['noDates'])
+    expect([...rows[0].issues]).toEqual(checkDays ? ['guessedDays', 'noDates'] : ['noDates'])
   })
 
   it.each<Cells>([{ 40: 'CSE', 106: '30', 170: 'Systems' }, { 40: 'CSE30', 126: 'Systems' }])('reads a cell that does not start at its heading, and leaves the title of a course beside it: %j', (course) => {
@@ -2362,4 +2364,133 @@ it('checks a weekday discarded beside an unrecognized teacher heading', () => {
     [20, 80, 'CSE 30'], [200, 80, 'Mon'], [278, 80, 'Wed'], [315, 80, 'May Wong'], [490, 80, '08:00 - 09:05'], [760, 80, 'Oakes 222'],
   ])
   expect(rows[0].issues.has('guessedDays')).toBe(true)
+})
+
+it('keeps Course Name when Course qualifies Days', () => {
+  const rows = positioned([
+    [20, 20, 'Course Name'],
+    [160, 20, 'Title'],
+    [390, 20, 'Course Days'],
+    [600, 20, 'Time'],
+    [850, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [160, 80, 'Drawing'],
+    [390, 80, 'Mon + Wed'],
+    [600, 80, '08:00 - 09:05'],
+    [850, 80, 'Oakes 222'],
+  ])
+  expect(rows.map((r) => [r.course, r.days])).toEqual([['ART 20', [0, 2]]])
+})
+
+it('protects the class day beside a section meeting day', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [190, 20, 'Class Meeting Days'],
+    [400, 20, 'Meeting Time'],
+    [650, 20, 'Room'],
+    [900, 20, 'Section Meeting Day'],
+    [20, 80, 'ART 20'],
+    [190, 80, 'W'],
+    [400, 80, '08:00 - 09:05'],
+    [650, 80, 'Oakes 222'],
+    [900, 80, 'Fri'],
+  ])
+  expect(rows.map((r) => r.days)).toEqual([[2]])
+})
+
+it('checks Lab Day beside Time', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [210, 20, 'Lab Day'],
+    [420, 20, 'Time'],
+    [700, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [210, 80, 'Wednesday'],
+    [420, 80, '08:00 - 09:05'],
+    [700, 80, 'Oakes 222'],
+  ])
+  expect(rows[0].issues.has('guessedDays')).toBe(true)
+})
+
+it('checks Days beside Study Time', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [210, 20, 'Days'],
+    [420, 20, 'Study Time'],
+    [700, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [210, 80, 'Wednesday'],
+    [420, 80, '08:00 - 09:05'],
+    [700, 80, 'Oakes 222'],
+  ])
+  expect(rows[0].issues.has('unsureText')).toBe(true)
+})
+
+it('keeps the first course beside Class Search below a heading', () => {
+  const rows = positioned([
+    [230, 20, 'Course'], [390, 20, 'Days'], [580, 20, 'Time'], [800, 20, 'Room'],
+    [20, 46, 'Class Search'], [230, 46, 'CSE 30'], [390, 46, 'MW'], [580, 46, '08:00 - 09:05'], [800, 46, 'Oakes 222'],
+    [230, 98, 'ART 20'], [390, 98, 'Tu'], [580, 98, '10:00 - 11:05'], [800, 98, 'Oakes 105'],
+  ])
+  expect(rows.map((r) => r.course)).toEqual(['CSE 30', 'ART 20'])
+})
+
+it('checks a final weekday under another heading', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [190, 20, 'Days'],
+    [320, 20, 'Final'],
+    [520, 20, 'Time'],
+    [780, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [190, 80, 'Mon'],
+    [320, 80, 'Wed'],
+    [520, 80, '08:00 - 09:05'],
+    [780, 80, 'Oakes 222'],
+  ])
+  expect(rows[0].issues.has('guessedDays')).toBe(true)
+})
+
+it('checks mixed weekday styles within a single word', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [170, 20, 'Days'],
+    [460, 20, 'Time'],
+    [700, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [170, 80, 'Monday/Wed'],
+    [460, 80, '08:00 - 09:05'],
+    [700, 80, 'Oakes 222'],
+  ])
+  expect(rows[0].issues.has('guessedDays')).toBe(true)
+})
+
+it('checks an incomplete room in a list', () => {
+  const rows = positioned([
+    [20, 20, 'ART 20 MW 08:00 - 09:05 Soc Sci 2'],
+  ])
+  expect(rows[0].issues.has('unsureText')).toBe(true)
+})
+
+it('asks about a second complete time on a list line', () => {
+  const rows = positioned([
+    [20, 20, 'ART 20 MW 08:00 - 09:05 Oakes 222 10:00 - 11:05'],
+  ])
+  expect(rows[0].issues.has('unsureText')).toBe(true)
+})
+
+it('ignores Enroll in the menu before a dropped status', () => {
+  expect(courseStatus(['Enroll', 'Dropped'])).toBe('dropped')
+})
+
+it('reads a room behind a time with separate days', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [210, 20, 'Days'],
+    [420, 20, 'Time'],
+    [20, 80, 'ART 20'],
+    [210, 80, 'Wednesday'],
+    [420, 80, '08:00 - 09:05 Oakes 222'],
+  ])
+  expect(rows[0].location).toBe('Oakes 222')
 })
