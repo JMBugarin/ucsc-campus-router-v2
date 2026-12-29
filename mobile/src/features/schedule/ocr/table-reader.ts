@@ -497,7 +497,7 @@ const endsCourse = (subject: string, number: string) => {
 /** An initial and surname may arrive as two words or as one protected name. */
 function startsName(words: readonly Token[], i: number): boolean {
   const first = words[i];
-  return !!first && (first.line === words[i + 1]?.line || /^[A-Z]\. \w/.test(first.text));
+  return !!first && !first.text.startsWith('.') && (first.line === words[i + 1]?.line || /^[A-Z]\. \w/.test(first.text));
 }
 
 /** Initials can have exactly the spacing of the preceding days. Look across the cell boundary too. */
@@ -543,6 +543,25 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
   for (const [i, t] of words.entries()) {
     const last = words[i - 1];
     const before = kinds[i - 1] ?? null;
+    // A second weekday under a separate heading can be a deadline or office hour.
+    if (typedKinds(t.text)?.kinds.has('days') && table.unnamed.some((x) =>
+      !isHeaderWord(wordOf(x)) && Math.abs(x.left - t.left) < 0.7 * table.h &&
+      table.columns.every((c) => !dayColumn(c.kind) || Math.abs(c.left - t.left) > 2 * table.h))) {
+      kinds.push(null);
+      continue;
+    }
+    if (typedKinds(t.text)?.kinds.has('days') && /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}\/\d{1,2})/i.test(words[i + 1]?.text ?? '') &&
+      table.unnamed.some((x) => x.left >= t.left && x.left <= t.right + table.h)) {
+      kinds.push(null);
+      continue;
+    }
+    // A number can reach the Name heading in a narrow Course Name cell.
+    if (before === 'course' && last && endsCourse(last.text, t.text) &&
+      ((t.left - last.right < table.h && table.columns.some((c) => c.kind === 'title' && Math.abs(c.left - t.right) < 2 * table.h)) ||
+        table.unnamed.some((x) => /^no\.?$/i.test(x.text) && Math.abs(x.left - t.left) < table.h))) {
+      kinds.push('course');
+      continue;
+    }
     // A right-aligned subject can begin under Description while its number
     // sits under Class. Keep the pair together when it spans that heading.
     const number = words[i + 1];
