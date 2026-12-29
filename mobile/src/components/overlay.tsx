@@ -38,10 +38,7 @@ type Overlays = {
 const Nested = createContext<readonly Entry[]>([]);
 
 /** What is above a closed overlay is inside it and would start again, so it stays until those are closed too. */
-function without(entries: readonly Entry[], id: number): Entry[] {
-  const all = entries.map((e) => (e.id === id ? { ...e, closed: true } : e));
-  return all.at(-1)?.closed ? all.slice(0, -1) : all;
-}
+const withoutLast = (entries: Entry[]): Entry[] => (entries.at(-1)?.closed ? entries.slice(0, -1) : entries);
 
 function NextOverlay({ entries }: { entries: readonly Entry[] }) {
   const first = entries[0];
@@ -59,10 +56,14 @@ const Context = createContext<Overlays | null>(null);
 export function OverlayHost({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const next = useRef(0);
-  // An iPhone that closes this modal while the one above it still leaves keeps it, empty and over the app.
+  const last = useRef({ count: 0, went: -Infinity });
+  /** An iPhone that closes a modal while the one above it still leaves keeps it, empty and over the app. */
+  const leavingFor = () => (Platform.OS === 'ios' ? Math.max(0, last.current.went + 600 - performance.now()) : 0);
   useEffect(() => {
+    if (entries.length < last.current.count) last.current.went = performance.now();
+    last.current.count = entries.length;
     if (!entries.at(-1)?.closed) return;
-    const timer = setTimeout(() => setEntries((all) => (all.at(-1)?.closed ? all.slice(0, -1) : all)), Platform.OS === 'ios' ? 600 : 0);
+    const timer = setTimeout(() => setEntries(withoutLast), leavingFor());
     return () => clearTimeout(timer);
   }, [entries]);
   const open = <T,>(render: (close: (value?: T) => void) => ReactNode) => {
@@ -73,7 +74,11 @@ export function OverlayHost({ children }: { children: ReactNode }) {
       const close = (value?: T) => {
         if (done) return;
         done = true;
-        setEntries((all) => without(all, id));
+        const leaving = leavingFor() > 0;
+        setEntries((all) => {
+          const marked = all.map((e) => (e.id === id ? { ...e, closed: true } : e));
+          return leaving ? marked : withoutLast(marked);
+        });
         resolve(value);
       };
       setEntries((all) => [...all, { id, closed: false, render: () => render(close) }]);

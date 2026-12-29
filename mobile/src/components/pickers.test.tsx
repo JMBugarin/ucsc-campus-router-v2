@@ -1,6 +1,6 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { renderHook } from '@testing-library/react-native';
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { Dimensions, Platform } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
@@ -112,10 +112,10 @@ it('closes one layer of the class editor for each escape gesture of VoiceOver', 
   await fireEvent.press(screen.getByLabelText('Find the room'));
   expect(screen.getByLabelText('Building and room')).toBeOnTheScreen();
   await escape();
-  expect(screen.queryByLabelText('Building and room')).toBeNull();
+  await waitFor(() => expect(screen.queryByLabelText('Building and room')).toBeNull());
   expect(screen.getByText('Edit class')).toBeOnTheScreen();
   await escape();
-  expect(screen.queryByText('Edit class')).toBeNull();
+  await waitFor(() => expect(screen.queryByText('Edit class')).toBeNull());
   expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
 });
 

@@ -95,20 +95,50 @@ it('gives VoiceOver a button on the handle of a sheet, and TalkBack only the one
   expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
 });
 
-it('closes a dialog under another one only after an iPhone has closed that one', async () => {
-  jest.useFakeTimers();
+/** Opens a dialog with each title, one over the other. */
+async function dialogs(...names: string[]) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <SafeAreaProvider initialMetrics={metrics}><OverlayHost>{children}</OverlayHost></SafeAreaProvider>
   );
   const { result } = await renderHook(useOverlay, { wrapper });
   const closing: Record<string, () => void> = {};
-  for (const title of ['Note', 'Review', 'Discard?']) {
+  for (const title of names) {
     await act(async () => void result.current.open((close) => {
       closing[title] = close;
       return <Dialog title={title} actions={null} onDismiss={() => {}}><Text>Content</Text></Dialog>;
     }));
   }
   const titles = () => screen.queryAllByText(/Note|Review|Discard/).map((t) => t.props.children);
+  return { closing, titles };
+}
+
+it('closes a dialog only after an iPhone has closed the one that was above it', async () => {
+  jest.useFakeTimers();
+  const { closing, titles } = await dialogs('Note', 'Review');
+  await act(async () => closing.Review!());
+  expect(titles()).toEqual(['Note']);
+  await act(async () => jest.advanceTimersByTime(100));
+  await act(async () => closing.Note!());
+  await act(async () => jest.advanceTimersByTime(400));
+  expect(titles()).toEqual(['Note']);
+  await act(async () => jest.advanceTimersByTime(100));
+  expect(titles()).toEqual([]);
+  jest.useRealTimers();
+});
+
+it('closes a dialog at once when nothing leaves above it', async () => {
+  jest.useFakeTimers();
+  const { closing, titles } = await dialogs('Note', 'Review');
+  await act(async () => closing.Review!());
+  await act(async () => jest.advanceTimersByTime(600));
+  await act(async () => closing.Note!());
+  expect(titles()).toEqual([]);
+  jest.useRealTimers();
+});
+
+it('closes a dialog under another one only after an iPhone has closed that one', async () => {
+  jest.useFakeTimers();
+  const { closing, titles } = await dialogs('Note', 'Review', 'Discard?');
   await act(async () => closing.Note!());
   expect(titles()).toEqual(['Note', 'Review', 'Discard?']);
   await act(async () => { closing['Discard?']!(); closing.Review!(); });
