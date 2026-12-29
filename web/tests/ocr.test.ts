@@ -1624,3 +1624,154 @@ it('asks about a room cut by a two-line exam column', () => {
   ], 9, 20, 556, 250)
   expect(rows[0].issues.has('unsureText')).toBe(true)
 })
+
+type PhotoCase = {
+  name: string
+  cells: [number, number, string][]
+  width?: number
+  height?: number
+  expected: { course: string; days: number[]; start: string; end: string; room: string; issues: string[] }
+}
+
+function checkPhoto({ cells, width = 8, height = 20, expected }: PhotoCase) {
+  const rows = positioned(cells, width, height, 2048, 1400)
+  expect(
+    rows.map((row) => ({
+      course: row.course,
+      days: row.days,
+      start: row.start ?? '',
+      end: row.end ?? '',
+      room: row.location ?? '',
+      issues: [...row.issues].filter((issue) => issue !== 'noDates' && issue !== 'correctedText').sort(),
+    })),
+  ).toContainEqual(expected)
+}
+
+it.each<PhotoCase>([
+  {
+    name: 'a code under Course before a meeting heading',
+    cells: [
+      [20, 20, 'Course Days/Times'],
+      [260, 20, 'Class'],
+      [490, 20, 'Time'],
+      [20, 80, 'CSE 30'],
+      [260, 80, 'ART 20'],
+      [490, 80, '08:00 - 09:05'],
+    ],
+    expected: { course: 'CSE 30', days: [], start: '08:00', end: '09:05', room: '', issues: ['noDays', 'noRoom'] },
+  },
+  {
+    name: 'Class names the course beside Course Time',
+    cells: [
+      [20, 20, 'Class'],
+      [250, 20, 'Course Time'],
+      [780, 20, 'Room'],
+      [20, 80, 'ART 20'],
+      [250, 80, 'MW 08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [0, 2], start: '08:00', end: '09:05', room: '', issues: ['noRoom'] },
+  },
+  {
+    name: 'Course Days/Room sits beside Course Name',
+    cells: [
+      [20, 20, 'Course Days/Room'],
+      [260, 20, 'Course Name'],
+      [490, 20, 'Time'],
+      [700, 20, 'Room'],
+      [20, 80, 'TuTh'],
+      [260, 80, 'ART 20'],
+      [490, 80, '08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '08:00', end: '09:05', room: '', issues: ['noDays', 'noRoom'] },
+  },
+  {
+    name: 'Course qualifies a clock heading',
+    cells: [
+      [20, 20, 'Course Start'],
+      [260, 20, 'Class'],
+      [490, 20, 'Time'],
+      [20, 80, 'TuTh'],
+      [260, 80, 'ART 20'],
+      [490, 80, '08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '08:00', end: '09:05', room: '', issues: ['noDays', 'noRoom'] },
+  },
+  {
+    name: 'a course prefix does not add a subject column',
+    cells: [
+      [20, 20, 'Course Day/Room'],
+      [275, 20, 'Class'],
+      [480, 20, 'Time'],
+      [750, 20, 'Room'],
+      [20, 80, 'MW 08:00 - 09:05'],
+      [275, 80, 'CSE 30'],
+    ],
+    expected: { course: 'CSE 30', days: [], start: '', end: '', room: '', issues: ['noDays', 'noRoom', 'noTime'] },
+  },
+])('$name', checkPhoto)
+
+it.each<PhotoCase>([
+  {
+    name: 'Section Meeting Days spans both modifiers',
+    cells: [
+      [20, 20, 'Course'],
+      [345, 20, 'Section Meeting Days'],
+      [20, 80, 'ART 20'],
+      [345, 80, 'Fri'],
+      [515, 80, '08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [4], start: '08:00', end: '09:05', room: '', issues: ['noRoom'] },
+  },
+  {
+    name: 'Fri sits under Meeting Room after Class',
+    cells: [
+      [20, 20, 'Course'],
+      [170, 20, 'Days'],
+      [345, 20, 'Class Meeting Room'],
+      [515, 20, 'Time'],
+      [20, 80, 'ART 20'],
+      [385, 80, 'Fri'],
+      [515, 80, '08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '08:00', end: '09:05', room: 'Fri', issues: ['noDays'] },
+  },
+  {
+    name: 'Disc Day names a discussion',
+    cells: [
+      [20, 20, 'Course'],
+      [345, 20, 'Disc Day'],
+      [515, 20, 'Time'],
+      [20, 80, 'ART 20'],
+      [170, 80, 'MW'],
+      [515, 80, '08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [0, 2], start: '08:00', end: '09:05', room: '', issues: ['guessedDays', 'noRoom'] },
+  },
+  {
+    name: 'Section Day beside the regular Days heading',
+    cells: [
+      [134.5, 30, 'Time'],
+      [225.4, 30, 'Section'],
+      [295, 30, 'Day'],
+      [464.3, 30, 'Days'],
+      [789.2, 30, 'Class'],
+      [38.7, 96.1, '5:20'],
+      [473, 96.1, 'Wed'],
+      [789.2, 96.1, 'HIS'],
+      [824.1, 96.1, '10'],
+    ],
+    width: 8.705969381146133,
+    expected: { course: 'HIS 10', days: [2], start: '17:20', end: '', room: '', issues: ['noRoom', 'noTime'] },
+  },
+  {
+    name: 'Class Lab Days names a lab beside Class',
+    cells: [
+      [20, 20, 'Class Lab Days'],
+      [275, 20, 'Class'],
+      [480, 20, 'Time'],
+      [20, 80, 'Tue'],
+      [275, 80, 'CSE 30'],
+    ],
+    expected: { course: 'CSE 30', days: [1], start: '', end: '', room: '', issues: ['guessedDays', 'noRoom', 'noTime'] },
+  },
+])('$name', checkPhoto)
