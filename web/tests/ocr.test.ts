@@ -262,9 +262,10 @@ describe('leveling a schedule photo', () => {
     row(163, 'HIS 10', 'TuTh 1:20PM - 2:55PM', 'Thimann 101', '11/02/2026 - 12/04/2026')
     row(191, 'ECON 113', 'Fr 5:20PM - 6:55PM', 'Oakes 105', '09/24/2026 - 12/04/2026')
     for (const page of [lines, withWordSlope(0.1, lines)]) {
+      const warning = page === lines ? '' : ' unsureText'
       expect(read(page)).toEqual([
-        'CSE 30 024 09:20-10:25 Oakes 222 2026-09-24',
-        'HIS 10 13 13:20-14:55 Thimann 101 2026-11-02',
+        `CSE 30 024 09:20-10:25 Oakes 222 2026-09-24${warning}`,
+        `HIS 10 13 13:20-14:55 Thimann 101 2026-11-02${warning}`,
         'ECON 113 4 17:20-18:55 Oakes 105 2026-09-24',
       ])
     }
