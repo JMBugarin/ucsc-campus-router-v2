@@ -362,6 +362,7 @@ function cellAround(words: readonly Token[], i: number, h: number): Token[] {
 }
 
 class Table {
+  free: Token[] = [];
   readonly ambiguousDays = new Set<Token>();
   constructor(
     readonly columns: Column[],
@@ -515,7 +516,7 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
     // A number can reach the Name heading in a narrow Course Name cell.
     if (before === 'course' && last && endsCourse(last.text, t.text) &&
       ((t.left - last.right < table.h && table.columns.some((c) => c.kind === 'title' && Math.abs(c.left - t.left) < 2 * table.h)) ||
-        table.unnamed.some((x) => /^no\.?$/i.test(x.text) && Math.abs(x.left - t.left) < table.h))) {
+        table.free.some((x) => x.left <= t.right + table.h && x.right >= t.left - table.h))) {
       kinds.push('course');
       continue;
     }
@@ -882,6 +883,8 @@ function readBand(
   // the words of a cell that wraps are on lines above and below the class number, so each word goes to the nearest
   // row, up to the height of a cell of three lines
   const reach = 2.6 * h;
+  table.free = band.lines.flatMap((line) => line.tokens).filter((t) =>
+    !columns.some((c) => t.left >= c.left && t.left < (c.right ?? c.left + h)))
   const classes = rowAnchors(region, table, byCourse);
   const others = meetingsWithoutClass(region, table, classes, reach);
   const anchors = dartSort(

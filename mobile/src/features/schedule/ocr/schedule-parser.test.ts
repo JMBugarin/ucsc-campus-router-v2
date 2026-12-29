@@ -3531,3 +3531,48 @@ it.each<FullPhoto>([
     notes: [],
   },
 ])('$name', checkPhoto);
+
+it.each<FullPhoto>([
+  {
+    name: 'a course number under a sign',
+    cells: [
+      [34, 25, 'Subject'],
+      [110, 25, '#'],
+      [141, 25, 'Days'],
+      [196, 25, 'Time'],
+      [372, 25, 'Room'],
+      [34, 57, 'HAVC'],
+      [110, 57, '10'],
+      [141, 57, 'TBA'],
+      [196, 57, 'TBA'],
+      [372, 57, 'Online'],
+      [34, 89, 'SOCY'],
+      [110, 89, '1'],
+      [141, 89, 'TuTh'],
+      [196, 89, '1:30 PM - 3:05 PM'],
+      [372, 89, 'Soc Sci 2 075'],
+    ],
+    width: 9.5,
+    height: 21,
+    page: [540, 155],
+    rows: ['HAVC 10||||Online|noDays,noTime', 'SOCY 1|13|13:30|15:05|Soc Sci 2 075|'],
+    notes: [],
+  },
+  {
+    name: 'a course number far from its subject under a heading #',
+    cells: [
+      [104, 33.1, 'Course'],
+      [343.5, 33.1, '#'],
+      [539.1, 33.1, 'Days'],
+      [949.6, 33.1, 'Location'],
+      [108.5, 80.3, 'HAVC'],
+      [337.9, 80.3, '10'],
+      [958.5, 80.3, 'Online'],
+    ],
+    width: 10.79,
+    height: 21,
+    page: [1122, 208],
+    rows: ['HAVC 10||||Online|noDays,noTime'],
+    notes: [],
+  },
+])('$name', checkPhoto);
