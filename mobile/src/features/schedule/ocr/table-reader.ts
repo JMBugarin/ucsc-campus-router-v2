@@ -540,6 +540,57 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
   return kinds;
 }
 
+const daySeparator = /^[+/&,|•·-]+$/;
+const monthName = /^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)$/i;
+
+// Compare the day words on each line with the days chosen by the row reader.
+function checkTableDays(words: Token[], cells: Map<ColumnKind, Token[]>, days: readonly number[], otherDays: boolean, h: number) {
+  const column = new Map<Token, ColumnKind>();
+  for (const [kind, tokens] of cells) for (const token of tokens) column.set(token, kind);
+  const kind = (t: Token) => column.get(t) ?? null;
+  const read = (t: Token) => {
+    if (/^US$/i.test(t.text)) return null;
+    const match = findDays(t.text);
+    return match && match.from === 0 && match.to === t.text.replace(/[,;]+$/, '').length && match.certainty !== 'guessed' ? match.days : null;
+  };
+  const style = (t: Token) => /monday|tuesday|wednesday|thursday|friday|saturday|sunday/i.test(t.text) ? 'full' :
+    /mon|tue|wed|thu|fri|sat|sun/i.test(t.text) ? 'short' : 'letters';
+  let previous: Token | undefined;
+  let interrupted = false;
+  for (const [i, t] of words.entries()) {
+    if (previous && Math.abs(t.centerY - previous.centerY) > 0.6 * h) previous = undefined;
+    const found = read(t);
+    if (!found) {
+      if (previous && kind(t) !== kind(previous) && !daySeparator.test(t.text)) interrupted = true;
+      continue;
+    }
+    const near = (step: number) => {
+      let j = i + step;
+      while (words[j] && daySeparator.test(words[j]!.text)) j += step;
+      const u = words[j];
+      return u && Math.abs(t.centerY - u.centerY) < 0.6 * h ? u : undefined;
+    };
+    const next = near(1);
+    const last = near(-1);
+    const letter = /^[A-Z]$/i.test(t.text);
+    const adjacent = next && read(next);
+    const other = kind(t) === 'title' || kind(t) === 'instructor' || kind(t) === 'room';
+    if (found.some((d) => !days.includes(d))) {
+      if (letter && !adjacent && !(last && read(last))) continue;
+      if (other && found.length === 1 && !(letter && kind(t) === 'title' && adjacent && next && dayColumn(kind(next)))) continue;
+      if (next && (/^\d{1,2}\/\d/.test(next.text) || (monthName.test(next.text) && /^\d/.test(words[i + 2]?.text ?? '')))) continue;
+      if (next && !timeColumn(kind(next)) && next.left - t.right <= h && (hasClock(next.text) || /^\d+(?:-\d+)?[ap]m$/i.test(next.text))) continue;
+      return true;
+    }
+    if (!dayColumn(kind(t)) && !timeColumn(kind(t))) continue;
+    if (previous && (interrupted || style(previous) !== style(t) ||
+        (otherDays && t.left - previous.right > 0.6 * h && words[i - 1] === previous && !/[,/]$/.test(previous.text)))) return true;
+    previous = t;
+    interrupted = false;
+  }
+  return false;
+}
+
 function rowAnchors(region: VisualLine[], table: Table): Token[] {
   const byCourse = table.columns.some((c) => c.kind === 'course') && !table.columns.some((c) => c.kind === 'nbr');
   const anchors: Token[] = [];
@@ -787,6 +838,8 @@ function readBand(
     return (k: number) => shifted.has(k) && gaps.some((y) =>
       y === anchors[k - 1]?.y || y === anchors[k + 1]?.y || Math.abs(y - anchors[k]!.y) < 2 * reach);
   }
+  const labels = band.lines.flatMap((l) => l.tokens.map((t) => wordOf(t)));
+  const otherDays = labels.some((label) => otherEvents.has(label)) || labels.filter((label) => /^days?$/.test(label)).length > 1;
   const displacedDays = check(true);
   const displacedTime = check(false);
   let above: string | undefined;
@@ -795,6 +848,7 @@ function readBand(
     row.withoutClass = withoutClass;
     row.tokens.push(...used[k]!);
     row.guessedDays = uncertain.has(k) || displacedDays(k) || row.tokens.some((t) => table.ambiguousDays.has(t));
+    row.checkDays = (days) => checkTableDays(row.tokens, cells[k]!, days, otherDays, h);
     row.displacedTime = displacedTime(k);
     for (const [kind, tokens] of cells[k]!) {
       row.cells.set(

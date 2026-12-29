@@ -2386,3 +2386,11 @@ it('excludes a dotted initial under Taught by', () => {
   ])
   expect(rows[0]!.days).toEqual([0, 2, 4])
 })
+
+it('asks about a day separated from another by a different column', () => {
+  const rows = positioned([
+    [20, 20, 'Course'], [160, 20, 'Title'], [410, 20, 'Days'], [600, 20, 'Time'], [870, 20, 'Room'],
+    [20, 80, 'ART 20'], [160, 80, 'Drawing'], [298, 80, 'M'], [340, 80, '+'], [410, 80, 'W'], [600, 80, '08:00 - 09:05'], [870, 80, 'Oakes 222'],
+  ])
+  expect(rows[0]!.issues.has('guessedDays')).toBe(true)
+})
