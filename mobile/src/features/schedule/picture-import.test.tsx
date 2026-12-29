@@ -7,7 +7,7 @@ import { place, placeFor, type Place } from '@/features/search/place';
 import type { RoomResolution } from '@/features/search/search-repository';
 import { goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
 import { FakeTransit } from '@/test/fakes';
-import { mondayNoon, testCampus } from '@/test/helpers';
+import { meeting, mondayNoon, testCampus } from '@/test/helpers';
 import { classRow, course, myUcscPage, OcrPage, sampleCourses } from '@/test/ocr-pages';
 import { TestRig } from '@/test/rig';
 import { announced } from '@/test/voice-over';
@@ -71,6 +71,25 @@ it('disables import while reading and opens the review when done', async () => {
   const hold = Promise.withResolvers<RecognizedText>();
   picker.recognize.mockReturnValue(hold.promise);
   await read();
+  shows('Reading your picture…');
+  expect(screen.getByRole('button', { name: 'Read a picture' })).toBeDisabled();
+  hold.resolve(page);
+  await settle();
+  absent('Reading your picture…');
+  shows('Check your classes');
+});
+
+it('keeps reading while a class is changed, and opens one review', async () => {
+  const { rig, picker } = setup();
+  rig.schedule.stored = [meeting()];
+  const hold = Promise.withResolvers<RecognizedText>();
+  picker.recognize.mockReturnValue(hold.promise);
+  await openApp(rig, 'schedule');
+  await tapText('Read a picture');
+  await tap(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[0]!);
+  await fireEvent.changeText(screen.getByLabelText('Title (optional)'), 'Sample Title');
+  await tapText('Save');
+  shows('Saved XYZ 10 Lecture.');
   shows('Reading your picture…');
   expect(screen.getByRole('button', { name: 'Read a picture' })).toBeDisabled();
   hold.resolve(page);
