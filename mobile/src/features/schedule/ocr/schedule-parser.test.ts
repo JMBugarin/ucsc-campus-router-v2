@@ -2378,3 +2378,11 @@ it('ignores a menu schedule beside a combined timing heading', () => {
   ])
   expect(rows[0]!.start).toBe('09:50')
 })
+
+it('excludes a dotted initial under Taught by', () => {
+  const rows = positioned([
+    [20, 20, 'Course'], [200, 20, 'Days'], [300, 20, 'Taught by'], [490, 20, 'Time'], [760, 20, 'Room'],
+    [20, 80, 'CSE 30'], [200, 80, 'MWF'], [300, 80, 'T. Jones'], [490, 80, '08:00 - 09:05'], [760, 80, 'Oakes 222'],
+  ])
+  expect(rows[0]!.days).toEqual([0, 2, 4])
+})

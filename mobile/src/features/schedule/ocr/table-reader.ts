@@ -440,6 +440,12 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
   for (const [i, t] of words.entries()) {
     const last = words[i - 1];
     const before = kinds[i - 1] ?? null;
+    // A dotted initial after the meeting days can also be under an unfamiliar heading.
+    if (last && dayColumn(before) && findDays(last.text) && /^[MTWRFSU]\.(?: [A-Za-z]|$)/.test(t.text) &&
+        (t.text.length > 2 || /^[A-Za-z]/.test(words[i + 1]?.text ?? ''))) {
+      kinds.push('instructor');
+      continue;
+    }
     // Name protection can join a final day to a dotted initial.
     if (dayColumn(before) && /^[MTWRFS] [A-Z]\. /.test(t.text)) table.ambiguousDays.add(t);
     // A room name can start with an initial just left of the room heading.
