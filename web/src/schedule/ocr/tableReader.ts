@@ -56,7 +56,7 @@ function parts(line: VisualLine, gap: number): Token[][] {
   const cells: Token[][] = []
   for (const t of line.tokens) {
     const cell = cells.at(-1)
-    if (!cell || t.left - cell.at(-1).right > gap) cells.push([t])
+    if (!cell || t.left - cell.at(-1)!.right > gap) cells.push([t])
     else cell.push(t)
   }
   return cells
@@ -88,7 +88,7 @@ function columnsOf(tokens: Token[], h: number, below: VisualLine[]): Column[] {
     } else if (name === 'course' || name === 'subject') courseHeadings.set(i, 1)
   }
   const hasCode = (t: Token) => below.some((line) => parts(line, 0.6 * h).some((cell) =>
-    cell[0].left < t.right && cell.at(-1).right > t.left && startsCourse(cell)))
+    cell[0].left < t.right && cell.at(-1)!.right > t.left && startsCourse(cell)))
   const beforeMeeting = (i: number) => {
     const next = sorted[i + 1]
     const name = words[i + 1] ?? ''
@@ -107,7 +107,7 @@ function columnsOf(tokens: Token[], h: number, below: VisualLine[]): Column[] {
   const secondary = new Set<number>()
   const columns: Column[] = []
   for (let i = 0; i < sorted.length; i++) {
-    if (joinedCourse.has(i)) continue;
+    if (joinedCourse.has(i)) continue
     const w = words[i]
     let kind: ColumnKind | null = null
     let consumed = 0
@@ -732,7 +732,7 @@ function misplacedDay(lines: VisualLine[], days: readonly number[], headings: Re
   const supported = new Set<number>()
   for (const line of lines) {
     for (const cell of parts(line, 0.6 * h)) {
-      const overlaps = (t: Token) => t.left < cell.at(-1).right && t.right > cell[0].left
+      const overlaps = (t: Token) => t.left < cell.at(-1)!.right && t.right > cell[0].left
       const elsewhere = headings.other.some(overlaps) && !headings.own.some(overlaps)
       for (const t of cell) {
         const match = findDays(t.text)
@@ -1154,10 +1154,11 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
     const finalRoom = row.cells.get('room')
     const roomWords = cells[k].get('room') ?? []
     if (finalRoom && !/\d/.test(finalRoom) && !isNoRoom(finalRoom) && roomWords.length) {
-      const bottom = Math.max(...roomWords.map((t) => t.bottom))
-      const left = Math.min(...roomWords.map((t) => t.left))
-      const right = Math.max(...roomWords.map((t) => t.right))
-      if (region.some((l) => l.top - bottom >= 0.6 * h && l.top - bottom <= 1.6 * h &&
+      const low = Math.max(...roomWords.map((t) => t.centerY))
+      const lastLine = roomWords.filter((t) => low - t.centerY <= 0.6 * h)
+      const left = Math.min(...lastLine.map((t) => t.left))
+      const right = Math.max(...lastLine.map((t) => t.right))
+      if (region.some((l) => l.centerY > low + 0.6 * h && l.centerY - low < 1.6 * h &&
           !parts(l, 0.6 * h).some(startsCourse) &&
           l.tokens.some((t) => t.left < right && t.right > left && !roomWords.includes(t)))) row.unsure = true
     }

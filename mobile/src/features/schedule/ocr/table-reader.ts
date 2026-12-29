@@ -1221,10 +1221,11 @@ function readBand(
     const finalRoom = row.cells.get('room');
     const roomWords = cells[k]!.get('room') ?? [];
     if (finalRoom && !/\d/.test(finalRoom) && !isNoRoom(finalRoom) && roomWords.length) {
-      const bottom = Math.max(...roomWords.map((t) => t.bottom));
-      const left = Math.min(...roomWords.map((t) => t.left));
-      const right = Math.max(...roomWords.map((t) => t.right));
-      if (region.some((l) => l.top - bottom >= 0.6 * h && l.top - bottom <= 1.6 * h &&
+      const low = Math.max(...roomWords.map((t) => t.centerY));
+      const lastLine = roomWords.filter((t) => low - t.centerY <= 0.6 * h);
+      const left = Math.min(...lastLine.map((t) => t.left));
+      const right = Math.max(...lastLine.map((t) => t.right));
+      if (region.some((l) => l.centerY > low + 0.6 * h && l.centerY - low < 1.6 * h &&
           !parts(l, 0.6 * h).some(startsCourse) &&
           l.tokens.some((t) => t.left < right && t.right > left && !roomWords.includes(t)))) row.unsure = true;
     }

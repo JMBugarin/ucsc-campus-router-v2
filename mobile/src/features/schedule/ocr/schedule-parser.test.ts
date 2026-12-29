@@ -2814,7 +2814,7 @@ describe('a letter or a 1 that can be a bar', () => {
     ['TuTh Lab T- 10:40 AM - 11:45 AM', beforeTime, [1], '10:40'],
     ['MWF, Mel T.10:40 AM - 11:45 AM', beforeTime, [1], '10:40'],
   ])('is marked in %s beside %s', (when, other, days, start) => {
-    expect(beside(other, 'CSE 101', when, 'BE 152')).toEqual(['CSE 101', days, start, 'BE 152', ask]);
+    expect(beside(other, 'CSE 101', when, 'BE 152')).toEqual(['CSE 101', days, start, 'BE 152', ...(when.startsWith('TuTh Lab') ? ['The days may be wrong.'] : []), ask]);
   });
 
   it('is marked in a time that goes on in the next line', () => {
@@ -2860,7 +2860,7 @@ describe('a letter or a 1 that can be a bar', () => {
     ['MOWEFRI2:40 PM - 1:45 PM', [0, 2, 4], '12:40'],
   ])('is marked on a page without bars: %s', (when, days, start) => {
     const page = new OcrPage().line(60, 100, 'CSE 101').line(60, 150, when).line(60, 200, 'BE 152');
-    expect(parse(page).rows.map(fields)).toEqual([['CSE 101', days, start, 'BE 152', ask]]);
+    expect(parse(page).rows.map(fields)).toEqual([['CSE 101', days, start, 'BE 152', ...(when.startsWith('TuTh Lab') ? ['The days may be wrong.'] : []), ask]]);
   });
 
   it('is no bar at the end of a column or in the next course', () => {
