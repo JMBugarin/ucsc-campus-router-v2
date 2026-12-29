@@ -48,6 +48,7 @@ Both apps have one look: the campus map behind every page, one glass panel over 
 | The tabs are at the bottom of the panel, with Settings as the fourth | A phone is held there. The tabs go away while the keyboard is open |
 | The glass has a stronger tint | The blur on a phone has no brightness filter, and text needs a contrast of 4.5:1 over every map color |
 | On the map, the parking counts, the day's classes and the names of water are darker | They had less than 4.5:1 there. `mobile/src/features/map/map-style.ts` sets their colors |
+| The marker and the row icon of a landmark are a darker gold | The white star had 2.8:1 on the web's |
 | The chosen part of a segmented control has the line of the accent | Its white thumb has 1.2:1 in light |
 | In light, the line around what is chosen or in use is the full accent | At the web's 70 percent it had 2.3:1 to 2.7:1 there, and only this line shows what is chosen |
 | A control that is off gets gray colors of its own, and a switch set to off has a gray line | The web app fades it to 40 percent, which left less than 3:1 |

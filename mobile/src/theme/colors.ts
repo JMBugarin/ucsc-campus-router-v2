@@ -124,13 +124,13 @@ export const toneWash = (c: AppColors, tone: Tone) => ({
   line: withAlpha(toneColor(c, tone), 0.34),
 });
 
-/** The colors of the place categories on the map, for the tile behind a row's icon. */
+/** The colors of the place categories: the markers on the map (`scripts/make_map_markers.mjs`) and the tile behind a row's icon. */
 export const categoryColors = {
   academic: '#3A78C8',
   college: '#2E8F6B',
   library: '#8A5BC4',
   dining: '#D1782A',
-  landmark: '#C2923A',
+  landmark: '#B08030', // darker than the web's, for the white star
   transit: '#2A8FA8',
   parking: '#6F7D92',
   room: '#1F5FAE',
