@@ -41,6 +41,7 @@ export function useShownField(keyboard: number, covered = 0) {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const shownHeight = useRef(0);
   const [seen, setSeen] = useState(Infinity);
+  const seenNow = useRef(Infinity);
   const room = seen - covered;
   const show = useCallback(
     (onlyIfGrown: boolean) => {
@@ -63,8 +64,13 @@ export function useShownField(keyboard: number, covered = 0) {
   }, [keyboard, room, show]);
   const reveal = useCallback((view: ComponentRef<typeof View>) => {
     const content = ref.current?.getInnerViewRef();
-    if (content) view.measureLayout(content, (_x, y) => ref.current?.scrollTo({ y: Math.max(0, y - space.xs) }));
+    // The message is the end of the view, so the end comes first when the text is too large for all of it.
+    if (content) view.measureLayout(content, (_x, y, _width, height) =>
+      ref.current?.scrollTo({ y: Math.max(0, y - space.xs, y + height + space.xs - seenNow.current) }));
   }, []);
-  const onLayout = (e: LayoutChangeEvent) => setSeen(e.nativeEvent.layout.height);
+  const onLayout = (e: LayoutChangeEvent) => {
+    seenNow.current = e.nativeEvent.layout.height;
+    setSeen(seenNow.current);
+  };
   return { room, reveal, view: { ref, onLayout, onContentSizeChange: Platform.OS === 'ios' ? () => show(true) : undefined } };
 }

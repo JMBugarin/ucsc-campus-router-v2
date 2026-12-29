@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { FilledButton } from '@/components/buttons';
@@ -61,6 +62,14 @@ it('stays while it offers Undo, until the button is used', async () => {
   await fireEvent.press(screen.getByText('Undo'));
   expect(action.onPress).toHaveBeenCalledTimes(1);
   expect(screen.queryByText(message)).toBeNull();
+});
+
+it.each([[1, 'row'], [2, 'column']] as const)('puts Undo where %ix text leaves the message its width', async (fontScale, flexDirection) => {
+  const [window, size] = [Dimensions.get('window'), Dimensions.get('screen')];
+  await act(async () => Dimensions.set({ window: { ...window, fontScale }, screen: size }));
+  await showing({ action });
+  expect(screen.getByText(message).parent).toHaveStyle({ flexDirection });
+  await act(async () => Dimensions.set({ window, screen: size }));
 });
 
 it('goes with a long or a quick swipe down, not with a short pull', async () => {

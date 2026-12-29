@@ -547,6 +547,13 @@ describe('Schedule', () => {
     expect(dismiss).toHaveBeenCalled();
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 292 });
 
+    // Text so large that the field and why do not both fit.
+    const scroller = screen.container.queryAll((n) => n.type === 'RCTScrollView').at(-1)!;
+    await fireEvent(scroller, 'layout', { nativeEvent: { layout: { height: 80 } } });
+    await fireEvent.changeText(screen.getByLabelText('Course'), ' ');
+    await tapText('Add');
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 318 });
+
     await fireEvent.changeText(screen.getByLabelText('Course'), 'CSE 130');
     expect(screen.queryByText('Enter the course, like CSE 130.')).toBeNull();
   });

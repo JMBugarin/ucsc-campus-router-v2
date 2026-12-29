@@ -40,7 +40,7 @@ const Nested = createContext<readonly Entry[]>([]);
 /** What is above a closed overlay is inside it and would start again, so it stays until those are closed too. */
 function without(entries: readonly Entry[], id: number): Entry[] {
   const all = entries.map((e) => (e.id === id ? { ...e, closed: true } : e));
-  return all.slice(0, all.findLastIndex((e) => !e.closed) + 1);
+  return all.at(-1)?.closed ? all.slice(0, -1) : all;
 }
 
 function NextOverlay({ entries }: { entries: readonly Entry[] }) {
@@ -59,6 +59,12 @@ const Context = createContext<Overlays | null>(null);
 export function OverlayHost({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const next = useRef(0);
+  // An iPhone that closes this modal while the one above it still leaves keeps it, empty and over the app.
+  useEffect(() => {
+    if (!entries.at(-1)?.closed) return;
+    const timer = setTimeout(() => setEntries((all) => (all.at(-1)?.closed ? all.slice(0, -1) : all)), Platform.OS === 'ios' ? 600 : 0);
+    return () => clearTimeout(timer);
+  }, [entries]);
   const open = <T,>(render: (close: (value?: T) => void) => ReactNode) => {
     next.current += 1;
     const id = next.current;

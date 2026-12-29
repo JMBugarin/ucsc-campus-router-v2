@@ -1,5 +1,5 @@
 import * as pickers from '@/components/pickers';
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { Dimensions } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
@@ -534,7 +534,7 @@ it('keeps what the student corrected when a note under the review is sent', asyn
 
   await tapText('Save 3 classes');
   absent('Check your classes');
-  expect(screen.queryByLabelText('How to find the room')).toBeNull();
+  await waitFor(() => expect(screen.queryByLabelText('How to find the room')).toBeNull());
   expect(rig.schedule.stored).toHaveLength(3);
 });
 

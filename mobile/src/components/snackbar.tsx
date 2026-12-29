@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, Text as NativeText } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text as NativeText, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAnnouncement } from '@/components/announcement';
@@ -77,6 +77,8 @@ function Snackbar({ shown, floor, onDone }: { shown: Shown; floor: number; onDon
     const timer = setTimeout(onDone, shown.durationMs ?? 4000);
     return () => clearTimeout(timer);
   }, [stays, onDone, shown.durationMs]);
+  // Large text leaves the message no room beside the action.
+  const stacked = useWindowDimensions().fontScale > 1.5 && shown.action !== undefined;
   const bottom = Math.max(floor, safe.bottom) + space.sm;
   // TalkBack has no escape gesture, so what it can focus here offers this.
   const dismissable = { accessibilityActions: [{ name: 'dismiss', label: 'Dismiss' }], onAccessibilityAction: onDone };
@@ -86,8 +88,8 @@ function Snackbar({ shown, floor, onDone }: { shown: Shown; floor: number; onDon
       accessibilityLiveRegion="polite"
       onAccessibilityEscape={onDone}
       style={[styles.place, { left: safe.left + space.md, right: safe.right + space.md, bottom, opacity, transform }]}>
-      <GlassSurface strong radius={radii.sheet} contentStyle={styles.bar}>
-        <NativeText {...dismissable} style={[type.subhead, styles.message, { color: c.labelPrimary }]}>{shown.message}</NativeText>
+      <GlassSurface strong radius={radii.sheet} contentStyle={[styles.bar, stacked && styles.stack]}>
+        <NativeText {...dismissable} style={[type.subhead, styles.message, stacked ? styles.above : styles.beside, { color: c.labelPrimary }]}>{shown.message}</NativeText>
         {shown.action !== undefined ? (
           <Pressable
             {...dismissable}
@@ -108,6 +110,9 @@ function Snackbar({ shown, floor, onDone }: { shown: Shown; floor: number; onDon
 const styles = StyleSheet.create({
   place: { position: 'absolute' },
   bar: { minHeight: 52, paddingStart: space.md, paddingEnd: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  message: { flex: 1, fontWeight: '600', paddingVertical: 14 },
+  stack: { flexDirection: 'column', alignItems: 'flex-end', gap: 0, paddingBottom: space.xs },
+  message: { fontWeight: '600', paddingVertical: 14 },
+  beside: { flex: 1 },
+  above: { alignSelf: 'stretch' },
   action: { minHeight: space.tapMin, minWidth: space.tapMin, paddingHorizontal: 14, justifyContent: 'center', borderRadius: radii.control },
 });
