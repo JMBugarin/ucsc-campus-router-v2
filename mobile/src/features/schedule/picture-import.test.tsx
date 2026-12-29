@@ -1,6 +1,7 @@
 import * as pickers from '@/components/pickers';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { Dimensions } from 'react-native';
+import type { TestInstance } from 'test-renderer';
 
 import { place, type Place } from '@/features/search/place';
 import type { RoomResolution } from '@/features/search/search-repository';
@@ -204,6 +205,19 @@ it('marks uncertain days without preventing save', async () => {
   shows('Tap a class to fix its room, time or days.');
   shows('The days may be wrong.');
   expect(screen.getByRole('button', { name: 'Save 2 classes' })).toBeEnabled();
+});
+
+it('keeps the count in one live region for TalkBack when the class that needs a look goes', async () => {
+  await setup(cards('MoWer')).read();
+  const region = (text: string) => {
+    let at: TestInstance | null = screen.getByText(text);
+    while (at !== null && at.props.accessibilityLiveRegion !== 'polite') at = at.parent;
+    return at;
+  };
+  const before = region('Found 2 classes, 1 needs a look.');
+  expect(before).not.toBeNull();
+  await tapLabel('Remove BME 160 Lecture');
+  expect(region('Found 1 class.')).toBe(before);
 });
 
 it('accepts an edited class and clears the uncertainty', async () => {
