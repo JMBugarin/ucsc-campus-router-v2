@@ -2983,3 +2983,11 @@ it('checks a final day grouped with a dotted initial', () => {
   ]);
   expect(rows[0]!.issues.has('guessedDays')).toBe(true);
 });
+
+it('keeps a room number before a complete course code', () => {
+  const rows = positioned([
+    [199, 20, 'Days & Times'], [735, 20, 'Location'], [1039, 20, 'Subject'], [1264, 20, 'Instructor'],
+    [69, 80, 'F 12:40 PM - 02:10 PM'], [639, 80, 'Engineering 2192 WRIT2 Webb'],
+  ], 23, 42);
+  expect(rows.map((r) => r.location)).toEqual(['Engineering 2192']);
+});
