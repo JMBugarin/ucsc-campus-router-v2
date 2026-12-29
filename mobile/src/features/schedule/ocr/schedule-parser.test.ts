@@ -4338,7 +4338,7 @@ it('keeps consecutive classes in one day box', () => {
     [520, 210, '10:00 - 11:00'],
     [520, 240, 'Oakes 222'],
   ]);
-  expect(rows.map((r) => r.course)).toContain('WRIT 2');
+  expect(rows.find((r) => r.course === 'WRIT 2')?.days).toEqual([0]);
 });
 
 it('checks a missing day beside a title ending in M', () => {
