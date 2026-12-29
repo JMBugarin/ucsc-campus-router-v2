@@ -257,6 +257,7 @@ function findBands(lines: VisualLine[], h: number): Band[] {
   // a meeting can hold a heading word, such as the teacher `A Instructor`; in a tilted photo it can also share its line
   // with the last words of the heading, which are beyond the ends of the words above
   const isMeeting = (l: VisualLine, above: Token[]) => {
+    if (parts(l, h).some(startsCourse)) return true;
     if (findCourse(l.text) && findDays(l.text)) return true;
     if (!hasClock(l.text)) return false;
     const left = above.map((t) => t.left).reduce((a, b) => Math.min(a, b));
@@ -421,7 +422,8 @@ function addClassNumbers(columns: Column[], region: VisualLine[], h: number): vo
   if (section === null || columns.some((c) => c.kind === 'nbr')) return;
   const lefts = region.flatMap((l) =>
     l.tokens
-      .filter((t) => idToken.test(t.text) && t.left < section.left - 1.5 * h && t.left > section.left - 12 * h)
+      .filter((t, i) => !(i && /[a-z]/i.test(l.tokens[i - 1]!.text) && t.left - l.tokens[i - 1]!.right <= 0.6 * h) &&
+        idToken.test(t.text) && t.left < section.left - 1.5 * h && t.left > section.left - 12 * h)
       .map((t) => t.left),
   );
   if (lefts.length === 0) return;
@@ -810,7 +812,9 @@ function readBand(
       return [];
     }
   }
-  const region = lines.filter((l) => l.centerY > (band.lines.at(-1)?.centerY ?? -Infinity) + 0.6 * h && l.top < limit);
+  const region = lines.filter((l) => l.top < limit && (l.centerY > (band.lines.at(-1)?.centerY ?? -Infinity) + 0.6 * h ||
+    (l.centerY > band.lines[0]!.centerY && hasClock(l.text) && findCourse(l.text))));
+
   const columns = [...band.columns];
   addClassNumbers(columns, region, h);
   const unnamed = band.lines

@@ -232,6 +232,7 @@ function findBands(lines: VisualLine[], h: number): Band[] {
   // a meeting can hold a heading word, such as the teacher `A Instructor`; in a tilted photo it can also share its line
   // with the last words of the heading, which are beyond the ends of the words above
   const isMeeting = (l: VisualLine, above: Token[]) => {
+    if (parts(l, h).some(startsCourse)) return true
     if (findCourse(l.text) && findDays(l.text)) return true
     if (!hasClock(l.text)) return false
     const left = Math.min(...above.map((t) => t.left))
@@ -398,7 +399,8 @@ class Table {
 function addClassNumbers(columns: Column[], region: VisualLine[], h: number) {
   const section = columns.find((c) => c.kind === 'section')
   if (!section || columns.some((c) => c.kind === 'nbr')) return
-  const lefts = region.flatMap((l) => l.tokens.filter((t) => ID_TOKEN.test(t.text) && t.left < section.left - 1.5 * h && t.left > section.left - 12 * h).map((t) => t.left))
+  const lefts = region.flatMap((l) => l.tokens.filter((t, i) => !(i && /[a-z]/i.test(l.tokens[i - 1].text) && t.left - l.tokens[i - 1].right <= 0.6 * h) &&
+        ID_TOKEN.test(t.text) && t.left < section.left - 1.5 * h && t.left > section.left - 12 * h).map((t) => t.left))
   if (!lefts.length) return
   columns.push({ kind: 'nbr', left: Math.min(...lefts) })
   columns.sort((a, b) => a.left - b.left)
@@ -756,7 +758,9 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
       return []
     }
   }
-  const region = lines.filter((l) => l.centerY > (band.lines.at(-1)?.centerY ?? -Infinity) + 0.6 * h && l.top < limit)
+  const region = lines.filter((l) => l.top < limit && (l.centerY > (band.lines.at(-1)?.centerY ?? -Infinity) + 0.6 * h ||
+    (l.centerY > band.lines[0].centerY && hasClock(l.text) && findCourse(l.text))))
+
   const columns = [...band.columns]
   addClassNumbers(columns, region, h)
   const unnamed = band.lines.flatMap((l) => l.tokens).filter(({ left }) => !columns.some((c) => left > c.left - 1.5 * h && left < (c.right ?? c.left + 1.5 * h)))

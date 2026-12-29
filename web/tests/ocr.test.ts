@@ -1453,3 +1453,12 @@ it('checks Days beside Study Time', () => {
   ])
   expect(rows[0].issues.has('unsureText')).toBe(true)
 })
+
+it('keeps the first course beside Class Search below a heading', () => {
+  const rows = positioned([
+    [230, 20, 'Course'], [390, 20, 'Days'], [580, 20, 'Time'], [800, 20, 'Room'],
+    [20, 46, 'Class Search'], [230, 46, 'CSE 30'], [390, 46, 'MW'], [580, 46, '08:00 - 09:05'], [800, 46, 'Oakes 222'],
+    [230, 98, 'ART 20'], [390, 98, 'Tu'], [580, 98, '10:00 - 11:05'], [800, 98, 'Oakes 105'],
+  ])
+  expect(rows.map((r) => r.course)).toEqual(['CSE 30', 'ART 20'])
+})
