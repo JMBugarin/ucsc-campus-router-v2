@@ -992,9 +992,9 @@ function rowEnd(region: VisualLine[], table: Table, from: number, to: number): n
 }
 
 function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, limit: number, h: number, notes: string[], headingLines = band.lines): RawRow[] {
-  const top = bandTop(band)
   if (title) {
-    const status = courseStatus(lines.filter((l) => l.top >= title.bottom - 1 && l.bottom <= Math.min(top, limit) + 1).flatMap((l) => l.tokens.map((t) => t.text)))
+    const status = courseStatus(lines.filter((l) => l.top >= title.bottom - 1 && l.bottom <= Math.min(band.lines.at(-1)?.bottom ?? limit, limit) + 1)
+      .flatMap((l) => l.tokens.filter((_, i) => !/^list$/i.test(l.tokens[i + 1]?.text ?? '')).map((t) => t.text)))
     if (status !== 'enrolled') {
       notes.push(`Skipped ${findCourse(title.text)?.code ?? 'a course'} (${status}).`)
       return []

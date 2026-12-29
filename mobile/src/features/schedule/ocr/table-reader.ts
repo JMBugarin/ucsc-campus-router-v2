@@ -1053,7 +1053,8 @@ function readBand(
 ): RawRow[] {
   if (title !== null) {
     const status = courseStatus(
-      lines.filter((l) => l.top >= title.bottom - 1 && l.bottom <= Math.min(band.top, limit) + 1).flatMap((l) => l.tokens.map((t) => t.text)),
+      lines.filter((l) => l.top >= title.bottom - 1 && l.bottom <= Math.min(band.lines.at(-1)?.bottom ?? limit, limit) + 1)
+      .flatMap((l) => l.tokens.filter((_, i) => !/^list$/i.test(l.tokens[i + 1]?.text ?? '')).map((t) => t.text)),
     );
     if (status !== 'enrolled') {
       notes.push(`Skipped ${findCourse(title.text)?.code ?? 'a course'} (${status}).`);

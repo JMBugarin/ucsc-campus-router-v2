@@ -5467,3 +5467,43 @@ it.each<FullPhoto>([
     notes: [],
   },
 ])('$name', checkPhoto);
+
+it.each<FullPhoto>([
+  {
+    name: 'a dropped course with a heading on two lines',
+    cells: [
+      [20, 20, 'CSE 30 - Programming Abstractions'],
+      [640, 60, 'Dropped'],
+      [20, 60, 'Class'],
+      [20, 80, 'Nbr'],
+      [140, 80, 'Section'],
+      [260, 80, 'Days & Times'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: [],
+    notes: ['Skipped CSE 30 (dropped).'],
+  },
+  {
+    name: 'the heading Wait List Total beside the other headings',
+    cells: [
+      [20, 20, 'ECE 101 - Circuits'],
+      [20, 50, 'Class Nbr'],
+      [140, 50, 'Section'],
+      [260, 50, 'Days & Times'],
+      [500, 50, 'Room'],
+      [700, 50, 'Wait List Total'],
+      [20, 78, '34270'],
+      [140, 78, '01'],
+      [260, 78, 'MoWe 5:20PM - 6:55PM'],
+      [500, 78, 'Media Theater M110'],
+      [700, 78, '0'],
+    ],
+    width: 8,
+    height: 20,
+    page: [1100, 130],
+    rows: ['ECE 101|02|17:20|18:55|Media Theater M110|'],
+    notes: [],
+  },
+])('$name', checkPhoto);
