@@ -13,6 +13,7 @@ export class RawRow {
   readonly tokens: Token[] = []
   /** the course was taken from the class before, because this one has none of its own */
   displacedTime = false
+  checkDays?: (days: readonly number[]) => boolean
   guessedDays = false
   guessedCourse = false
   /** a part of it can belong to the class above or below */

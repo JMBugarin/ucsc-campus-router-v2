@@ -2921,7 +2921,7 @@ it('keeps the first word of a building beside a teacher', () => {
   const rows = positioned([
     [30, 20, 'Times'], [231, 20, 'Days'], [313, 20, 'Professor'], [463, 20, 'Location'], [584, 20, 'Course'],
     [30, 59, '9:20 AM - 10:25 AM'], [231, 59, 'MoWe'], [313, 59, 'Mo Salah'], [426, 59, 'J Baskin Engr 156'], [584, 59, 'CHEM 1B'],
-  ]);
+  ], 8.2);
   expect(rows.map((r) => r.location)).toEqual(['J Baskin Engr 156']);
 });
 
@@ -3007,3 +3007,43 @@ it('checks two numbered rooms that landed on one class', () => {
   ]);
   expect(rows[0]!.issues.has('unsureText')).toBe(true);
 });
+
+it.each(['Meeting Days', 'Days of Week'])('reads the whole %s column beside a lab day', (heading) => {
+  const rows = positioned([
+    [20, 20, 'Course'], [190, 20, heading], [380, 20, 'Time'], [630, 20, 'Room'], [860, 20, 'Lab Day'],
+    [20, 80, 'CSE 30'], [190, 80, 'MWF'], [380, 80, '08:00 - 09:05'], [630, 80, 'Oakes 222'], [860, 80, 'Tu'],
+  ])
+  expect(rows[0]!.days).toEqual([0, 2, 4])
+})
+
+it('keeps a weekday in the title out of the Course Name column', () => {
+  const rows = positioned([
+    [30, 20, 'Course Name'], [200, 20, 'Title'], [460, 20, 'Days'], [600, 20, 'Time'], [850, 20, 'Room'],
+    [30, 60, 'CSE 30'], [200, 60, 'Friday Seminar'], [460, 60, 'Mon Wed'], [600, 60, '8:00AM - 9:00AM'], [850, 60, 'Cowell Acad 113'],
+  ])
+  expect(rows[0]!.days).toEqual([0, 2])
+})
+
+it('ignores a menu schedule beside a combined timing heading', () => {
+  const rows = positioned([
+    [20, 100, 'Class Schedule'], [340, 100, 'Class'], [450, 100, 'Description'], [620, 100, 'Days/Times'], [820, 100, 'Room'],
+    [300, 134, 'CSE 30-01'], [450, 134, 'Programming'], [620, 144, 'TuTh 9:50AM - 11:25AM'], [820, 144, 'Soc Sci 2 075'],
+  ])
+  expect(rows[0]!.start).toBe('09:50')
+})
+
+it('excludes a dotted initial under Taught by', () => {
+  const rows = positioned([
+    [20, 20, 'Course'], [200, 20, 'Days'], [300, 20, 'Taught by'], [490, 20, 'Time'], [760, 20, 'Room'],
+    [20, 80, 'CSE 30'], [200, 80, 'MWF'], [300, 80, 'T. Jones'], [490, 80, '08:00 - 09:05'], [760, 80, 'Oakes 222'],
+  ])
+  expect(rows[0]!.days).toEqual([0, 2, 4])
+})
+
+it('asks about a day separated from another by a different column', () => {
+  const rows = positioned([
+    [20, 20, 'Course'], [160, 20, 'Title'], [410, 20, 'Days'], [600, 20, 'Time'], [870, 20, 'Room'],
+    [20, 80, 'ART 20'], [160, 80, 'Drawing'], [298, 80, 'M'], [340, 80, '+'], [410, 80, 'W'], [600, 80, '08:00 - 09:05'], [870, 80, 'Oakes 222'],
+  ])
+  expect(rows[0]!.issues.has('guessedDays')).toBe(true)
+})
