@@ -3,6 +3,8 @@ import { CELL_BREAK, visualLines, type Token, type VisualLine } from './layout'
 import { RawRow, type ColumnKind } from './rows'
 
 interface Column {
+  askDays?: boolean
+  askTime?: boolean
   kind: ColumnKind
   left: number
   /** where the heading's last word ends, when the heading is more than one word */
@@ -111,7 +113,10 @@ function columnsOf(tokens: Token[], h: number, below: VisualLine[]): Column[] {
       let j = i + 1
       if (!w.endsWith('&') && (at(j) === '&' || at(j) === 'and')) j++
       const next = at(j)
-      if (next !== null && (is(next, 'times') || next === 'time')) {
+      const secondaryDay = [1, 2].some((n) => otherEvents.has(words[i - n] ?? '') &&
+        sorted[i - n + 1].left - sorted[i - n].right <= 0.7 * h && (n === 1 || (meetingWords.has(words[i - 1]) && sorted[i].left - sorted[i - 1].right <= 0.7 * h)))
+      if (next !== null && (is(next, 'times') || next === 'time') &&
+          (!secondaryDay || sorted[j].left - sorted[j - 1].right <= 0.7 * h)) {
         kind = 'daysTimes'
         consumed = j - i
       } else kind = 'days'
@@ -156,6 +161,10 @@ function columnsOf(tokens: Token[], h: number, below: VisualLine[]): Column[] {
     if (columns.some((x) => !secondary.has(x.left) && ((dayColumn(c.kind) && dayColumn(x.kind)) ||
         (timeColumn(c.kind) && timeColumn(x.kind)) || (c.kind === 'room' && x.kind === 'room')))) columns.splice(columns.indexOf(c), 1)
   }
+  const days = columns.filter((c) => dayColumn(c.kind))
+  const times = columns.filter((c) => timeColumn(c.kind))
+  if (days.length > 1 || (days.length === 1 && secondary.has(days[0].left))) days[0].askDays = true
+  if (times.length === 1 && secondary.has(times[0].left)) times[0].askTime = true
   const section = columns.find((c) => c.kind === 'section')
   const named = new Set(columns.map((c) => c.kind))
   const isFar = (c: Column) => !!c.weak && !!section && section.left - c.left >= 14 * h
@@ -821,13 +830,13 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
     const row = new RawRow('table')
     row.withoutClass = withoutClass
     row.tokens.push(...used[k])
-    row.guessedDays = displacedDays(k) || row.tokens.some((t) => table.ambiguousDays.has(t))
+    row.guessedDays = columns.some((c) => c.askDays) || displacedDays(k) || row.tokens.some((t) => table.ambiguousDays.has(t))
     // A day under an unfamiliar heading can have no cell at all.
     // Check the complete visual lines, keeping the parsed cells unchanged.
     const assigned = new Set(row.tokens)
     const words = region.flatMap((line) => line.tokens.some((t) => assigned.has(t)) ? line.tokens : [])
     row.checkDays = (days) => checkTableDays(words, cells[k], days, otherDays, h)
-    row.displacedTime = displacedTime(k)
+    row.displacedTime = columns.some((c) => c.askTime) || displacedTime(k)
     for (const [kind, toks] of cells[k])
       row.cells.set(
         kind,

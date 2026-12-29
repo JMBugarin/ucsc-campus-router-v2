@@ -2753,3 +2753,31 @@ it('protects the class day beside a section meeting day', () => {
   ]);
   expect(rows.map((r) => r.days)).toEqual([[2]]);
 });
+
+it('checks Lab Day beside Time', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [210, 20, 'Lab Day'],
+    [420, 20, 'Time'],
+    [700, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [210, 80, 'Wednesday'],
+    [420, 80, '08:00 - 09:05'],
+    [700, 80, 'Oakes 222'],
+  ]);
+  expect(rows[0]!.issues.has('guessedDays')).toBe(true);
+});
+
+it('checks Days beside Study Time', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [210, 20, 'Days'],
+    [420, 20, 'Study Time'],
+    [700, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [210, 80, 'Wednesday'],
+    [420, 80, '08:00 - 09:05'],
+    [700, 80, 'Oakes 222'],
+  ]);
+  expect(rows[0]!.issues.has('unsureText')).toBe(true);
+});
