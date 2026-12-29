@@ -164,7 +164,8 @@ export function readLines(lines: VisualLine[], h: number, notes: string[], reads
     const row = new RawRow('lines');
     row.displacedTime = findTimeRange(text.slice(timeTo)) !== null;
     const words = breaksToSpaces(before).trim().split(/\s+/);
-    row.checkDays = (days) => words.some((w, j) => {
+    row.checkDays = (days) => words.some((word, j) => {
+      const w = word.replace(/,+$/, '');
       const next = words[j + 1] ?? '';
       if (!/^[a-z]{2,}$/i.test(w) || /^\d{1,2}\/\d/.test(next)) return false;
       const day = findDays(w);
