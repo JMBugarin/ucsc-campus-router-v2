@@ -1,4 +1,4 @@
-import type { Prefs } from '@/lib/storage/prefs';
+import { PrefTypeError, type Prefs } from '@/lib/storage/prefs';
 import { Store } from '@/lib/store';
 
 /** Light or dark for this app only; `auto` follows the phone. */
@@ -22,15 +22,25 @@ const kAppearance = 'appearance';
 const kOpaquePanels = 'opaque_panels';
 const kReduceMotion = 'reduce_motion';
 
+/** A setting of the look must not stop the start, so a damaged value counts as none. */
+function readable<T>(read: () => T | null): T | null {
+  try {
+    return read();
+  } catch (e) {
+    if (e instanceof PrefTypeError) return null;
+    throw e;
+  }
+}
+
 export class SettingsController extends Store<Settings> {
   constructor(private readonly prefs: Prefs) {
-    const appearance = prefs.getString(kAppearance);
+    const appearance = readable(() => prefs.getString(kAppearance));
     super({
       remindersOn: prefs.getBool(kRemindersOn) ?? false,
       remindLeadMinutes: prefs.getInt(kRemindLead) ?? 10,
       appearance: modes.find((m) => m === appearance) ?? 'auto',
-      opaquePanels: prefs.getBool(kOpaquePanels) ?? false,
-      reduceMotion: prefs.getBool(kReduceMotion) ?? false,
+      opaquePanels: readable(() => prefs.getBool(kOpaquePanels)) ?? false,
+      reduceMotion: readable(() => prefs.getBool(kReduceMotion)) ?? false,
     });
   }
 

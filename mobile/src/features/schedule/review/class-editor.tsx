@@ -166,18 +166,18 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
           first={<PickField label={draft.once ? 'Date' : 'First day'} icon="calendar" value={draft.startDate && dateLabel(draft.startDate)} invalid={wrong('dates')} onPress={() => void date('startDate')} />}
           second={draft.once ? undefined : <PickField label="Last day" icon="calendar" value={draft.endDate && dateLabel(draft.endDate)} invalid={wrong('dates')} onPress={() => void date('endDate')} />} />
       </FormPart>
-      {saved && !draft.once && (
+      {saved && (!draft.once || draft.skipped.length > 0) && (
         <FormPart {...part('skipDates')}>
           <View style={styles.group}>
             <PartLabel>Skipped days</PartLabel>
             <View style={styles.skips}>
-              {draft.skipDates.map((iso) => (
+              {draft.skipped.map((iso) => (
                 <View key={iso}>
                   <ActionChip icon="close" label={dayLabel(dayOf(iso))} accessibilityLabel={`Meet on ${dayLabel(dayOf(iso))} after all`}
                     onPress={() => update({ skipDates: draft.skipDates.filter((d) => d !== iso) })} />
                 </View>
               ))}
-              <OutlinedButton icon="plus" label="Skip a day" onPress={() => void skip()} />
+              {!draft.once && <OutlinedButton icon="plus" label="Skip a day" onPress={() => void skip()} />}
             </View>
           </View>
         </FormPart>

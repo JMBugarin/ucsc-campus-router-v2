@@ -64,7 +64,9 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
 
   const open = (chosen: Place) => {
     Keyboard.dismiss();
-    s.focusedPlace.focus(chosen);
+    // A marker of the category that the Map page lists is a place of that list.
+    if (marks === 'place' && category !== null) s.focusedPlace.choose(chosen);
+    else s.focusedPlace.focus(chosen);
     if (marks !== 'place') selectTab('map');
   };
   return (

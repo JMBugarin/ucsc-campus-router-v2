@@ -79,6 +79,7 @@ export function MapScreen() {
   const search = (next: string) => {
     s.mapSearch.type(next);
     if (place !== null) s.focusedPlace.clear();
+    if (next.trim() !== '') show('full');
   };
   const choose = (chosen: Place) => {
     Keyboard.dismiss();

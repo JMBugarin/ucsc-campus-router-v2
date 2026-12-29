@@ -4,7 +4,7 @@ import type { TestInstance } from 'test-renderer';
 
 import { AppShell } from '@/app-shell';
 import { ServicesProvider, type AppServices } from '@/app-services';
-import TodayLayout from '@/app/(tabs)/(today)/_layout';
+import * as TodayLayout from '@/app/(tabs)/(today)/_layout';
 import TodayRoute from '@/app/(tabs)/(today)/today';
 import WeekRoute from '@/app/(tabs)/(today)/week';
 import TabsLayout from '@/app/(tabs)/_layout';
