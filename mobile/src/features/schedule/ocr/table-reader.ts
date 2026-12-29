@@ -1218,9 +1218,9 @@ function readBand(
         (new Set(cells[k]!.get('room')?.map((t) => t.line)).size > 1 &&
           cells.some((cell) => cell.get('room')?.some((t) => /\d/.test(t.text)))))) row.unsure = true;
     moveRoomNumber(row);
-    const room = row.cells.get('room');
+    const finalRoom = row.cells.get('room');
     const roomWords = cells[k]!.get('room') ?? [];
-    if (room && !/\d/.test(room) && !isNoRoom(room) && roomWords.length) {
+    if (finalRoom && !/\d/.test(finalRoom) && !isNoRoom(finalRoom) && roomWords.length) {
       const bottom = Math.max(...roomWords.map((t) => t.bottom));
       const left = Math.min(...roomWords.map((t) => t.left));
       const right = Math.max(...roomWords.map((t) => t.right));
