@@ -2890,3 +2890,12 @@ it('reads class name and class nbr', () => {
   ], 11, 22, 887, 696);
   expect(rows.some((r) => r.course === 'BME 160' && r.start === '08:00' && r.days.join('') === '1')).toBe(true);
 });
+
+it('reads days in two lines', () => {
+  const rows = positioned([
+    [20, 20, 'Class Name'], [456, 20, 'Day'], [842, 20, 'Where'],
+    [456, 80, 'Monday, Wednesday, '], [20, 92, 'HAVC 10: Art of Africa'], [698, 92, '12:00 - 13:05'],
+    [842, 92, 'Media Theater M110'], [456, 104, 'Friday'],
+  ], 9.5, 20, 1149, 380);
+  expect(rows.some((r) => r.course === 'HAVC 10' && r.start === '12:00' && r.days.join('') === '024')).toBe(true);
+});

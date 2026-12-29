@@ -969,7 +969,10 @@ function readBand(
     for (const [kind, tokens] of cells[k]!) {
       const text = textOf(tokens);
       // days beside a time on two lines are between its two parts
-      const isBetween = kind === 'daysTimes' && findTimeRange(text) === null;
+      // A comma can continue the day list below an intervening clock range.
+      const continued = tokens.some((t) => t.text.endsWith(',') && findDays(t.text)) &&
+        tokens.some((t) => hasClock(t.text) && tokens.some((u) => u.centerY > t.centerY + h / 2 && findDays(u.text)));
+      const isBetween = kind === 'daysTimes' && (continued || !findTimeRange(text));
       const isDay = (t: Token) => isBetween && typedKinds(t.text)?.kinds.has('days') === true;
       row.cells.set(kind, isBetween ? `${textOf(tokens.filter(isDay))} ${textOf(tokens.filter((t) => !isDay(t)))}` : text);
     }
