@@ -15,7 +15,7 @@ It has run on iPhone simulators and an Android emulator ([screen checks](screens
 | Data | 85 buildings and the 87 general-assignment classrooms. The 32 curated buildings have doors and room counts, and any other room in them resolves to the main door. The 53 from the campus map have only the middle of their outline. Term dates run through Spring 2027 and must be extended by hand each year in `data/holidays.json` |
 | Look | The same design as the web app, in light, dark or the phone's setting. On Android the panels are opaque. [What differs](web-app.md#the-same-design-in-the-phone-app) |
 | Map | The web app's campus map: same style, markers and places, light and dark. The chips under the search field list one kind of place and hide the others. Tiles from OpenFreeMap (`tiles.openfreemap.org`) and hill shading from Terrain Tiles (`s3.amazonaws.com`), both free and without a key |
-| Not built | Saved places, indoor floor guidance, a map overlay of buildings |
+| Not built | Saved places, indoor floor guidance. The map draws the buildings, without their doors and rooms |
 
 ## Only in the web app
 
