@@ -46,13 +46,27 @@ function columnsOf(tokens: Token[], h: number): Column[] {
   const words = sorted.map(word)
   const at = (j: number) => (j < words.length ? words[j] : null)
   const hasNbr = words.includes('nbr')
+  const courseHeadings = new Map<number, number>()
+  for (const [i, name] of words.entries()) {
+    const next = sorted[i + 1]
+    const qualifier = words[i + 1] ?? ''
+    if ((name === 'class' || name === 'course') && next && next.left - sorted[i].right <= 0.8 * h &&
+        ['code', 'name', 'title'].includes(qualifier)) {
+      courseHeadings.set(i, qualifier === 'code' ? 0 : qualifier === 'name' ? 2 : 3)
+    } else if (name === 'course' || name === 'subject') courseHeadings.set(i, 1)
+  }
+  const primary = Math.min(...courseHeadings.values())
   const secondary = new Set<number>()
   const columns: Column[] = []
   for (let i = 0; i < sorted.length; i++) {
     const w = words[i]
     let kind: ColumnKind | null = null
     let consumed = 0
-    if (w === 'schedule' && words.some((x) => kindOfWord(x) === 'room') && !words.some((x) => kindOfWord(x) === 'days' || kindOfWord(x) === 'times')) kind = 'daysTimes'
+    const rank = courseHeadings.get(i)
+    if (rank !== undefined) {
+      kind = rank === primary ? 'course' : 'title'
+      if (rank !== 1) consumed = 1
+    } else if (w === 'schedule' && words.some((x) => kindOfWord(x) === 'room') && !words.some((x) => kindOfWord(x) === 'days' || kindOfWord(x) === 'times')) kind = 'daysTimes'
     else if (w === 'days&times' || w === 'day&time') kind = 'daysTimes'
     else if (is(w, 'days') || w === 'day' || w === 'days&' || w === 'day&') {
       // `Days & Times` is often read with the ampersand stuck to the first word

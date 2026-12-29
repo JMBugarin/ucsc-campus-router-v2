@@ -2362,3 +2362,11 @@ it.each(['Meeting Days', 'Days of Week'])('reads the whole %s column beside a la
   ])
   expect(rows[0]!.days).toEqual([0, 2, 4])
 })
+
+it('keeps a weekday in the title out of the Course Name column', () => {
+  const rows = positioned([
+    [30, 20, 'Course Name'], [200, 20, 'Title'], [460, 20, 'Days'], [600, 20, 'Time'], [850, 20, 'Room'],
+    [30, 60, 'CSE 30'], [200, 60, 'Friday Seminar'], [460, 60, 'Mon Wed'], [600, 60, '8:00AM - 9:00AM'], [850, 60, 'Cowell Acad 113'],
+  ])
+  expect(rows[0]!.days).toEqual([0, 2])
+})
