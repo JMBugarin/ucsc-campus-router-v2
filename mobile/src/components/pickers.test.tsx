@@ -58,6 +58,16 @@ it.each([
   expect(card).toHaveStyle({ marginTop: 20 });
 });
 
+it.each([[320, 'spinner'], [375, 'inline']])('shows the date on an iPhone %i points wide as %s', async (width, display) => {
+  const phone = onItsSide(1, width, 667);
+  await addClass();
+  await tapText('Sep 24, 2026');
+  const picker = screen.container.queryAll((node) => typeof node.type === 'string' && node.props.displayIOS)[0]!;
+  expect(picker.props.displayIOS).toBe(display);
+  expect(picker).toHaveStyle({ maxWidth: width - 72 });
+  await phone.upright();
+});
+
 it('gives the found rooms the space of the title above a keyboard in landscape', async () => {
   const phone = onItsSide();
   await openApp(withPicture(), 'schedule');

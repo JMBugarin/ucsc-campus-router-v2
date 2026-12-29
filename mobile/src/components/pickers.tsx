@@ -109,8 +109,10 @@ function PickerDialog({
 }) {
   const { colors: c } = useTheme();
   const { width, height } = useWindowDimensions();
-  // There is room for the wheels then, not for a calendar.
   const short = isShort(height);
+  const room = width - 2 * (space.md + space.lg);
+  // The native calendar needs 280 points. The wheels fit in less.
+  const wheels = mode === 'time' || short || room < 280;
   const [value, setValue] = useState(initial);
   return (
     <Dialog
@@ -124,12 +126,11 @@ function PickerDialog({
         </>
       }>
       <DateTimePicker
-        // The native calendar is 320 points wide and needs 280.
-        style={{ maxWidth: Math.max(280, width - 2 * (space.md + space.lg)) }}
+        style={{ maxWidth: room }}
         accentColor={c.accentPicker}
         value={value}
         mode={mode}
-        display={mode === 'date' && !short ? 'inline' : 'spinner'}
+        display={wheels ? 'spinner' : 'inline'}
         minimumDate={first}
         maximumDate={last}
         onValueChange={(_, date) => setValue(date)}
