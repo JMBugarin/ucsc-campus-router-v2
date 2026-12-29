@@ -124,7 +124,7 @@ function PickerDialog({
       <DateTimePicker
         // The native calendar is 320 points wide and needs 280.
         style={{ maxWidth: Math.max(280, width - 2 * (space.md + space.lg)) }}
-        accentColor={c.accentFill}
+        accentColor={c.accentPicker}
         value={value}
         mode={mode}
         display={mode === 'date' && !short ? 'inline' : 'spinner'}

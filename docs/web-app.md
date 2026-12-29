@@ -51,6 +51,7 @@ Both apps have one look: the campus map behind every page, one glass panel over 
 | The marker and the row icon of a landmark are a darker gold | The white star had 2.8:1 on the web's |
 | The chosen part of a segmented control has the line of the accent | Its white thumb has 1.2:1 in light |
 | In light, the line around what is chosen or in use is the full accent | At the web's 70 percent it had 2.3:1 to 2.7:1 there, and only this line shows what is chosen |
+| In light, the phones' own date and time pickers have a darker accent | Android writes on it in white at 70 percent, and the iPhone's calendar writes days in it |
 | A control that is off gets gray colors of its own, and a switch set to off has a gray line | The web app fades it to 40 percent, which left less than 3:1 |
 | Android, and an iPhone before iOS 26, draw opaque panels | The app has no blur there, so its panels look like "Opaque panels" on the web |
 | The largest type sizes are bigger, and rows go below each other | Text follows the phone's own size setting, up to 200 percent on Android and 357 percent on an iPhone |

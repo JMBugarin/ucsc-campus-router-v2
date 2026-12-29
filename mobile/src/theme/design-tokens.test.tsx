@@ -205,6 +205,13 @@ describe.each(themes)('contrast in the %s theme', (theme, c, map) => {
     }
   });
 
+  it("a day in the accent of the iPhone's calendar is at least 4.5:1, also on a tint of it", () => {
+    for (const back of [...solid, ...dialog]) {
+      expect(ratio(c.accentPicker, back)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(c.accentPicker, on(back, withAlpha(c.accentPicker, 0.12)))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('the line of what is chosen is at least 3:1 to the panel, to a card and to its own fill', () => {
     for (const back of surfaces) {
       for (const beside of [back, on(back, c.fill), on(back, c.accentTint)]) expect(ratio(c.accentLine, beside)).toBeGreaterThanOrEqual(3);
