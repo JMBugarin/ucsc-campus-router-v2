@@ -11,7 +11,7 @@ import { LinearProgress, Spinner } from '@/components/progress';
 import { useSnackbar } from '@/components/snackbar';
 import { Card, ClassLine, SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
-import { dayLabel, shortDayLabel } from '@/features/today/day-plan';
+import { dayLabel, occursOn, shortDayLabel } from '@/features/today/day-plan';
 import { shown, valueOf } from '@/lib/async-value';
 import { termFor } from '@/lib/campus/terms';
 import { dartErrorText, FormatException } from '@/lib/dart/errors';
@@ -194,7 +194,7 @@ export function ScheduleScreen() {
             <View key={name}>
               <SectionLabel>{name}</SectionLabel>
               {classes.map(({ meeting, index }) => (
-                <ClassRow key={index} meeting={meeting} location={locations[index] ?? null} today={today} onPress={() => void change(meeting)} />
+                <ClassRow key={index} day={name} meeting={meeting} location={locations[index] ?? null} today={today} onPress={() => void change(meeting)} />
               ))}
             </View>
           ))}
@@ -257,20 +257,32 @@ const placeOf = (info: LocationInfo | null, meeting: Meeting): string | null => 
   }
 };
 
-/** A class in the list with its time, or its date if it meets once. A tap opens the form. */
-function ClassRow({ meeting, location, today, onPress }: { meeting: Meeting; location: LocationInfo | null; today: string; onPress: () => void }) {
+/** The days from [today] on that the class skips. A change can leave some on which it doesn't meet any more. */
+function skippedDays(meeting: Meeting, today: string): string[] {
+  const unskipped = meeting.copyWith({ skipDates: [] });
+  return meeting.skipDates.filter((d) => d >= today && occursOn(unskipped, dayOf(d), new Set())).map((d) => shortDayLabel(dayOf(d)));
+}
+
+/** A class in the list of a [day] with its time, or its date if it meets once. A tap opens the form. */
+function ClassRow({ day, meeting, location, today, onPress }: {
+  day: string;
+  meeting: Meeting;
+  location: LocationInfo | null;
+  today: string;
+  onPress: () => void;
+}) {
   const once = meeting.days.length === 0;
   const place = placeOf(location, meeting);
   const unknown = location?.kind === 'unknown';
   const title = meeting.label === '' ? '(untitled)' : meeting.label;
   const when = once ? dayLabel(dayOf(meeting.startDate)) : meeting.timeLabel;
   const room = meeting.location || (place ?? 'No room');
-  const skipped = meeting.skipDates.filter((d) => d >= today).map((d) => shortDayLabel(dayOf(d)));
+  const skipped = skippedDays(meeting, today);
   const lines = (...where: string[]) => [...(once ? [meeting.timeLabel] : []), ...where, ...(skipped.length > 0 ? [`Skipping ${skipped.join(', ')}`] : [])];
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[title, when, ...lines(meeting.location === '' || place === null ? room : `${room} (${place})`)].join(', ')}
+      accessibilityLabel={[title, once ? when : `${day}, ${when}`, ...lines(meeting.location === '' || place === null ? room : `${room} (${place})`)].join(', ')}
       accessibilityHint="Opens the class to change it"
       onPress={onPress}>
       {({ pressed }) => <ClassLine when={when} title={title} lines={unknown ? lines(room, unplaced) : lines(room)} pressed={pressed} flagged={unknown} />}

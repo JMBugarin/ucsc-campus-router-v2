@@ -52,8 +52,9 @@ describe('Schedule', () => {
 
     for (const day of ['Monday', 'Wednesday', 'Friday']) expect(screen.getByRole('header', { name: day })).toBeOnTheScreen();
     expect(screen.queryByText('Tuesday')).toBeNull();
-    expect(rows('XYZ 10 Lecture')).toEqual(Array(3).fill('XYZ 10 Lecture, 2:40 PM–3:45 PM, Kresge Acad 3201 (Kresge College Academic Building)'));
-    expect(rows('NEW 1 Lecture')).toEqual(Array(3).fill("NEW 1 Lecture, 2:40 PM–3:45 PM, Nowhere Hall 9 (Not recognised, so it can't be shown on the map)"));
+    const each = (label: string, room: string) => ['Monday', 'Wednesday', 'Friday'].map((day) => `${label}, ${day}, 2:40 PM–3:45 PM, ${room}`);
+    expect(rows('XYZ 10 Lecture')).toEqual(each('XYZ 10 Lecture', 'Kresge Acad 3201 (Kresge College Academic Building)'));
+    expect(rows('NEW 1 Lecture')).toEqual(each('NEW 1 Lecture', "Nowhere Hall 9 (Not recognised, so it can't be shown on the map)"));
   });
 
   it('sorts each day by time and puts what meets once last, by date', async () => {
@@ -66,8 +67,11 @@ describe('Schedule', () => {
       ],
     });
     await openApp(rig, 'schedule');
-    const shown = screen.getAllByRole('button', { name: /Lecture/ }).map((row) => row.props.accessibilityLabel.split(',').slice(0, 2).join(','));
-    expect(shown).toEqual(['A Lecture, 9:20 AM–10:25 AM', 'B Lecture, 2:40 PM–3:45 PM', 'B Lecture, 2:40 PM–3:45 PM', 'Early Lecture, Fri', 'Late Lecture, Fri']);
+    const shown = screen.getAllByRole('button', { name: /Lecture/ }).map((row) => row.props.accessibilityLabel.split(',').slice(0, 3).join(','));
+    expect(shown).toEqual([
+      'A Lecture, Monday, 9:20 AM–10:25 AM', 'B Lecture, Monday, 2:40 PM–3:45 PM', 'B Lecture, Tuesday, 2:40 PM–3:45 PM',
+      'Early Lecture, Fri, Oct 30', 'Late Lecture, Fri, Nov 20',
+    ]);
     expect(screen.getAllByRole('header').map((h) => h.children.join(''))).toEqual(['Schedule', 'Monday', 'Tuesday', 'One-off', 'Your data']);
   });
 
@@ -90,6 +94,8 @@ describe('Schedule', () => {
     expect(screen.getByText('Saved XYZ 10 Lecture.')).toBeOnTheScreen();
     expect(rig.schedule.stored).toEqual([saved.copyWith({ location: 'Thim Lecture 003', days: [0, 4] }), meeting({ course: 'ABC 20' })]);
     expect(rows('XYZ 10 Lecture')).toHaveLength(2);
+    // It has no Wednesdays now, so the skipped one means nothing.
+    expect(rows('XYZ 10 Lecture').join()).not.toMatch(/Skipping/);
   });
 
   it('a class can skip days and meet on them after all', async () => {
@@ -120,6 +126,26 @@ describe('Schedule', () => {
     await fireEvent.changeText(screen.getByLabelText('Course'), 'Tour');
     await tapText('Save');
     expect(rig.schedule.stored).toEqual([once('Tour', '2026-10-30')]);
+  });
+
+  it('a one-time event that becomes weekly asks for its last day', async () => {
+    const pickDate = jest.fn().mockResolvedValue(new Date(2026, 11, 4));
+    const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate, pickTime: jest.fn() });
+    try {
+      const rig = new TestRig({ stored: [once('Visit', '2026-10-30')], now: mondayNoon });
+      await openApp(rig, 'schedule');
+      await openClass('Visit Lecture');
+      await fireEvent(screen.getByRole('switch', { name: 'One-time event' }), 'valueChange', false);
+      await tapLabel('Friday');
+      await tapText('Save');
+      expect(screen.getByText('Pick the first and last dates.')).toBeOnTheScreen();
+      expect(rig.schedule.stored).toEqual([once('Visit', '2026-10-30')]);
+      await tapLabel('Last day, not set');
+      await tapText('Save');
+      expect(rig.schedule.stored).toEqual([meeting({ course: 'Visit', days: [4] }).copyWith({ startDate: '2026-10-30', endDate: '2026-12-04' })]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('a one-time event that is skipped stays skipped after a change, until it meets after all', async () => {
