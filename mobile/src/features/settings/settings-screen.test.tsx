@@ -1,10 +1,13 @@
 import { screen } from 'expo-router/testing-library';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { Appearance, Dimensions } from 'react-native';
 
 import { campusPlaces } from '@/features/map/campus-places';
 import { openApp, tap, tapText } from '@/test/app';
 import { FakeTransit } from '@/test/fakes';
+import { repoRoot } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 import { announced } from '@/test/voice-over';
 
@@ -46,6 +49,12 @@ describe('Settings', () => {
       expect(screen.getByText(/colleges, dining, parking, and some of the stops and landmarks are © OpenStreetMap contributors \(ODbL\)\..* the other landmarks come from the public UCSC/)).toBeOnTheScreen();
       await screen.unmount();
     }
+  });
+
+  it('gives METRO the same credit as the web app', async () => {
+    await openApp(new TestRig({ transit: new FakeTransit() }), 'settings');
+    const credit = screen.getByText(/Santa Cruz METRO \(CC BY 4\.0\)/).children.join('');
+    expect(readFileSync(join(repoRoot, 'web/src/features/Modals.tsx'), 'utf8')).toContain(` ${credit}\n`);
   });
 
   it('reminders turn on only once notifications are allowed', async () => {
