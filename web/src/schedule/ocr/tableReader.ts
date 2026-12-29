@@ -1,4 +1,4 @@
-import { courseStatus, editDistance, findCourse, findDays, findTimeRange, hasClock, withFriday } from './fields'
+import { courseStatus, editDistance, findCourse, findDates, findDays, findTimeRange, hasClock, withFriday } from './fields'
 import { CELL_BREAK, visualLines, VisualLine, type Token } from './layout'
 import { RawRow, type ColumnKind } from './rows'
 
@@ -47,17 +47,44 @@ function withoutField(tokens: Token[]): Token[] {
 }
 
 /** The columns a header row names, left to right, with the x position of each heading. */
+const meetingWords = new Set(['class', 'meeting', 'meet', 'meets', 'lecture', 'lec', 'weekly', 'regular', 'scheduled'])
+const otherEvents = new Set(['discussion', 'lab', 'exam', 'final', 'midterm', 'office', 'due', 'study', 'test', 'quiz', 'deadline', 'tutoring', 'review'])
+
 function columnsOf(tokens: Token[], h: number): Column[] {
   const sorted = [...tokens].sort((a, b) => a.left - b.left)
   const words = sorted.map(word)
   const at = (j: number) => (j < words.length ? words[j] : null)
   const hasNbr = words.includes('nbr')
+  const standaloneSchedule = (i: number) => {
+    const token = sorted[i]
+    const adjacent = sorted.some((t, j) => t !== token && Math.abs(t.centerY - token.centerY) < 0.6 * h &&
+      Math.max(t.left - token.right, token.left - t.right) < 0.8 * h && !kindOfWord(words[j]))
+    const line = sorted.filter((t) => Math.abs(t.centerY - token.centerY) < 0.6 * h).map((t) => t.text).join(' ')
+    return !adjacent && !hasClock(line) && !findDays(line) && !findDates(line).length &&
+      words.some((x) => kindOfWord(x) === 'room') &&
+      !words.some((x) => kindOfWord(x) === 'days' || kindOfWord(x) === 'times' || /^days?[&/](?:times?)?$/.test(x))
+  }
+  const courseHeadings = new Map<number, number>()
+  for (const [i, name] of words.entries()) {
+    const next = sorted[i + 1]
+    const qualifier = words[i + 1] ?? ''
+    if ((name === 'class' || name === 'course') && next && next.left - sorted[i].right <= 0.8 * h &&
+        ['code', 'name', 'title'].includes(qualifier)) {
+      courseHeadings.set(i, qualifier === 'code' ? 0 : qualifier === 'name' ? 2 : 3)
+    } else if (name === 'course' || name === 'subject') courseHeadings.set(i, 1)
+  }
+  const primary = Math.min(...courseHeadings.values())
+  const secondary = new Set<number>()
   const columns: Column[] = []
   for (let i = 0; i < sorted.length; i++) {
     const w = words[i]
     let kind: ColumnKind | null = null
     let consumed = 0
-    if (w === 'schedule' && words.some((x) => kindOfWord(x) === 'room') && !words.some((x) => kindOfWord(x) === 'days' || kindOfWord(x) === 'times')) kind = 'daysTimes'
+    const rank = courseHeadings.get(i)
+    if (rank !== undefined) {
+      kind = rank === primary ? 'course' : 'title'
+      if (rank !== 1) consumed = 1
+    } else if (w === 'schedule' && standaloneSchedule(i)) kind = 'daysTimes'
     else if (/^days?[&/]times?$/.test(w)) kind = 'daysTimes'
     else if (is(w, 'days') || w === 'day' || /^days?[&/]$/.test(w)) {
       // `Days & Times` is often read with the ampersand stuck to the first word
@@ -84,8 +111,26 @@ function columnsOf(tokens: Token[], h: number): Column[] {
     } else if (w === 'start') kind = 'start'
     else if (w === 'end' && columns.some((c) => c.kind === 'start')) kind = 'end'
     else kind = kindOfWord(w)
-    if (kind !== null) columns.push({ kind, left: sorted[i].left, right: sorted[i + consumed].right })
+    if (kind === 'days' && at(i + 1) === 'of' && at(i + 2) === 'week') consumed = 2
+    if ((kind === 'start' || kind === 'end') && at(i + 1) === 'time') consumed = 1
+    if (kind !== null) {
+      let left = sorted[i].left
+      const previous = sorted[i - 1]
+      const prefix = words[i - 1] ?? ''
+      if (previous && left - previous.right <= 0.7 * h &&
+          (dayColumn(kind) || timeColumn(kind) || kind === 'room') && (meetingWords.has(prefix) || otherEvents.has(prefix))) {
+        left = previous.left
+        if (columns.at(-1)?.left === left) columns.pop()
+        if (otherEvents.has(prefix)) secondary.add(left)
+      }
+      columns.push({ kind, left, right: sorted[i + consumed].right })
+    }
     i += consumed
+  }
+  for (const c of columns.slice()) {
+    if (!secondary.has(c.left)) continue
+    if (columns.some((x) => !secondary.has(x.left) && ((dayColumn(c.kind) && dayColumn(x.kind)) ||
+        (timeColumn(c.kind) && timeColumn(x.kind)) || (c.kind === 'room' && x.kind === 'room')))) columns.splice(columns.indexOf(c), 1)
   }
   const section = columns.find((c) => c.kind === 'section')
   const named = new Set(columns.map((c) => c.kind))
@@ -256,7 +301,7 @@ function leaveMenu(lines: VisualLine[], band: Band, previous: Band | undefined, 
     const words = l.tokens.filter(isBeside).map((t) => t.text)
     return l.top > title.bottom && (TITLE_START.test(words.join(' ')) || words.some((w) => DATE_WORD.test(w)))
   }
-  if (beside.length === 0 || !beside.every((c) => c.kind === 'course' || c.kind === 'dates') || lines.some(isCell)) return
+  if (!band.lines.some((l) => l.tokens.some((t) => isBeside(t) && isHeaderWord(word(t)))) || !beside.every((c) => c.kind === 'course' || c.kind === 'dates') || lines.some(isCell)) return
   const own = band.lines.map((l) => l.tokens.filter((t) => !isBeside(t))).filter((tokens) => tokens.some((t) => isHeaderWord(word(t))))
   band.lines = own.map((tokens) => new VisualLine(tokens))
   band.columns = columnsOf(own.flat(), h)
@@ -438,12 +483,14 @@ function moveToCells(columns: Column[], headings: Token[], region: VisualLine[],
     if (!/^[A-Z]\. /.test(t.text) && cellAround(tokens, i, h).some((w) => /\d/.test(w.text))) numbered.add(t)
     return true
   }))
+  const hasDays = columns.some((c) => dayColumn(c.kind))
   return columns.map((c) => {
     const before = Math.max(
       ...headings.filter((t) => t.left < c.left - 0.6 * h).map((t) => t.right),
       ...columns.filter((other) => other.left < c.left).map((other) => other.left + 1.5 * h),
     )
-    const lefts = starts.filter((t) => (c.kind !== 'course' || !/^\d+$/.test(t.text)) &&
+    const lefts = starts.filter((t) => !(hasDays && timeColumn(c.kind) && typedKinds(t.text)?.kinds.has('days')) &&
+      (c.kind !== 'course' || !/^\d+$/.test(t.text)) &&
       (c.kind !== 'instructor' || (!numbered.has(t) && !typedKinds(t.text)?.kinds.has('days') && !/^[MTWRFS] [A-Z]\. /.test(t.text))) && t.left > before && t.left < c.left + 0.7 * h).map((t) => t.left)
     const at = (x: number) => lefts.filter((y) => Math.abs(y - x) < 0.4 * h).length
     const most = Math.max(...lefts.map(at))
@@ -515,6 +562,12 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
   for (const [i, t] of words.entries()) {
     const last = words[i - 1]
     const before = kinds[i - 1] ?? null
+    // A dotted initial after the meeting days can also be under an unfamiliar heading.
+    if (last && dayColumn(before) && findDays(last.text) && /^[MTWRFSU]\.(?: [A-Za-z]|$)/.test(t.text) &&
+        (t.text.length > 2 || /^[A-Za-z]/.test(words[i + 1]?.text ?? ''))) {
+      kinds.push('instructor')
+      continue
+    }
     // Name protection can join a final day to a dotted initial.
     if (dayColumn(before) && /^[MTWRFS] [A-Z]\. /.test(t.text)) table.ambiguousDays.add(t)
     // A room name can start with an initial just left of the room heading.
@@ -537,7 +590,7 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
       continue
     }
     // A number can reach the Name heading in a narrow Course Name cell.
-    if (before === 'course' && last && endsCourse(last.text, t.text.split('-')[0]) &&
+    if (before === 'course' && last && endsCourse(last.text, t.text) &&
       ((t.left - last.right < table.h && table.columns.some((c) => c.kind === 'title' && Math.abs(c.left - t.left) < 2 * table.h)) ||
         table.unnamed.some((x) => /^no\.?$/i.test(x.text) && Math.abs(x.left - t.left) < table.h))) {
       kinds.push('course')
@@ -607,6 +660,57 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
     kinds.push(kind)
   }
   return kinds
+}
+
+const daySeparator = /^[+/&,|•·-]+$/
+const monthName = /^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)$/i
+
+// Compare the day words on each line with the days chosen by the row reader.
+function checkTableDays(words: Token[], cells: Map<ColumnKind, Token[]>, days: readonly number[], otherDays: boolean, h: number) {
+  const column = new Map<Token, ColumnKind>()
+  for (const [kind, tokens] of cells) for (const token of tokens) column.set(token, kind)
+  const kind = (t: Token) => column.get(t) ?? null
+  const read = (t: Token) => {
+    if (/^US$/i.test(t.text)) return null
+    const match = findDays(t.text)
+    return match && match.from === 0 && match.to === t.text.replace(/[,;]+$/, '').length && match.certainty !== 'guessed' ? match.days : null
+  }
+  const style = (t: Token) => /monday|tuesday|wednesday|thursday|friday|saturday|sunday/i.test(t.text) ? 'full' :
+    /mon|tue|wed|thu|fri|sat|sun/i.test(t.text) ? 'short' : 'letters'
+  let previous: Token | undefined
+  let interrupted = false
+  for (const [i, t] of words.entries()) {
+    if (previous && Math.abs(t.centerY - previous.centerY) > 0.6 * h) previous = undefined
+    const found = read(t)
+    if (!found) {
+      if (previous && kind(t) !== kind(previous) && !daySeparator.test(t.text)) interrupted = true
+      continue
+    }
+    const near = (step: number) => {
+      let j = i + step
+      while (words[j] && daySeparator.test(words[j].text)) j += step
+      const u = words[j]
+      return u && Math.abs(t.centerY - u.centerY) < 0.6 * h ? u : undefined
+    }
+    const next = near(1)
+    const last = near(-1)
+    const letter = /^[A-Z]$/i.test(t.text)
+    const adjacent = next && read(next)
+    const other = kind(t) === 'title' || kind(t) === 'instructor' || kind(t) === 'room'
+    if (found.some((d) => !days.includes(d))) {
+      if (letter && !adjacent && !(last && read(last))) continue
+      if (other && found.length === 1 && !(letter && kind(t) === 'title' && adjacent && next && dayColumn(kind(next)))) continue
+      if (next && (/^\d{1,2}\/\d/.test(next.text) || (monthName.test(next.text) && /^\d/.test(words[i + 2]?.text ?? '')))) continue
+      if (next && !timeColumn(kind(next)) && next.left - t.right <= h && (hasClock(next.text) || /^\d+(?:-\d+)?[ap]m$/i.test(next.text))) continue
+      return true
+    }
+    if (!dayColumn(kind(t)) && !timeColumn(kind(t))) continue
+    if (previous && (interrupted || style(previous) !== style(t) ||
+        (otherDays && t.left - previous.right > 0.6 * h && words[i - 1] === previous && !/[,/]$/.test(previous.text)))) return true
+    previous = t
+    interrupted = false
+  }
+  return false
 }
 
 /** One word for each class: its class number or section, or, for a table with a course column, its course. */
@@ -893,6 +997,8 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
     return (k: number) => shifted.has(k) && gaps.some((y) =>
       y === anchors[k - 1]?.y || y === anchors[k + 1]?.y || Math.abs(y - anchors[k].y) < 2 * reach)
   }
+  const labels = band.lines.flatMap((l) => l.tokens.map((t) => word(t)))
+  const otherDays = labels.some((label) => otherEvents.has(label)) || labels.filter((label) => /^days?$/.test(label)).length > 1
   const displacedDays = check(true)
   const displacedTime = check(false)
   let above: RawRow | undefined
@@ -902,6 +1008,7 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
     row.unsure = unsure.has(k)
     row.tokens.push(...used[k])
     row.guessedDays = displacedDays(k) || row.tokens.some((t) => table.ambiguousDays.has(t))
+    row.checkDays = (days) => checkTableDays(row.tokens, cells[k], days, otherDays, h)
     row.displacedTime = displacedTime(k)
     const textOf = (tokens: Token[]) =>
       linesOf(tokens, h)

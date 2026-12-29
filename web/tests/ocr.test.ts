@@ -1327,6 +1327,7 @@ describe('the tables of MyUCSC', () => {
   it('a menu on the left whose words are headings too', () => {
     expect(twoTables({ 20: 'Enrollment Dates' }, HEADINGS, HEADINGS)).toEqual(TWO_CLASSES)
     expect(twoTables({ 20: 'Enrollment Dates', 400: 'Dropped 5.00' }, HEADINGS, HEADINGS)).toEqual(TWO_CLASSES.slice(1))
+    expect(twoTables({ 20: 'Class Search', 400: 'Dropped 5.00' }, HEADINGS, HEADINGS)).toEqual(TWO_CLASSES.slice(1))
     expect(twoTables({}, HEADINGS, { 20: 'Browse Course Catalog', ...HEADINGS })).toEqual(TWO_CLASSES)
   })
 
@@ -2179,7 +2180,7 @@ it('keeps the first word of a building beside a teacher', () => {
   const rows = positioned([
     [30, 20, 'Times'], [231, 20, 'Days'], [313, 20, 'Professor'], [463, 20, 'Location'], [584, 20, 'Course'],
     [30, 59, '9:20 AM - 10:25 AM'], [231, 59, 'MoWe'], [313, 59, 'Mo Salah'], [426, 59, 'J Baskin Engr 156'], [584, 59, 'CHEM 1B'],
-  ])
+  ], 8.2)
   expect(rows.map((r) => r.location)).toEqual(['J Baskin Engr 156'])
 })
 
@@ -2264,4 +2265,63 @@ it('checks two numbered rooms that landed on one class', () => {
     [30, 80, 'CSE 30'], [220, 80, 'Mo'], [350, 80, '08:00 - 09:05'], [610, 80, 'Kresge Clrm 321 Phys Sci 114'],
   ])
   expect(rows[0].issues.has('unsureText')).toBe(true)
+})
+
+it.each(['Meeting Days', 'Days of Week'])('reads the whole %s column beside a lab day', (heading) => {
+  const rows = positioned([
+    [20, 20, 'Course'], [190, 20, heading], [380, 20, 'Time'], [630, 20, 'Room'], [860, 20, 'Lab Day'],
+    [20, 80, 'CSE 30'], [190, 80, 'MWF'], [380, 80, '08:00 - 09:05'], [630, 80, 'Oakes 222'], [860, 80, 'Tu'],
+  ])
+  expect(rows[0].days).toEqual([0, 2, 4])
+})
+
+it('keeps a weekday in the title out of the Course Name column', () => {
+  const rows = positioned([
+    [30, 20, 'Course Name'], [200, 20, 'Title'], [460, 20, 'Days'], [600, 20, 'Time'], [850, 20, 'Room'],
+    [30, 60, 'CSE 30'], [200, 60, 'Friday Seminar'], [460, 60, 'Mon Wed'], [600, 60, '8:00AM - 9:00AM'], [850, 60, 'Cowell Acad 113'],
+  ])
+  expect(rows[0].days).toEqual([0, 2])
+})
+
+it('ignores a menu schedule beside a combined timing heading', () => {
+  const rows = positioned([
+    [20, 100, 'Class Schedule'], [340, 100, 'Class'], [450, 100, 'Description'], [620, 100, 'Days/Times'], [820, 100, 'Room'],
+    [300, 134, 'CSE 30-01'], [450, 134, 'Programming'], [620, 144, 'TuTh 9:50AM - 11:25AM'], [820, 144, 'Soc Sci 2 075'],
+  ])
+  expect(rows[0].start).toBe('09:50')
+})
+
+it('excludes a dotted initial under Taught by', () => {
+  const rows = positioned([
+    [20, 20, 'Course'], [200, 20, 'Days'], [300, 20, 'Taught by'], [490, 20, 'Time'], [760, 20, 'Room'],
+    [20, 80, 'CSE 30'], [200, 80, 'MWF'], [300, 80, 'T. Jones'], [490, 80, '08:00 - 09:05'], [760, 80, 'Oakes 222'],
+  ])
+  expect(rows[0].days).toEqual([0, 2, 4])
+})
+
+it('asks about a day separated from another by a different column', () => {
+  const rows = positioned([
+    [20, 20, 'Course'], [160, 20, 'Title'], [410, 20, 'Days'], [600, 20, 'Time'], [870, 20, 'Room'],
+    [20, 80, 'ART 20'], [160, 80, 'Drawing'], [298, 80, 'M'], [340, 80, '+'], [410, 80, 'W'], [600, 80, '08:00 - 09:05'], [870, 80, 'Oakes 222'],
+  ])
+  expect(rows[0].issues.has('guessedDays')).toBe(true)
+})
+
+it('asks when a wrapped clock is followed by days from the next meeting', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [170, 20, 'Description'], [358, 20, 'Instructor'], [531, 20, 'Days/Times'], [830, 20, 'Location'],
+    [30, 110, 'BIOL 20A'], [531, 140, 'MW'], [531, 167, '11:40 -'], [30, 194, 'ART 20'], [531, 194, '13:15'],
+    [531, 224, 'F'], [531, 250, '08:00 -'], [531, 277, '09:00'], [531, 307, 'T'],
+  ], 11.36)
+  expect(rows.find((r) => r.course === 'ART 20')?.issues.has('guessedDays')).toBe(true)
+})
+
+it('keeps repeated weekday chips out of the Start column', () => {
+  const rows = positioned([
+    [40, 38, 'Course Code'], [196, 38, 'Days'], [544, 38, 'Start'], [627, 38, 'End'], [747, 38, 'Units'], [965, 38, 'Where'],
+    [40, 75, 'STAT 7'], [196, 75, 'Tuesday'], [296, 75, 'Thursday'], [522, 75, '8:00am'], [627, 75, '9:05am'], [965, 75, 'Cowell Acad 113'],
+    [40, 110, 'CSE 101'], [196, 110, 'Monday'], [289, 110, 'Wednesday'], [511, 110, '10:00am'], [627, 110, '11:05am'], [965, 110, 'Oakes 222'],
+    [40, 145, 'HIS 10'], [196, 145, 'Tuesday'], [296, 145, 'Thursday'], [502, 145, '12:00pm'], [627, 145, '1:05pm'], [965, 145, 'Oakes 222'],
+  ], 10)
+  expect(rows.map((r) => r.days)).toEqual([[1, 3], [0, 2], [1, 3]])
 })
