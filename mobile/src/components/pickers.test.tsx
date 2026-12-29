@@ -154,6 +154,16 @@ it('keeps Android dismissal separate from choosing a value', async () => {
   expect(screen.getByText('2:15 PM')).toBeOnTheScreen();
 });
 
+it('opens the date again after Android could not show it', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const open = jest.spyOn(DateTimePickerAndroid, 'open').mockImplementation(() => {});
+  await addClass();
+  await tapText('Sep 24, 2026');
+  await act(async () => { open.mock.calls[0]![0].onError?.(new Error('no activity')); });
+  await tapText('Sep 24, 2026');
+  expect(open).toHaveBeenCalledTimes(2);
+});
+
 async function androidClock() {
   jest.replaceProperty(Platform, 'OS', 'android');
   const open = jest.spyOn(DateTimePickerAndroid, 'open').mockImplementation(() => {});

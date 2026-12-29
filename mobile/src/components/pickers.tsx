@@ -59,16 +59,18 @@ export function usePickers() {
     last: Date;
   }): Promise<Date | null> => {
     if (Platform.OS === 'android') {
-      return new Promise((resolve) =>
+      return new Promise((resolve) => {
+        const cancel = () => resolve(null);
         DateTimePickerAndroid.open({
           value: initial,
           mode: 'date',
           minimumDate: first,
           maximumDate: last,
           onValueChange: (_, date) => resolve(date),
-          onDismiss: () => resolve(null),
-        }),
-      );
+          onDismiss: cancel,
+          onError: cancel,
+        });
+      });
     }
     const picked = await open<Date>((close) => (
       <PickerDialog title={title} mode="date" initial={initial} first={first} last={last} close={close} />
