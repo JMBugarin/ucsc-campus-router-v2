@@ -69,7 +69,7 @@ function useResults(query: string): { results: Results; retry: () => void } {
  */
 export function MapScreen() {
   const s = useServices();
-  const { show, layout, keyboard } = usePanel();
+  const { show, layout } = usePanel();
   const { fontScale } = useWindowDimensions();
   const place = useStore(s.focusedPlace);
   const { text, category } = useStore(s.mapSearch);
@@ -109,7 +109,8 @@ export function MapScreen() {
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => list.current?.scrollTo({ y: 0, animated: false }), [query, category]);
 
-  const chips = query === '' || !layout.side || keyboard === 0;
+  // Above a keyboard that covers the panel, there is room for the results only.
+  const chips = query === '' || layout.bar > 0 || layout.covered === 0;
   return (
     // An iPhone lays a page out in a new text size only when a style in it changes, so its least width does.
     <View style={[styles.fill, { minWidth: fontScale }]}>

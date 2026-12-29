@@ -13,7 +13,7 @@ export const grabberHeight = 22;
 export const headerGap = space.xs;
 
 export type PanelLayout = {
-  /** Beside the map with its full height, on a wide screen or on a low one. */
+  /** Beside the map with its full height, on a wide screen or on a phone on its side. */
   side: boolean;
   left: number;
   width: number;
@@ -37,11 +37,12 @@ type Window = { width: number; height: number; fontScale: number };
  */
 export function panelLayout({ width, height, fontScale }: Window, safe: EdgeInsets, keyboard: number): PanelLayout {
   const low = isShort(height);
-  const side = low || width > 720;
+  const share = width * 0.6;
+  // A low window that is narrow too, as in split screen, has no room for a map beside the panel.
+  const side = width > 720 || (low && share >= 320);
   const gap = side && !low ? space.md : sheetGap;
   const left = Math.max(gap, safe.left);
   const room = width - left - Math.max(gap, safe.right);
-  const share = width * 0.6;
 
   const covering = keyboard > 0 && isTight(height, keyboard);
   const above = keyboard > 0 && !covering;
@@ -58,8 +59,7 @@ export function panelLayout({ width, height, fontScale }: Window, safe: EdgeInse
   return {
     side,
     left,
-    // Too narrow for a map beside it, the panel takes the whole width.
-    width: side && share >= 320 ? Math.min(392, share) : room,
+    width: side ? Math.min(392, share) : room,
     bottom,
     heights: { peek: side ? full : peek, half: side ? full : half, full },
     barPad,

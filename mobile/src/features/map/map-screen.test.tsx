@@ -542,6 +542,21 @@ describe('Map tab', () => {
     await phone.upright();
   });
 
+  it.each([
+    ['a phone on its side', 844, 390, 206],
+    ['the half of a split screen', 411, 420, 250],
+  ])('on %s, a keyboard leaves room for the results only', async (_, width, height, keyboard) => {
+    const phone = onItsSide(1, width, height, keyboard);
+    await openApp(new TestRig(), 'map');
+    await type('mchenry');
+    expect(screen.getByRole('button', { name: 'Dining' })).toBeOnTheScreen();
+    await fireEvent(screen.getByTestId('panel'), 'focus');
+    await phone.type();
+    expect(screen.queryByRole('button', { name: 'Dining' })).toBeNull();
+    expect(screen.getAllByText(/McHenry/).length).toBeGreaterThan(0);
+    await phone.upright();
+  });
+
   it('is hidden from a screen reader only while the panel covers it', async () => {
     await openApp(new TestRig(), 'schedule');
     expect(screen.queryByLabelText('Zoom in')).toBeNull();

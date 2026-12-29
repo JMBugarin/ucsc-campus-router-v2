@@ -24,11 +24,16 @@ it.each([
   ['a phone on its side', { width: 874, height: 402, fontScale: 1 }, { top: 0, right: 59, bottom: 21, left: 59 }, { left: 59, width: 392, bottom: 8, high: 386 }],
   ['a small phone on its side', { width: 568, height: 320, fontScale: 1 }, none, { left: 8, width: 340.8, bottom: 8, high: 304 }],
   ['a tablet', { width: 820, height: 1180, fontScale: 1 }, { ...none, top: 24, bottom: 20 }, { left: 16, width: 392, bottom: 16, high: 1140 }],
-  ['a low window of a narrow phone', { width: 360, height: 400, fontScale: 1 }, none, { left: 8, width: 344, bottom: 8, high: 384 }],
 ])('is a side panel with one height on %s', (_, window, safe, { left, width, bottom, high }) => {
   const layout = panelLayout(window, safe, 0);
   expect(layout).toMatchObject({ side: true, left, width, bottom });
   expect([layout.heights.peek, layout.heights.half, layout.heights.full]).toEqual([high, high, high]);
+});
+
+it('is a sheet in the half of a split screen, so that a part of the map stays free', () => {
+  expect(panelLayout({ width: 411, height: 420, fontScale: 1 }, none, 0)).toMatchObject({
+    side: false, left: 8, width: 395, bottom: 8, heights: { peek: 150, half: 193, full: 378 },
+  });
 });
 
 it('goes above the keyboard without its tab bar, but stays behind one on a phone on its side', () => {

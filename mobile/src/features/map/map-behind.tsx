@@ -35,9 +35,6 @@ function useClassPins(): ClassPin[] {
   return [...pins.values()];
 }
 
-/** Less room than this beside the panel is not a map. */
-const leastMap = 120;
-
 /**
  * The one campus map behind all pages. It marks the chosen place on the Map page and the day's classes on Today, each in
  * the part that the panel leaves free. A tap on a marker opens the place on the Map page.
@@ -56,10 +53,9 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
   // Not the height above a keyboard, which would move the map with each search.
   const panel = panelLayout(window, safe, 0);
   const top = safe.top + space.sm;
-  const beside = panel.left + panel.width;
-  const cover = !panel.side
-    ? { top, bottom: panel.bottom + panel.heights[detent === 'peek' ? 'peek' : 'half'] }
-    : { top, left: window.width - beside < leastMap ? 0 : beside };
+  const cover = panel.side
+    ? { top, left: panel.left + panel.width }
+    : { top, bottom: panel.bottom + panel.heights[detent === 'peek' ? 'peek' : 'half'] };
   const covered = !layout.side && detent === 'full';
 
   const open = (chosen: Place) => {
