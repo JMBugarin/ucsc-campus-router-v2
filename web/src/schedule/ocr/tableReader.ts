@@ -49,7 +49,7 @@ function columnsOf(tokens: Token[], h: number): Column[] {
   const standaloneSchedule = (i: number) => {
     const token = sorted[i]
     const adjacent = sorted.some((t, j) => t !== token && Math.abs(t.centerY - token.centerY) < 0.6 * h &&
-      Math.max(t.left - token.right, token.left - t.right) < 0.8 * h && !kindOfWord(words[j]))
+      Math.max(t.left - token.right, token.left - t.right) < 0.8 * h && words[j] !== 'units' && !kindOfWord(words[j]))
     const line = sorted.filter((t) => Math.abs(t.centerY - token.centerY) < 0.6 * h).map((t) => t.text).join(' ')
     return !adjacent && !hasClock(line) && !findDays(line) && !findDates(line).length &&
       words.some((x) => kindOfWord(x) === 'room') &&

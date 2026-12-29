@@ -1360,12 +1360,13 @@ it('keeps a weekday in the title out of the Course Name column', () => {
   expect(rows[0].days).toEqual([0, 2])
 })
 
-it('ignores a menu schedule beside a combined timing heading', () => {
+it('keeps both meetings beside the Weekly Schedule menu item', () => {
   const rows = positioned([
-    [20, 100, 'Class Schedule'], [340, 100, 'Class'], [450, 100, 'Description'], [620, 100, 'Days/Times'], [820, 100, 'Room'],
-    [300, 134, 'CSE 30-01'], [450, 134, 'Programming'], [620, 144, 'TuTh 9:50AM - 11:25AM'], [820, 144, 'Soc Sci 2 075'],
-  ])
-  expect(rows[0].start).toBe('09:50')
+    [20, 100, 'Weekly Schedule'], [340, 100, 'Class'], [620, 100, 'Days/Times'], [820, 100, 'Room'],
+    [300, 134, 'CSE 30-01'], [620, 144, 'TuTh 9:50AM - 11:25AM'], [820, 144, 'Soc Sci 2 075'],
+    [620, 186, 'Mo 9:20AM - 10:25AM'], [820, 186, 'J Baskin Engr 152'],
+  ], 8, 16)
+  expect(rows.map((r) => r.start)).toEqual(['09:50', '09:20'])
 })
 
 it('excludes a dotted initial under Taught by', () => {
@@ -1374,6 +1375,7 @@ it('excludes a dotted initial under Taught by', () => {
     [20, 80, 'CSE 30'], [200, 80, 'MWF'], [300, 80, 'T. Jones'], [490, 80, '08:00 - 09:05'], [760, 80, 'Oakes 222'],
   ])
   expect(rows[0].days).toEqual([0, 2, 4])
+  expect(rows[0].issues.has('guessedDays')).toBe(false)
 })
 
 it('asks about a day separated from another by a different column', () => {
