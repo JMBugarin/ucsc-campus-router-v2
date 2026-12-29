@@ -2767,7 +2767,7 @@ it('does not move the teacher column onto repeated room numbers', () => {
     [34, 145, '1:20PM - 2:25PM'], [184, 145, 'CHEM 1B'], [334, 145, 'Crown'], [406, 145, 'Mo Salah'], [510, 145, 'Tue, Thu'],
     [303, 174, 'Classroom'], [349, 203, '208'],
   ]);
-  expect(rows[0].location).toBe('Porter Acad 144');
+  expect(rows[0]!.location).toBe('Porter Acad 144');
 });
 it('keeps the second day before a grouped name', () => {
   const rows = positioned([
