@@ -42,9 +42,15 @@ export function shiftDay(c: Clock, n: number): Clock {
 }
 export const previousDay = (c: Clock) => shiftDay(c, -1)
 
-/** Departures from these stops: today's remaining ones, else the first day within a week that has any. */
-export function upcoming(data: TransitData, stops: number[], now: Clock, limit = 8): { day: Clock; today: boolean; list: Departure[] } {
-  const list = departures(data, stops, now, limit)
+const MAX_DELAY = 3600 // seconds; a bus that is later than this isn't looked for
+
+/** Departures from these stops: today's remaining ones, else the first day within a week that has any. `delay` says how many seconds late a bus runs, if anyone knows. */
+export function upcoming(data: TransitData, stops: number[], now: Clock, limit = 8, delay: (d: Departure) => number | null = () => null): { day: Clock; today: boolean; list: Departure[] } {
+  const due = (d: Departure) => d.secs + (delay(d) ?? 0)
+  const list = departures(data, stops, now, Infinity, now.secs - MAX_DELAY)
+    .filter((d) => due(d) >= now.secs)
+    .sort((a, b) => due(a) - due(b))
+    .slice(0, limit)
   if (list.length) return { day: now, today: true, list }
   for (let n = 1; n <= 7; n++) {
     const day = { ...shiftDay(now, n), secs: 0 }
@@ -65,14 +71,14 @@ export function serviceRuns(data: TransitData, service: number, c: Clock): boole
 export interface Departure {
   trip: TransitData['trips'][number]
   stop: number // index into data.stops
-  secs: number // seconds after midnight of the campus date being asked about; may exceed 86400
+  secs: number // seconds after midnight of the campus date being asked about; may exceed 86400, or be below 0 for a bus of the evening before
   pos: number // position of the stop in the trip
 }
 
 /** Where the bus is headed when it leaves this stop. Its sign changes on campus, so `h`, one sign for the whole trip, is only a fallback. */
 export const signAt = (data: TransitData, d: Departure) => data.signs?.[d.trip.t[d.pos][2] ?? -1] ?? d.trip.h
 
-/** Scheduled departures from any of these stops at or after `now`, soonest first. */
+/** Scheduled departures from any of these stops at or after `from`, soonest first. */
 export function departures(data: TransitData, stops: number[], now: Clock, limit = 8, from = now.secs): Departure[] {
   const want = new Set(stops)
   const yesterday = previousDay(now)
@@ -83,7 +89,7 @@ export function departures(data: TransitData, stops: number[], now: Clock, limit
     trip.t.forEach(([stop, time], pos) => {
       if (!want.has(stop)) return
       if (runsToday[trip.s] && time >= from) out.push({ trip, stop, secs: time, pos })
-      else if (runsYesterday[trip.s] && time >= 86400 && time - 86400 >= from) out.push({ trip, stop, secs: time - 86400, pos })
+      if (runsYesterday[trip.s] && time - 86400 >= from) out.push({ trip, stop, secs: time - 86400, pos })
     })
   }
   out.sort((a, b) => a.secs - b.secs)
@@ -91,7 +97,7 @@ export function departures(data: TransitData, stops: number[], now: Clock, limit
 }
 
 export const clockText = (secs: number) => {
-  const m = Math.round(secs / 60) % 1440
+  const m = ((Math.round(secs / 60) % 1440) + 1440) % 1440
   const h = Math.floor(m / 60)
   return `${((h + 11) % 12) + 1}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }

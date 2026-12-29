@@ -4,6 +4,7 @@ import type { Place } from '../src/data/types'
 import { buildGraph } from '../src/routing/graph'
 import { endpointOf, planRoute, type Plan } from '../src/routing/plan'
 import { prepareNetwork } from '../src/transit/raptor'
+import { departures, pacificClock, signAt, stopsNamed, type TransitData } from '../src/transit/schedule'
 import { planTrips, type BusPart } from '../src/transit/trip'
 import { wednesday, wednesdayAt } from '../tests/season'
 
@@ -28,6 +29,18 @@ test('fresh service predictions are labeled', async ({ page }) => {
   await page.route('**/svc/v1/departures?**', r => r.fulfill({ json: { status: status('fresh'), departures: [{ trip: 'x', stop: 's', time: 1_794_000_600, event_time: 1_794_000_000, kind: 'fresh' }] } }))
   await open(page)
   await expect(note(page)).toHaveText(/Live predictions from the Classmap transit service/)
+})
+
+test('a late bus stays in the list until it comes', async ({ page }) => {
+  const data: TransitData = JSON.parse(readFileSync('public/data/transit.json', 'utf8'))
+  const now = pacificClock(new Date(wednesdayAt('10:00')))
+  const late = departures(data, stopsNamed(data, 'Science Hill'), now, 1000, now.secs - 1800).filter((d) => d.secs < now.secs - 60).at(-1)!
+  const time = Date.parse(wednesdayAt('10:00')) / 1000 + 4 * 60 + 10
+  await page.route('**/svc/v1/departures?**', r => r.fulfill({ json: { status: status('fresh'), departures: [{ trip: late.trip.i, stop: data.stops[late.stop].id, time, event_time: time - 300, kind: 'fresh' }] } }))
+  await open(page)
+  const row = page.getByRole('region', { name: 'Next buses' }).getByRole('listitem').filter({ hasText: 'min late' })
+  await expect(row).toContainText(signAt(data, late))
+  await expect(row).toContainText('4 min')
 })
 
 test('stale service falls back to the bundled schedule', async ({ page }) => {

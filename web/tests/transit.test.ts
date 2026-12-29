@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { departures, upcoming, shiftDay, pacificClock, serviceRuns, signAt, previousDay, stopsNamed, type TransitData } from '../src/transit/schedule'
+import { clockText, departures, upcoming, shiftDay, pacificClock, serviceRuns, signAt, previousDay, stopsNamed, type TransitData } from '../src/transit/schedule'
 import { parseFeed, delayAt } from '../src/transit/realtime'
 import { goesToCampus, wednesdayAt } from './season'
 
@@ -53,6 +53,28 @@ describe('next service', () => {
     const r = upcoming(data, sci, sat)
     expect(r.list.length).toBeGreaterThan(0)
     if (!r.today) expect(r.day.date > sat.date).toBe(true)
+  })
+  /** One stop with buses that run every day, named by their time. */
+  const daily = (...times: string[]): TransitData => ({
+    attribution: '',
+    feed: { version: '', start: '20270101', end: '20271231' },
+    stops: [{ id: 's', name: 'S', full: 'S', lat: 0, lon: 0 }],
+    routes: {},
+    services: [{ d: [1, 1, 1, 1, 1, 1, 1], a: '20270101', z: '20271231', add: [], del: [] }],
+    trips: times.map((i) => ({ i, r: '18', h: '', s: 0, t: [[0, +i.slice(0, 2) * 3600 + +i.slice(3) * 60]] })),
+  })
+  it('keeps a late bus until it comes, and drops one that left early', () => {
+    const at10 = { date: '20270106', secs: 36_000, dow: 2 }
+    const list = (late: Record<string, number>) => upcoming(daily('09:50', '10:05', '10:15'), [0], at10, 8, (d) => late[d.trip.i] ?? null).list.map((d) => d.trip.i)
+    expect(list({})).toEqual(['10:05', '10:15'])
+    expect(list({ '09:50': 599 })).toEqual(['10:05', '10:15'])
+    expect(list({ '09:50': 600 })).toEqual(['09:50', '10:05', '10:15'])
+    expect(list({ '09:50': 1300 })).toEqual(['10:05', '09:50', '10:15'])
+    expect(list({ '10:05': -301 })).toEqual(['10:15'])
+  })
+  it('lists the buses of the evening before after midnight, late ones too', () => {
+    const { list } = upcoming(daily('23:50', '24:20'), [0], { date: '20270106', secs: 300, dow: 2 }, 8, (d) => (d.secs < 0 ? 1200 : null))
+    expect(list.map((d) => [clockText(d.secs), d.secs])).toEqual([['11:50 PM', -600], ['12:20 AM', 1200], ['11:50 PM', 85_800], ['12:20 AM', 87_600]])
   })
   it('shifts dates and weekdays together', () => {
     expect(shiftDay({ date: '20261231', secs: 0, dow: 3 }, 2)).toEqual({ date: '20270102', secs: 0, dow: 5 })
