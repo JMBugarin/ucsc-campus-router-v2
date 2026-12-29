@@ -165,10 +165,10 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, { backgroundColor: c.fill }, edge(c.separator), style]}>{children}</View>;
 }
 
-/** The small heading over a part of a page. [spoken] is false in a button that says it. */
-export function SectionLabel({ children, spoken = true }: { children: string; spoken?: boolean }) {
+/** The small heading over a part of a page. [spoken] is false in a button that says it, [flush] is for a part without rows of its own fill. */
+export function SectionLabel({ children, spoken = true, flush = false }: { children: string; spoken?: boolean; flush?: boolean }) {
   return (
-    <View style={styles.section}>
+    <View style={[styles.section, flush && styles.flush]}>
       <Text accessibilityRole={spoken ? 'header' : undefined} style={[type.caption, styles.sectionText]} color="labelSecondary">{children}</Text>
     </View>
   );
@@ -212,6 +212,7 @@ const styles = StyleSheet.create({
   action: { marginTop: space.xs },
   card: { borderRadius: radii.card, overflow: 'hidden' },
   section: { paddingTop: space.md, paddingBottom: space.xxs, paddingHorizontal: space.sm },
+  flush: { paddingHorizontal: 0 },
   sectionText: { fontWeight: '600', letterSpacing: 0.7, textTransform: 'uppercase' },
   divider: { height: 1, alignSelf: 'stretch' },
 });

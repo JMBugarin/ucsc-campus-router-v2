@@ -263,7 +263,7 @@ it('validates the editor and lets the student remove a class', async () => {
   await tapText('Done');
   shows('Enter the course, like CSE 130.');
   expect(announced()).toBe('Enter the course, like CSE 130.');
-  await tapText('Remove class');
+  await tapText('Remove');
   shows('Found 1 class.');
 });
 
@@ -278,7 +278,7 @@ function unknownRoom() {
 it.each(['finder', 'suggestion'])('checks and saves the corrected room via %s', async (how) => {
   const { read, search, rig } = unknownRoom();
   await read();
-  shows("I don't recognise this room.");
+  shows("Not a campus room the map knows.");
   shows('Use ' + label);
   if (how === 'finder') {
     await tapText('Find the room');
@@ -286,7 +286,7 @@ it.each(['finder', 'suggestion'])('checks and saves the corrected room via %s', 
     expect(search.search.mock.calls).toEqual([[wrong], [wrong]]);
     await tapText(label);
   } else await tapText('Use ' + label);
-  absent("I don't recognise this room.");
+  absent("Not a campus room the map knows.");
   absent('Use ' + label);
   shows(label);
   shows('Found 2 classes.');
@@ -310,7 +310,7 @@ it('marks an unlisted room in a known building', async () => {
   const { read, search } = setup(cards());
   search.resolve.mockResolvedValueOnce({ kind: 'building', roomKnown: false });
   await read();
-  shows("That room number isn't one I know in this building.");
+  shows("This building doesn't list that room. Check the number.");
   shows('Find the room');
 });
 

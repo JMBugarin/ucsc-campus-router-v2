@@ -76,8 +76,8 @@ export function useRooms(check: CheckRoom, locations: readonly string[]): Readon
 
 const roomNotes: Partial<Record<RoomState, { icon: IconName; color: ColorToken; text: string }>> = {
   checking: { icon: 'wait', color: 'labelSecondary', text: 'Checking the room…' },
-  unlisted: { icon: 'pinOff', color: 'warning', text: "That room number isn't one I know in this building." },
-  notFound: { icon: 'pinOff', color: 'warning', text: "I don't recognise this room." },
+  unlisted: { icon: 'pinOff', color: 'warning', text: "This building doesn't list that room. Check the number." },
+  notFound: { icon: 'pinOff', color: 'warning', text: "Not a campus room the map knows." },
 };
 
 /** A line with an icon under a class. */
