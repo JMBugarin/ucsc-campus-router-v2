@@ -2,6 +2,7 @@ import type { PictureReader } from '@/features/schedule/ocr/picture-reader';
 import type { SearchRepository } from '@/features/search/search-repository';
 import { createAppServices, type AppServices } from '@/app-services';
 import type { Meeting } from '@/features/schedule/meeting';
+import type { LookSettings } from '@/theme/accessibility';
 import { createServices, type ServiceOptions, type Services } from '@/services';
 import { MapPrefs, type PrefValue } from '@/lib/storage/prefs';
 
@@ -26,6 +27,8 @@ export class TestRig {
   pictures: PictureReader | null = null;
   search?: SearchRepository;
   terms = testTerms;
+  /** What the phone's own settings say, and whether it can draw glass. */
+  look: LookSettings & { supported: boolean } = { supported: false, reduceTransparency: false, increaseContrast: false, reduceMotion: false };
 
   constructor({
     stored = [],

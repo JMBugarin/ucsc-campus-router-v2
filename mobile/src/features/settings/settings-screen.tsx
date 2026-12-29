@@ -1,19 +1,24 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
 import { useAnnouncement } from '@/components/announcement';
 import { Problem } from '@/components/banner';
-import { TextButton } from '@/components/buttons';
+import { OutlinedButton, TextButton } from '@/components/buttons';
+import { SegmentedControl, type Segment } from '@/components/controls';
 import { Dropdown } from '@/components/fields';
 import { PanelPage } from '@/components/panel';
-import { ListRow, SwitchRow } from '@/components/rows';
-import { Card, Divider, SectionLabel } from '@/components/surfaces';
+import { SwitchRow } from '@/components/rows';
+import { Divider, SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { activityOn, participantCode } from '@/features/activity/activity';
+import { useSelectTab } from '@/features/navigation/tabs';
 import { valueOf } from '@/lib/async-value';
+import { usePhoneLook } from '@/theme/accessibility';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
+
+import type { AppearanceMode } from './settings';
 
 const leadOptions = [
   { value: 0, label: 'At the start' },
@@ -23,8 +28,18 @@ const leadOptions = [
   { value: 30, label: '30 min' },
 ] as const;
 
+const appearances: readonly Segment<AppearanceMode>[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
+
+const phoneDecides = "Your phone's settings turn this on.";
+
 export function SettingsScreen() {
   const s = useServices();
+  const selectTab = useSelectTab();
+  const phone = usePhoneLook();
   const settings = useStore(s.settings);
   const planProblem = valueOf(useStore(s.reminders)) ?? null;
   const activity = useStore(s.activity);
@@ -59,48 +74,76 @@ export function SettingsScreen() {
   useAnnouncement(problem);
   return (
     <PanelPage title="Settings">
-      <Card style={styles.group}>
-        <SwitchRow
-          title="Class reminders"
-          subtitle={
-            'A notification before each class over the next week, even if the app is closed. They are planned ' +
-            'whenever the app opens, so open it at least once a week.'
-          }
-          value={settings.remindersOn}
-          onValueChange={(on) => void setReminders(on)}
-        />
-        {problem !== null ? (
-          <Problem text={problem} style={styles.problem} />
-        ) : null}
-        {settings.remindersOn ? (
-          <View style={styles.start}>
-            <TextButton label="Send a test notification" icon="bell" onPress={() => void sendTest()} />
-          </View>
-        ) : null}
-        <Divider />
-        <Dropdown
-          label="Remind me before class"
-          value={settings.remindLeadMinutes}
-          options={leadOptions}
-          onChange={(minutes) => void s.settings.setRemindLead(minutes)}
-        />
-        <Text variant="bodySmall">How long before a class starts the reminder comes.</Text>
-      </Card>
-      <View style={styles.gapSm} />
-      <Card style={styles.group}>
-        <ListRow
-          flush
-          icon="home"
-          category="housing"
-          title="Home"
-          subtitle={
-            home === null
-              ? 'Not set. Search your dorm or apartment on the map, then tap Set as home.'
-              : `${home.name}. The map and Today offer the walk home.`
-          }
-          trailing={home === null ? undefined : <TextButton label="Remove" onPress={() => void s.home.set(null)} />}
-        />
-      </Card>
+      <Setting title="Appearance" controlWidth={196}>
+        <SegmentedControl options={appearances} selected={settings.appearance} onSelected={(mode) => void s.settings.setAppearance(mode)} />
+      </Setting>
+      <Setting
+        title="Home"
+        subtitle={
+          home === null
+            ? 'Not set. Search your dorm or apartment on the map, then tap Set as home.'
+            : `${home.name}. The map and Today offer the walk home.`
+        }>
+        {home === null ? (
+          <OutlinedButton label="Choose" icon="home" onPress={() => selectTab('map')} />
+        ) : (
+          <OutlinedButton label="Remove" icon="close" onPress={() => void s.home.set(null)} />
+        )}
+      </Setting>
+      <SwitchRow
+        title="Reduce motion"
+        subtitle={phone.still ? phoneDecides : undefined}
+        value={phone.still || settings.reduceMotion}
+        onValueChange={phone.still ? null : (on) => void s.settings.setReduceMotion(on)}
+      />
+      <SwitchRow
+        title="Opaque panels"
+        subtitle={phone.glass ? 'More readable in bright sunlight' : phone.supported ? phoneDecides : 'This phone has no glass panels.'}
+        value={!phone.glass || settings.opaquePanels}
+        onValueChange={phone.glass ? (on) => void s.settings.setOpaquePanels(on) : null}
+      />
+      <Divider style={styles.divider} />
+      <SwitchRow
+        title="Class reminders"
+        subtitle={
+          'A notification before each class over the next week, even if the app is closed. They are planned ' +
+          'whenever the app opens, so open it at least once a week.'
+        }
+        value={settings.remindersOn}
+        onValueChange={(on) => void setReminders(on)}
+      />
+      {problem !== null ? (
+        <Problem text={problem} style={styles.problem} />
+      ) : null}
+      {settings.remindersOn ? (
+        <View style={styles.start}>
+          <TextButton label="Send a test notification" icon="bell" onPress={() => void sendTest()} />
+        </View>
+      ) : null}
+      <Dropdown
+        label="Remind me before class"
+        value={settings.remindLeadMinutes}
+        options={leadOptions}
+        onChange={(minutes) => void s.settings.setRemindLead(minutes)}
+      />
+      <Text variant="bodySmall" style={styles.line}>How long before a class starts the reminder comes.</Text>
+      <Divider style={styles.divider} />
+      {counting ? (
+        <>
+          <SwitchRow
+            title="Count my weekly use"
+            subtitle={
+              'Off unless you turn it on. Once a week, after you find a room or open a class on the map, ' +
+              'the phone sends a random id and the week, nothing else: no schedule, searches, location or name. ' +
+              'Turning it off deletes what was sent.'
+            }
+            value={activityOn(activity)}
+            onValueChange={(on) => void s.activity.setOn(on)}
+          />
+          {code !== null ? <Line>Participant code: {code}</Line> : null}
+          <Divider style={styles.divider} />
+        </>
+      ) : null}
       <SectionLabel>Your data</SectionLabel>
       <Line>
         {counting || buses
@@ -119,39 +162,43 @@ export function SettingsScreen() {
           location. Feedback on a room sends the room and your note, without your name.
         </Line>
       ) : null}
-      {counting ? (
-        <>
-          <SwitchRow
-            title="Count my weekly use"
-            subtitle={
-              'Off unless you turn it on. Once a week, after you find a room or open a class on the map, ' +
-              'the phone sends a random id and the week, nothing else: no schedule, searches, location or name. ' +
-              'Turning it off deletes what was sent.'
-            }
-            value={activityOn(activity)}
-            onValueChange={(on) => void s.activity.setOn(on)}
-          />
-          {code !== null ? <Line>Participant code: {code}</Line> : null}
-        </>
-      ) : null}
-      <SectionLabel>About the data</SectionLabel>
+      <SectionLabel>Data and credits</SectionLabel>
       <Line>
-        Not affiliated with or endorsed by UC Santa Cruz. Room names and positions come from the public UCSC classroom
-        directory and campus map; building outlines and doors are © OpenStreetMap contributors (ODbL). A pin can be wrong:
-        check the room number on your schedule.
+        The map is OpenFreeMap with OpenMapTiles, and its hill shading comes from Mapzen terrain tiles. Building outlines, doors,
+        stops, parking and landmarks are © OpenStreetMap contributors (ODbL). Room names and positions come from the public UCSC
+        classroom directory and campus map.
       </Line>
       {buses ? <Line>Bus stops and times are open data from Santa Cruz METRO (CC BY 4.0), which does not endorse this app.</Line> : null}
+      <SectionLabel>Limits</SectionLabel>
+      <Line>A pin can be wrong: check the room number on your schedule.</Line>
+      <Line>Not affiliated with or endorsed by UC Santa Cruz.</Line>
     </PanelPage>
   );
 }
 
+/** A setting with a control beside it, or under it when the text leaves no room. */
+function Setting({ title, subtitle, controlWidth, children }: { title: string; subtitle?: string; controlWidth?: number; children: ReactNode }) {
+  const { fontScale } = useWindowDimensions();
+  return (
+    <View style={styles.setting}>
+      <View style={[styles.settingText, { flexBasis: (subtitle === undefined ? 80 : 130) * fontScale }]}>
+        <Text style={[type.body, styles.settingTitle]}>{title}</Text>
+        {subtitle === undefined ? null : <Text style={type.subhead} color="labelSecondary">{subtitle}</Text>}
+      </View>
+      <View style={controlWidth === undefined ? null : { flexShrink: 1, flexBasis: controlWidth * fontScale }}>{children}</View>
+    </View>
+  );
+}
+
 function Line({ children }: { children: ReactNode }) {
-  return <Text style={[type.subhead, styles.line]}>{children}</Text>;
+  return <Text style={[type.footnote, styles.line]} color="labelSecondary">{children}</Text>;
 }
 
 const styles = StyleSheet.create({
-  gapSm: { height: space.sm },
-  group: { paddingHorizontal: space.sm, paddingVertical: space.xs, gap: space.xs },
+  setting: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs, paddingVertical: space.xs },
+  settingText: { flexGrow: 1, flexShrink: 1 },
+  settingTitle: { fontWeight: '600' },
+  divider: { marginVertical: space.xs },
   problem: { marginBottom: space.xxs },
   start: { alignItems: 'flex-start' },
   line: { paddingTop: 6 },

@@ -79,25 +79,27 @@ export function ListRow({
   );
 }
 
-/** A row with a switch at the end. A tap anywhere on the row changes it. */
+/** A row with a switch at the end. A tap anywhere on the row changes it. A null [onValueChange] is a switch that cannot change now. */
 export function SwitchRow({ title, subtitle, value, onValueChange }: {
   title: string;
   subtitle?: string;
   value: boolean;
-  onValueChange: (on: boolean) => void;
+  onValueChange: ((on: boolean) => void) | null;
 }) {
+  const enabled = onValueChange !== null;
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={subtitle === undefined ? title : `${title}, ${subtitle}`}
-      accessibilityState={{ checked: value }}
-      onPress={() => onValueChange(!value)}
+      accessibilityState={{ checked: value, disabled: !enabled }}
+      disabled={!enabled}
+      onPress={() => onValueChange?.(!value)}
       style={[styles.row, styles.flush]}>
       <View style={styles.grow}>
         <Text style={[type.body, styles.title]}>{title}</Text>
         {subtitle === undefined ? null : <Text style={type.subhead} color="labelSecondary">{subtitle}</Text>}
       </View>
-      <SwitchTrack value={value} />
+      <SwitchTrack value={value} enabled={enabled} />
     </Pressable>
   );
 }

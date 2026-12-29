@@ -12,14 +12,9 @@ import MapRoute from '@/app/(tabs)/index';
 import ScheduleRoute from '@/app/(tabs)/schedule';
 import SettingsRoute from '@/app/(tabs)/settings';
 import { tabPaths, type Tab } from '@/features/navigation/tabs';
-import { LookProvider, type AccessibilityEnvironment } from '@/theme/accessibility';
+import { LookProvider } from '@/theme/accessibility';
 
 import type { TestRig } from './rig';
-
-const plainAccessibility: AccessibilityEnvironment = {
-  current: async () => ({ reduceTransparency: false, increaseContrast: false, reduceMotion: false }),
-  listen: () => () => {},
-};
 
 /** Lets loads, animations and short delays finish, but not a message's display time (Flutter's `pumpAndSettle`). */
 export async function settle(ms = 400): Promise<void> {
@@ -43,10 +38,12 @@ export async function openApp(rig: TestRig, tab: Tab = 'today', before?: (servic
   answerMeasurements();
   const services = rig.appServices();
   before?.(services);
+  const { supported, ...look } = rig.look;
+  const environment = { current: async () => look, listen: () => () => {} };
   function Root() {
     return (
       <GestureHandlerRootView>
-        <LookProvider supported={false} environment={plainAccessibility}>
+        <LookProvider supported={supported} environment={environment}>
           <ServicesProvider services={services}>
             <AppShell />
           </ServicesProvider>
