@@ -3117,3 +3117,10 @@ it('does not move the teacher column onto repeated room numbers', () => {
   ]);
   expect(rows[0].location).toBe('Porter Acad 144');
 });
+it('keeps the second day before a grouped name', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [180, 20, 'Days'], [245, 20, 'Instructor'], [510, 20, 'Time'], [810, 20, 'Room'],
+    [30, 80, 'CSE 30'], [180, 80, 'M'], [212, 80, 'W'], [237, 80, 'Sa Jones'], [510, 80, '08:00 - 09:00'], [810, 80, 'Cowell Acad 113'],
+  ]);
+  expect(rows[0]!.days).toEqual([0, 2]);
+});
