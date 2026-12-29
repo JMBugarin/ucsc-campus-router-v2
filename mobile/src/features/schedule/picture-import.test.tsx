@@ -381,6 +381,40 @@ it('preserves individual dates when shared dates change', async () => {
   } finally { spy.mockRestore(); }
 });
 
+it('gives a class that comes back with Undo the shared dates of now', async () => {
+  const pickDate = jest.fn().mockResolvedValueOnce(new Date(2026, 9, 5)).mockResolvedValueOnce(new Date(2026, 10, 20));
+  const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate, pickTime: jest.fn() });
+  try {
+    const { read, rig } = setup(cards());
+    await read();
+    await tapLabel('Remove BME 160 Lecture');
+    await tapText('Change dates');
+    await tapText('Undo');
+    shows(/run Oct 5, 2026 to Nov 20, 2026/);
+    await tapText('Save 2 classes');
+    expect(rig.schedule.stored.map((m) => [m.course, m.startDate, m.endDate])).toEqual([
+      ['BME 160', '2026-10-05', '2026-11-20'], ['ART 20', '2026-10-05', '2026-11-20'],
+    ]);
+  } finally { spy.mockRestore(); }
+});
+
+it('gives a class with its own dates those dates again with Undo', async () => {
+  const pickDate = jest.fn().mockResolvedValueOnce(new Date(2026, 8, 28)).mockResolvedValueOnce(new Date(2026, 9, 5)).mockResolvedValueOnce(new Date(2026, 10, 20));
+  const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate, pickTime: jest.fn() });
+  try {
+    const { read, rig } = setup(cards());
+    await read();
+    await tapText('BME 160 Lecture');
+    await tapText('Sep 24, 2026');
+    await tapText('Done');
+    await tapLabel('Remove BME 160 Lecture');
+    await tapText('Change dates');
+    await tapText('Undo');
+    await tapText('Save 2 classes');
+    expect(rig.schedule.stored.map((m) => [m.startDate, m.endDate])).toEqual([['2026-09-28', '2026-12-04'], ['2026-10-05', '2026-11-20']]);
+  } finally { spy.mockRestore(); }
+});
+
 it('requires dates when neither the reading nor a term provides them', async () => {
   const { read, rig } = setup(cards());
   rig.terms = [];

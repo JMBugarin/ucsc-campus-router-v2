@@ -53,10 +53,8 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
   const { pickDate } = usePickers();
   const [dates, setDates] = useState<{ start: string; end: string } | null>(() => termFor(terms, isoDate(pacificTime(clock()))));
   const [undated, setUndated] = useState(() => new Set(parsed.rows.flatMap((r, i) => r.startDate && r.endDate ? [] : [i])));
-  const [drafts, setDrafts] = useState(() => parsed.rows.map((row, id) => {
-    const d = ClassDraft.fromRow(id, row);
-    return dates && undated.has(id) ? d.copyWith({ startDate: dates.start, endDate: dates.end }) : d;
-  }));
+  const [listed, setListed] = useState(() => parsed.rows.map((row, id) => ClassDraft.fromRow(id, row)));
+  const drafts = listed.map((d) => (dates && undated.has(d.id) ? d.copyWith({ startDate: dates.start, endDate: dates.end }) : d));
   const [saving, setSaving] = useState(false);
   const [saveBar, setSaveBar] = useState(82);
   const safe = useSafeAreaInsets();
@@ -79,18 +77,16 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
     const end = localDateOf(dates?.end ?? '');
     const to = await pickDate({ title: 'End date', first: from, last, initial: end && end > from ? end : from });
     if (!to) return;
-    const range = { start: isoOf(from), end: isoOf(to) };
-    setDates(range);
-    setDrafts((all) => all.map((d) => undated.has(d.id) ? d.copyWith({ startDate: range.start, endDate: range.end }) : d));
+    setDates({ start: isoOf(from), end: isoOf(to) });
   };
-  const replace = (draft: ClassDraft) => setDrafts((all) => all.map((d) => d.id === draft.id ? draft : d));
+  const replace = (draft: ClassDraft) => setListed((all) => all.map((d) => d.id === draft.id ? draft : d));
   const remove = (draft: ClassDraft) => {
     const index = drafts.findIndex((d) => d.id === draft.id);
     if (index < 0) return;
-    setDrafts((all) => all.filter((d) => d.id !== draft.id));
+    setListed((all) => all.filter((d) => d.id !== draft.id));
     snackbar.show({
       message: 'Removed ' + (draft.label || 'the class') + '.',
-      action: { label: 'Undo', onPress: () => setDrafts((all) => [...all.slice(0, index), draft, ...all.slice(index)]) },
+      action: { label: 'Undo', onPress: () => setListed((all) => [...all.slice(0, index), draft, ...all.slice(index)]) },
     });
   };
   const edit = async (draft: ClassDraft) => {
