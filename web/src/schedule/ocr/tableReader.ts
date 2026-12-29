@@ -483,12 +483,14 @@ function moveToCells(columns: Column[], headings: Token[], region: VisualLine[],
     if (!/^[A-Z]\. /.test(t.text) && cellAround(tokens, i, h).some((w) => /\d/.test(w.text))) numbered.add(t)
     return true
   }))
+  const hasDays = columns.some((c) => dayColumn(c.kind))
   return columns.map((c) => {
     const before = Math.max(
       ...headings.filter((t) => t.left < c.left - 0.6 * h).map((t) => t.right),
       ...columns.filter((other) => other.left < c.left).map((other) => other.left + 1.5 * h),
     )
-    const lefts = starts.filter((t) => (c.kind !== 'course' || !/^\d+$/.test(t.text)) &&
+    const lefts = starts.filter((t) => !(hasDays && timeColumn(c.kind) && typedKinds(t.text)?.kinds.has('days')) &&
+      (c.kind !== 'course' || !/^\d+$/.test(t.text)) &&
       (c.kind !== 'instructor' || (!numbered.has(t) && !typedKinds(t.text)?.kinds.has('days') && !/^[MTWRFS] [A-Z]\. /.test(t.text))) && t.left > before && t.left < c.left + 0.7 * h).map((t) => t.left)
     const at = (x: number) => lefts.filter((y) => Math.abs(y - x) < 0.4 * h).length
     const most = Math.max(...lefts.map(at))

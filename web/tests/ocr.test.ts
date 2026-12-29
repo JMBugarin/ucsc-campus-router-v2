@@ -2044,3 +2044,13 @@ it('asks when a wrapped clock is followed by days from the next meeting', () => 
   ], 11.36)
   expect(rows.find((r) => r.course === 'ART 20')?.issues.has('guessedDays')).toBe(true)
 })
+
+it('keeps repeated weekday chips out of the Start column', () => {
+  const rows = positioned([
+    [40, 38, 'Course Code'], [196, 38, 'Days'], [544, 38, 'Start'], [627, 38, 'End'], [747, 38, 'Units'], [965, 38, 'Where'],
+    [40, 75, 'STAT 7'], [196, 75, 'Tuesday'], [296, 75, 'Thursday'], [522, 75, '8:00am'], [627, 75, '9:05am'], [965, 75, 'Cowell Acad 113'],
+    [40, 110, 'CSE 101'], [196, 110, 'Monday'], [289, 110, 'Wednesday'], [511, 110, '10:00am'], [627, 110, '11:05am'], [965, 110, 'Oakes 222'],
+    [40, 145, 'HIS 10'], [196, 145, 'Tuesday'], [296, 145, 'Thursday'], [502, 145, '12:00pm'], [627, 145, '1:05pm'], [965, 145, 'Oakes 222'],
+  ], 10)
+  expect(rows.map((r) => r.days)).toEqual([[1, 3], [0, 2], [1, 3]])
+})
