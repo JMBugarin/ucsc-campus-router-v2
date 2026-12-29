@@ -364,5 +364,9 @@ function singleWeek(tokens: Token[], h: number, notes: string[], hasHours: boole
       rows.push(row)
     }
   }
+  const consecutive = Math.max(...week.named) - Math.min(...week.named) + 1 === week.named.size
+  if (consecutive && [0, 4].some((d) => !week.named.has(d) && !days.has(d))) {
+    for (const row of rows) if (row.cells.has('days')) row.guessedDays = true
+  }
   return days.size > 1 ? rows : []
 }
