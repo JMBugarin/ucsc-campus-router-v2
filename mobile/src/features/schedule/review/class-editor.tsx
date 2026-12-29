@@ -13,6 +13,7 @@ import { SwitchRow } from '@/components/rows';
 import { Text } from '@/components/text';
 import type { Place } from '@/features/search/place';
 import { dayLabel, shortDayLabel } from '@/features/today/day-plan';
+import { holidaysOf } from '@/lib/campus/terms';
 import { clockFromHhmm } from '@/lib/format';
 import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
 import { space } from '@/theme/scale';
@@ -58,7 +59,7 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
   check?: CheckRoom;
   close: (edit?: Edit) => void;
 }) {
-  const { clock } = useServices();
+  const { clock, terms } = useServices();
   const { open } = useOverlay();
   const alone = useAlone();
   const { pickDate, pickTime } = usePickers();
@@ -97,7 +98,12 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
     const now = localDateOf(today)!;
     const picked = await alone(() => pickDate({ title: 'Day to skip', initial: now < first ? first : now > last ? last : now, first, last: last < first ? first : last }));
     if (!picked) return;
-    const skipDates = [...new Set([...draft.skipDates.filter((d) => d >= today), isoOf(picked)])].sort();
+    const iso = isoOf(picked);
+    if (!draft.days.includes(dayOf(iso).weekday - 1) || holidaysOf(terms).has(iso)) {
+      setIssue({ field: 'skipDates', text: `This class doesn't meet on ${dayLabel(dayOf(iso))}.` });
+      return;
+    }
+    const skipDates = [...new Set([...draft.skipDates.filter((d) => d >= today), iso])].sort();
     if (skipDates.length > Meeting.maxSkipDates) setIssue({ field: 'skipDates', text: "Can't skip another day: too many days are already skipped." });
     else update({ skipDates });
   };

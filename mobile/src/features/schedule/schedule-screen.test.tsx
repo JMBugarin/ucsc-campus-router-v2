@@ -164,6 +164,34 @@ describe('Schedule', () => {
     }
   });
 
+  it('refuses to skip a day on which the class does not meet, and says why there', async () => {
+    const pickDate = jest.fn();
+    const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate, pickTime: jest.fn() });
+    try {
+      const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+      await openApp(rig, 'schedule');
+      await openClass('XYZ 10 Lecture');
+      // A Tuesday, and Veterans Day, which is a Wednesday.
+      for (const [date, why] of [[new Date(2026, 9, 13), "This class doesn't meet on Tue, Oct 13."], [new Date(2026, 10, 11), "This class doesn't meet on Wed, Nov 11."]] as const) {
+        pickDate.mockResolvedValueOnce(date);
+        await tapText('Skip a day');
+        expect(screen.getByText(why).parent!.parent).toContainElement(screen.getByText('Skip a day'));
+        expect(announced()).toBe(why);
+        expect(screen.queryByLabelText(/after all$/)).toBeNull();
+      }
+      pickDate.mockResolvedValueOnce(new Date(2026, 9, 14));
+      await tapText('Skip a day');
+      expect(screen.queryByText(/doesn't meet/)).toBeNull();
+      await tapLabel('Tuesday');
+      pickDate.mockResolvedValueOnce(new Date(2026, 9, 13));
+      await tapText('Skip a day');
+      await tapText('Save');
+      expect(rig.schedule.stored[0]!.skipDates).toEqual(['2026-10-13', '2026-10-14']);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('a one-time event can be changed and stays one', async () => {
     const rig = new TestRig({ stored: [once('Visit', '2026-10-30')], now: mondayNoon });
     await openApp(rig, 'schedule');
