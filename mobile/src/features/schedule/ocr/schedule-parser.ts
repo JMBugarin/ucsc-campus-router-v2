@@ -122,6 +122,11 @@ function mergeRepeats(
       continue;
     }
     const other = merged[i]!;
+    if (row.days.length !== other.days.length && (!row.days.length || !other.days.length)) {
+      const known = row.days.length ? row : other;
+      merged[i] = { ...known, confidence: Math.min(other.confidence, row.confidence), issues: new Set([...known.issues, 'guessedDays']) };
+      continue;
+    }
     if (row.days.every((d) => other.days.includes(d))) {
       if (readsFAsE && row.issues.has('guessedDays') && !other.issues.has('guessedDays')) {
         merged[i] = { ...other, confidence: Math.min(other.confidence, row.confidence), issues: new Set([...other.issues, 'guessedDays']) };

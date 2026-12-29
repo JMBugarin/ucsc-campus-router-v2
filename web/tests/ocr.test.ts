@@ -2504,3 +2504,13 @@ it('reads repeated T initials in order with a dated Friday', () => {
   ])
   expect(rows.map((r) => r.days)).toEqual([[1], [3]])
 })
+
+it('extends Monday below a Sunday box in the last column', () => {
+  const rows = positioned([
+    [40, 20, 'Mon'], [340, 20, 'Tue'], [640, 20, 'Wed'], [940, 20, 'Thu'], [1240, 20, 'Fri'], [1540, 20, 'Sat'],
+    [1540, 60, 'CSE 30'], [1540, 90, '08:00 - 09:00'], [1540, 120, 'Oakes 222'],
+    [1540, 210, 'Sun'],
+    [40, 250, 'HIS 10'], [40, 280, '10:00 - 11:00'], [40, 310, 'Oakes 222'],
+  ])
+  expect(rows.find((r) => r.course === 'HIS 10')?.days).toEqual([0])
+})

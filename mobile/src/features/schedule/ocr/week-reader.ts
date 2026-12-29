@@ -272,13 +272,26 @@ export function readWeek(all: readonly Token[], h: number, notes: string[], read
   const project = (x: number) => x - Math.floor((x - low) / width) * width;
   const origins = [key === 'center' ? fit.places[0]! - width / 2 : high, low, high,
     ...content.flatMap((t) => [project(t.left), project(t.right)])].filter((x) => x >= low && x <= high);
-  const left = origins.sort((a, b) => cut(a) - cut(b))[0];
+  const runs = visualLines(content, h).flatMap((line) => lineParts(line, h));
+  const crossed = (left: number) => runs.filter((part) => part.left < left ||
+    Math.floor((part.left - left) / width) !== Math.floor((part.right - left) / width)).length;
+  const left = origins.sort((a, b) => cut(a) - cut(b) || crossed(a) - crossed(b))[0];
+  const stacked = bands[0]!.names.length >= 5;
   return bands.flatMap(({ line, names: labels }, i) => {
     const bottom = bands[i + 1]?.line.top ?? Infinity;
-    const part = tokens.filter((t) => t.box.centerY >= line.top && t.box.centerY < bottom);
     if (left === undefined || !Number.isFinite(width) || cut(left) > content.length / 20) {
-      return singleWeek(part, h, notes, true, readsFAsE);
+      const part = tokens.filter((t) => t.box.centerY >= line.top && t.box.centerY < bottom);
+      const rows = singleWeek(part, h, notes, true, readsFAsE);
+      return rows.length ? rows : readBlocks(part.filter((t) => t.top > line.bottom), h, notes, readsFAsE);
     }
+    const part = content.filter((t) => {
+      if (t.top <= line.bottom) return false;
+      if (!stacked) return t.box.centerY < bottom;
+      const index = Math.floor((t.box.centerX - left) / width);
+      const here = (n: Name) => column(n[key]) === index;
+      if (i && !labels.some(here)) return false;
+      return !bands.slice(i + 1).some((b) => b.line.top <= t.box.centerY && b.names.some(here));
+    });
     const boxes = new Map<number, Token[]>();
     for (const t of part) {
       if (t.top <= line.bottom) continue;

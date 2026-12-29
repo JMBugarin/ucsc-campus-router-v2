@@ -140,6 +140,11 @@ function mergeRepeats(rows: ParsedRow[], notes: string[], isSame = (a: ParsedRow
       continue
     }
     const other = merged[i]
+    if (row.days.length !== other.days.length && (!row.days.length || !other.days.length)) {
+      const known = row.days.length ? row : other
+      merged[i] = { ...known, confidence: Math.min(other.confidence, row.confidence), issues: new Set([...known.issues, 'guessedDays']) }
+      continue
+    }
     if (row.days.every((d) => other.days.includes(d))) repeats++
     else if (row.course && row.days.every((d) => !other.days.includes(d))) {
       const [section, component] = [other.section || row.section, other.component || row.component]
