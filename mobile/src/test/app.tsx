@@ -33,11 +33,12 @@ export function answerMeasurements(x = 0, y = 0, width = 320, height = 48) {
   methods.measureInWindow.mockImplementation((callback) => callback(x, y, width, height));
 }
 
-/** Opens the whole app on [tab] with the rig's fakes, as the Flutter tests' `open` did. */
-export async function openApp(rig: TestRig, tab: Tab = 'today', before?: (services: AppServices) => void): Promise<AppServices> {
+/** Opens the whole app on [tab] with the rig's fakes, as the Flutter tests' `open` did. `first` is where the app itself starts. */
+export async function openApp(rig: TestRig, tab: Tab | 'first' = 'today', before?: (services: AppServices) => void): Promise<AppServices> {
   answerMeasurements();
   const services = rig.appServices();
   before?.(services);
+  const openToday = tab === 'first' && (await services.schedule.meetings()).length > 0;
   const { supported, ...look } = rig.look;
   const environment = { current: async () => look, listen: () => () => {} };
   function Root() {
@@ -45,7 +46,7 @@ export async function openApp(rig: TestRig, tab: Tab = 'today', before?: (servic
       <GestureHandlerRootView>
         <LookProvider supported={supported} environment={environment}>
           <ServicesProvider services={services}>
-            <AppShell />
+            <AppShell openToday={openToday} />
           </ServicesProvider>
         </LookProvider>
       </GestureHandlerRootView>
@@ -62,7 +63,7 @@ export async function openApp(rig: TestRig, tab: Tab = 'today', before?: (servic
       '(tabs)/schedule': ScheduleRoute,
       '(tabs)/settings': SettingsRoute,
     },
-    { initialUrl: tabPaths[tab] },
+    { initialUrl: tab === 'first' ? '/' : tabPaths[tab] },
   );
   await settle();
   return services;
