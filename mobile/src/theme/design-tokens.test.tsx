@@ -1,9 +1,11 @@
 import { render, renderHook, screen } from '@testing-library/react-native';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
-import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
+import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
+import { GlassIconButton, GlassSearchField } from '@/components/controls';
+import { OutlinedField, SwitchTrack } from '@/components/fields';
 import { Text } from '@/components/text';
 import { on, parse, ratio, type Rgb } from '@/test/contrast';
 import { categoryColors, categoryInk, darkColors, lightColors, secondLine, toneColor, toneWash, withAlpha, type AppColors, type Category, type ColorToken } from '@/theme/colors';
@@ -66,11 +68,21 @@ describe('the colors are those of the web app', () => {
       expect(mine.a).toBeCloseTo(a, 2);
     }
   });
+
+  it('but the line of the accent is opaque in light, where the web has less than 3:1', () => {
+    const strength = Number(/--accent-line: rgb\(var\(--accent-rgb\) \/ ([\d.]+)\)/.exec(css)![1]);
+    expect(darkColors.accentLine).toBe(withAlpha(darkColors.accentFill, strength));
+    expect(lightColors.accentLine).toBe(lightColors.accentFill);
+    expect(ratio(withAlpha(lightColors.accentFill, strength), parse(lightColors.solidBottom).rgb)).toBeLessThan(3);
+  });
 });
 
 describe.each(themes)('contrast in the %s theme', (theme, c, map) => {
   const solid = [c.solidTop, c.solidBottom, c.bgCanvas].map((color) => parse(color).rgb);
   const glass = mapColors(map).flatMap((back) => [on(on(back, c.glassTop), c.sheen), on(back, c.glassTop), on(back, c.glassBottom)]);
+  const page = [...mapColors(map), ...glass].map((back) => on(back, c.scrim));
+  const dialog = page.flatMap((back) => [on(back, withAlpha(c.solidTop, 0.9)), on(back, withAlpha(c.solidBottom, 0.94))]);
+  const surfaces = [...solid, ...glass, ...dialog];
   const washes = (['accent', 'success', 'warning', 'danger'] as const).map((tone) => toneWash(c, tone).wash);
 
   it.each([['solid surfaces', solid], ['glass over the worst color of the map', glass]])('text on %s is at least 4.5:1', (_where, backs) => {
@@ -111,21 +123,98 @@ describe.each(themes)('contrast in the %s theme', (theme, c, map) => {
         <TextButton label="Quiet" onPress={null} />
       </>,
     );
-    const page = [...mapColors(map), ...glass].map((back) => on(back, c.scrim));
-    const dialog = page.flatMap((back) => [on(back, withAlpha(c.solidTop, 0.9)), on(back, withAlpha(c.solidBottom, 0.94))]);
     for (const name of ['Main', 'Second', 'Quiet']) {
       const face = StyleSheet.flatten(screen.getByRole('button', { name }).props.style as ViewStyle)!.backgroundColor as string;
       const ink = StyleSheet.flatten(screen.getByText(name).props.style as TextStyle)!.color as string;
-      for (const back of [...solid, ...glass, ...dialog]) {
+      for (const back of surfaces) {
         for (const under of [back, on(back, c.fill)]) expect(ratio(ink, on(under, face))).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+
+  it('selected text in a field on Android is at least 4.5:1, and its handles 3:1', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    colorScheme.mockReturnValue(theme);
+    await render(
+      <>
+        <OutlinedField label="Room" value="Form" onChangeText={() => {}} />
+        <GlassSearchField value="Search" onChangeText={() => {}} onClear={() => {}} />
+      </>,
+    );
+    for (const text of ['Form', 'Search']) {
+      const { selectionColor, selectionHandleColor, cursorColor, style } = screen.getByDisplayValue(text).props;
+      const ink = StyleSheet.flatten(style as TextStyle)!.color as string;
+      for (const back of surfaces) {
+        const field = on(back, c.fill);
+        expect(ratio(ink, on(field, selectionColor))).toBeGreaterThanOrEqual(4.5);
+        for (const mark of [selectionHandleColor, cursorColor]) expect(ratio(mark, field)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('the icon of a button that is off is at least 4.5:1, and not that of one that works', async () => {
+    colorScheme.mockReturnValue(theme);
+    const buttons = (onPress: (() => void) | null) => (
+      <>
+        <IconButton icon="back" tooltip="Plain" onPress={onPress} />
+        <GlassIconButton icon="week" tooltip="Framed" onPress={onPress} />
+      </>
+    );
+    const { rerender } = await render(buttons(() => {}));
+    const ink = (name: string) => {
+      const [line] = screen.getByTestId(`icon-${name}`, { includeHiddenElements: true }).queryAll((n) => n.type === 'RNSVGPath');
+      const argb = (line!.props.stroke.payload as number).toString(16);
+      return `#${argb.slice(2)}${argb.slice(0, 2)}`;
+    };
+    const working = ['back', 'week'].map(ink);
+    await rerender(buttons(null));
+    for (const [i, name] of ['back', 'week'].entries()) {
+      expect(ink(name)).not.toBe(working[i]);
+      for (const back of surfaces) expect(ratio(ink(name), on(back, c.fillOff))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('the shape of a switch is at least 3:1 in each state, and one that is off differs from one that works', async () => {
+    colorScheme.mockReturnValue(theme);
+    const drawn = async (value: boolean, enabled: boolean) => {
+      const { unmount } = await render(<SwitchTrack value={value} enabled={enabled} />);
+      const track = screen.root!;
+      const [face, thumb] = [track, track.children[0] as typeof track].map((view) => StyleSheet.flatten(view.props.style as ViewStyle)!);
+      await unmount();
+      expect([face!.opacity, thumb!.opacity]).toEqual([undefined, undefined]);
+      return { face: face!.backgroundColor as string, line: face!.outlineColor as string | undefined, thumb: thumb!.backgroundColor as string };
+    };
+    const live = { on: await drawn(true, true), off: await drawn(false, true) };
+    const still = { on: await drawn(true, false), off: await drawn(false, false) };
+    for (const back of surfaces.flatMap((b) => [b, on(b, c.fill)])) {
+      for (const { face } of [live.on, still.on]) expect(ratio(face, back)).toBeGreaterThanOrEqual(3);
+      for (const { face, line } of [live.off, still.off]) {
+        expect(ratio(line!, back)).toBeGreaterThanOrEqual(3);
+        expect(ratio(line!, on(back, face))).toBeGreaterThanOrEqual(3);
+      }
+      for (const { face, thumb } of [still.on, still.off]) expect(ratio(thumb, on(back, face))).toBeGreaterThanOrEqual(3);
+    }
+    expect(still.on.face).not.toBe(live.on.face);
+    expect(still.off.thumb).not.toBe(live.off.thumb);
   });
 
   it('icons and dots are at least 3:1', () => {
     for (const back of [...solid, ...glass]) {
       for (const tone of ['accent', 'warning', 'danger'] as const) expect(ratio(toneColor(c, tone), back)).toBeGreaterThanOrEqual(3);
       expect(ratio(c.accentFill, on(back, c.accentTint))).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("a day in the accent of the iPhone's calendar is at least 4.5:1, also on a tint of it", () => {
+    for (const back of [...solid, ...dialog]) {
+      expect(ratio(c.accentPicker, back)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(c.accentPicker, on(back, withAlpha(c.accentPicker, 0.12)))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('the line of what is chosen is at least 3:1 to the panel, to a card and to its own fill', () => {
+    for (const back of surfaces) {
+      for (const beside of [back, on(back, c.fill), on(back, c.accentTint)]) expect(ratio(c.accentLine, beside)).toBeGreaterThanOrEqual(3);
     }
   });
 

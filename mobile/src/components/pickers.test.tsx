@@ -10,6 +10,7 @@ import { onItsSide, windows } from '@/test/landscape';
 import { myUcscPage, sampleCourses } from '@/test/ocr-pages';
 import { TestRig } from '@/test/rig';
 import { escape } from '@/test/voice-over';
+import { lightColors } from '@/theme/colors';
 import { useTheme } from '@/theme/use-theme';
 
 import { OverlayHost } from './overlay';
@@ -114,6 +115,7 @@ it('presents the iOS date picker inside Add a class and returns the chosen date'
   await tapText('Sep 24, 2026');
   expect(modalDepth(screen.getByText('Select date'))).toBe(2);
   const input = screen.container.queryAll((node) => typeof node.type === 'string' && node.props.mode === 'date' && node.props.onChange)[0]!;
+  expect(input.props.accentColor).toBe(lightColors.accentPicker);
   await fireEvent(input, 'change', { nativeEvent: { timestamp: new Date(2026, 8, 28).getTime() } });
   await tapText('OK');
   expect(screen.getByText('Sep 28, 2026')).toBeOnTheScreen();

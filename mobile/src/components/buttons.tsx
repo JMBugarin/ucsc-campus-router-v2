@@ -6,9 +6,6 @@ import { edge, elevation, radii, space } from '@/theme/scale';
 import { roles, type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
-/** The strength of an icon or a switch that does nothing now. Text is never faded: it gets other colors. */
-export const disabledOpacity = 0.4;
-
 /** The 48 points of touch that Android asks for reach this far past a button of 44. */
 export const touchInset = (48 - space.tapMin) / 2;
 
@@ -120,8 +117,8 @@ export function IconButton({
         onPress={enabled ? onPress : undefined}
         onLongPress={show}
         hitSlop={touchInset}
-        style={({ pressed }) => [styles.iconButton, pressed && { backgroundColor: c.fillPress }, !enabled && styles.disabled]}>
-        <Icon name={icon} size={size} color={color ?? c.labelPrimary} />
+        style={({ pressed }) => [styles.iconButton, pressed && { backgroundColor: c.fillPress }, !enabled && { backgroundColor: c.fillOff }]}>
+        <Icon name={icon} size={size} color={enabled ? (color ?? c.labelPrimary) : c.labelSecondary} />
       </Pressable>
       {bubble}
     </View>
@@ -144,7 +141,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   pressed: { backgroundColor: '#0000001F' },
-  disabled: { opacity: disabledOpacity },
   label: { textAlign: 'center', flexShrink: 1 },
   touch: { padding: touchInset },
   iconButton: {

@@ -19,7 +19,10 @@ export type AppColors = {
   readonly accentFillEnd: string;
   readonly accentOnFill: string;
   readonly accentTint: string;
+  /** The edge of what is chosen or in use. In light it is stronger than the web's, for 3:1. */
   readonly accentLine: string;
+  /** The accent of the iPhone's own calendar, which writes days in it, also on a light tint of it. */
+  readonly accentPicker: string;
   readonly success: string;
   readonly warning: string;
   readonly danger: string;
@@ -35,7 +38,6 @@ export type AppColors = {
   readonly shadow: string;
   readonly scrim: string;
   readonly thumb: string;
-  readonly thumbEdge: string;
 };
 
 export type ColorToken = keyof AppColors;
@@ -61,7 +63,8 @@ export const lightColors: AppColors = {
   accentFillEnd: rgb(0, 113, 227),
   accentOnFill: rgb(255, 255, 255),
   accentTint: rgb(0, 113, 227, 0.14),
-  accentLine: rgb(0, 113, 227, 0.7),
+  accentLine: rgb(0, 113, 227),
+  accentPicker: rgb(0, 82, 163),
   success: rgb(26, 150, 66),
   warning: rgb(176, 108, 0),
   danger: rgb(210, 30, 40),
@@ -77,7 +80,6 @@ export const lightColors: AppColors = {
   shadow: rgb(20, 30, 60),
   scrim: rgb(5, 10, 20, 0.42),
   thumb: rgb(255, 255, 255, 0.96),
-  thumbEdge: rgb(20, 30, 60, 0.08),
 };
 
 export const darkColors: AppColors = {
@@ -97,6 +99,7 @@ export const darkColors: AppColors = {
   accentOnFill: rgb(4, 22, 34),
   accentTint: rgb(90, 200, 250, 0.14),
   accentLine: rgb(90, 200, 250, 0.7),
+  accentPicker: rgb(90, 200, 250),
   success: rgb(48, 209, 88),
   warning: rgb(255, 214, 10),
   danger: rgb(255, 105, 97),
@@ -112,7 +115,6 @@ export const darkColors: AppColors = {
   shadow: rgb(2, 6, 18),
   scrim: rgb(5, 10, 20, 0.42),
   thumb: rgb(255, 255, 255, 0.18),
-  thumbEdge: rgb(255, 255, 255, 0.2),
 };
 
 /** What a color says: the accent for plain information, the others for a status. */
@@ -126,13 +128,13 @@ export const toneWash = (c: AppColors, tone: Tone) => ({
   line: withAlpha(toneColor(c, tone), 0.34),
 });
 
-/** The colors of the place categories on the map, for the tile behind a row's icon. */
+/** The colors of the place categories: the markers on the map (`scripts/make_map_markers.mjs`) and the tile behind a row's icon. */
 export const categoryColors = {
   academic: '#3A78C8',
   college: '#2E8F6B',
   library: '#8A5BC4',
   dining: '#D1782A',
-  landmark: '#C2923A',
+  landmark: '#B08030', // darker than the web's, for the white star
   transit: '#2A8FA8',
   parking: '#6F7D92',
   room: '#1F5FAE',

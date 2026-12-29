@@ -52,6 +52,7 @@ On December 26, 2026, before the new look, I also checked these on both phones:
 - A screen reader can't reach a single pin, because the map draws its pins itself. The map offers each class of the day as an action instead, and each class in Today opens the same page. I have not tried those actions with TalkBack or VoiceOver.
 - On Android, changing the phone's text size, display size or language while Classmap is open starts its screen again. It opens on Today, or on the map if you have no classes, and an import you haven't saved is gone. Saved classes stay.
 - On an iPhone, if you change the text size from the largest to normal while Classmap is open, the example text in the Course field sits too low until you open the app again.
+- The iPhone's calendar writes the names of the weekdays in a gray of its own, which has 3.3:1 on the light dialog. The app can't change it.
 - I have not tried a physical phone since the new look, VoiceOver itself, a picture taken with a phone's camera, or an Android version before 16.
 
 ## Bus stops and room feedback on both phones

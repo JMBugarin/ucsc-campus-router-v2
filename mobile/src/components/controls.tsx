@@ -12,8 +12,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { disabledOpacity, IconButton, useTooltip } from '@/components/buttons';
-import { startOfText } from '@/components/fields';
+import { IconButton, useTooltip } from '@/components/buttons';
+import { selectionColors, startOfText } from '@/components/fields';
 import { GlassSurface } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
 import { useReduceMotion } from '@/theme/accessibility';
@@ -28,7 +28,7 @@ export function GlassIconButton({ icon, tooltip, onPress }: { icon: IconName; to
   const enabled = onPress !== null;
   return (
     <View>
-      <GlassSurface elevation="raised" radius={radii.control} style={[styles.iconFace, !enabled && styles.disabled]}>
+      <GlassSurface elevation="raised" radius={radii.control} style={[styles.iconFace, !enabled && { backgroundColor: c.fillOff, outlineWidth: 0 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={tooltip}
@@ -37,7 +37,7 @@ export function GlassIconButton({ icon, tooltip, onPress }: { icon: IconName; to
           onPress={onPress ?? undefined}
           onLongPress={show}
           style={({ pressed }) => [styles.iconTouch, pressed && { backgroundColor: c.fillPress }]}>
-          <Icon name={icon} color={c.labelPrimary} />
+          <Icon name={icon} color={enabled ? c.labelPrimary : c.labelSecondary} />
         </Pressable>
       </GlassSurface>
       {bubble}
@@ -87,8 +87,7 @@ export function GlassSearchField({
         onBlur={() => setFocused(false)}
         autoCapitalize="none"
         autoCorrect={false}
-        selectionColor={c.accentFill}
-        cursorColor={c.accentFill}
+        {...selectionColors(c)}
         style={[inputText, styles.searchInput, { color: c.labelPrimary }]}
       />
       {value.length > 0 ? (
@@ -131,7 +130,7 @@ export function SegmentedControl<T>({
           style={[
             styles.thumb,
             { width: step, backgroundColor: c.thumb, transform: [{ translateX: Animated.multiply(place, step) }] },
-            edge(c.thumbEdge),
+            edge(c.accentLine),
           ]}
         />
       ) : null}
@@ -244,7 +243,6 @@ export function TwoUp({ first, second, style }: { first: ReactNode; second?: Rea
 }
 
 const styles = StyleSheet.create({
-  disabled: { opacity: disabledOpacity },
   iconFace: { width: space.tapMin, height: space.tapMin },
   iconTouch: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radii.control },
   search: { minHeight: 52, flexDirection: 'row', alignItems: 'center' },

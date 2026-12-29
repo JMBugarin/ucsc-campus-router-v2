@@ -41,13 +41,18 @@ Differences, on purpose: the web blur is `blur(26px)` with a small brightness an
 
 ### The same design in the phone app
 
-Both apps have one look: the campus map behind every page, one glass panel over it, and the same colors, type weights, radii, icons, motion and words. The phone app imports the map style from `web/src/map/style.ts`, and `mobile/src/theme/design-tokens.test.tsx` compares each color with `tokens.css`. After a change here, run its tests and `node scripts/make_map_markers.mjs`.
+Both apps have one look: the campus map behind every page, one glass panel over it, and the same colors, type weights, radii, icons, motion and words. The phone app imports the map style from `web/src/map/style.ts`, and `mobile/src/theme/design-tokens.test.tsx` compares each color with `tokens.css`, except the accent line below. After a change here, run its tests and `node scripts/make_map_markers.mjs`.
 
 | On the phone | Why it differs |
 |---|---|
 | The tabs are at the bottom of the panel, with Settings as the fourth | A phone is held there. The tabs go away while the keyboard is open |
 | The glass has a stronger tint | The blur on a phone has no brightness filter, and text needs a contrast of 4.5:1 over every map color |
 | On the map, the parking counts, the day's classes and the names of water are darker | They had less than 4.5:1 there. `mobile/src/features/map/map-style.ts` sets their colors |
+| The marker and the row icon of a landmark are a darker gold | The white star had 2.8:1 on the web's |
+| The chosen part of a segmented control has the line of the accent | Its white thumb has 1.2:1 in light |
+| In light, the line around what is chosen or in use is the full accent | At the web's 70 percent it had 2.3:1 to 2.7:1 there, and only this line shows what is chosen |
+| In light, the phones' own date and time pickers have a darker accent | Android writes on it in white at 70 percent, and the iPhone's calendar writes days in it |
+| A control that is off gets gray colors of its own, and a switch set to off has a gray line | The web app fades it to 40 percent, which left less than 3:1 |
 | Android, and an iPhone before iOS 26, draw opaque panels | The app has no blur there, so its panels look like "Opaque panels" on the web |
 | The largest type sizes are bigger, and rows go below each other | Text follows the phone's own size setting, up to 200 percent on Android and 357 percent on an iPhone |
 | Walk there and Bus instead of Directions | The phone's maps app does the directions |

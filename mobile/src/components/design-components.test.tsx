@@ -242,19 +242,17 @@ describe.each(looks)('components in %s', (look) => {
     expect(screen.getByText('Locate me', { includeHiddenElements: true })).toBeTruthy();
   });
 
-  it('GlassIconButton that is off fades its icon and not the words of its tooltip', async () => {
+  it('GlassIconButton that is off has a quiet icon without a line, and strong words in its tooltip', async () => {
     const button = (onPress: (() => void) | null) => <GlassIconButton icon="week" tooltip="Week" onPress={onPress} />;
     const { rerender } = await render(button(() => {}));
     await fireEvent(screen.getByRole('button', { name: 'Week' }), 'longPress');
     await rerender(button(null));
     expect(screen.getByRole('button', { name: 'Week' })).toBeDisabled();
-    const strength = (from: TestInstance) => {
-      let least = 1;
-      for (let at: TestInstance | null = from; at !== null; at = at.parent) least *= Number(styleOf(at.props.style).opacity ?? 1);
-      return least;
-    };
-    expect(strength(screen.getByTestId('icon-week', { includeHiddenElements: true }))).toBe(0.4);
-    expect(strength(screen.getByText('Week', { includeHiddenElements: true }))).toBe(1);
+    const icon = screen.getByTestId('icon-week', { includeHiddenElements: true });
+    for (const from of [icon, screen.getByText('Week', { includeHiddenElements: true })]) {
+      for (let at: TestInstance | null = from; at !== null; at = at.parent) expect(styleOf(at.props.style).opacity ?? 1).toBe(1);
+    }
+    expect(screen.container.queryAll((n) => styleOf(n.props.style).width === 44)[0]).toHaveStyle({ backgroundColor: lightColors.fillOff, outlineWidth: 0 });
   });
 
   it('GlassSearchField: hint, typing, clear', async () => {
@@ -329,7 +327,7 @@ describe.each(looks)('components in %s', (look) => {
     expect(styleOf(screen.getByRole('button', { name: 'Walk' }).props.style).minHeight).toBeGreaterThanOrEqual(44);
     const control = screen.getByRole('button', { name: 'Bus' }).parent!;
     await fireEvent(control, 'layout', { nativeEvent: { layout: { width: 304 } } });
-    expect(control.children[0]).toHaveStyle({ width: 150, transform: [{ translateX: 150 }] });
+    expect(control.children[0]).toHaveStyle({ width: 150, transform: [{ translateX: 150 }], outlineColor: (look === 'dark' ? darkColors : lightColors).accentLine });
     await fireEvent.press(screen.getByText('Walk'));
     expect(picked).toBe('walk');
   });
