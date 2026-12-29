@@ -2514,3 +2514,12 @@ it('extends Monday below a Sunday box in the last column', () => {
   ])
   expect(rows.find((r) => r.course === 'HIS 10')?.days).toEqual([0])
 })
+
+it('keeps consecutive classes in one day box', () => {
+  const rows = positioned([
+    [40, 20, 'Mon'], [520, 20, 'Tue'], [1000, 20, 'Wed'],
+    [40, 70, 'ECON 113 8 – 9:35am Classroom Unit 002'], [40, 100, 'WRIT 2 11:40am – 1:15pm Oakes 105'],
+    [520, 180, 'ART 20'], [520, 210, '10:00 - 11:00'], [520, 240, 'Oakes 222'],
+  ])
+  expect(rows.map((r) => r.course)).toContain('WRIT 2')
+})

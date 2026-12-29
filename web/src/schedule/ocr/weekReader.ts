@@ -121,7 +121,7 @@ function unwrap(lines: VisualLine[], h: number): VisualLine[] {
     // the edge of the block is read as a character after the dash
     if (/[-–] ?[1Il|]$/.test(line.text) && hasClock(after)) line = withoutEnd(line)
     const goesOn = /^[ap]m$/i.test(after) || (!findTimeRange(line.text) && findTimeRange(`${line.text} ${after}`))
-    if (hasClock(line.text) && goesOn) line = joined(line, lines[++i], h)
+    if (hasClock(line.text) && goesOn && !findTimeRange(after)) line = joined(line, lines[++i], h)
     const range = findTimeRange(line.text)
     if (range && /[a-z]/i.test(line.text.slice(range.to)) && ROOM_NUMBER.test(lines[i + 1]?.text ?? '')) {
       line = joined(line, lines[++i], h)
