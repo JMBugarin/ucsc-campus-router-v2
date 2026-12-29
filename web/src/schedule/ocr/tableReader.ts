@@ -301,7 +301,7 @@ function leaveMenu(lines: VisualLine[], band: Band, previous: Band | undefined, 
     const words = l.tokens.filter(isBeside).map((t) => t.text)
     return l.top > title.bottom && (TITLE_START.test(words.join(' ')) || words.some((w) => DATE_WORD.test(w)))
   }
-  if (beside.length === 0 || !beside.every((c) => c.kind === 'course' || c.kind === 'dates') || lines.some(isCell)) return
+  if (!band.lines.some((l) => l.tokens.some((t) => isBeside(t) && isHeaderWord(word(t)))) || !beside.every((c) => c.kind === 'course' || c.kind === 'dates') || lines.some(isCell)) return
   const own = band.lines.map((l) => l.tokens.filter((t) => !isBeside(t))).filter((tokens) => tokens.some((t) => isHeaderWord(word(t))))
   band.lines = own.map((tokens) => new VisualLine(tokens))
   band.columns = columnsOf(own.flat(), h)

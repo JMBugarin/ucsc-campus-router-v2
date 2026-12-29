@@ -1597,6 +1597,7 @@ describe('the tables of MyUCSC', () => {
   it('a menu on the left whose words are headings too', () => {
     expect(twoTables({ 20: 'Enrollment Dates' }, headings, headings)).toEqual(twoClasses);
     expect(twoTables({ 20: 'Enrollment Dates', 400: 'Dropped 5.00' }, headings, headings)).toEqual(twoClasses.slice(1));
+    expect(twoTables({ 20: 'Class Search', 400: 'Dropped 5.00' }, headings, headings)).toEqual(twoClasses.slice(1));
     expect(twoTables({}, headings, { 20: 'Browse Course Catalog', ...headings })).toEqual(twoClasses);
   });
 
