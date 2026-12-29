@@ -86,10 +86,12 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
         <MapCredit />
       </CampusMap>
       {/* The clock and the battery stay readable over the names on the map. */}
-      <View
-        pointerEvents="none"
-        style={[styles.veil, { height: top, backgroundImage: `linear-gradient(to bottom, ${withAlpha(land, 0.92)} 0%, ${withAlpha(land, 0.88)} 74%, ${withAlpha(land, 0)} 100%)` }]}
-      />
+      {safe.top > 0 ? (
+        <View
+          pointerEvents="none"
+          style={[styles.veil, { height: top, backgroundImage: `linear-gradient(to bottom, ${withAlpha(land, 0.92)} 0%, ${withAlpha(land, 0.88)} 74%, ${withAlpha(land, 0)} 100%)` }]}
+        />
+      ) : null}
     </View>
   );
 }
