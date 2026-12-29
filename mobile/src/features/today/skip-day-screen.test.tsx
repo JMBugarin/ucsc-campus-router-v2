@@ -88,6 +88,25 @@ describe('skipping a day on Today', () => {
     expect(only(rig.schedule.stored)).toMatchObject({ location: 'Thim Lecture 003', skipDates: [] });
   });
 
+  it('a class that waits for Undo does not open over another page', async () => {
+    const rig = rigFor();
+    await openApp(rig);
+    await skipFromMenu('XYZ 10 Lecture');
+    await goToTab('Schedule');
+    const hold = Promise.withResolvers<void>();
+    rig.schedule.saveHold = hold.promise;
+    await tapText('Undo');
+    await tap(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[0]!);
+    await goToTab('Settings');
+    hold.resolve();
+    await settle();
+    expect(only(rig.schedule.stored).skipDates).toEqual([]);
+    expect(screen.queryByText('Edit class')).toBeNull();
+    await goToTab('Schedule');
+    await tap(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[0]!);
+    expect(screen.getByText('Edit class')).toBeOnTheScreen();
+  });
+
   it('says so when the phone cannot store the skipped day or its Undo, and can try again', async () => {
     const failed = "Couldn't save your classes on this phone.";
     const rig = rigFor();

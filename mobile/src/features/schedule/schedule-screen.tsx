@@ -1,3 +1,4 @@
+import { useNavigation } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -36,6 +37,7 @@ import { useStoreChange } from './use-store-change';
 export function ScheduleScreen() {
   const s = useServices();
   const { open } = useOverlay();
+  const navigation = useNavigation();
   const alone = useAlone();
   const store = useStoreChange();
   const snackbar = useSnackbar();
@@ -122,7 +124,7 @@ export function ScheduleScreen() {
   const change = async (row: Meeting) => {
     // An Undo or a Try again can still be on its way to the phone.
     const meeting = await s.schedule.asSaved(row);
-    if (meeting === null) return;
+    if (meeting === null || !navigation.isFocused()) return;
     const result = await open<Edit>((close) => (
       <ClassEditor title="Edit class" initial={ClassDraft.fromMeeting(meeting)} saveLabel="Save" removeLabel="Delete class" saved onceAllowed close={close} />
     ));
