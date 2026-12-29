@@ -175,8 +175,72 @@ function readBlocks(words: readonly Token[], h: number, notes: string[], readsFA
  */
 export function readWeek(all: readonly Token[], h: number, notes: string[], readsFAsE = false): RawRow[] {
   const tokens = withoutHours(all, h);
+  const lines = visualLines(tokens, h);
+  const bands = lines.flatMap((line) => {
+    const names = line.tokens.flatMap((t) => {
+      const days = findDays(t.text)?.days;
+      return days?.length === 1 ? [{ day: days[0]!, left: t.left, right: t.right, center: t.box.centerX }] : [];
+    });
+    const onlyNames = line.tokens.every((t) => /^\d{1,2}$/.test(t.text) || findDays(t.text)?.days.length === 1);
+    return names.length && onlyNames ? [{ line, names }] : [];
+  });
+  const names = bands.flatMap((b) => b.names);
+  if (bands.length < 2 || names.length < 3 || new Set(names.map((n) => n.day)).size !== names.length) {
+    return singleWeek(tokens, h, notes, tokens.length < all.length, readsFAsE);
+  }
+
+  // Estimate the common columns without assuming the days run across the page.
+  const fits = (['left', 'center', 'right'] as const).map((key) => {
+    const places: number[] = [];
+    let error = 0;
+    for (const x of names.map((n) => n[key]).sort((a, b) => a - b)) {
+      const last = places.at(-1);
+      if (last === undefined || x - last > 1.5 * h) places.push(x);
+      else error += x - last;
+    }
+    const width = Math.min(...places.slice(1).map((x, i) => x - places[i]!));
+    return { key, places, width, error };
+  });
+  const fit = fits.sort((a, b) => a.places.length - b.places.length || a.error - b.error)[0]!;
+  const { width, key } = fit;
+  const column = (x: number) => Math.round((x - fit.places[0]!) / width);
+  const content = tokens.filter((t) => t.top > bands[0]!.line.bottom && !bands.some((b) => b.line.tokens.includes(t)));
+  const low = Math.max(...names.map((n) => n.right - (column(n[key]) + 1) * width));
+  const high = Math.min(...names.map((n) => n.left - column(n[key]) * width));
+  const cut = (left: number) => content.filter((t) => Math.floor((t.left - left) / width) !== Math.floor((t.right - left) / width)).length;
+  const project = (x: number) => x - Math.floor((x - low) / width) * width;
+  const origins = [key === 'center' ? fit.places[0]! - width / 2 : high, low, high,
+    ...content.flatMap((t) => [project(t.left), project(t.right)])].filter((x) => x >= low && x <= high);
+  const left = origins.sort((a, b) => cut(a) - cut(b))[0];
+  return bands.flatMap(({ line, names: labels }, i) => {
+    const bottom = bands[i + 1]?.line.top ?? Infinity;
+    const part = tokens.filter((t) => t.box.centerY >= line.top && t.box.centerY < bottom);
+    if (left === undefined || !Number.isFinite(width) || cut(left) > content.length / 20) {
+      return singleWeek(part, h, notes, true, readsFAsE);
+    }
+    const boxes = new Map<number, Token[]>();
+    for (const t of part) {
+      if (t.top <= line.bottom) continue;
+      const index = Math.floor((t.box.centerX - left) / width);
+      const box = boxes.get(index) ?? [];
+      box.push(t);
+      boxes.set(index, box);
+    }
+    return [...boxes].flatMap(([index, box]) => {
+      const label = labels.find((n) => column(n[key]) === index);
+      const rows = readBlocks(box, h, notes, readsFAsE);
+      for (const row of rows) {
+        if (label) row.cells.set('days', dayCodes[label.day]!);
+        else row.cells.delete('days');
+      }
+      return rows;
+    });
+  });
+}
+
+function singleWeek(tokens: Token[], h: number, notes: string[], hasHours: boolean, readsFAsE: boolean): RawRow[] {
   const week = findWeek(visualLines(tokens, h), tokens, h);
-  if (week === null) return tokens.length < all.length ? readBlocks(tokens, h, notes, readsFAsE) : [];
+  if (week === null) return hasHours ? readBlocks(tokens, h, notes, readsFAsE) : [];
   const rows: RawRow[] = [];
   const days = new Set<number>();
   for (let day = -2; day < 7; day++) {

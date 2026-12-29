@@ -3434,3 +3434,12 @@ it('keeps repeated weekday chips out of the Start column', () => {
   ], 10)
   expect(rows.map((r) => r.days)).toEqual([[1, 3], [0, 2], [1, 3]])
 })
+
+it('reads day boxes down a planner including a final Friday alone', () => {
+  const rows = positioned([
+    [40, 20, 'Mon'], [390, 20, 'Thu'], [40, 60, 'CSE 30'], [40, 90, '08:00 - 09:00'], [40, 120, 'Oakes 222'],
+    [40, 210, 'Tue'], [390, 210, 'Wed'], [390, 250, 'HIS 10'], [390, 280, '10:00 - 11:00'], [390, 310, 'Oakes 222'],
+    [40, 400, 'Fri'], [40, 440, 'ART 20'], [40, 470, '12:00 - 13:00'], [40, 500, 'Oakes 222'],
+  ])
+  expect(rows.map((r) => [r.course, r.days])).toEqual([['CSE 30', [0]], ['HIS 10', [2]], ['ART 20', [4]]])
+})
