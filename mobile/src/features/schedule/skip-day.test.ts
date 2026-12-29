@@ -39,15 +39,15 @@ describe('a class that skips days', () => {
 });
 
 describe('the schedule', () => {
-  it('skipping and restoring change the saved class', async () => {
+  it('skipping and its undo change the saved class', async () => {
     const rig = new TestRig({ stored: [meeting()] });
     const { schedule } = rig.services();
     await schedule.meetings();
 
-    expect(await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12')).toBe(true);
+    const undo = await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12');
     expect(rig.schedule.stored[0]!.skipDates).toEqual(['2026-10-14']);
 
-    await schedule.restoreDay(meeting(), '2026-10-14');
+    await undo!();
     expect(rig.schedule.stored[0]!.skipDates).toEqual([]);
   });
 
@@ -55,7 +55,16 @@ describe('the schedule', () => {
     const rig = new TestRig({ stored: [meeting({ course: 'ABC 20' })] });
     const { schedule } = rig.services();
     await schedule.meetings();
-    expect(await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12')).toBe(false);
+    expect(await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12')).toBeNull();
     expect(rig.schedule.stored.map((m) => m.skipDates)).toEqual([[]]);
+  });
+
+  it('a class changed after the skip still gets its day back', async () => {
+    const rig = new TestRig({ stored: [meeting()] });
+    const { schedule } = rig.services();
+    const undo = await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12');
+    await schedule.skipDay(meeting(), '2026-10-21', '2026-10-12');
+    await undo!();
+    expect(rig.schedule.stored.map((m) => m.skipDates)).toEqual([['2026-10-21']]);
   });
 });

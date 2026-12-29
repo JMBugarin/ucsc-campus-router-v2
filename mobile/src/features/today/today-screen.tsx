@@ -252,13 +252,13 @@ export function useSkipClassDay(): (occurrence: Occurrence) => Promise<void> {
   return async (occurrence) => {
     const meeting = occurrence.meeting;
     const day = isoDate(occurrence.start);
-    const skipped = await s.schedule.skipDay(meeting, day, isoDate(pacificTime(s.clock())));
+    const undo = await s.schedule.skipDay(meeting, day, isoDate(pacificTime(s.clock())));
     const label = dayLabel(utcDay(occurrence.start.year, occurrence.start.month, occurrence.start.day));
     snackbar.show({
-      message: skipped
+      message: undo
         ? `Skipped ${occurrence.label} on ${label}.`
         : `Can't skip another day for ${occurrence.label}: too many days are already skipped.`,
-      action: skipped ? { label: 'Undo', onPress: () => void s.schedule.restoreDay(meeting, day) } : undefined,
+      action: undo ? { label: 'Undo', onPress: () => void undo() } : undefined,
     });
   };
 }

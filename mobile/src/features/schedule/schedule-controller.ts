@@ -27,10 +27,18 @@ function answer<T>(waiters: Waiter<T>[], result: AsyncValue<T>): void {
   }
 }
 
-/** Where [meeting] stands in [classes], or -1. Schedules saved by older versions can hold one class twice. */
+const allFields = (m: Meeting) => JSON.stringify(m.toJson());
+
+/**
+ * Where [meeting] stands in [classes], or -1. A schedule can hold one class twice, with another title or other skipped
+ * days, and reading it again makes new objects.
+ */
 function placeIn(classes: readonly Meeting[], meeting: Meeting): number {
-  const i = classes.indexOf(meeting);
-  return i >= 0 ? i : classes.findIndex((m) => meeting.sameClassAs(m));
+  const same = classes.indexOf(meeting);
+  if (same >= 0) return same;
+  const fields = allFields(meeting);
+  const equal = classes.findIndex((m) => allFields(m) === fields);
+  return equal >= 0 ? equal : classes.findIndex((m) => meeting.sameClassAs(m));
 }
 
 /** The saved classes. Each change is saved to the phone before it shows. */
@@ -121,31 +129,31 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
   }
 
   /**
-   * Marks [iso] (`2026-10-21`) as a day [meeting] does not meet. False if there is no room for another skipped date,
-   * or the class is no longer in the schedule.
+   * Marks [iso] (`2026-10-21`) as a day [meeting] does not meet. The answer gives the day back to the same class. Null
+   * if there is no room for another skipped date, or the class is no longer in the schedule.
    */
-  skipDay(meeting: Meeting, iso: string, today: string): Promise<boolean> {
-    return this.update(meeting, (m) => m.skipping(iso, today));
+  async skipDay(meeting: Meeting, iso: string, today: string): Promise<(() => Promise<void>) | null> {
+    const skipped = await this.update(meeting, (m) => m.skipping(iso, today));
+    if (skipped === null) return null;
+    return async () => {
+      await this.update(skipped, (m) => m.meetingOn(iso));
+    };
   }
 
   /** Puts [edited] in the place of [meeting], after checking it. False if [meeting] is no longer in the schedule. */
   async edit(meeting: Meeting, edited: Meeting): Promise<boolean> {
     const [checked] = (await this.repo.clean([edited])).meetings;
-    return this.update(meeting, () => checked ?? null);
+    return (await this.update(meeting, () => checked ?? null)) !== null;
   }
 
-  /** Undoes [skipDay]: the class meets on [iso] again. */
-  async restoreDay(meeting: Meeting, iso: string): Promise<void> {
-    await this.update(meeting, (m) => m.meetingOn(iso));
-  }
-
-  private update(meeting: Meeting, edit: (saved: Meeting) => Meeting | null): Promise<boolean> {
+  /** Puts what [edit] makes of [meeting] in its place, and answers with it. */
+  private update(meeting: Meeting, edit: (saved: Meeting) => Meeting | null): Promise<Meeting | null> {
     return this.change(async (classes) => {
       const i = placeIn(classes, meeting);
       const updated = i < 0 ? null : edit(classes[i]!);
-      if (updated === null) return false;
+      if (updated === null) return null;
       await this.replace(classes.map((m, k) => (k === i ? updated : m)));
-      return true;
+      return updated;
     });
   }
 

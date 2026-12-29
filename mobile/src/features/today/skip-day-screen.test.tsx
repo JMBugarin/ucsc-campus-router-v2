@@ -1,5 +1,6 @@
-import { fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
 
+import { Meeting } from '@/features/schedule/meeting';
 import { answerMeasurements, goToTab, openApp, tap, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { onItsSide } from '@/test/landscape';
@@ -33,6 +34,22 @@ describe('skipping a day on Today', () => {
     await tapText('Undo');
     expect(only(rig.schedule.stored).skipDates).toEqual([]);
     expect(screen.getByLabelText('More for XYZ 10 Lecture')).toBeOnTheScreen();
+  });
+
+  it.each(['in the same list', 'after the schedule is read again'])('Undo gives the day back to the right one of two equal classes, %s', async (when) => {
+    const first = meeting().copyWith({ title: 'First', skipDates: ['2026-10-12'] });
+    const rig = new TestRig({ stored: [first, meeting().copyWith({ title: 'Second' })], now: mondayNoon, remindersOn: true });
+    const { schedule } = await openApp(rig);
+    const skips = () => rig.schedule.stored.map((m) => [m.title, m.skipDates]);
+
+    await skipFromMenu('XYZ 10 Lecture');
+    expect(skips()).toEqual([['First', ['2026-10-12']], ['Second', ['2026-10-12']]]);
+    if (when !== 'in the same list') {
+      rig.schedule.stored = rig.schedule.stored.map((m) => Meeting.fromJson(m.toJson()));
+      await act(() => schedule.reload());
+    }
+    await tapText('Undo');
+    expect(skips()).toEqual([['First', ['2026-10-12']], ['Second', []]]);
   });
 
   it('the menu of a class at the bottom of the screen stays on it, and closes when the phone turns', async () => {
