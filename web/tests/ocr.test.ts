@@ -2494,3 +2494,13 @@ it('reads a room behind a time with separate days', () => {
   ])
   expect(rows[0].location).toBe('Oakes 222')
 })
+
+it('reads repeated T initials in order with a dated Friday', () => {
+  const rows = positioned([
+    [40, 20, 'M'], [390, 20, 'T'], [740, 20, 'W'],
+    [390, 60, 'CSE 30'], [390, 90, '08:00 - 09:00'], [390, 120, 'Oakes 222'],
+    [40, 210, 'T'], [390, 210, 'Friday, January 8'], [740, 210, 'S'],
+    [40, 250, 'HIS 10'], [40, 280, '10:00 - 11:00'], [40, 310, 'Oakes 222'],
+  ])
+  expect(rows.map((r) => r.days)).toEqual([[1], [3]])
+})

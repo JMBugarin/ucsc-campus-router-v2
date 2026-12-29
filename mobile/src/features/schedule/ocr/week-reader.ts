@@ -192,16 +192,54 @@ function readBlocks(words: readonly Token[], h: number, notes: string[], readsFA
 export function readWeek(all: readonly Token[], h: number, notes: string[], readsFAsE = false): RawRow[] {
   const tokens = withoutHours(all, h);
   const lines = visualLines(tokens, h);
-  const bands = lines.flatMap((line) => {
-    const names = line.tokens.flatMap((t) => {
-      const days = findDays(t.text)?.days;
-      return days?.length === 1 ? [{ day: days[0]!, left: t.left, right: t.right, center: t.box.centerX }] : [];
-    });
-    const onlyNames = line.tokens.every((t) => /^\d{1,2}$/.test(t.text) || findDays(t.text)?.days.length === 1);
-    return names.length && onlyNames ? [{ line, names }] : [];
+  const candidates = lines.flatMap((line) => {
+    const names = [];
+    let note = false;
+    for (const part of lineParts(line, h)) {
+      const text = part.text.replace(/,/g, ' ').trim();
+      const words = text.split(/\s+/).filter((w) => !/^(?:\d{1,4}(?:st|nd|rd|th|\/\d{1,2})?|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?$/i.test(w));
+      if (!words.length) continue;
+      const name = words[0]!.toUpperCase();
+      const days = name === 'S' ? [5] : findDays(name)?.days;
+      if (words.length !== 1 || days?.length !== 1) {
+        if (/\d/.test(text) || findDays(text)) return [];
+        note = true;
+        continue;
+      }
+      names.push({ name, day: days[0]!, left: part.left, right: part.right, center: (part.left + part.right) / 2 });
+    }
+    return names.length ? [{ line, names, optional: note && names.length === 1 && names[0]!.name.length === 1 }] : [];
   });
+  let bands = candidates.filter(({ names }, i) => names.length > 1 || /^[TS]$/.test(names[0]!.name) ||
+    !candidates.some((b, j) => (j < i || b.names.length > 1) && b.names.some((n) => n.day === names[0]!.day)));
+  type Name = (typeof bands)[number]['names'][number];
+  const resolve = (list: Name[]) => {
+    const columnOrder = list.slice().sort((a, b) => Math.abs(a.left - b.left) <= 1.5 * h ? 0 : a.left - b.left);
+    for (const order of [list, columnOrder]) {
+      const chosen: number[] = [];
+      for (const [i, n] of order.entries()) {
+        const options = n.name === 'T' ? [1, 3] : n.name === 'S' ? (i ? [5, 6] : [-1]) : [!i && n.day === 6 ? -1 : n.day];
+        const value = options.find((d) => d > (chosen.at(-1) ?? -2));
+        if (value === undefined) break;
+        chosen.push(value);
+      }
+      if (chosen.length === list.length) {
+        order.forEach((n, i) => { n.day = (chosen[i]! + 7) % 7; });
+        return true;
+      }
+    }
+    return false;
+  };
+  if (!resolve(bands.flatMap((b) => b.names))) {
+    const sure = bands.filter((b) => !b.optional);
+    if (sure.length < 2) bands = sure;
+    else for (const b of bands) if (b.optional) b.names[0]!.day = -1;
+    if (!resolve(sure.flatMap((b) => b.names))) {
+      for (const { names } of sure) for (const n of names) if (/^[TS]$/.test(n.name)) n.day = -1;
+    }
+  }
   const names = bands.flatMap((b) => b.names);
-  if (bands.length < 2 || names.length < 3 || new Set(names.map((n) => n.day)).size !== names.length) {
+  if (bands.length < 2 || names.length < 3) {
     return singleWeek(tokens, h, notes, tokens.length < all.length, readsFAsE);
   }
 
@@ -220,6 +258,13 @@ export function readWeek(all: readonly Token[], h: number, notes: string[], read
   const fit = fits.sort((a, b) => a.places.length - b.places.length || a.error - b.error)[0]!;
   const { width, key } = fit;
   const column = (x: number) => Math.round((x - fit.places[0]!) / width);
+  const known = names.filter((n) => n.day >= 0);
+  if (new Set(known.map((n) => n.day)).size !== known.length) {
+    if (known.every((n) => known.every((other) => column(n[key]) !== column(other[key]) || n.day === other.day))) {
+      return singleWeek(tokens, h, notes, tokens.length < all.length, readsFAsE);
+    }
+    for (const n of names) n.day = -1;
+  }
   const content = tokens.filter((t) => t.top > bands[0]!.line.bottom && !bands.some((b) => b.line.tokens.includes(t)));
   const low = Math.max(...names.map((n) => n.right - (column(n[key]) + 1) * width));
   const high = Math.min(...names.map((n) => n.left - column(n[key]) * width));
@@ -246,7 +291,7 @@ export function readWeek(all: readonly Token[], h: number, notes: string[], read
       const label = labels.find((n) => column(n[key]) === index);
       const rows = readBlocks(box, h, notes, readsFAsE);
       for (const row of rows) {
-        if (label) row.cells.set('days', dayCodes[label.day]!);
+        if (label && label.day >= 0) row.cells.set('days', dayCodes[label.day]!);
         else row.cells.delete('days');
       }
       return rows;
