@@ -15,4 +15,5 @@ it('the documents count the buildings and the recorded readings that are there',
 
   const readings = readdirSync(join(__dirname, 'fixtures/ocr')).filter((name) => name.endsWith('.json'));
   expect(document('web-app.md')).toContain(`the app's ${readings.length} recorded readings`);
+  expect(document('photo-import.md')).toContain(`the readings recorded from ${readings.length} pictures`);
 });
