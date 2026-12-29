@@ -3115,7 +3115,7 @@ it('does not move the teacher column onto repeated room numbers', () => {
     [34, 145, '1:20PM - 2:25PM'], [184, 145, 'CHEM 1B'], [334, 145, 'Crown'], [406, 145, 'Mo Salah'], [510, 145, 'Tue, Thu'],
     [303, 174, 'Classroom'], [349, 203, '208'],
   ]);
-  expect(rows[0].location).toBe('Porter Acad 144');
+  expect(rows[0]!.location).toBe('Porter Acad 144');
 });
 it('keeps the second day before a grouped name', () => {
   const rows = positioned([
@@ -3132,4 +3132,15 @@ it('keeps a numeric section note with its course when the clock wraps', () => {
     [40, 220, 'XYZ 01A - 123'], [310, 245, 'Fr 8:00AM - 9:05AM'], [640, 245, 'Merrill Acad 102'],
   ]);
   expect(rows.map((r) => r.course)).toEqual(['CSE 30', 'CSE 30']);
+});
+it('checks a shifted time when the next class is several lines away and has none', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [104, 20, 'Name'], [200, 20, 'Time'], [329, 20, 'Instructor'], [434, 20, 'Days'], [494, 20, 'Room'],
+    [30, 226, 'LIT 1'], [108, 226, 'Statistics'], [200, 226, '10:40 - 11:45'], [329, 226, 'W Day'], [434, 226, 'F'], [494, 226, 'Science 2'],
+    [123, 253, 'Modern'], [200, 253, '13:00 - 14:00'], [329, 253, 'T. Wu'], [104, 282, 'Physics for'], [434, 282, 'MW'],
+    [30, 311, 'STAT 5'], [112, 311, 'Engineers'], [494, 311, 'Soc Sci 2 075'],
+    [130, 338, 'Data'], [200, 338, '15:20 - 16:55'], [329, 338, 'Mo Salah'], [108, 367, 'Structures'], [434, 382, 'F'],
+    [134, 396, 'and'], [30, 425, 'PSYC 1'], [108, 425, 'Algorithms'], [494, 425, 'Science 2'],
+  ], 7.39);
+  expect(rows.find((r) => r.course === 'STAT 5')?.issues.has('unsureText')).toBe(true);
 });
