@@ -309,6 +309,9 @@ export function PopupMenuButton({ tooltip, items }: { tooltip: string; items: re
   );
 }
 
+/** The height of a sheet's handle above a keyboard in landscape. */
+export const lowHandle = 20;
+
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   shrink: { flexShrink: 1 },
@@ -322,7 +325,7 @@ const styles = StyleSheet.create({
   sheetFrame: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: sheetGap },
   sheet: { flexShrink: 1, width: '100%', maxWidth: 640, alignSelf: 'center', marginBottom: sheetGap },
   handleArea: { height: 48, alignItems: 'center', justifyContent: 'center' },
-  lowHandle: { height: 20 },
+  lowHandle: { height: lowHandle },
   touch: { padding: touchInset },
   iconButton: { width: space.tapMin, height: space.tapMin, borderRadius: radii.control, alignItems: 'center', justifyContent: 'center' },
   menu: { position: 'absolute', minWidth: narrowestMenu, maxWidth: 280 },

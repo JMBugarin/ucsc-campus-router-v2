@@ -67,6 +67,8 @@ it('gives the found rooms the space of the title above a keyboard in landscape',
   expect(title.parent).not.toHaveStyle({ maxHeight: expect.any(Number) });
   await phone.type();
   expect(screen.queryByRole('header', { name: 'Find the room' })).toBeNull();
+  expect(screen.queryByText('Building and room')).toBeNull();
+  expect(screen.getByLabelText('Building and room')).toBeOnTheScreen();
   expect(screen.getByText('Kresge College Academic Building 3201')).toBeOnTheScreen();
   await phone.upright();
 });
