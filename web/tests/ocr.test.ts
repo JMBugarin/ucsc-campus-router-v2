@@ -1305,7 +1305,7 @@ it('keeps the first word of a building beside a teacher', () => {
   const rows = positioned([
     [30, 20, 'Times'], [231, 20, 'Days'], [313, 20, 'Professor'], [463, 20, 'Location'], [584, 20, 'Course'],
     [30, 59, '9:20 AM - 10:25 AM'], [231, 59, 'MoWe'], [313, 59, 'Mo Salah'], [426, 59, 'J Baskin Engr 156'], [584, 59, 'CHEM 1B'],
-  ])
+  ], 8.2)
   expect(rows.map((r) => r.location)).toEqual(['J Baskin Engr 156'])
 })
 

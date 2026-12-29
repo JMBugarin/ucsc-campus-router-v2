@@ -417,7 +417,7 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
       continue;
     }
     // A number can reach the Name heading in a narrow Course Name cell.
-    if (before === 'course' && last && endsCourse(last.text, t.text.split('-')[0]!) &&
+    if (before === 'course' && last && endsCourse(last.text, t.text) &&
       ((t.left - last.right < table.h && table.columns.some((c) => c.kind === 'title' && Math.abs(c.left - t.left) < 2 * table.h)) ||
         table.unnamed.some((x) => /^no\.?$/i.test(x.text) && Math.abs(x.left - t.left) < table.h))) {
       kinds.push('course');
