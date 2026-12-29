@@ -11,7 +11,7 @@ import { GlassSurface } from '@/components/glass';
 import { Grabber, sheetCorner } from '@/components/grabber';
 import { useKeyboardHeight, useShownField } from '@/components/keyboard';
 import { detents, grabberHeight, headerGap, nearestDetent, nextDetent, panelLayout, type Detent, type PanelLayout } from '@/components/panel-layout';
-import { Text } from '@/components/text';
+import { SpokenHeading, Text } from '@/components/text';
 import { useGlassOn, useReduceMotion } from '@/theme/accessibility';
 import { motion, radii, space } from '@/theme/scale';
 import { useTheme } from '@/theme/use-theme';
@@ -169,9 +169,16 @@ export function DragArea({ name, children }: { name: string; children: ReactNode
 
 /**
  * A page in the panel: its title with [actions] beside it, then [children] in a list that scrolls behind the tab bar and
- * ends clear of it. [onBack] puts a back button before the title. A field in use stays in view.
+ * ends clear of it. [onBack] puts a back button before the title. [head] takes the place of that row, and then only a
+ * screen reader finds the title. A field in use stays in view.
  */
-export function PanelPage({ title, actions, onBack, children }: { title: string; actions?: ReactNode; onBack?: () => void; children: ReactNode }) {
+export function PanelPage({ title, actions, onBack, head, children }: {
+  title: string;
+  actions?: ReactNode;
+  onBack?: () => void;
+  head?: ReactNode;
+  children: ReactNode;
+}) {
   const { layout, keyboard } = usePanel();
   const { covered } = layout;
   const { fontScale } = useWindowDimensions();
@@ -180,13 +187,20 @@ export function PanelPage({ title, actions, onBack, children }: { title: string;
     // An iPhone lays a page out in a new text size only when a style in it changes, so its least width does.
     <View style={[styles.fill, { minWidth: fontScale }]}>
       <DragArea name="header">
-        <View style={styles.header}>
-          {onBack === undefined ? null : <IconButton icon="back" tooltip="Back" onPress={onBack} />}
-          <Text accessibilityRole="header" variant="displayMedium" style={[styles.grow, onBack === undefined && styles.indent]}>
-            {title}
-          </Text>
-          {actions}
-        </View>
+        {head === undefined ? (
+          <View style={styles.header}>
+            {onBack === undefined ? null : <IconButton icon="back" tooltip="Back" onPress={onBack} />}
+            <Text accessibilityRole="header" variant="displayMedium" style={[styles.grow, onBack === undefined && styles.indent]}>
+              {title}
+            </Text>
+            {actions}
+          </View>
+        ) : (
+          <View style={styles.head}>
+            <SpokenHeading>{title}</SpokenHeading>
+            {head}
+          </View>
+        )}
       </DragArea>
       <ScrollView
         {...view}
@@ -227,6 +241,7 @@ const styles = StyleSheet.create({
   sideTop: { height: space.sm },
   handle: { height: grabberHeight, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: space.tapMin, marginBottom: headerGap, paddingHorizontal: space.xs },
+  head: { marginBottom: headerGap, paddingHorizontal: space.xs },
   indent: { marginStart: space.xxs },
   list: { paddingHorizontal: space.sm },
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0 },

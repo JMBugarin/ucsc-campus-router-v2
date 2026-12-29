@@ -1,4 +1,4 @@
-import { nearestDetent, nextDetent, panelLayout } from './panel-layout';
+import { nearestDetent, nextDetent, pageWidth, panelLayout } from './panel-layout';
 
 const none = { top: 0, right: 0, bottom: 0, left: 0 };
 const upright = { width: 402, height: 874, fontScale: 1 };
@@ -41,4 +41,10 @@ it('goes from one height to the next, and from a drag to the nearest', () => {
   expect([nextDetent('peek'), nextDetent('half'), nextDetent('full')]).toEqual(['half', 'full', 'peek']);
   const { heights } = panelLayout(upright, notch, 0);
   expect([100, 270, 290, 590, 600, 900].map((at) => nearestDetent(heights, at))).toEqual(['peek', 'peek', 'half', 'half', 'full', 'full']);
+});
+
+it('says how much room the rows of a page have', () => {
+  expect(pageWidth(upright)).toBe(362);
+  expect(pageWidth({ width: 320, height: 640, fontScale: 1 })).toBe(280);
+  expect(pageWidth({ width: 820, height: 1180, fontScale: 1 })).toBe(368);
 });

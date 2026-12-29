@@ -330,29 +330,33 @@ describe.each(looks)('components in %s', (look) => {
     for (const word of ['Next', 'Late']) expect(screen.getByText(word)).toBeOnTheScreen();
   });
 
-  it('ClassCard in each role, with arrival, flag, trailing and action', async () => {
+  it('ClassCard in each role, with its room, flag, trailing and action', async () => {
+    const opened = jest.fn();
     await pumpLook(
       <View>
+        <ClassCard role="past" start="9:00 AM" end="9:50 AM" title="ART 20" room={{ text: 'Online' }} />
         <ClassCard
           role="next"
-          time="3:45 to 4:50 PM"
+          start="3:45 PM"
+          end="4:50 PM"
           title="CSE 12 Lecture"
-          room="Kresge Acad 3201 · Kresge College Academic Building"
-          arrival="Be at Rachel Carson College bus stop by 3:21 PM"
-          arrivalIcon="transit"
+          room={{ text: 'Kresge College Academic Building 3201', icon: 'door', label: 'Show CSE 12 on the map', spoken: 'Kresge Acad 3201', onPress: opened }}
           trailing={<Text>trailing</Text>}
-          action={<FilledButton label="Get to campus with Transit" onPress={() => {}} />}
+          action={<FilledButton label="Walk there" onPress={() => {}} />}
         />
-        <ClassCard role="now" time="2:00 to 3:05 PM" title="MATH 19B" room="Thim Lecture 003" />
-        <ClassCard role="later" time="5:20 to 6:25 PM" title="PHYS 6A" room="Soc Sci 2 075" flag="We can't find this room on the campus map." />
+        <ClassCard role="now" start="2:00 PM" end="3:05 PM" title="MATH 19B" room={{ text: 'Thim Lecture 003' }} />
+        <ClassCard role="later" start="5:20 PM" end="6:25 PM" title="PHYS 6A" room={{ text: 'Soc Sci 2 075' }} flag="We can't find this room on the campus map." />
       </View>,
       { look },
     );
-    expect(screen.getByText('Next')).toBeOnTheScreen();
-    expect(screen.getByText('Now')).toBeOnTheScreen();
-    expect(screen.getByText("We can't find this room on the campus map.")).toBeOnTheScreen();
-    expect(screen.getByText('Get to campus with Transit')).toBeOnTheScreen();
-    expect(screen.getByText('Be at Rachel Carson College bus stop by 3:21 PM')).toBeOnTheScreen();
+    for (const text of ['Next', 'Now', 'trailing', 'Walk there', 'Online', "We can't find this room on the campus map."]) {
+      expect(screen.getByText(text)).toBeOnTheScreen();
+    }
+    expect(screen.getByLabelText('3:45 PM–4:50 PM')).toBeOnTheScreen();
+    const room = screen.getByRole('button', { name: 'Show CSE 12 on the map' });
+    expect(room).toHaveAccessibilityValue({ text: 'Kresge Acad 3201' });
+    await fireEvent.press(room);
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 
   it('StatusBanner: offline with a button, stale, updating with progress', async () => {

@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Appearance, Platform } from 'react-native';
 
 /** The phone settings that change the look: the first two turn glass into solid surfaces, the last stops movement. */
 export type LookSettings = { readonly reduceTransparency: boolean; readonly increaseContrast: boolean; readonly reduceMotion: boolean };
@@ -48,6 +48,8 @@ export function osSupportsGlass(platform: string, version: string | number): boo
 export const glassSupportedOnThisPhone = (): boolean =>
   process.env.EXPO_PUBLIC_FORCE_SOLID !== 'true' && osSupportsGlass(Platform.OS, Platform.Version);
 
+/** What the phone itself permits, before the choices made in the app. */
+const PhoneLook = createContext({ supported: false, glass: false, still: false });
 const GlassOn = createContext(false);
 const Still = createContext(false);
 
@@ -74,16 +76,44 @@ export function LookProvider({
       stop();
     };
   }, [environment]);
-  const on = supported && !settings.reduceTransparency && !settings.increaseContrast;
+  const glass = supported && !settings.reduceTransparency && !settings.increaseContrast;
+  const still = settings.reduceMotion;
   return (
-    <GlassOn.Provider value={on}>
-      <Still.Provider value={settings.reduceMotion}>{children}</Still.Provider>
+    <PhoneLook.Provider value={useMemo(() => ({ supported, glass, still }), [supported, glass, still])}>
+      <GlassOn.Provider value={glass}>
+        <Still.Provider value={still}>{children}</Still.Provider>
+      </GlassOn.Provider>
+    </PhoneLook.Provider>
+  );
+}
+
+/** The choices of the Settings page, inside a [LookProvider]. They can only make the look calmer than the phone's own settings do. */
+export function ChosenLook({
+  appearance,
+  opaquePanels,
+  reduceMotion,
+  children,
+}: {
+  appearance: 'auto' | 'light' | 'dark';
+  opaquePanels: boolean;
+  reduceMotion: boolean;
+  children: ReactNode;
+}) {
+  const phone = useContext(PhoneLook);
+  // This also turns the keyboard, the status bar and the phone's own dialogs.
+  useLayoutEffect(() => Appearance.setColorScheme(appearance), [appearance]);
+  return (
+    <GlassOn.Provider value={phone.glass && !opaquePanels}>
+      <Still.Provider value={phone.still || reduceMotion}>{children}</Still.Provider>
     </GlassOn.Provider>
   );
 }
 
-/** Whether glass is drawn: the platform supports it and neither Reduce Transparency nor Increase Contrast is on. */
+/** What the phone permits, for the switches that can do nothing where the phone has decided already. */
+export const usePhoneLook = () => useContext(PhoneLook);
+
+/** Whether glass is drawn: the platform supports it, and neither Reduce Transparency, Increase Contrast nor Opaque panels is on. */
 export const useGlassOn = (): boolean => useContext(GlassOn);
 
-/** Whether Reduce Motion is on: a change of place or size then happens at once. */
+/** Whether Reduce Motion is on, on the phone or in the app: a change of place or size then happens at once. */
 export const useReduceMotion = (): boolean => useContext(Still);

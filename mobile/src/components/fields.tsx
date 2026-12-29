@@ -15,6 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { disabledOpacity } from '@/components/buttons';
 import { GlassSurface } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
 import { FieldRoom } from '@/components/keyboard';
@@ -267,7 +268,7 @@ export function ActionChip({ label, icon, onPress }: { label: string; icon: Icon
 }
 
 /** The track and the thumb of a switch. The row around it takes the tap and speaks for it (`SwitchRow`). */
-export function SwitchTrack({ value }: { value: boolean }) {
+export function SwitchTrack({ value, enabled }: { value: boolean; enabled: boolean }) {
   const { colors: c } = useTheme();
   const still = useReduceMotion();
   const [position] = useState(() => new Animated.Value(value ? 1 : 0));
@@ -275,7 +276,7 @@ export function SwitchTrack({ value }: { value: boolean }) {
     Animated.timing(position, { toValue: value ? 1 : 0, duration: still ? 0 : motion.base, easing: motion.ease, useNativeDriver: true }).start();
   }, [position, still, value]);
   return (
-    <View style={[styles.track, { backgroundColor: value ? c.accentFill : c.fillPress }, edge(c.separator)]}>
+    <View style={[styles.track, { backgroundColor: value ? c.accentFill : c.fillPress }, edge(c.separator), !enabled && styles.disabled]}>
       <Animated.View style={[styles.thumb, { transform: [{ translateX: Animated.multiply(position, trackWidth - trackHeight) }] }]} />
     </View>
   );
@@ -297,6 +298,7 @@ export function fieldSpace(room: number, scale: number) {
 }
 
 const styles = StyleSheet.create({
+  disabled: { opacity: disabledOpacity },
   labelled: { gap: space.xxs, paddingTop: space.xs },
   label: { fontWeight: '600' },
   field: { flexDirection: 'row', alignItems: 'center', borderRadius: radii.control, padding: 2 },

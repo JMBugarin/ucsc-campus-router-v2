@@ -29,8 +29,15 @@ describe('the Week screen', () => {
     expect(screen.getByText('Mon, Oct 19 to Sun, Oct 25')).toBeOnTheScreen();
     expect(screen.getByText('Today, Mon, Oct 19')).toBeOnTheScreen();
     expect(screen.getByText('Wed, Oct 21')).toBeOnTheScreen();
-    expect(screen.getAllByText('2 classes, 9:00 AM to 1:50 PM.')).toHaveLength(2);
-    expect(screen.getAllByText('1 class, 9:00 AM to 9:50 AM.')).toHaveLength(1);
+    expect(screen.getAllByLabelText(/\. 2 classes, 9:00 AM to 1:50 PM\. /)).toHaveLength(2);
+    expect(screen.getAllByLabelText(/\. 1 class, 9:00 AM to 9:50 AM\. /)).toHaveLength(1);
+    expect(screen.getAllByText('9:00 AM–9:50 AM')).toHaveLength(3);
+    expect(screen.getAllByText('ABC 20 Lecture')).toHaveLength(2);
+    expect(screen.getAllByText('Kresge Acad 3201')).toHaveLength(5);
+    expect(tile('Fri, Oct 23')).toHaveAccessibleName(
+      'Fri, Oct 23. 1 class, 9:00 AM to 9:50 AM. XYZ 10 Lecture, 9:00 AM–9:50 AM, Kresge Acad 3201.',
+    );
+    expect(tile('Sat, Oct 24')).toHaveAccessibleName('Sat, Oct 24. No classes: weekend.');
     expect(screen.getAllByText('No classes: weekend.')).toHaveLength(2);
   });
 
@@ -82,7 +89,7 @@ describe('the Week screen', () => {
     await openWeek();
     await tapText('Today, Mon, Oct 19');
     expect(screen.queryByText(/Classes on/)).toBeNull();
-    expect(screen.getAllByText(/Today, /)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Today, Mon, Oct 19' })).toBeOnTheScreen();
   });
 
   it('with no schedule the button is off', async () => {
@@ -99,6 +106,6 @@ describe('large text', () => {
     Dimensions.set({ window: { ...window, fontScale: 2 }, screen: Dimensions.get('screen') });
     await openApp(rigWith(twoClasses()));
     await openWeek();
-    expect(screen.getAllByText('2 classes, 9:00 AM to 1:50 PM.').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('ABC 20 Lecture').length).toBeGreaterThan(0);
   });
 });

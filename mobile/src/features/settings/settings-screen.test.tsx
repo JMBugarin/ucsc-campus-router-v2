@@ -1,5 +1,7 @@
 import { screen } from 'expo-router/testing-library';
 
+import { Appearance, Dimensions } from 'react-native';
+
 import { openApp, tap, tapText } from '@/test/app';
 import { FakeTransit } from '@/test/fakes';
 import { TestRig } from '@/test/rig';
@@ -65,5 +67,94 @@ describe('Settings', () => {
     await tap(screen.getAllByText('30 min').at(-1)!);
     expect(screen.getAllByText('30 min')).toHaveLength(1);
     expect(rig.prefs.getInt('remind_lead_v2')).toBe(30);
+  });
+
+  it('without a home it leads to the map, and a saved home can be removed', async () => {
+    const rig = new TestRig();
+    await openApp(rig, 'settings');
+    await tapText('Choose');
+    expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();
+    await screen.unmount();
+
+    const saved = new TestRig({ prefs: { home_place: 'crown-college-galileo-house' } });
+    await openApp(saved, 'settings');
+    expect(screen.getByText(/Galileo House\. The map and Today offer the walk home/)).toBeOnTheScreen();
+    await tapText('Remove');
+    expect(saved.prefs.getString('home_place')).toBeNull();
+    expect(screen.getByText('Choose')).toBeOnTheScreen();
+  });
+});
+
+describe('the look in Settings', () => {
+  const glass = () => screen.container.queryAll((n) => n.type === 'ViewManagerAdapter_ExpoBlur').length > 0;
+  const row = (name: RegExp) => screen.getByRole('switch', { name });
+  const onGlass = (look: Partial<TestRig['look']> = {}, prefs = {}) => {
+    const rig = new TestRig({ prefs });
+    rig.look = { ...rig.look, supported: true, ...look };
+    return rig;
+  };
+
+  it('Appearance changes the whole app at once and is remembered', async () => {
+    const scheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
+    const rig = onGlass();
+    await openApp(rig, 'settings');
+    expect(scheme).toHaveBeenLastCalledWith('auto');
+    expect(screen.getByRole('button', { name: 'Auto' })).toBeSelected();
+    await tapText('Dark');
+    expect(scheme).toHaveBeenLastCalledWith('dark');
+    expect(screen.getByRole('button', { name: 'Dark' })).toBeSelected();
+    await screen.unmount();
+    await openApp(rig, 'settings');
+    expect(scheme).toHaveBeenLastCalledWith('dark');
+    scheme.mockRestore();
+  });
+
+  it.each([[320, 1, false], [360, 1, true], [402, 1, true], [402, 2, false]])('at %i dp and text size %f, the choice of Appearance is beside its name: %s', async (width, fontScale, beside) => {
+    const window = Dimensions.get('window');
+    Dimensions.set({ window: { ...window, width, height: 800, fontScale }, screen: Dimensions.get('screen') });
+    await openApp(onGlass(), 'settings');
+    const setting = expect(screen.getByText('Appearance').parent!.parent!);
+    if (beside) setting.toHaveStyle({ flexDirection: 'row' });
+    else setting.not.toHaveStyle({ flexDirection: 'row' });
+    await screen.unmount();
+    Dimensions.set({ window, screen: Dimensions.get('screen') });
+  });
+
+  it('Opaque panels takes the glass away and gives it back', async () => {
+    const rig = onGlass();
+    await openApp(rig, 'settings');
+    expect(glass()).toBe(true);
+    await tap(row(/^Opaque panels/));
+    expect(row(/^Opaque panels/)).toBeChecked();
+    expect(glass()).toBe(false);
+    expect(rig.prefs.getBool('opaque_panels')).toBe(true);
+    await tap(row(/^Opaque panels/));
+    expect(glass()).toBe(true);
+  });
+
+  it.each([{ reduceTransparency: true }, { increaseContrast: true }])('the phone wins with %p', async (look) => {
+    await openApp(onGlass(look, { opaque_panels: false }), 'settings');
+    expect(glass()).toBe(false);
+    expect(row(/^Opaque panels/)).toBeChecked();
+    expect(row(/^Opaque panels/)).toBeDisabled();
+  });
+
+  it('Reduce motion can be chosen here, and the phone wins', async () => {
+    const rig = onGlass();
+    await openApp(rig, 'settings');
+    await tap(row(/^Reduce motion/));
+    expect(row(/^Reduce motion/)).toBeChecked();
+    expect(rig.prefs.getBool('reduce_motion')).toBe(true);
+    await screen.unmount();
+
+    await openApp(onGlass({ reduceMotion: true }, { reduce_motion: false }), 'settings');
+    expect(row(/^Reduce motion/)).toBeChecked();
+    expect(row(/^Reduce motion/)).toBeDisabled();
+  });
+
+  it('a phone without glass says so', async () => {
+    await openApp(new TestRig(), 'settings');
+    expect(screen.getByText('This phone has no glass panels.')).toBeOnTheScreen();
+    expect(row(/^Opaque panels/)).toBeDisabled();
   });
 });

@@ -73,4 +73,4 @@ The map asks two hosts: `tiles.openfreemap.org` for map tiles and label fonts, a
 
 ## App icon
 
-`swift scripts/make_icon.swift mobile/assets/images/icon.png`, run from the top of the repository on a Mac, draws the icon.
+`swift scripts/make_icon.swift`, run from the top of the repository on a Mac, draws each icon of the phone app and the web app from `web/public/icon.svg`.
