@@ -2241,3 +2241,20 @@ it('checks a final day grouped with a dotted initial', () => {
   ])
   expect(rows[0].issues.has('guessedDays')).toBe(true)
 })
+
+it('keeps a room number before a complete course code', () => {
+  const rows = positioned([
+    [199, 20, 'Days & Times'], [735, 20, 'Location'], [1039, 20, 'Subject'], [1264, 20, 'Instructor'],
+    [69, 80, 'F 12:40 PM - 02:10 PM'], [639, 80, 'Engineering 2192 WRIT2 Webb'],
+  ], 23, 42)
+  expect(rows.map((r) => r.location)).toEqual(['Engineering 2192'])
+})
+
+it('lets a dotted name align Instructor beside a room number', () => {
+  const rows = positioned([
+    [34, 20, 'Course'], [442, 20, 'Days/Times'], [719, 20, 'Room'], [892, 20, 'Instructor'], [975, 20, 'Units'],
+    [34, 80, 'BIOL 20A'], [442, 80, 'Fr 1:20PM - 3:20PM'], [662, 80, 'Merrill Acad 102'], [845, 80, 'J. Smith'], [975, 80, '5.00'],
+    [34, 150, 'CHEM 1A'], [442, 150, 'MoWe 5:20PM - 6:55PM'], [662, 150, 'Porter Acad 148'], [845, 150, 'D. Lee'], [975, 150, '5.00'],
+  ], 10)
+  expect(rows.map((r) => r.location)).toEqual(['Merrill Acad 102', 'Porter Acad 148'])
+})

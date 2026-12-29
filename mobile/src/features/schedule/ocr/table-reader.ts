@@ -462,7 +462,7 @@ function moveToCells(columns: Column[], headings: Token[], region: VisualLine[],
   const numbered = new Set<Token>();
   const starts = region.flatMap(({ tokens }) => tokens.filter((t, i) => {
     if (i && t.left - tokens[i - 1]!.right <= 0.6 * h && typed(t) === typed(tokens[i - 1]!)) return false;
-    if (cellAround(tokens, i, h).some((w) => /\d/.test(w.text))) numbered.add(t);
+    if (!/^[A-Z]\. /.test(t.text) && cellAround(tokens, i, h).some((w) => /\d/.test(w.text))) numbered.add(t);
     return true;
   }));
   return columns.map((c) => {
@@ -556,6 +556,7 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
     // A second weekday under a separate heading can be a deadline or office hour.
     if (typedKinds(t.text)?.kinds.has('days') && table.unnamed.some((x) =>
       !isHeaderWord(wordOf(x)) && Math.abs(x.left - t.left) < 0.7 * table.h &&
+      table.columns.some((c) => dayColumn(c.kind)) &&
       table.columns.every((c) => !dayColumn(c.kind) || Math.abs(c.left - t.left) > 2 * table.h))) {
       kinds.push(null);
       continue;
@@ -575,7 +576,7 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
     // A right-aligned subject can begin under Description while its number
     // sits under Class. Keep the pair together when it spans that heading.
     const number = words[i + 1];
-    if (number && t.line === number.line && number.left - t.right < table.h &&
+    if (number && /^\d/.test(number.text) && t.line === number.line && number.left - t.right < table.h &&
       table.columns.some((c) => c.kind === 'course' && t.left < c.left - table.tolerance && number.right > c.left && t.left > c.left - 4 * table.h) &&
       endsCourse(t.text, number.text)) {
       kinds.push('course');
