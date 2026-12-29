@@ -178,6 +178,19 @@ function readBlocks(words: Token[], h: number, notes: string[]): RawRow[] {
   })
 }
 
+// An incomplete second heading can still rule out the day printed above it.
+function changedDay(words: Token[], h: number, day: number) {
+  for (const line of visualLines(words, h)) {
+    for (const part of headingParts(line, h)) {
+      const first = headingWords(part.text)[0]
+      if (!first || first.length < 3) continue
+      const next = singleDay(first)
+      if (next !== undefined && next !== day) return part.top
+    }
+  }
+  return Infinity
+}
+
 function headingWords(text: string) {
   return text.toUpperCase().replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
     .replace(/[^A-Z0-9&+/]/g, ' ').replace(/\b(?:class|classes|today|day|schedule)\b/gi, ' ')
@@ -321,8 +334,9 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
     return [...boxes].flatMap(([index, box]) => {
       const label = labels.find((n) => column(n[key]) === index)
       const rows = readBlocks(box, h, notes)
+      const until = label && !fullWeek ? changedDay(box, h, label.day) : Infinity
       for (const row of rows) {
-        if (label && label.day >= 0) row.cells.set('days', DAY_CODES[label.day])
+        if (label && label.day >= 0 && row.tokens[0]!.top < until) row.cells.set('days', DAY_CODES[label.day])
         else row.cells.delete('days')
       }
       return rows
@@ -340,10 +354,12 @@ function singleWeek(tokens: Token[], h: number, notes: string[], hasHours: boole
     if (!week.named.has(day) && (day < 0 || day > 4)) continue
     const left = week.left + day * week.width
     const words = tokens.filter((t) => t.box.centerY > week.bottom && t.box.centerX >= left && t.box.centerX < left + week.width)
+    const until = week.named.size < 5 ? changedDay(words, h, (day + 7) % 7) : Infinity
     for (const row of readBlocks(words, h, notes)) {
-      row.cells.set('days', DAY_CODES[(day + 7) % 7])
+      if (row.tokens[0]!.top >= until) row.cells.delete('days')
+      else row.cells.set('days', DAY_CODES[(day + 7) % 7])
       if (!week.named.has(day)) row.unsure = true
-      row.guessedDays = week.places.some((edge) => Math.floor((row.tokens[0].box.centerX - edge) / week.width) !== day)
+      row.guessedDays = row.tokens[0]!.top < until && week.places.some((edge) => Math.floor((row.tokens[0].box.centerX - edge) / week.width) !== day)
       days.add(day)
       rows.push(row)
     }
