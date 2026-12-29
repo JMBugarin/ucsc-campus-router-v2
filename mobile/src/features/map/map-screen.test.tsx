@@ -396,26 +396,39 @@ describe('Map tab', () => {
     expect(screen.getByText('Landmark · Plaza')).toBeOnTheScreen();
   });
 
+  const onTheMap = () => {
+    const { features } = screen.getByTestId('source-places', { includeHiddenElements: true }).props.data as GeoJSON.FeatureCollection;
+    return [...new Set(features.map((f) => f.properties!.kind as string))];
+  };
+  const tapChip = (name: string) => tap(screen.getByRole('button', { name }));
+
   it('a chip lists its places and hides the others from the map, until it is tapped again', async () => {
     await openApp(new TestRig(), 'map');
-    const onTheMap = () => {
-      const { features } = screen.getByTestId('source-places', { includeHiddenElements: true }).props.data as GeoJSON.FeatureCollection;
-      return [...new Set(features.map((f) => f.properties!.kind as string))];
-    };
-    const tapChip = (name: string) => tap(screen.getByRole('button', { name }));
     const chips = ['Academic', 'Colleges', 'Libraries', 'Dining', 'Landmarks', 'Transit', 'Parking', 'Housing'];
     for (const name of chips) expect(screen.getByRole('button', { name, selected: false })).toBeOnTheScreen();
     await tapChip('Dining');
     expect(onTheMap()).toEqual(['dining']);
-    await tapText("Banana Joe's");
-    expect(opened("Banana Joe's")).toBeOnTheScreen();
-    await tapLabel('Back');
-    expect(screen.getByText('Blue Note Café')).toBeOnTheScreen();
+    for (const open of [() => tapText("Banana Joe's"), () => tapMarker(cafe)]) {
+      await open();
+      expect(opened("Banana Joe's")).toBeOnTheScreen();
+      await tapLabel('Back');
+      expect(screen.getByText('Blue Note Café')).toBeOnTheScreen();
+    }
     await goToTab('Settings');
     expect(onTheMap().length).toBeGreaterThan(1);
     await goToTab('Map');
     await tapChip('Dining');
     expect(onTheMap().length).toBeGreaterThan(1);
+    expect(opened('Popular')).toBeOnTheScreen();
+  });
+
+  it('a class from Today is not among the places of a category that was chosen before', async () => {
+    await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'map');
+    await tapChip('Dining');
+    await goToTab('Today');
+    await tapLabel('Show XYZ 10 Lecture on the map');
+    expect(onTheMap().length).toBeGreaterThan(1);
+    await tapLabel('Back');
     expect(opened('Popular')).toBeOnTheScreen();
   });
 
