@@ -1049,6 +1049,7 @@ function readBand(
   h: number,
   notes: string[],
   readsFAsE: boolean,
+  headingLines = band.lines,
 ): RawRow[] {
   if (title !== null) {
     const status = courseStatus(
@@ -1063,15 +1064,15 @@ function readBand(
     (band.lines[0] && l.centerY > band.lines[0].centerY && hasClock(l.text) && findCourse(l.text))));
   const named = [...band.columns];
   addClassNumbers(named, region, h);
-  const headings = band.lines.flatMap((l) => l.tokens);
-  const columns = headings.length > 0 ? moveToCells(named, headings, region, h) : named;
+  const headings = headingLines.flatMap((l) => l.tokens);
+  const columns = headings.length > 0 ? moveToCells(named, headings, headingLines === band.lines ? region : lines.filter((line) => !headingLines.includes(line)), h) : named;
   // Number can belong to the course or building instead of identifying a class.
   const number = columns.find((c) => c.kind === 'nbr')
   const probe = new Table(columns, h, [], Infinity)
   const numbers = number ? region.flatMap((line) => line.tokens.filter((t) => probe.kindOf(t) === 'nbr')) : []
   const byCourse = columns.some((c) => c.kind === 'course') &&
     numbers.filter((t) => idToken.test(t.text)).length * 2 <= numbers.length
-  if (number && byCourse && !band.lines.some((line) => line.tokens.some((t) =>
+  if (number && byCourse && !headingLines.some((line) => line.tokens.some((t) =>
     wordOf(t) === 'course' && number.left >= t.right && number.left - t.right < 0.8 * h))) {
     columns.splice(columns.indexOf(number), 1)
   }
@@ -1084,14 +1085,14 @@ function readBand(
     lines.some((l) => l.bottom <= title.top && title.top - l.bottom < 2 * h && Math.abs(l.left - title.left) < h && titleIn(l, band, h)));
   const hidesCourse = time !== undefined && unnamed.some((x) => x.left > columns[1]!.left && x.left < time.left);
   const table = new Table(columns, h, unnamed, end);
-  table.free = band.lines.flatMap((line) => line.tokens).filter((t) =>
+  table.free = headingLines.flatMap((line) => line.tokens).filter((t) =>
     !columns.some((c) => t.left >= c.left && t.left < (c.right ?? c.left + h)))
   // A separate cell such as Final must not extend the room. A heading over room numbers can.
   const roomColumn = columns.find((c) => c.kind === 'room')
   if (roomColumn) {
     const numbers = region.flatMap((line) => parts(line, 0.6 * h))
       .filter((cell) => cell.length === 1 && roomNumber.test(cell[0]!.text))
-    for (const cell of band.lines.flatMap((line) => parts(line, 0.6 * h))) {
+    for (const cell of headingLines.flatMap((line) => parts(line, 0.6 * h))) {
       const left = cell[0]!.left
       const right = cell.at(-1)!.right
       if (left > roomColumn.left && cell.some((t) => !isHeaderWord(wordOf(t))) &&
@@ -1339,7 +1340,7 @@ export function readTables(lines: VisualLine[], h: number, notes: string[], cour
     ...withoutHeadings(t, t.band.bottom, startOf(titled[b + 1]), h),
   ]);
   // a picture can start in the middle of a table, below its headings
-  const cut = tables.slice(0, 1).flatMap((t) => readBand(lines, new Band([], t.band.columns), null, startOf(t), h, notes, readsFAsE));
+  const cut = tables.slice(0, 1).flatMap((t) => readBand(lines, new Band([], t.band.columns), null, startOf(t), h, notes, readsFAsE, t.band.lines));
   return [
     ...cut.filter((row) => isClass(row, h)),
     ...tables.flatMap((t, i) => readBand(t.lines, t.band, t.title, startOf(tables[i + 1]), h, notes, readsFAsE)),
