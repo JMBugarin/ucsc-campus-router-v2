@@ -348,7 +348,7 @@ const endsCourse = (subject: string, number: string) => {
 /** An initial and surname may arrive as two words or as one protected name. */
 function startsName(words: readonly Token[], i: number): boolean {
   const first = words[i];
-  return !!first && (first.line === words[i + 1]?.line || /^[A-Z]\. \w/.test(first.text));
+  return !!first && !first.text.startsWith('.') && (first.line === words[i + 1]?.line || /^[A-Z]\. \w/.test(first.text));
 }
 
 /** Initials can have exactly the spacing of the preceding days. Look across the cell boundary too. */

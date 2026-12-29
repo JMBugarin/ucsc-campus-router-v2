@@ -1229,3 +1229,14 @@ it('checks a shifted time when the next class is several lines away and has none
   ], 7.39)
   expect(rows.find((r) => r.course === 'STAT 5')?.issues.has('unsureText')).toBe(true)
 })
+
+it('keeps a detached period with the instructor beside a wrapped clock', () => {
+  const rows = positioned([
+    [45, 150, 'Course'], [253, 150, 'Days'], [398, 150, 'Time'], [554, 150, 'Location'], [783, 150, 'Instructor'],
+    [399, 206, '6:00 PM -'], [554, 206, 'Kresge Clrm'], [46, 224, 'MATH 21'], [251, 224, 'Th'],
+    [399, 242, '8:00 PM'], [554, 242, '325'], [783, 224, 'S'], [802, 225, '. Rivera'],
+    [44, 316, 'AM 10'], [253, 317, 'MoWe'], [400, 300, '7:10 PM -'], [552, 300, 'J Baskin Engr'],
+    [804, 317, '. Lee'], [399, 334, '8:45 PM'], [555, 334, '152'],
+  ], 11)
+  expect(rows[0].days).toEqual([3])
+})
