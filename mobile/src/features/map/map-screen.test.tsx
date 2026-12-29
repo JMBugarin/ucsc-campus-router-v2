@@ -334,6 +334,16 @@ describe('Map tab', () => {
     expect(height()).toBe('Half');
   });
 
+  it('has its full height for the results of a second search', async () => {
+    await openApp(new TestRig(), 'map');
+    await type('BE 152');
+    await tapText('Jack Baskin Engineering 152');
+    await tapLabel('Clear search');
+    expect(height()).toBe('Low');
+    await type('kresge');
+    expect(height()).toBe('Full');
+  });
+
   it('goes down when a finger moves the map, on each page', async () => {
     await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }));
     const drag = async () => {
@@ -499,6 +509,7 @@ describe('Map tab', () => {
     await tapText('Close');
     expect(screen.queryByText('OpenFreeMap')).toBeNull();
     await type('BE 152');
+    await tapLabel('Panel height');
     expect(screen.getByLabelText('Map credits')).toBeOnTheScreen();
     await tapText('Jack Baskin Engineering 152');
     expect(screen.getByLabelText('Map credits')).toBeOnTheScreen();
