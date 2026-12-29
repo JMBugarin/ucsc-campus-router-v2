@@ -2858,3 +2858,35 @@ it('reads subject and number in two columns', () => {
   ], 12.5, 21, 1310, 480);
   expect(rows.some((r) => r.course === 'EART 5' && r.start === '19:10' && r.days.join('') === '2')).toBe(true);
 });
+
+it('reads row number becomes a course number', () => {
+  const rows = positioned([
+    [130, 20, 'Class'], [180, 20, 'Name'], [330, 20, 'Days'],
+    [375, 20, '&'], [395, 20, 'Times'], [545, 20, 'Room'],
+    [20, 50, '2'], [90, 50, 'OCEA'], [150, 50, '1'],
+    [165, 50, 'The'], [200, 50, 'Oceans'], [360, 50, 'Online'],
+    [300, 85, 'Mon'], [340, 85, '2:40PM-3:45PM'], [485, 85, 'Media'],
+    [540, 85, 'Theater'], [605, 85, 'M110'], [20, 115, '4'],
+  ], 10.5, 21, 856, 281);
+  expect(rows.some((r) => r.course === 'OCEA 1' && r.start === '14:40' && r.days.join('') === '0')).toBe(true);
+});
+
+it('reads teacher Thu Le under Lecturer', () => {
+  const rows = positioned([
+    [20, 20, 'Class'], [140, 20, 'Lecturer'], [250, 20, 'Day/Time'],
+    [620, 20, 'Room'], [20, 60, 'CSE 30'], [140, 60, 'Thu Le'],
+    [250, 60, 'MWF 9:20 AM - 10:25 AM'], [620, 60, 'Thimann Lecture 003'], [20, 95, 'MATH 19A'],
+    [140, 95, 'Mo Salah'], [250, 95, 'Tu 11:40 AM - 1:15 PM'], [620, 95, 'Cowell Acad 113'],
+  ], 10.5, 21, 1000, 260);
+  expect(rows.some((r) => r.course === 'CSE 30' && r.start === '09:20' && r.days.join('') === '024')).toBe(true);
+  expect(rows.some((r) => r.course === 'MATH 19A' && r.start === '11:40' && r.days.join('') === '1')).toBe(true);
+});
+
+it('reads class name and class nbr', () => {
+  const rows = positioned([
+    [20, 20, 'Class Name'], [170, 20, 'Class Nbr'], [330, 20, 'Day/Time'],
+    [520, 20, 'Location'], [510, 90, 'R Carson'], [30, 100, 'BME 160'],
+    [190, 100, '57231'], [310, 100, 'Tu 08:00-09:35'], [510, 110, 'Acad 240'],
+  ], 11, 22, 887, 696);
+  expect(rows.some((r) => r.course === 'BME 160' && r.start === '08:00' && r.days.join('') === '1')).toBe(true);
+});
