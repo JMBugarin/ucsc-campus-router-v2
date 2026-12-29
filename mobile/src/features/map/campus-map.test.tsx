@@ -166,6 +166,25 @@ describe('campus map', () => {
       expect(onSelect).toHaveBeenCalledWith(cowell);
     });
 
+    it.each([
+      ['a class', { classPins: [{ place: cowell, label: '2:40 PM DEF 30 Lecture', next: true }] }],
+      ['the chosen place', { selected: cowell }],
+    ])('on the name of %s opens it, not a building beside its pin', async (_, props) => {
+      await open(props);
+      drawn.under = [marker('mchenry-library', -122.0601, 37), marker(cowell.label, -122.065, 37)];
+      await tapMap();
+      expect(onSelect.mock.calls).toEqual([[cowell]]);
+    });
+
+    it('opens up a parking cluster, which stays there when the panel makes room', async () => {
+      const classPins = [{ place: cowell, label: '2:40 PM DEF 30 Lecture', next: true }];
+      const update = await open({ classPins });
+      drawn.under = [marker('', -122.05, 36.99, { cluster_id: 7, point_count: 3 })];
+      await tapMap();
+      await update({ classPins, cover: { bottom: 400 } });
+      expect(cameraCalls.map((c) => c.options.center)).toEqual([lngLatOf(cowell.point!), [-122.05, 36.99]]);
+    });
+
     it('opens up a parking cluster', async () => {
       await open();
       drawn.under = [marker('', -122.05, 36.99, { cluster_id: 7, point_count: 3 })];

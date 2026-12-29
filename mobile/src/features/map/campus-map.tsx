@@ -211,6 +211,9 @@ export function CampusMap({
     turnTo({ zoom: zoom.current }, zoomTime);
   };
 
+  /** The chosen place or the class that a marker stands for. */
+  const marked = ({ properties }: GeoJSON.Feature) => [selected, ...classPins.map((pin) => pin.place)].find((p) => p?.label === properties?.id) ?? null;
+
   const tapped = async ({ nativeEvent }: NativeSyntheticEvent<PressEvent>) => {
     const [x, y] = nativeEvent.point;
     const [lon, lat] = nativeEvent.lngLat;
@@ -219,18 +222,23 @@ export function CampusMap({
       [x + reach, y + reach],
     ];
     const at = new GeoPoint(lat, lon);
+    const under = (await map.current?.queryRenderedFeatures([x, y], { layers: layerIds })) ?? [];
     const marker =
-      closest(at, (await map.current?.queryRenderedFeatures([x, y], { layers: layerIds })) ?? []) ??
+      // These are over the other markers, and their names go far from their points.
+      closest(at, under.filter((found) => marked(found) !== null)) ??
+      closest(at, under) ??
       closest(at, (await map.current?.queryRenderedFeatures(around, { layers: layerIds })) ?? []);
     if (marker === null) return;
     const { id, cluster_id: cluster } = marker.properties ?? {};
     if (typeof cluster === 'number') {
       const opensAt = await parking.current?.getClusterExpansionZoom(cluster);
       const [lon, lat] = marker.geometry.coordinates;
-      if (opensAt !== undefined) move({ center: [lon!, lat!], zoom: opensAt + 0.5 }, CameraMotion.ease);
+      if (opensAt === undefined) return;
+      moved.current = true;
+      move({ center: [lon!, lat!], zoom: opensAt + 0.5 }, CameraMotion.ease);
       return;
     }
-    const place = [selected, ...classPins.map((pin) => pin.place)].find((p) => p?.label === id) ?? placeFromMarker(s, String(id));
+    const place = marked(marker) ?? placeFromMarker(s, String(id));
     if (place !== null) onSelect(place);
   };
 
