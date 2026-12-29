@@ -2302,3 +2302,31 @@ it('reads subject and number in two columns', () => {
   ], 12.5, 21, 1310, 480);
   expect(rows.some((r) => r.course === 'EART 5' && r.start === '19:10' && r.days.join('') === '2')).toBe(true);
 });
+
+it('keeps a section suffix with the course beside spreadsheet row numbers', () => {
+  const rows = positioned([
+    [70, 55, 'Class'], [125, 55, 'Title'], [176, 55, 'Days of Week'], [306, 55, 'Time'], [443, 55, 'Location'],
+    [20, 82, '2'], [70, 82, 'PSYC'], [125, 82, '1-01'], [176, 82, 'We'], [306, 82, '2:40-3:45pm'], [443, 82, 'Cowell Acad 113'],
+    [20, 110, '3'],
+  ]);
+  expect(rows[0]!.course).toBe('PSYC 1');
+});
+
+it('keeps the first word of a building beside a teacher', () => {
+  const rows = positioned([
+    [30, 20, 'Times'], [231, 20, 'Days'], [313, 20, 'Professor'], [463, 20, 'Location'], [584, 20, 'Course'],
+    [30, 59, '9:20 AM - 10:25 AM'], [231, 59, 'MoWe'], [313, 59, 'Mo Salah'], [426, 59, 'J Baskin Engr 156'], [584, 59, 'CHEM 1B'],
+  ]);
+  expect(rows.map((r) => r.location)).toEqual(['J Baskin Engr 156']);
+});
+
+it('keeps classes with a wrapped Schedule column', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [106, 20, 'Schedule'], [216, 20, 'Instructor'], [338, 20, 'Credits'], [451, 20, 'Location'],
+    [30, 50, 'LIT 1'], [106, 50, 'We'], [216, 50, 'W Day'], [451, 50, 'Porter Acad 144'],
+    [106, 77, '11:40 AM -'], [106, 104, '1:15 PM'],
+    [30, 129, 'ASTR 3'], [106, 129, 'TuTh'], [216, 129, 'L Nguyen'], [451, 129, 'Oakes 222'],
+    [106, 156, '11:40 AM -'], [106, 183, '1:15 PM'],
+  ]);
+  expect(rows.map((r) => r.course)).toContain('ASTR 3');
+});
