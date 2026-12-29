@@ -56,11 +56,15 @@ const isHeaderWord = (word: string) => word === 'class' || word === 'end' || wor
 
 const byLeft = (a: { left: number }, b: { left: number }) => compareNum(a.left, b.left);
 
+const meetingWords = new Set(['class', 'meeting', 'meet', 'meets', 'lecture', 'lec', 'weekly', 'regular', 'scheduled']);
+const otherEvents = new Set(['discussion', 'lab', 'exam', 'final', 'midterm', 'office', 'due', 'study', 'test', 'quiz', 'deadline', 'tutoring', 'review']);
+
 function columnsOf(tokens: Token[], h: number): Column[] {
   const sorted = dartSort([...tokens], byLeft);
   const words = sorted.map(wordOf);
   const at = (j: number) => (j < words.length ? words[j]! : null);
   const hasNbr = words.includes('nbr');
+  const secondary = new Set<number>()
   const columns: Column[] = [];
   for (let i = 0; i < sorted.length; i++) {
     const w = words[i]!;
@@ -100,8 +104,26 @@ function columnsOf(tokens: Token[], h: number): Column[] {
     } else {
       kind = kindOfWord(w);
     }
-    if (kind !== null) columns.push(column(kind, sorted[i]!.left, { right: sorted[i + consumed]!.right }));
+    if (kind === 'days' && at(i + 1) === 'of' && at(i + 2) === 'week') consumed = 2;
+    if ((kind === 'start' || kind === 'end') && at(i + 1) === 'time') consumed = 1;
+    if (kind !== null) {
+      let left = sorted[i]!.left;
+      const previous = sorted[i - 1];
+      const prefix = words[i - 1] ?? '';
+      if (previous && left - previous.right <= 0.7 * h &&
+          (dayColumn(kind) || timeColumn(kind) || kind === 'room') && (meetingWords.has(prefix) || otherEvents.has(prefix))) {
+        left = previous.left;
+        if (columns.at(-1)?.left === left) columns.pop();
+        if (otherEvents.has(prefix)) secondary.add(left);
+      }
+      columns.push(column(kind, left, { right: sorted[i + consumed]!.right }));
+    }
     i += consumed;
+  }
+  for (const c of columns.slice()) {
+    if (!secondary.has(c.left)) continue;
+    if (columns.some((x) => !secondary.has(x.left) && ((dayColumn(c.kind) && dayColumn(x.kind)) ||
+        (timeColumn(c.kind) && timeColumn(x.kind)) || (c.kind === 'room' && x.kind === 'room')))) columns.splice(columns.indexOf(c), 1);
   }
   const section = columns.find((c) => c.kind === 'section') ?? null;
   const named = new Set(columns.map((c) => c.kind));

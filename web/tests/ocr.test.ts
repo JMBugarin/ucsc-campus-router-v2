@@ -1343,3 +1343,11 @@ it('checks two numbered rooms that landed on one class', () => {
   ])
   expect(rows[0].issues.has('unsureText')).toBe(true)
 })
+
+it.each(['Meeting Days', 'Days of Week'])('reads the whole %s column beside a lab day', (heading) => {
+  const rows = positioned([
+    [20, 20, 'Course'], [190, 20, heading], [380, 20, 'Time'], [630, 20, 'Room'], [860, 20, 'Lab Day'],
+    [20, 80, 'CSE 30'], [190, 80, 'MWF'], [380, 80, '08:00 - 09:05'], [630, 80, 'Oakes 222'], [860, 80, 'Tu'],
+  ])
+  expect(rows[0].days).toEqual([0, 2, 4])
+})
