@@ -6,7 +6,7 @@ import { edge, elevation, radii, space } from '@/theme/scale';
 import { roles, type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
-/** The strength of a control that does nothing now. */
+/** The strength of an icon or a switch that does nothing now. Text is never faded: it gets other colors. */
 export const disabledOpacity = 0.4;
 
 /** The 48 points of touch that Android asks for reach this far past a button of 44. */
@@ -31,8 +31,9 @@ function Button({ variant, label, onPress, icon, accessibilityLabel, style }: Bu
   const { colors: c } = useTheme();
   const limit = useContext(LabelLimit);
   const enabled = typeof onPress === 'function';
-  const color = variant === 'primary' ? c.accentOnFill : c.labelPrimary;
+  const color = !enabled ? c.labelSecondary : variant === 'primary' ? c.accentOnFill : c.labelPrimary;
   const face = (pressed: boolean): ViewStyle => {
+    if (!enabled) return { backgroundColor: c.fillOff };
     if (variant === 'primary') return { backgroundImage: `linear-gradient(to bottom, ${c.accentFill}, ${c.accentFillEnd})`, boxShadow: 'inset 0px 1px 0px #FFFFFF57' };
     if (variant === 'secondary') return { backgroundColor: pressed ? c.fillPress : c.fill, ...edge(c.separator) };
     return { backgroundColor: pressed ? c.fillPress : 'transparent' };
@@ -45,7 +46,7 @@ function Button({ variant, label, onPress, icon, accessibilityLabel, style }: Bu
       disabled={!enabled}
       onPress={enabled ? onPress : undefined}
       hitSlop={{ top: touchInset, bottom: touchInset }}
-      style={({ pressed }) => [styles.button, face(pressed), !enabled && styles.disabled, style]}>
+      style={({ pressed }) => [styles.button, face(pressed), style]}>
       {({ pressed }) => (
         <>
           {pressed && variant === 'primary' ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.pressed]} /> : null}

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
-import { FilledButton, TextButton } from '@/components/buttons';
+import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { Text } from '@/components/text';
 import { on, parse, ratio, type Rgb } from '@/test/contrast';
 import { categoryColors, categoryInk, darkColors, lightColors, secondLine, toneColor, toneWash, withAlpha, type AppColors, type Category, type ColorToken } from '@/theme/colors';
@@ -68,7 +68,7 @@ describe('the colors are those of the web app', () => {
   });
 });
 
-describe.each(themes)('contrast in the %s theme', (_name, c, map) => {
+describe.each(themes)('contrast in the %s theme', (theme, c, map) => {
   const solid = [c.solidTop, c.solidBottom, c.bgCanvas].map((color) => parse(color).rgb);
   const glass = mapColors(map).flatMap((back) => [on(on(back, c.glassTop), c.sheen), on(back, c.glassTop), on(back, c.glassBottom)]);
   const washes = (['accent', 'success', 'warning', 'danger'] as const).map((tone) => toneWash(c, tone).wash);
@@ -99,6 +99,26 @@ describe.each(themes)('contrast in the %s theme', (_name, c, map) => {
     for (const back of [...solid, ...glass]) {
       expect(ratio(c.accentOnFill, on(back, c.accentFill))).toBeGreaterThanOrEqual(4.5);
       expect(ratio(c.accentOnFill, on(back, c.accentFillEnd))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('the label of a button that is off is at least 4.5:1, also in a card and in a dialog', async () => {
+    colorScheme.mockReturnValue(theme);
+    await render(
+      <>
+        <FilledButton label="Main" onPress={null} />
+        <OutlinedButton label="Second" onPress={null} />
+        <TextButton label="Quiet" onPress={null} />
+      </>,
+    );
+    const page = [...mapColors(map), ...glass].map((back) => on(back, c.scrim));
+    const dialog = page.flatMap((back) => [on(back, withAlpha(c.solidTop, 0.9)), on(back, withAlpha(c.solidBottom, 0.94))]);
+    for (const name of ['Main', 'Second', 'Quiet']) {
+      const face = StyleSheet.flatten(screen.getByRole('button', { name }).props.style as ViewStyle)!.backgroundColor as string;
+      const ink = StyleSheet.flatten(screen.getByText(name).props.style as TextStyle)!.color as string;
+      for (const back of [...solid, ...glass, ...dialog]) {
+        for (const under of [back, on(back, c.fill)]) expect(ratio(ink, on(under, face))).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 

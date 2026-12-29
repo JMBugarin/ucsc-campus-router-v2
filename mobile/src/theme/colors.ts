@@ -11,6 +11,8 @@ export type AppColors = {
   readonly fill: string;
   readonly fillHover: string;
   readonly fillPress: string;
+  /** The face of a button that is off, under a label in the secondary color. */
+  readonly fillOff: string;
   readonly separator: string;
   /** Accent and status colors are for icons, dots, edges and fills. Text on them or beside them is a label color. */
   readonly accentFill: string;
@@ -53,6 +55,7 @@ export const lightColors: AppColors = {
   fill: rgb(20, 30, 60, 0.05),
   fillHover: rgb(20, 30, 60, 0.09),
   fillPress: rgb(20, 30, 60, 0.14),
+  fillOff: rgb(20, 30, 60, 0.04),
   separator: rgb(20, 30, 60, 0.1),
   accentFill: rgb(0, 113, 227),
   accentFillEnd: rgb(0, 113, 227),
@@ -86,6 +89,8 @@ export const darkColors: AppColors = {
   fill: rgb(255, 255, 255, 0.07),
   fillHover: rgb(255, 255, 255, 0.13),
   fillPress: rgb(255, 255, 255, 0.19),
+  // Dark, because the secondary color is too weak on a second light fill in a card.
+  fillOff: rgb(0, 0, 0, 0.25),
   separator: rgb(255, 255, 255, 0.1),
   accentFill: rgb(90, 200, 250),
   accentFillEnd: rgb(90, 200, 250, 0.82),

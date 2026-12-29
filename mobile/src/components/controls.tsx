@@ -27,8 +27,8 @@ export function GlassIconButton({ icon, tooltip, onPress }: { icon: IconName; to
   const { show, bubble } = useTooltip(tooltip);
   const enabled = onPress !== null;
   return (
-    <View style={!enabled && styles.disabled}>
-      <GlassSurface elevation="raised" radius={radii.control} style={styles.iconFace}>
+    <View>
+      <GlassSurface elevation="raised" radius={radii.control} style={[styles.iconFace, !enabled && styles.disabled]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={tooltip}

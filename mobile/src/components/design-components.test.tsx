@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState, type ReactElement } from 'react';
 import { AccessibilityInfo, Dimensions, Platform, StyleSheet, View, type TextStyle, type ViewStyle } from 'react-native';
+import type { TestInstance } from 'test-renderer';
 
 import { StatusBanner } from '@/components/banner';
 import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
@@ -182,7 +183,9 @@ describe.each(looks)('components in %s', (look) => {
         <FilledButton label="Walk there" icon="walk" onPress={() => taps++} />
         <OutlinedButton label="Bus" icon="transit" onPress={() => (taps += 10)} />
         <TextButton label="Cancel" onPress={() => (taps += 100)} />
-        <FilledButton label="Off" onPress={null} />
+        <FilledButton label="Main, off" onPress={null} />
+        <OutlinedButton label="Second, off" onPress={null} />
+        <TextButton label="Quiet, off" onPress={null} />
       </View>,
       { look },
     );
@@ -194,8 +197,17 @@ describe.each(looks)('components in %s', (look) => {
     expect(taps).toBe(111);
     expect(screen.getByText('Walk there')).toHaveStyle({ color: c.accentOnFill });
     expect(screen.getByRole('button', { name: 'Bus' })).toHaveStyle({ backgroundColor: c.fill, outlineColor: c.separator });
-    expect(screen.getByRole('button', { name: 'Off' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Off' })).toHaveStyle({ opacity: 0.4 });
+    const face = (name: string) => {
+      const { backgroundColor, backgroundImage, outlineColor } = styleOf(screen.getByRole('button', { name }).props.style);
+      return { backgroundColor, backgroundImage, outlineColor, ink: styleOf(screen.getByText(name).props.style as TextStyle) };
+    };
+    const working = ['Walk there', 'Bus', 'Cancel'].map(face);
+    for (const name of ['Main, off', 'Second, off', 'Quiet, off']) {
+      expect(screen.getByRole('button', { name })).toBeDisabled();
+      expect(face(name)).toMatchObject({ backgroundColor: c.fillOff, backgroundImage: undefined, outlineColor: undefined, ink: { color: c.labelSecondary } });
+      for (const works of working) expect(works).not.toMatchObject({ ink: { color: c.labelSecondary } });
+      for (let at: TestInstance | null = screen.getByText(name); at !== null; at = at.parent) expect(styleOf(at.props.style).opacity ?? 1).toBe(1);
+    }
   });
 
   it('GlassIconButton: tooltip, at least 44 pt, tap', async () => {
@@ -208,6 +220,21 @@ describe.each(looks)('components in %s', (look) => {
     expect(taps).toBe(1);
     await fireEvent(button, 'longPress');
     expect(screen.getByText('Locate me', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('GlassIconButton that is off fades its icon and not the words of its tooltip', async () => {
+    const button = (onPress: (() => void) | null) => <GlassIconButton icon="week" tooltip="Week" onPress={onPress} />;
+    const { rerender } = await render(button(() => {}));
+    await fireEvent(screen.getByRole('button', { name: 'Week' }), 'longPress');
+    await rerender(button(null));
+    expect(screen.getByRole('button', { name: 'Week' })).toBeDisabled();
+    const strength = (from: TestInstance) => {
+      let least = 1;
+      for (let at: TestInstance | null = from; at !== null; at = at.parent) least *= Number(styleOf(at.props.style).opacity ?? 1);
+      return least;
+    };
+    expect(strength(screen.getByTestId('icon-week', { includeHiddenElements: true }))).toBe(0.4);
+    expect(strength(screen.getByText('Week', { includeHiddenElements: true }))).toBe(1);
   });
 
   it('GlassSearchField: hint, typing, clear', async () => {
