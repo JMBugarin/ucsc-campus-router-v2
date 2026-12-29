@@ -1,0 +1,3216 @@
+[
+ {
+  "id": "college-nine",
+  "name": "College Nine",
+  "kind": "college",
+  "lat": 37.00225,
+  "lon": -122.058367
+ },
+ {
+  "id": "cowell-college",
+  "name": "Cowell College",
+  "kind": "college",
+  "lat": 36.997381,
+  "lon": -122.053471
+ },
+ {
+  "id": "crown-college",
+  "name": "Crown College",
+  "kind": "college",
+  "lat": 37.000273,
+  "lon": -122.054696
+ },
+ {
+  "id": "john-r-lewis-college",
+  "name": "John R. Lewis College",
+  "kind": "college",
+  "lat": 37.000784,
+  "lon": -122.058725
+ },
+ {
+  "id": "kresge-college",
+  "name": "Kresge College",
+  "kind": "college",
+  "lat": 36.997901,
+  "lon": -122.065953
+ },
+ {
+  "id": "merrill-college",
+  "name": "Merrill College",
+  "kind": "college",
+  "lat": 36.99961,
+  "lon": -122.053469
+ },
+ {
+  "id": "oakes-college",
+  "name": "Oakes College",
+  "kind": "college",
+  "lat": 36.990054,
+  "lon": -122.062971
+ },
+ {
+  "id": "porter-college",
+  "name": "Porter College",
+  "kind": "college",
+  "lat": 36.994354,
+  "lon": -122.065488
+ },
+ {
+  "id": "rachel-carson-college",
+  "name": "Rachel Carson College",
+  "kind": "college",
+  "lat": 36.991581,
+  "lon": -122.064879
+ },
+ {
+  "id": "stevenson-college",
+  "name": "Stevenson College",
+  "kind": "college",
+  "lat": 36.997244,
+  "lon": -122.05208
+ },
+ {
+  "id": "biomedical-sciences",
+  "name": "Biomedical Sciences",
+  "kind": "academic",
+  "lat": 36.999792,
+  "lon": -122.061129
+ },
+ {
+  "id": "classroom-unit",
+  "name": "Classroom Unit",
+  "kind": "academic",
+  "lat": 36.997931,
+  "lon": -122.056842
+ },
+ {
+  "id": "communications-building",
+  "name": "Communications Building",
+  "kind": "academic",
+  "subtitle": "Science and Engineering Hill",
+  "lat": 37.000718,
+  "lon": -122.061001
+ },
+ {
+  "id": "cowell-classroom",
+  "name": "Cowell Classroom (Cowell 131)",
+  "kind": "academic",
+  "lat": 36.997208,
+  "lon": -122.053742
+ },
+ {
+  "id": "cowell-academic",
+  "name": "Cowell College Academic Building",
+  "kind": "academic",
+  "lat": 36.997339,
+  "lon": -122.053409
+ },
+ {
+  "id": "cowell-com",
+  "name": "Cowell Com (facility 1C)",
+  "kind": "academic",
+  "lat": 36.997339,
+  "lon": -122.053409
+ },
+ {
+  "id": "crown-classroom",
+  "name": "Crown College Classroom Building",
+  "kind": "academic",
+  "lat": 37.00005,
+  "lon": -122.054827
+ },
+ {
+  "id": "digital-arts-research-center",
+  "name": "Digital Arts Research Center",
+  "kind": "academic",
+  "lat": 36.993883,
+  "lon": -122.060563
+ },
+ {
+  "id": "earth-marine-sciences",
+  "name": "Earth & Marine Sciences",
+  "kind": "academic",
+  "lat": 36.997875,
+  "lon": -122.059621
+ },
+ {
+  "id": "elena-baskin-building-a",
+  "name": "Elena Baskin Building A",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.993783,
+  "lon": -122.05763
+ },
+ {
+  "id": "elena-baskin-building-c",
+  "name": "Elena Baskin Building C",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.99393,
+  "lon": -122.057951
+ },
+ {
+  "id": "elena-baskin-building-f",
+  "name": "Elena Baskin Building F",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.995333,
+  "lon": -122.063215
+ },
+ {
+  "id": "elena-baskin-building-g",
+  "name": "Elena Baskin Building G",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.994233,
+  "lon": -122.059993
+ },
+ {
+  "id": "elena-baskin-building-i",
+  "name": "Elena Baskin Building I",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.99517,
+  "lon": -122.062015
+ },
+ {
+  "id": "elena-baskin-building-j",
+  "name": "Elena Baskin Building J",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.994537,
+  "lon": -122.060884
+ },
+ {
+  "id": "elena-baskin-building-l",
+  "name": "Elena Baskin Building L",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.993627,
+  "lon": -122.058641
+ },
+ {
+  "id": "elena-baskin-building-m",
+  "name": "Elena Baskin Building M",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.994456,
+  "lon": -122.060622
+ },
+ {
+  "id": "elena-baskin-building-p",
+  "name": "Elena Baskin Building P",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.994862,
+  "lon": -122.060667
+ },
+ {
+  "id": "engineering-2",
+  "name": "Engineering 2",
+  "kind": "academic",
+  "lat": 37.000982,
+  "lon": -122.062996
+ },
+ {
+  "id": "gamelan-studio",
+  "name": "Gamelan Studio",
+  "kind": "academic",
+  "subtitle": "Music Center Neighborhood",
+  "lat": 36.993523,
+  "lon": -122.061001
+ },
+ {
+  "id": "hahn-art-facility",
+  "name": "Hahn Art Facility",
+  "kind": "academic",
+  "subtitle": "Stevenson College",
+  "lat": 36.998118,
+  "lon": -122.053401
+ },
+ {
+  "id": "humanities-1",
+  "name": "Humanities 1",
+  "kind": "academic",
+  "lat": 36.99798,
+  "lon": -122.054677
+ },
+ {
+  "id": "humanities-and-social-sciences",
+  "name": "Humanities and Social Sciences",
+  "kind": "academic",
+  "lat": 36.998417,
+  "lon": -122.0549
+ },
+ {
+  "id": "humanities-auditorium",
+  "name": "Humanities Auditorium",
+  "kind": "academic",
+  "subtitle": "Humanities Center",
+  "lat": 36.998723,
+  "lon": -122.055491
+ },
+ {
+  "id": "humanities-lecture-hall",
+  "name": "Humanities Lecture Hall",
+  "kind": "academic",
+  "lat": 36.998434,
+  "lon": -122.054506
+ },
+ {
+  "id": "interdisciplinary-sciences",
+  "name": "Interdisciplinary Sciences Building",
+  "kind": "academic",
+  "lat": 36.998651,
+  "lon": -122.059849
+ },
+ {
+  "id": "baskin-auditorium",
+  "name": "Jack Baskin Auditorium",
+  "kind": "academic",
+  "lat": 37.00023,
+  "lon": -122.062377
+ },
+ {
+  "id": "baskin-engineering",
+  "name": "Jack Baskin Engineering",
+  "kind": "academic",
+  "lat": 37.000381,
+  "lon": -122.063202
+ },
+ {
+  "id": "kresge-academic",
+  "name": "Kresge College Academic Building",
+  "kind": "academic",
+  "lat": 36.998975,
+  "lon": -122.066254
+ },
+ {
+  "id": "kresge-college-annex-building-b",
+  "name": "Kresge College Annex Building B",
+  "kind": "academic",
+  "subtitle": "Kresge College",
+  "lat": 36.997806,
+  "lon": -122.067433
+ },
+ {
+  "id": "kresge-college-classroom-building",
+  "name": "Kresge College Classroom Building",
+  "kind": "academic",
+  "subtitle": "Kresge College",
+  "lat": 36.997536,
+  "lon": -122.064684
+ },
+ {
+  "id": "media-theater",
+  "name": "Media Theater",
+  "kind": "academic",
+  "lat": 36.995234,
+  "lon": -122.061669
+ },
+ {
+  "id": "merrill-academic",
+  "name": "Merrill Academic Building",
+  "kind": "academic",
+  "lat": 36.999636,
+  "lon": -122.053526
+ },
+ {
+  "id": "music-center",
+  "name": "Music Center",
+  "kind": "academic",
+  "lat": 36.99319,
+  "lon": -122.059799
+ },
+ {
+  "id": "nat-sci-paleo-magnetic-lab",
+  "name": "Nat Sci Paleo-Magnetic Lab",
+  "kind": "academic",
+  "subtitle": "Science and Engineering Hill",
+  "lat": 37.001881,
+  "lon": -122.062112
+ },
+ {
+  "id": "natural-sciences-2",
+  "name": "Natural Sciences 2",
+  "kind": "academic",
+  "lat": 36.998549,
+  "lon": -122.06048
+ },
+ {
+  "id": "natural-sciences-2-annex",
+  "name": "Natural Sciences 2 Annex",
+  "kind": "academic",
+  "lat": 36.99851,
+  "lon": -122.061117
+ },
+ {
+  "id": "oakes-academic",
+  "name": "Oakes Academic Building",
+  "kind": "academic",
+  "lat": 36.989828,
+  "lon": -122.062844
+ },
+ {
+  "id": "physical-sciences",
+  "name": "Physical Sciences Building",
+  "kind": "academic",
+  "lat": 36.999599,
+  "lon": -122.061923
+ },
+ {
+  "id": "porter-academic",
+  "name": "Porter Academic Building",
+  "kind": "academic",
+  "lat": 36.994011,
+  "lon": -122.065396
+ },
+ {
+  "id": "carson-academic",
+  "name": "Rachel Carson College Academic Building",
+  "kind": "academic",
+  "lat": 36.991805,
+  "lon": -122.064494
+ },
+ {
+  "id": "sinsheimer-laboratories",
+  "name": "Sinsheimer Laboratories",
+  "kind": "academic",
+  "subtitle": "Science and Engineering Hill",
+  "lat": 36.998806,
+  "lon": -122.061898
+ },
+ {
+  "id": "social-sciences-1",
+  "name": "Social Sciences 1",
+  "kind": "academic",
+  "lat": 37.002258,
+  "lon": -122.058076
+ },
+ {
+  "id": "social-sciences-2",
+  "name": "Social Sciences 2",
+  "kind": "academic",
+  "lat": 37.001665,
+  "lon": -122.058871
+ },
+ {
+  "id": "stevenson-academic",
+  "name": "Stevenson Academic Building",
+  "kind": "academic",
+  "lat": 36.997208,
+  "lon": -122.05189
+ },
+ {
+  "id": "theater-arts-b-drama",
+  "name": "Theater Arts B Drama",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.994619,
+  "lon": -122.061357
+ },
+ {
+  "id": "theater-arts-c-studio",
+  "name": "Theater Arts C Studio",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.995075,
+  "lon": -122.062069
+ },
+ {
+  "id": "theater-arts-d-student-production",
+  "name": "Theater Arts D Student Production",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.994358,
+  "lon": -122.05999
+ },
+ {
+  "id": "theater-arts-e-classroom",
+  "name": "Theater Arts E Classroom",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.994861,
+  "lon": -122.061386
+ },
+ {
+  "id": "theater-arts-foundry",
+  "name": "Theater Arts Foundry",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.995383,
+  "lon": -122.062081
+ },
+ {
+  "id": "theater-arts-h-2nd-stage",
+  "name": "Theater Arts H 2nd Stage",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.994619,
+  "lon": -122.061743
+ },
+ {
+  "id": "theater-arts-l-experimental-theater",
+  "name": "Theater Arts L Experimental Theater",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.995295,
+  "lon": -122.062092
+ },
+ {
+  "id": "thimann-labs",
+  "name": "Thimann Labs",
+  "kind": "academic",
+  "lat": 36.998144,
+  "lon": -122.06203
+ },
+ {
+  "id": "thimann-lecture-hall",
+  "name": "Thimann Lecture Hall",
+  "kind": "academic",
+  "lat": 36.998044,
+  "lon": -122.061337
+ },
+ {
+  "id": "visual-arts-research-facility",
+  "name": "Visual Arts Research Facility",
+  "kind": "academic",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991606,
+  "lon": -122.061771
+ },
+ {
+  "id": "cowell-college-library",
+  "name": "Cowell College Library",
+  "kind": "library",
+  "subtitle": "Cowell College",
+  "lat": 36.996769,
+  "lon": -122.053156
+ },
+ {
+  "id": "crown-college-library",
+  "name": "Crown College Library",
+  "kind": "library",
+  "subtitle": "Crown College",
+  "lat": 36.999561,
+  "lon": -122.054182
+ },
+ {
+  "id": "kresge-college-library",
+  "name": "Kresge College Library",
+  "kind": "library",
+  "subtitle": "Kresge College",
+  "lat": 36.998534,
+  "lon": -122.067382
+ },
+ {
+  "id": "mchenry-library",
+  "name": "McHenry Library",
+  "kind": "library",
+  "lat": 36.99572,
+  "lon": -122.058931
+ },
+ {
+  "id": "merrill-college-library",
+  "name": "Merrill College Library",
+  "kind": "library",
+  "subtitle": "Merrill College",
+  "lat": 36.999345,
+  "lon": -122.053213
+ },
+ {
+  "id": "page-smith-library",
+  "name": "Page Smith Library",
+  "kind": "library",
+  "lat": 36.996893,
+  "lon": -122.053573
+ },
+ {
+  "id": "science-engineering-library",
+  "name": "Science & Engineering Library",
+  "kind": "library",
+  "lat": 36.999121,
+  "lon": -122.060771
+ },
+ {
+  "id": "stevenson-college-library",
+  "name": "Stevenson College Library",
+  "kind": "library",
+  "subtitle": "Stevenson College",
+  "lat": 36.997775,
+  "lon": -122.05367
+ },
+ {
+  "id": "stevenson-library",
+  "name": "Stevenson Library",
+  "kind": "library",
+  "lat": 36.997066,
+  "lon": -122.051482
+ },
+ {
+  "id": "banana-joe-s-n497392843",
+  "name": "Banana Joe's",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.999972,
+  "lon": -122.05442
+ },
+ {
+  "id": "blue-note-caf-n3227028668",
+  "name": "Blue Note Café",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.991695,
+  "lon": -122.068525
+ },
+ {
+  "id": "bowls-by-cafe-brasil-n1286979143",
+  "name": "Bowls by Cafe Brasil",
+  "kind": "dining",
+  "lat": 36.994215,
+  "lon": -122.065814
+ },
+ {
+  "id": "cafe-iveta-n395037306",
+  "name": "Cafe Iveta",
+  "kind": "dining",
+  "lat": 36.998087,
+  "lon": -122.055802
+ },
+ {
+  "id": "cowell-coffee-shop-n821295759",
+  "name": "Cowell Coffee Shop",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.997118,
+  "lon": -122.053148
+ },
+ {
+  "id": "crown-merrill-dining-commons",
+  "name": "Crown/Merrill Dining Commons",
+  "kind": "dining",
+  "lat": 37.000133,
+  "lon": -122.054402
+ },
+ {
+  "id": "crown-merrill-dining-hall-n1951380221",
+  "name": "Crown/Merrill Dining Hall",
+  "kind": "dining",
+  "lat": 37.000148,
+  "lon": -122.054415
+ },
+ {
+  "id": "cruz-n-gourmet-food-truck-n6456721963",
+  "name": "Cruz N Gourmet Food Truck",
+  "kind": "dining",
+  "lat": 36.999157,
+  "lon": -122.062193
+ },
+ {
+  "id": "global-village-caf-by-amazon-juices-n2364340621",
+  "name": "Global Village Café by Amazon Juices",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.996056,
+  "lon": -122.059297
+ },
+ {
+  "id": "nine-and-ten-dining-commons-n497392046",
+  "name": "Nine & Ten Dining Commons",
+  "kind": "dining",
+  "lat": 37.000796,
+  "lon": -122.057898
+ },
+ {
+  "id": "oakes-caf-n2187585342",
+  "name": "Oakes Café",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.989251,
+  "lon": -122.063269
+ },
+ {
+  "id": "perk-coffee-bar-n2315312284",
+  "name": "Perk Coffee Bar",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.997946,
+  "lon": -122.059964
+ },
+ {
+  "id": "perk-coffee-bar-at-baskin-n2315312282",
+  "name": "Perk Coffee Bar at Baskin",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 37.00051,
+  "lon": -122.063114
+ },
+ {
+  "id": "perk-coffee-bar-at-physical-sciences-n2315312286",
+  "name": "Perk Coffee Bar at Physical Sciences",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.99949,
+  "lon": -122.061751
+ },
+ {
+  "id": "porter-c-building-dining-commons",
+  "name": "Porter \"C\" Building (Dining Commons)",
+  "kind": "dining",
+  "lat": 36.994305,
+  "lon": -122.066032
+ },
+ {
+  "id": "porter-kresge-dining-hall-n1951380224",
+  "name": "Porter/Kresge Dining Hall",
+  "kind": "dining",
+  "lat": 36.994269,
+  "lon": -122.066074
+ },
+ {
+  "id": "rachel-carson-college-dining-commons",
+  "name": "Rachel Carson College Dining Commons",
+  "kind": "dining",
+  "lat": 36.991934,
+  "lon": -122.065037
+ },
+ {
+  "id": "rachel-carson-oakes-dining-hall-n1951380220",
+  "name": "Rachel Carson/Oakes Dining Hall",
+  "kind": "dining",
+  "lat": 36.991626,
+  "lon": -122.065411
+ },
+ {
+  "id": "redwood-free-market-n1951380222",
+  "name": "Redwood Free Market",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.991565,
+  "lon": -122.064404
+ },
+ {
+  "id": "stevenson-coffee-house-n496255823",
+  "name": "Stevenson Coffee House",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.997333,
+  "lon": -122.052319
+ },
+ {
+  "id": "stevenson-cowell-dining-hall-w68148717",
+  "name": "Stevenson/Cowell Dining Hall",
+  "kind": "dining",
+  "lat": 36.99684,
+  "lon": -122.053033
+ },
+ {
+  "id": "terra-fresca-restaurant-n2013538192",
+  "name": "Terra Fresca Restaurant",
+  "kind": "dining",
+  "lat": 37.000673,
+  "lon": -122.05778
+ },
+ {
+  "id": "terry-freitas-caf-n3099104539",
+  "name": "Terry Freitas Café",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 37.000346,
+  "lon": -122.057947
+ },
+ {
+  "id": "village-dining-n3227028669",
+  "name": "Village Dining",
+  "kind": "dining",
+  "lat": 36.98865,
+  "lon": -122.055042
+ },
+ {
+  "id": "vivas-organic-mexican-grill-w380886719",
+  "name": "Vivas Organic Mexican Grill",
+  "kind": "dining",
+  "lat": 37.000199,
+  "lon": -122.053382
+ },
+ {
+  "id": "academic-resource-center-multipurpose-building",
+  "name": "Academic Resource Center Multipurpose Building",
+  "kind": "landmark",
+  "subtitle": "Central Core",
+  "lat": 36.9942,
+  "lon": -122.059221
+ },
+ {
+  "id": "academic-resources-center",
+  "name": "Academic Resources Center",
+  "kind": "landmark",
+  "lat": 36.9943,
+  "lon": -122.059355
+ },
+ {
+  "id": "athletics-and-recreation-activities-building",
+  "name": "Athletics & Recreation Activities Building",
+  "kind": "landmark",
+  "subtitle": "OPERS Eastside",
+  "lat": 36.9939,
+  "lon": -122.055116
+ },
+ {
+  "id": "athletics-and-recreation-fitness-center",
+  "name": "Athletics & Recreation Fitness Center",
+  "kind": "landmark",
+  "subtitle": "OPERS Eastside",
+  "lat": 36.99367,
+  "lon": -122.054817
+ },
+ {
+  "id": "athletics-and-recreation-tennis-building",
+  "name": "Athletics & Recreation Tennis Building",
+  "kind": "landmark",
+  "subtitle": "OPERS Eastside",
+  "lat": 36.995513,
+  "lon": -122.057694
+ },
+ {
+  "id": "baskin-plaza",
+  "name": "Baskin Plaza",
+  "kind": "landmark",
+  "subtitle": "Plaza",
+  "lat": 37.000732,
+  "lon": -122.062842
+ },
+ {
+  "id": "bay-tree-bookstore",
+  "name": "Bay Tree Bookstore",
+  "kind": "landmark",
+  "subtitle": "Quarry Plaza",
+  "lat": 36.997905,
+  "lon": -122.055222
+ },
+ {
+  "id": "cantu-glbti-resource-center",
+  "name": "Cantu GLBTI Resource Center",
+  "kind": "landmark",
+  "lat": 37.000536,
+  "lon": -122.053939
+ },
+ {
+  "id": "center-for-adaptive-optics",
+  "name": "Center for Adaptive Optics",
+  "kind": "landmark",
+  "lat": 36.998196,
+  "lon": -122.06049
+ },
+ {
+  "id": "cowell-college-commons",
+  "name": "Cowell College Commons",
+  "kind": "landmark",
+  "subtitle": "Cowell College",
+  "lat": 36.997024,
+  "lon": -122.052875
+ },
+ {
+  "id": "cowell-student-health-center",
+  "name": "Cowell Student Health Center",
+  "kind": "landmark",
+  "lat": 36.999546,
+  "lon": -122.057577
+ },
+ {
+  "id": "east-field-house",
+  "name": "East Field House",
+  "kind": "landmark",
+  "subtitle": "OPERS Eastside",
+  "lat": 36.994495,
+  "lon": -122.054996
+ },
+ {
+  "id": "east-gym",
+  "name": "East Gym",
+  "kind": "landmark",
+  "lat": 36.994562,
+  "lon": -122.054894
+ },
+ {
+  "id": "eloise-pickard-smith-gallery",
+  "name": "Eloise Pickard Smith Gallery",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.997054,
+  "lon": -122.05291
+ },
+ {
+  "id": "environmental-health-and-safety-facility",
+  "name": "Environmental Health and Safety Facility",
+  "kind": "landmark",
+  "subtitle": "North Campus",
+  "lat": 36.996249,
+  "lon": -122.063194
+ },
+ {
+  "id": "experimental-theater",
+  "name": "eXperimental Theater",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.995267,
+  "lon": -122.061963
+ },
+ {
+  "id": "fieldhouse-west",
+  "name": "Fieldhouse West",
+  "kind": "landmark",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991573,
+  "lon": -122.064682
+ },
+ {
+  "id": "graduate-commons",
+  "name": "Graduate Commons",
+  "kind": "landmark",
+  "subtitle": "Quarry Plaza",
+  "lat": 36.998154,
+  "lon": -122.055778
+ },
+ {
+  "id": "hahn-student-services",
+  "name": "Hahn Student Services",
+  "kind": "landmark",
+  "lat": 36.996085,
+  "lon": -122.057031
+ },
+ {
+  "id": "humanities-plaza",
+  "name": "Humanities Plaza",
+  "kind": "landmark",
+  "subtitle": "Plaza",
+  "lat": 36.99836,
+  "lon": -122.05471
+ },
+ {
+  "id": "kerr-hall",
+  "name": "Kerr Hall",
+  "kind": "landmark",
+  "lat": 36.996983,
+  "lon": -122.062017
+ },
+ {
+  "id": "kresge-college-academic-center",
+  "name": "Kresge College Academic Center",
+  "kind": "landmark",
+  "subtitle": "Kresge College",
+  "lat": 36.998702,
+  "lon": -122.065244
+ },
+ {
+  "id": "kresge-college-lounge",
+  "name": "Kresge College Lounge",
+  "kind": "landmark",
+  "subtitle": "Kresge College",
+  "lat": 36.997085,
+  "lon": -122.065731
+ },
+ {
+  "id": "kresge-plaza",
+  "name": "Kresge Plaza",
+  "kind": "landmark",
+  "subtitle": "Plaza",
+  "lat": 36.997378,
+  "lon": -122.066761
+ },
+ {
+  "id": "linguistics-learning-center",
+  "name": "Linguistics Learning Center",
+  "kind": "landmark",
+  "lat": 36.99789,
+  "lon": -122.050719
+ },
+ {
+  "id": "merrill-college-common",
+  "name": "Merrill College Common",
+  "kind": "landmark",
+  "subtitle": "Merrill College",
+  "lat": 37.001274,
+  "lon": -122.057281
+ },
+ {
+  "id": "merrill-college-faculty-common",
+  "name": "Merrill College Faculty Common",
+  "kind": "landmark",
+  "subtitle": "Merrill College",
+  "lat": 36.999823,
+  "lon": -122.05492
+ },
+ {
+  "id": "merrill-college-plaza",
+  "name": "Merrill College Plaza",
+  "kind": "landmark",
+  "subtitle": "Merrill College",
+  "lat": 37.000134,
+  "lon": -122.053256
+ },
+ {
+  "id": "merrill-college-recreation-room",
+  "name": "Merrill College Recreation Room",
+  "kind": "landmark",
+  "subtitle": "Merrill College",
+  "lat": 37.00108,
+  "lon": -122.055459
+ },
+ {
+  "id": "merrill-garden-house",
+  "name": "Merrill Garden House",
+  "kind": "landmark",
+  "subtitle": "Merrill College",
+  "lat": 36.99994,
+  "lon": -122.05457
+ },
+ {
+  "id": "merrill-ming-ong-computer-lab",
+  "name": "Merrill Ming Ong Computer Lab",
+  "kind": "landmark",
+  "subtitle": "Merrill College",
+  "lat": 37.000297,
+  "lon": -122.054219
+ },
+ {
+  "id": "oakes-college-tutorial-commons",
+  "name": "Oakes College Tutorial Commons",
+  "kind": "landmark",
+  "subtitle": "Oakes College",
+  "lat": 36.989363,
+  "lon": -122.063517
+ },
+ {
+  "id": "opers-office-of-physical-education-recreation-and-sports",
+  "name": "OPERS (Office of Physical Education, Recreation and Sports)",
+  "kind": "landmark",
+  "lat": 36.995035,
+  "lon": -122.054089
+ },
+ {
+  "id": "porter-stage",
+  "name": "Porter Stage",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.994749,
+  "lon": -122.065528
+ },
+ {
+  "id": "quarry-amphitheater",
+  "name": "Quarry Amphitheater",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.998798,
+  "lon": -122.056606
+ },
+ {
+  "id": "quarry-plaza",
+  "name": "Quarry Plaza",
+  "kind": "landmark",
+  "subtitle": "Plaza",
+  "lat": 36.998005,
+  "lon": -122.055694
+ },
+ {
+  "id": "recital-hall",
+  "name": "Recital Hall",
+  "kind": "landmark",
+  "lat": 36.993048,
+  "lon": -122.060743
+ },
+ {
+  "id": "redwood-building",
+  "name": "Redwood Building",
+  "kind": "landmark",
+  "lat": 36.997543,
+  "lon": -122.056018
+ },
+ {
+  "id": "science-hill",
+  "name": "Science Hill",
+  "kind": "landmark",
+  "subtitle": "Area",
+  "lat": 36.998823,
+  "lon": -122.061171
+ },
+ {
+  "id": "second-stage",
+  "name": "Second Stage",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.994653,
+  "lon": -122.061866
+ },
+ {
+  "id": "sinsheimer-stanley-festival-glen",
+  "name": "Sinsheimer-Stanley Festival Glen",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.995651,
+  "lon": -122.062164
+ },
+ {
+  "id": "stevenson-college-commons",
+  "name": "Stevenson College Commons",
+  "kind": "landmark",
+  "subtitle": "Stevenson College",
+  "lat": 36.997074,
+  "lon": -122.052197
+ },
+ {
+  "id": "stevenson-event-center",
+  "name": "Stevenson Event Center",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.996985,
+  "lon": -122.052306
+ },
+ {
+  "id": "student-union",
+  "name": "Student Union",
+  "kind": "landmark",
+  "subtitle": "Quarry Plaza",
+  "lat": 36.998061,
+  "lon": -122.056489
+ },
+ {
+  "id": "theater-arts-a-main-stage",
+  "name": "Theater Arts A Main Stage",
+  "kind": "landmark",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.994741,
+  "lon": -122.062376
+ },
+ {
+  "id": "theater-arts-k-costume",
+  "name": "Theater Arts K Costume",
+  "kind": "landmark",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.994016,
+  "lon": -122.060595
+ },
+ {
+  "id": "transfer-student-center-stars",
+  "name": "Transfer Student Center (STARS)",
+  "kind": "landmark",
+  "lat": 36.99748,
+  "lon": -122.066976
+ },
+ {
+  "id": "university-center",
+  "name": "University Center",
+  "kind": "landmark",
+  "lat": 37.001028,
+  "lon": -122.05778
+ },
+ {
+  "id": "wellness-center",
+  "name": "Wellness Center",
+  "kind": "landmark",
+  "lat": 36.993601,
+  "lon": -122.054555
+ },
+ {
+  "id": "west-field-house",
+  "name": "West Field House",
+  "kind": "landmark",
+  "lat": 36.991376,
+  "lon": -122.064151
+ },
+ {
+  "id": "stop-bookstore-cowell-and-stevenson",
+  "name": "Bookstore, Cowell & Stevenson stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.99708,
+  "lon": -122.055236
+ },
+ {
+  "id": "stop-college-9-and-john-r-lewis",
+  "name": "College 9 & John R. Lewis stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.99984,
+  "lon": -122.058315
+ },
+ {
+  "id": "cowell-circle-n2013487112",
+  "name": "Cowell Circle stop",
+  "kind": "transit",
+  "subtitle": "Campus",
+  "lat": 36.997602,
+  "lon": -122.053489
+ },
+ {
+  "id": "stop-crown-and-merrill-college",
+  "name": "Crown & Merrill College stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.999008,
+  "lon": -122.055176
+ },
+ {
+  "id": "crown-circle-n2013487119",
+  "name": "Crown Circle stop",
+  "kind": "transit",
+  "subtitle": "Campus",
+  "lat": 37.000348,
+  "lon": -122.054706
+ },
+ {
+  "id": "stop-east-field-house",
+  "name": "East Field House stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.994263,
+  "lon": -122.055511
+ },
+ {
+  "id": "stop-east-remote-parking",
+  "name": "East Remote Parking stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.991295,
+  "lon": -122.054775
+ },
+ {
+  "id": "empire-grade-and-heller-drive-n1999456663",
+  "name": "Empire Grade & Heller Drive stop",
+  "kind": "transit",
+  "subtitle": "Campus",
+  "lat": 36.9883,
+  "lon": -122.06879
+ },
+ {
+  "id": "stop-family-student-housing",
+  "name": "Family Student Housing stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.991791,
+  "lon": -122.066803
+ },
+ {
+  "id": "stop-kerr-hall",
+  "name": "Kerr Hall stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.996708,
+  "lon": -122.063583
+ },
+ {
+  "id": "stop-kresge-college",
+  "name": "Kresge College stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.999247,
+  "lon": -122.064445
+ },
+ {
+  "id": "stop-oakes-college",
+  "name": "Oakes College stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.990273,
+  "lon": -122.066646
+ },
+ {
+  "id": "porter-circle-n2013487110",
+  "name": "Porter Circle stop",
+  "kind": "transit",
+  "subtitle": "Campus",
+  "lat": 36.99444,
+  "lon": -122.064867
+ },
+ {
+  "id": "stop-rachel-carson-college-and-porter",
+  "name": "Rachel Carson College & Porter stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.992899,
+  "lon": -122.065025
+ },
+ {
+  "id": "stop-science-hill",
+  "name": "Science Hill stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.999914,
+  "lon": -122.062252
+ },
+ {
+  "id": "social-sciences-2-n2013487113",
+  "name": "Social Sciences 2 stop",
+  "kind": "transit",
+  "subtitle": "Campus",
+  "lat": 37.001349,
+  "lon": -122.058991
+ },
+ {
+  "id": "stop-the-farm",
+  "name": "The Farm stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.985727,
+  "lon": -122.053547
+ },
+ {
+  "id": "west-remote-parking-entrance-n6276597072",
+  "name": "West Remote Parking Entrance stop",
+  "kind": "transit",
+  "subtitle": "Campus",
+  "lat": 36.988748,
+  "lon": -122.066947
+ },
+ {
+  "id": "core-west-w1169131635",
+  "name": "Core West",
+  "kind": "parking",
+  "lat": 36.999115,
+  "lon": -122.063643
+ },
+ {
+  "id": "east-remote-overflow-parking-lot-r10372889",
+  "name": "East Remote Overflow Parking Lot",
+  "kind": "parking",
+  "lat": 36.991864,
+  "lon": -122.053009
+ },
+ {
+  "id": "east-remote-parking-lot-r10268417",
+  "name": "East Remote Parking Lot",
+  "kind": "parking",
+  "lat": 36.991076,
+  "lon": -122.052877
+ },
+ {
+  "id": "hahn-student-services-parking-r12540499",
+  "name": "Hahn Student Services Parking",
+  "kind": "parking",
+  "lat": 36.995036,
+  "lon": -122.057067
+ },
+ {
+  "id": "lot-102-r10372888",
+  "name": "Lot 102",
+  "kind": "parking",
+  "lat": 36.997459,
+  "lon": -122.055636
+ },
+ {
+  "id": "lot-106-w188685981",
+  "name": "Lot 106",
+  "kind": "parking",
+  "lat": 36.998319,
+  "lon": -122.053879
+ },
+ {
+  "id": "lot-107-w188686286",
+  "name": "Lot 107",
+  "kind": "parking",
+  "lat": 36.997813,
+  "lon": -122.053337
+ },
+ {
+  "id": "lot-108-w190282893",
+  "name": "Lot 108",
+  "kind": "parking",
+  "lat": 36.997716,
+  "lon": -122.052486
+ },
+ {
+  "id": "lot-109-w40815653",
+  "name": "Lot 109",
+  "kind": "parking",
+  "lat": 36.998292,
+  "lon": -122.052806
+ },
+ {
+  "id": "lot-110-w40815652",
+  "name": "Lot 110",
+  "kind": "parking",
+  "lat": 36.998325,
+  "lon": -122.051375
+ },
+ {
+  "id": "lot-111-w66444009",
+  "name": "Lot 111",
+  "kind": "parking",
+  "lat": 37.000957,
+  "lon": -122.055298
+ },
+ {
+  "id": "lot-113-w188688748",
+  "name": "Lot 113",
+  "kind": "parking",
+  "lat": 36.998187,
+  "lon": -122.062581
+ },
+ {
+  "id": "lot-114-w188689547",
+  "name": "Lot 114",
+  "kind": "parking",
+  "lat": 37.000135,
+  "lon": -122.059123
+ },
+ {
+  "id": "lot-119-r9248990",
+  "name": "Lot 119",
+  "kind": "parking",
+  "lat": 36.999703,
+  "lon": -122.051519
+ },
+ {
+  "id": "lot-120-w191037623",
+  "name": "Lot 120",
+  "kind": "parking",
+  "lat": 36.996425,
+  "lon": -122.059262
+ },
+ {
+  "id": "lot-121-w190667765",
+  "name": "Lot 121",
+  "kind": "parking",
+  "lat": 36.998542,
+  "lon": -122.059434
+ },
+ {
+  "id": "lot-123-w190668708",
+  "name": "Lot 123",
+  "kind": "parking",
+  "lat": 37.001372,
+  "lon": -122.061293
+ },
+ {
+  "id": "lot-124-w189256607",
+  "name": "Lot 124",
+  "kind": "parking",
+  "lat": 36.99437,
+  "lon": -122.064252
+ },
+ {
+  "id": "lot-125-w189128615",
+  "name": "Lot 125",
+  "kind": "parking",
+  "lat": 36.993869,
+  "lon": -122.064764
+ },
+ {
+  "id": "lot-128-w189460420",
+  "name": "Lot 128",
+  "kind": "parking",
+  "lat": 36.999422,
+  "lon": -122.058345
+ },
+ {
+  "id": "lot-129-w46271627",
+  "name": "Lot 129",
+  "kind": "parking",
+  "lat": 36.991047,
+  "lon": -122.067079
+ },
+ {
+  "id": "lot-130-w46271629",
+  "name": "Lot 130",
+  "kind": "parking",
+  "lat": 36.990805,
+  "lon": -122.067692
+ },
+ {
+  "id": "lot-131-w46271669",
+  "name": "Lot 131",
+  "kind": "parking",
+  "lat": 36.991209,
+  "lon": -122.067706
+ },
+ {
+  "id": "lot-132-w46271652",
+  "name": "Lot 132",
+  "kind": "parking",
+  "lat": 36.990822,
+  "lon": -122.068358
+ },
+ {
+  "id": "lot-133-w46271625",
+  "name": "Lot 133",
+  "kind": "parking",
+  "lat": 36.991206,
+  "lon": -122.068426
+ },
+ {
+  "id": "lot-134-w46271639",
+  "name": "Lot 134",
+  "kind": "parking",
+  "lat": 36.990475,
+  "lon": -122.068802
+ },
+ {
+  "id": "lot-135-w46271667",
+  "name": "Lot 135",
+  "kind": "parking",
+  "lat": 36.991913,
+  "lon": -122.067668
+ },
+ {
+  "id": "lot-136-w46271694",
+  "name": "Lot 136",
+  "kind": "parking",
+  "lat": 36.992628,
+  "lon": -122.067538
+ },
+ {
+  "id": "lot-138-w190300844",
+  "name": "Lot 138",
+  "kind": "parking",
+  "lat": 36.999863,
+  "lon": -122.063956
+ },
+ {
+  "id": "lot-139-w189765352",
+  "name": "Lot 139",
+  "kind": "parking",
+  "lat": 37.001432,
+  "lon": -122.062458
+ },
+ {
+  "id": "lot-140-w190670774",
+  "name": "Lot 140",
+  "kind": "parking",
+  "lat": 36.994763,
+  "lon": -122.061565
+ },
+ {
+  "id": "lot-143-w189267855",
+  "name": "Lot 143",
+  "kind": "parking",
+  "lat": 36.997024,
+  "lon": -122.06707
+ },
+ {
+  "id": "lot-144-w191005261",
+  "name": "Lot 144",
+  "kind": "parking",
+  "lat": 36.990404,
+  "lon": -122.063384
+ },
+ {
+  "id": "lot-145-w189267856",
+  "name": "Lot 145",
+  "kind": "parking",
+  "lat": 36.997313,
+  "lon": -122.067239
+ },
+ {
+  "id": "lot-146-w189772841",
+  "name": "Lot 146",
+  "kind": "parking",
+  "lat": 36.992412,
+  "lon": -122.064525
+ },
+ {
+  "id": "lot-152-w185890509",
+  "name": "Lot 152",
+  "kind": "parking",
+  "lat": 37.00212,
+  "lon": -122.053607
+ },
+ {
+  "id": "lot-153-w185890511",
+  "name": "Lot 153",
+  "kind": "parking",
+  "lat": 37.002104,
+  "lon": -122.054307
+ },
+ {
+  "id": "lot-154-w185890506",
+  "name": "Lot 154",
+  "kind": "parking",
+  "lat": 37.002135,
+  "lon": -122.054822
+ },
+ {
+  "id": "lot-155-w190098064",
+  "name": "Lot 155",
+  "kind": "parking",
+  "lat": 37.00226,
+  "lon": -122.05404
+ },
+ {
+  "id": "lot-156-w129132314",
+  "name": "Lot 156",
+  "kind": "parking",
+  "lat": 37.002169,
+  "lon": -122.055484
+ },
+ {
+  "id": "lot-157-w191007840",
+  "name": "Lot 157",
+  "kind": "parking",
+  "lat": 36.999983,
+  "lon": -122.064597
+ },
+ {
+  "id": "lot-158-w191008010",
+  "name": "Lot 158",
+  "kind": "parking",
+  "lat": 36.998261,
+  "lon": -122.064471
+ },
+ {
+  "id": "lot-159-w191008505",
+  "name": "Lot 159",
+  "kind": "parking",
+  "lat": 36.997217,
+  "lon": -122.063866
+ },
+ {
+  "id": "lot-160-w46208387",
+  "name": "Lot 160",
+  "kind": "parking",
+  "lat": 36.990182,
+  "lon": -122.064874
+ },
+ {
+  "id": "lot-161-w189773709",
+  "name": "Lot 161",
+  "kind": "parking",
+  "lat": 36.989972,
+  "lon": -122.065016
+ },
+ {
+  "id": "lot-162-w189773852",
+  "name": "Lot 162",
+  "kind": "parking",
+  "lat": 36.990196,
+  "lon": -122.065743
+ },
+ {
+  "id": "lot-163-w193221017",
+  "name": "Lot 163",
+  "kind": "parking",
+  "lat": 36.996104,
+  "lon": -122.05473
+ },
+ {
+  "id": "lot-164-w191011367",
+  "name": "Lot 164",
+  "kind": "parking",
+  "lat": 37.000757,
+  "lon": -122.059278
+ },
+ {
+  "id": "lot-165-w191011372",
+  "name": "Lot 165",
+  "kind": "parking",
+  "lat": 37.001775,
+  "lon": -122.059335
+ },
+ {
+  "id": "lot-166-w40876692",
+  "name": "Lot 166",
+  "kind": "parking",
+  "lat": 37.001481,
+  "lon": -122.057976
+ },
+ {
+  "id": "lot-168-w189774372",
+  "name": "Lot 168",
+  "kind": "parking",
+  "lat": 36.985332,
+  "lon": -122.055505
+ },
+ {
+  "id": "lot-169-w189775646",
+  "name": "Lot 169",
+  "kind": "parking",
+  "lat": 36.98684,
+  "lon": -122.05542
+ },
+ {
+  "id": "north-perimeter-w37092494",
+  "name": "North Perimeter",
+  "kind": "parking",
+  "lat": 37.002612,
+  "lon": -122.065744
+ },
+ {
+  "id": "performing-arts-parking-r12145111",
+  "name": "Performing Arts Parking",
+  "kind": "parking",
+  "lat": 36.993477,
+  "lon": -122.061649
+ },
+ {
+  "id": "west-remote-parking-lot-r12145112",
+  "name": "West Remote Parking Lot",
+  "kind": "parking",
+  "lat": 36.988531,
+  "lon": -122.065859
+ },
+ {
+  "id": "college-nine-apartment-building-1",
+  "name": "College Nine Apartment Building 1",
+  "short": "Apartment Building 1",
+  "kind": "housing",
+  "subtitle": "College Nine",
+  "lat": 37.001906,
+  "lon": -122.058924
+ },
+ {
+  "id": "college-nine-apartment-building-2",
+  "name": "College Nine Apartment Building 2",
+  "short": "Apartment Building 2",
+  "kind": "housing",
+  "subtitle": "College Nine",
+  "lat": 37.002445,
+  "lon": -122.059072
+ },
+ {
+  "id": "college-nine-apartment-building-3",
+  "name": "College Nine Apartment Building 3",
+  "short": "Apartment Building 3",
+  "kind": "housing",
+  "subtitle": "College Nine",
+  "lat": 37.002635,
+  "lon": -122.058299
+ },
+ {
+  "id": "college-nine-apartment-building-4",
+  "name": "College Nine Apartment Building 4",
+  "short": "Apartment Building 4",
+  "kind": "housing",
+  "subtitle": "College Nine",
+  "lat": 37.003806,
+  "lon": -122.060688
+ },
+ {
+  "id": "college-nine-apartment-building-5",
+  "name": "College Nine Apartment Building 5",
+  "short": "International Learning Center",
+  "kind": "housing",
+  "subtitle": "College Nine · International Learning Center",
+  "lat": 37.002888,
+  "lon": -122.056966
+ },
+ {
+  "id": "college-nine-residence-hall-1",
+  "name": "College Nine Residence Hall 1",
+  "short": "Hague House",
+  "kind": "housing",
+  "subtitle": "College Nine · Hague House",
+  "lat": 37.002083,
+  "lon": -122.058539
+ },
+ {
+  "id": "college-nine-residence-hall-2",
+  "name": "College Nine Residence Hall 2",
+  "short": "Gandhi House",
+  "kind": "housing",
+  "subtitle": "College Nine · Gandhi House",
+  "lat": 37.000924,
+  "lon": -122.056385
+ },
+ {
+  "id": "college-nine-residence-hall-3",
+  "name": "College Nine Residence Hall 3",
+  "short": "Geneva House",
+  "kind": "housing",
+  "subtitle": "College Nine · Geneva House",
+  "lat": 37.00157,
+  "lon": -122.057793
+ },
+ {
+  "id": "cowell-college-adams-house",
+  "name": "Cowell College Adams House",
+  "short": "Adams House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.996691,
+  "lon": -122.052195
+ },
+ {
+  "id": "cowell-college-apartment-building-1",
+  "name": "Cowell College Apartment Building 1",
+  "short": "Apartment Building 1",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.997059,
+  "lon": -122.055453
+ },
+ {
+  "id": "cowell-college-apartment-building-2",
+  "name": "Cowell College Apartment Building 2",
+  "short": "Apartment Building 2",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.996729,
+  "lon": -122.055654
+ },
+ {
+  "id": "cowell-college-apartment-building-3",
+  "name": "Cowell College Apartment Building 3",
+  "short": "Apartment Building 3",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.996466,
+  "lon": -122.055464
+ },
+ {
+  "id": "cowell-college-beard-house",
+  "name": "Cowell College Beard House",
+  "short": "Beard House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.996044,
+  "lon": -122.052751
+ },
+ {
+  "id": "cowell-college-morison-house",
+  "name": "Cowell College Morison House",
+  "short": "Morison House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.996112,
+  "lon": -122.05188
+ },
+ {
+  "id": "cowell-college-parkman-house",
+  "name": "Cowell College Parkman House",
+  "short": "Parkman House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.997199,
+  "lon": -122.053849
+ },
+ {
+  "id": "cowell-college-parrington-house",
+  "name": "Cowell College Parrington House",
+  "short": "Parrington House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.99702,
+  "lon": -122.056254
+ },
+ {
+  "id": "cowell-college-prescott-house",
+  "name": "Cowell College Prescott House",
+  "short": "Prescott House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.997754,
+  "lon": -122.056855
+ },
+ {
+  "id": "cowell-college-scholars-house",
+  "name": "Cowell College Scholars House",
+  "short": "Cowell Scholars House",
+  "kind": "housing",
+  "subtitle": "Cowell College · Cowell Scholars House",
+  "lat": 36.997855,
+  "lon": -122.055256
+ },
+ {
+  "id": "cowell-college-turner-house",
+  "name": "Cowell College Turner House",
+  "short": "Turner House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.996418,
+  "lon": -122.053128
+ },
+ {
+  "id": "crown-college-descartes-house",
+  "name": "Crown College Descartes House",
+  "short": "Descartes House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 36.999834,
+  "lon": -122.056402
+ },
+ {
+  "id": "crown-college-galen-house",
+  "name": "Crown College Galen House",
+  "short": "Galen House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 37.000234,
+  "lon": -122.055078
+ },
+ {
+  "id": "crown-college-galileo-house",
+  "name": "Crown College Galileo House",
+  "short": "Galileo House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 36.999198,
+  "lon": -122.053131
+ },
+ {
+  "id": "crown-college-gauss-house",
+  "name": "Crown College Gauss House",
+  "short": "Gauss House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 36.999851,
+  "lon": -122.05604
+ },
+ {
+  "id": "crown-college-harvey-house",
+  "name": "Crown College Harvey House",
+  "short": "Harvey House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 37.001008,
+  "lon": -122.05867
+ },
+ {
+  "id": "crown-college-leonardo-house",
+  "name": "Crown College Leonardo House",
+  "short": "Leonardo House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 37.002061,
+  "lon": -122.06087
+ },
+ {
+  "id": "crown-college-maxwell-house",
+  "name": "Crown College Maxwell House",
+  "short": "Maxwell House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 36.999936,
+  "lon": -122.054864
+ },
+ {
+  "id": "crown-college-rutherford-house",
+  "name": "Crown College Rutherford House",
+  "short": "Rutherford House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 36.998552,
+  "lon": -122.05127
+ },
+ {
+  "id": "crown-merrill-housing-building-1",
+  "name": "Crown-Merrill Housing Building 1",
+  "short": "Building 1",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001926,
+  "lon": -122.054731
+ },
+ {
+  "id": "crown-merrill-housing-building-2",
+  "name": "Crown-Merrill Housing Building 2",
+  "short": "Building 2",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.002257,
+  "lon": -122.055718
+ },
+ {
+  "id": "crown-merrill-housing-building-3",
+  "name": "Crown-Merrill Housing Building 3",
+  "short": "Building 3",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001637,
+  "lon": -122.053817
+ },
+ {
+  "id": "crown-merrill-housing-building-4",
+  "name": "Crown-Merrill Housing Building 4",
+  "short": "Building 4",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001373,
+  "lon": -122.05209
+ },
+ {
+  "id": "crown-merrill-housing-building-5",
+  "name": "Crown-Merrill Housing Building 5",
+  "short": "Building 5",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.00099,
+  "lon": -122.050418
+ },
+ {
+  "id": "crown-merrill-housing-building-6",
+  "name": "Crown-Merrill Housing Building 6",
+  "short": "Building 6",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001497,
+  "lon": -122.054054
+ },
+ {
+  "id": "crown-merrill-housing-building-7",
+  "name": "Crown-Merrill Housing Building 7",
+  "short": "Building 7",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001279,
+  "lon": -122.053595
+ },
+ {
+  "id": "crown-merrill-housing-building-8",
+  "name": "Crown-Merrill Housing Building 8",
+  "short": "Building 8",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001576,
+  "lon": -122.053074
+ },
+ {
+  "id": "crown-merrill-housing-building-9",
+  "name": "Crown-Merrill Housing Building 9",
+  "short": "Building 9",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001674,
+  "lon": -122.05288
+ },
+ {
+  "id": "crown-merrill-housing-building-10",
+  "name": "Crown-Merrill Housing Building 10",
+  "short": "Building 10",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.002025,
+  "lon": -122.054789
+ },
+ {
+  "id": "crown-merrill-housing-building-11",
+  "name": "Crown-Merrill Housing Building 11",
+  "short": "Building 11",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.000067,
+  "lon": -122.048463
+ },
+ {
+  "id": "crown-merrill-housing-building-12",
+  "name": "Crown-Merrill Housing Building 12",
+  "short": "Building 12",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.000669,
+  "lon": -122.048733
+ },
+ {
+  "id": "crown-merrill-housing-building-13",
+  "name": "Crown-Merrill Housing Building 13",
+  "short": "Building 13",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.002414,
+  "lon": -122.05479
+ },
+ {
+  "id": "crown-merrill-housing-building-14",
+  "name": "Crown-Merrill Housing Building 14",
+  "short": "Building 14",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.002626,
+  "lon": -122.054833
+ },
+ {
+  "id": "family-student-housing-a-1-4",
+  "name": "Family Student Housing A 1-4",
+  "short": "A 1-4",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991106,
+  "lon": -122.066876
+ },
+ {
+  "id": "family-student-housing-a-5-7",
+  "name": "Family Student Housing A 5-7",
+  "short": "A 5-7",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.99036,
+  "lon": -122.064833
+ },
+ {
+  "id": "family-student-housing-a-8-12",
+  "name": "Family Student Housing A 8-12",
+  "short": "A 8-12",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991051,
+  "lon": -122.067735
+ },
+ {
+  "id": "family-student-housing-a-13-18",
+  "name": "Family Student Housing A 13-18",
+  "short": "A 13-18",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990715,
+  "lon": -122.067236
+ },
+ {
+  "id": "family-student-housing-a-19-21",
+  "name": "Family Student Housing A 19-21",
+  "short": "A 19-21",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991695,
+  "lon": -122.069899
+ },
+ {
+  "id": "family-student-housing-b-1-2",
+  "name": "Family Student Housing B 1-2",
+  "short": "B 1-2",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.989871,
+  "lon": -122.063974
+ },
+ {
+  "id": "family-student-housing-b-3-6",
+  "name": "Family Student Housing B 3-6",
+  "short": "B 3-6",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990567,
+  "lon": -122.06761
+ },
+ {
+  "id": "family-student-housing-b-7-9",
+  "name": "Family Student Housing B 7-9",
+  "short": "B 7-9",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991449,
+  "lon": -122.071161
+ },
+ {
+  "id": "family-student-housing-b-10-12",
+  "name": "Family Student Housing B 10-12",
+  "short": "B 10-12",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990383,
+  "lon": -122.067506
+ },
+ {
+  "id": "family-student-housing-b-13-19",
+  "name": "Family Student Housing B 13-19",
+  "short": "B 13-19",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990033,
+  "lon": -122.066554
+ },
+ {
+  "id": "family-student-housing-b-20-23",
+  "name": "Family Student Housing B 20-23",
+  "short": "B 20-23",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990806,
+  "lon": -122.068816
+ },
+ {
+  "id": "family-student-housing-b-24-28",
+  "name": "Family Student Housing B 24-28",
+  "short": "B 24-28",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991097,
+  "lon": -122.068943
+ },
+ {
+  "id": "family-student-housing-c-1-5",
+  "name": "Family Student Housing C 1-5",
+  "short": "C 1-5",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.989643,
+  "lon": -122.062854
+ },
+ {
+  "id": "family-student-housing-c-6-7-and-e-19",
+  "name": "Family Student Housing C 6-7 and E 19",
+  "short": "C 6-7 and E 19",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992514,
+  "lon": -122.072381
+ },
+ {
+  "id": "family-student-housing-c-8-16",
+  "name": "Family Student Housing C 8-16",
+  "short": "C 8-16",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992265,
+  "lon": -122.070421
+ },
+ {
+  "id": "family-student-housing-c-17-23",
+  "name": "Family Student Housing C 17-23",
+  "short": "C 17-23",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991059,
+  "lon": -122.066762
+ },
+ {
+  "id": "family-student-housing-d-1-6",
+  "name": "Family Student Housing D 1-6",
+  "short": "D 1-6",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.98986,
+  "lon": -122.065277
+ },
+ {
+  "id": "family-student-housing-d-7-9",
+  "name": "Family Student Housing D 7-9",
+  "short": "D 7-9",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.988658,
+  "lon": -122.062817
+ },
+ {
+  "id": "family-student-housing-d-10-14",
+  "name": "Family Student Housing D 10-14",
+  "short": "D 10-14",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990265,
+  "lon": -122.06787
+ },
+ {
+  "id": "family-student-housing-d-15-21",
+  "name": "Family Student Housing D 15-21",
+  "short": "D 15-21",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990435,
+  "lon": -122.067823
+ },
+ {
+  "id": "family-student-housing-e-1-5",
+  "name": "Family Student Housing E 1-5",
+  "short": "E 1-5",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990501,
+  "lon": -122.067045
+ },
+ {
+  "id": "family-student-housing-e-6-9",
+  "name": "Family Student Housing E 6-9",
+  "short": "E 6-9",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.99129,
+  "lon": -122.068871
+ },
+ {
+  "id": "family-student-housing-e-10-13",
+  "name": "Family Student Housing E 10-13",
+  "short": "E 10-13",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991147,
+  "lon": -122.067747
+ },
+ {
+  "id": "family-student-housing-f-1-5",
+  "name": "Family Student Housing F 1-5",
+  "short": "F 1-5",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991129,
+  "lon": -122.071296
+ },
+ {
+  "id": "family-student-housing-f-6-10",
+  "name": "Family Student Housing F 6-10",
+  "short": "F 6-10",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.99035,
+  "lon": -122.069105
+ },
+ {
+  "id": "family-student-housing-f-11-14",
+  "name": "Family Student Housing F 11-14",
+  "short": "F 11-14",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990304,
+  "lon": -122.069069
+ },
+ {
+  "id": "family-student-housing-f-15-17",
+  "name": "Family Student Housing F 15-17",
+  "short": "F 15-17",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.989258,
+  "lon": -122.065792
+ },
+ {
+  "id": "family-student-housing-f-18-23",
+  "name": "Family Student Housing F 18-23",
+  "short": "F 18-23",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990878,
+  "lon": -122.071404
+ },
+ {
+  "id": "family-student-housing-f-24-29",
+  "name": "Family Student Housing F 24-29",
+  "short": "F 24-29",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991164,
+  "lon": -122.071617
+ },
+ {
+  "id": "family-student-housing-f-30-33",
+  "name": "Family Student Housing F 30-33",
+  "short": "F 30-33",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990455,
+  "lon": -122.068548
+ },
+ {
+  "id": "family-student-housing-g-1-4",
+  "name": "Family Student Housing G 1-4",
+  "short": "G 1-4",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991705,
+  "lon": -122.067533
+ },
+ {
+  "id": "family-student-housing-g-5-8",
+  "name": "Family Student Housing G 5-8",
+  "short": "G 5-8",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990038,
+  "lon": -122.062115
+ },
+ {
+  "id": "family-student-housing-g-9-11",
+  "name": "Family Student Housing G 9-11",
+  "short": "G 9-11",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992259,
+  "lon": -122.069944
+ },
+ {
+  "id": "family-student-housing-g-12-14",
+  "name": "Family Student Housing G 12-14",
+  "short": "G 12-14",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992492,
+  "lon": -122.06896
+ },
+ {
+  "id": "family-student-housing-g-15-16",
+  "name": "Family Student Housing G 15-16",
+  "short": "G 15-16",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991993,
+  "lon": -122.067323
+ },
+ {
+  "id": "family-student-housing-g-17-21",
+  "name": "Family Student Housing G 17-21",
+  "short": "G 17-21",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992728,
+  "lon": -122.069131
+ },
+ {
+  "id": "family-student-housing-h-1-13",
+  "name": "Family Student Housing H 1-13",
+  "short": "H 1-13",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992799,
+  "lon": -122.06864
+ },
+ {
+  "id": "family-student-housing-h-14-18",
+  "name": "Family Student Housing H 14-18",
+  "short": "H 14-18",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992192,
+  "lon": -122.064843
+ },
+ {
+  "id": "family-student-housing-h-19-22",
+  "name": "Family Student Housing H 19-22",
+  "short": "H 19-22",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.99349,
+  "lon": -122.069428
+ },
+ {
+  "id": "family-student-housing-h-23-29",
+  "name": "Family Student Housing H 23-29",
+  "short": "H 23-29",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992052,
+  "lon": -122.065646
+ },
+ {
+  "id": "family-student-housing-h-30-33",
+  "name": "Family Student Housing H 30-33",
+  "short": "H 30-33",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991649,
+  "lon": -122.064872
+ },
+ {
+  "id": "graduate-student-housing-1",
+  "name": "Graduate Student Housing 1",
+  "short": "Heller Housing 1",
+  "kind": "housing",
+  "subtitle": "Graduate Student Housing · Heller Housing 1",
+  "lat": 37.000019,
+  "lon": -122.067156
+ },
+ {
+  "id": "graduate-student-housing-2",
+  "name": "Graduate Student Housing 2",
+  "short": "Heller Housing 2",
+  "kind": "housing",
+  "subtitle": "Graduate Student Housing · Heller Housing 2",
+  "lat": 37.000231,
+  "lon": -122.067006
+ },
+ {
+  "id": "graduate-student-housing-3",
+  "name": "Graduate Student Housing 3",
+  "short": "Heller Housing 3",
+  "kind": "housing",
+  "subtitle": "Graduate Student Housing · Heller Housing 3",
+  "lat": 37.000341,
+  "lon": -122.066689
+ },
+ {
+  "id": "graduate-student-housing-4",
+  "name": "Graduate Student Housing 4",
+  "short": "Heller Housing 4",
+  "kind": "housing",
+  "subtitle": "Graduate Student Housing · Heller Housing 4",
+  "lat": 36.997883,
+  "lon": -122.058464
+ },
+ {
+  "id": "john-r-lewis-college-residence-hall-4",
+  "name": "John R. Lewis College Residence Hall 4",
+  "short": "Residence Hall 4",
+  "kind": "housing",
+  "subtitle": "John R. Lewis College",
+  "lat": 37.000448,
+  "lon": -122.057356
+ },
+ {
+  "id": "john-r-lewis-college-residence-hall-5",
+  "name": "John R. Lewis College Residence Hall 5",
+  "short": "Residence Hall 5",
+  "kind": "housing",
+  "subtitle": "John R. Lewis College",
+  "lat": 37.000644,
+  "lon": -122.059567
+ },
+ {
+  "id": "john-r-lewis-college-residence-hall-6",
+  "name": "John R. Lewis College Residence Hall 6",
+  "short": "Residence Hall 6",
+  "kind": "housing",
+  "subtitle": "John R. Lewis College",
+  "lat": 37.000816,
+  "lon": -122.059354
+ },
+ {
+  "id": "kresge-college-apartment-building-j",
+  "name": "Kresge College Apartment Building J",
+  "short": "Apartment Building J",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.996598,
+  "lon": -122.066206
+ },
+ {
+  "id": "kresge-college-apartment-building-k",
+  "name": "Kresge College Apartment Building K",
+  "short": "Apartment Building K",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.996593,
+  "lon": -122.065636
+ },
+ {
+  "id": "kresge-college-house-01",
+  "name": "Kresge College House 01",
+  "short": "House 01",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997627,
+  "lon": -122.066935
+ },
+ {
+  "id": "kresge-college-house-02",
+  "name": "Kresge College House 02",
+  "short": "House 02",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997622,
+  "lon": -122.066149
+ },
+ {
+  "id": "kresge-college-house-03",
+  "name": "Kresge College House 03",
+  "short": "House 03",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.998464,
+  "lon": -122.068447
+ },
+ {
+  "id": "kresge-college-house-04",
+  "name": "Kresge College House 04",
+  "short": "House 04",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997785,
+  "lon": -122.065413
+ },
+ {
+  "id": "kresge-college-house-05",
+  "name": "Kresge College House 05",
+  "short": "House 05",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997401,
+  "lon": -122.06378
+ },
+ {
+  "id": "kresge-college-house-06",
+  "name": "Kresge College House 06",
+  "short": "House 06",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.998425,
+  "lon": -122.066225
+ },
+ {
+  "id": "kresge-college-house-08",
+  "name": "Kresge College House 08",
+  "short": "House 08",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.998651,
+  "lon": -122.067146
+ },
+ {
+  "id": "kresge-college-house-09",
+  "name": "Kresge College House 09",
+  "short": "House 09",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.99825,
+  "lon": -122.067361
+ },
+ {
+  "id": "kresge-college-house-10",
+  "name": "Kresge College House 10",
+  "short": "House 10",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997187,
+  "lon": -122.064914
+ },
+ {
+  "id": "kresge-college-house-11",
+  "name": "Kresge College House 11",
+  "short": "House 11",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997501,
+  "lon": -122.066487
+ },
+ {
+  "id": "kresge-residence-hall-a",
+  "name": "Kresge Residence Hall A",
+  "short": "Residence Hall A",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.998223,
+  "lon": -122.068367
+ },
+ {
+  "id": "kresge-residence-hall-b",
+  "name": "Kresge Residence Hall B",
+  "short": "Residence Hall B",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997828,
+  "lon": -122.065572
+ },
+ {
+  "id": "kresge-residence-hall-c",
+  "name": "Kresge Residence Hall C",
+  "short": "Residence Hall C",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.99842,
+  "lon": -122.066236
+ },
+ {
+  "id": "merrill-college-house-a",
+  "name": "Merrill College House A",
+  "short": "Lorde-Studds",
+  "kind": "housing",
+  "subtitle": "Merrill College · Lorde-Studds",
+  "lat": 37.00075,
+  "lon": -122.054577
+ },
+ {
+  "id": "merrill-college-house-b",
+  "name": "Merrill College House B",
+  "short": "Gandhi-Kahlo",
+  "kind": "housing",
+  "subtitle": "Merrill College · Gandhi-Kahlo",
+  "lat": 36.999726,
+  "lon": -122.05175
+ },
+ {
+  "id": "merrill-college-house-c",
+  "name": "Merrill College House C",
+  "short": "Chavez-Menchu",
+  "kind": "housing",
+  "subtitle": "Merrill College · Chavez-Menchu",
+  "lat": 37.000898,
+  "lon": -122.055198
+ },
+ {
+  "id": "merrill-college-house-d",
+  "name": "Merrill College House D",
+  "short": "DuBois",
+  "kind": "housing",
+  "subtitle": "Merrill College · DuBois",
+  "lat": 37.000198,
+  "lon": -122.052799
+ },
+ {
+  "id": "oakes-college-dorm-1",
+  "name": "Oakes College Dorm 1",
+  "short": "Biko House",
+  "kind": "housing",
+  "subtitle": "Oakes College · Biko House",
+  "lat": 36.988747,
+  "lon": -122.064345
+ },
+ {
+  "id": "oakes-college-dorm-2",
+  "name": "Oakes College Dorm 2",
+  "short": "Hong Lim House",
+  "kind": "housing",
+  "subtitle": "Oakes College · Hong Lim House",
+  "lat": 36.989524,
+  "lon": -122.065511
+ },
+ {
+  "id": "oakes-college-dorm-3",
+  "name": "Oakes College Dorm 3",
+  "short": "Bayit Wiesel House",
+  "kind": "housing",
+  "subtitle": "Oakes College · Bayit Wiesel House",
+  "lat": 36.989404,
+  "lon": -122.064846
+ },
+ {
+  "id": "oakes-college-dorm-4",
+  "name": "Oakes College Dorm 4",
+  "short": "Casa Huerta",
+  "kind": "housing",
+  "subtitle": "Oakes College · Casa Huerta",
+  "lat": 36.989244,
+  "lon": -122.06609
+ },
+ {
+  "id": "oakes-college-residence-a11-12",
+  "name": "Oakes College Residence A11-12",
+  "short": "Frida Kahlo",
+  "kind": "housing",
+  "subtitle": "Oakes College · Frida Kahlo",
+  "lat": 36.990442,
+  "lon": -122.066669
+ },
+ {
+  "id": "oakes-college-residence-a13-15",
+  "name": "Oakes College Residence A13-15",
+  "short": "Frida Kahlo",
+  "kind": "housing",
+  "subtitle": "Oakes College · Frida Kahlo",
+  "lat": 36.990038,
+  "lon": -122.064583
+ },
+ {
+  "id": "oakes-college-residence-a16-17",
+  "name": "Oakes College Residence A16-17",
+  "short": "Frida Kahlo",
+  "kind": "housing",
+  "subtitle": "Oakes College · Frida Kahlo",
+  "lat": 36.990559,
+  "lon": -122.065563
+ },
+ {
+  "id": "oakes-college-residence-b11-15",
+  "name": "Oakes College Residence B11-15",
+  "short": "Casa Shabazz",
+  "kind": "housing",
+  "subtitle": "Oakes College · Casa Shabazz",
+  "lat": 36.990216,
+  "lon": -122.064613
+ },
+ {
+  "id": "oakes-college-residence-b16-17",
+  "name": "Oakes College Residence B16-17",
+  "short": "Casa Shabazz",
+  "kind": "housing",
+  "subtitle": "Oakes College · Casa Shabazz",
+  "lat": 36.989584,
+  "lon": -122.061844
+ },
+ {
+  "id": "oakes-college-residence-c11-15",
+  "name": "Oakes College Residence C11-15",
+  "short": "Harvey Milk",
+  "kind": "housing",
+  "subtitle": "Oakes College · Harvey Milk",
+  "lat": 36.989021,
+  "lon": -122.063017
+ },
+ {
+  "id": "oakes-college-residence-d11-12",
+  "name": "Oakes College Residence D11-12",
+  "short": "Liliukalani-Minami",
+  "kind": "housing",
+  "subtitle": "Oakes College · Liliukalani-Minami",
+  "lat": 36.988798,
+  "lon": -122.06377
+ },
+ {
+  "id": "oakes-college-residence-d14-16",
+  "name": "Oakes College Residence D14-16",
+  "short": "Liliukalani-Minami",
+  "kind": "housing",
+  "subtitle": "Oakes College · Liliukalani-Minami",
+  "lat": 36.988456,
+  "lon": -122.062204
+ },
+ {
+  "id": "porter-college-apartment-building-e",
+  "name": "Porter College Apartment Building E",
+  "short": "Apartment Building E",
+  "kind": "housing",
+  "subtitle": "Porter College",
+  "lat": 36.995341,
+  "lon": -122.064088
+ },
+ {
+  "id": "porter-college-apartment-building-f",
+  "name": "Porter College Apartment Building F",
+  "short": "Apartment Building F",
+  "kind": "housing",
+  "subtitle": "Porter College",
+  "lat": 36.996333,
+  "lon": -122.065733
+ },
+ {
+  "id": "porter-college-apartment-building-g",
+  "name": "Porter College Apartment Building G",
+  "short": "Apartment Building G",
+  "kind": "housing",
+  "subtitle": "Porter College",
+  "lat": 36.995583,
+  "lon": -122.064588
+ },
+ {
+  "id": "porter-college-apartment-building-h",
+  "name": "Porter College Apartment Building H",
+  "short": "Apartment Building H",
+  "kind": "housing",
+  "subtitle": "Porter College",
+  "lat": 36.9962,
+  "lon": -122.065352
+ },
+ {
+  "id": "porter-college-house-a",
+  "name": "Porter College House A",
+  "short": "House A",
+  "kind": "housing",
+  "subtitle": "Porter College",
+  "lat": 36.99483,
+  "lon": -122.064917
+ },
+ {
+  "id": "porter-college-house-b",
+  "name": "Porter College House B",
+  "short": "House B",
+  "kind": "housing",
+  "subtitle": "Porter College",
+  "lat": 36.99477,
+  "lon": -122.065147
+ },
+ {
+  "id": "rachel-carson-college-apartment-building-1",
+  "name": "Rachel Carson College Apartment Building 1",
+  "short": "Apartment Building 1",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991848,
+  "lon": -122.06268
+ },
+ {
+  "id": "rachel-carson-college-apartment-building-2",
+  "name": "Rachel Carson College Apartment Building 2",
+  "short": "Apartment Building 2",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.992147,
+  "lon": -122.063588
+ },
+ {
+  "id": "rachel-carson-college-apartment-building-3",
+  "name": "Rachel Carson College Apartment Building 3",
+  "short": "Apartment Building 3",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.990905,
+  "lon": -122.062756
+ },
+ {
+  "id": "rachel-carson-college-apartment-building-4",
+  "name": "Rachel Carson College Apartment Building 4",
+  "short": "Apartment Building 4",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991708,
+  "lon": -122.06565
+ },
+ {
+  "id": "rachel-carson-college-apartment-building-5",
+  "name": "Rachel Carson College Apartment Building 5",
+  "short": "Apartment Building 5",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991061,
+  "lon": -122.064498
+ },
+ {
+  "id": "rachel-carson-college-apartment-building-6",
+  "name": "Rachel Carson College Apartment Building 6",
+  "short": "Apartment Building 6",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.990927,
+  "lon": -122.064229
+ },
+ {
+  "id": "rachel-carson-college-dorm-a-garden",
+  "name": "Rachel Carson College Dorm A-Garden",
+  "short": "Dorm A-Garden",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.990509,
+  "lon": -122.063502
+ },
+ {
+  "id": "rachel-carson-college-dorm-a-l-building",
+  "name": "Rachel Carson College Dorm A-L-Building",
+  "short": "Dorm A-L-Building",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991238,
+  "lon": -122.065707
+ },
+ {
+  "id": "rachel-carson-college-dorm-b-garden",
+  "name": "Rachel Carson College Dorm B-Garden",
+  "short": "Dorm B-Garden",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991609,
+  "lon": -122.066759
+ },
+ {
+  "id": "rachel-carson-college-dorm-b-l-building",
+  "name": "Rachel Carson College Dorm B-L-Building",
+  "short": "Dorm B-L-Building",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.99076,
+  "lon": -122.06392
+ },
+ {
+  "id": "rachel-carson-college-dorm-c-garden",
+  "name": "Rachel Carson College Dorm C-Garden",
+  "short": "Dorm C-Garden",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991167,
+  "lon": -122.067121
+ },
+ {
+  "id": "rachel-carson-college-dorm-c-l-building",
+  "name": "Rachel Carson College Dorm C-L-Building",
+  "short": "Dorm C-L-Building",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.990653,
+  "lon": -122.065254
+ },
+ {
+  "id": "rachel-carson-college-dorm-d-garden",
+  "name": "Rachel Carson College Dorm D-Garden",
+  "short": "Dorm D-Garden",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.990188,
+  "lon": -122.063579
+ },
+ {
+  "id": "rachel-carson-college-dorm-d-l-building",
+  "name": "Rachel Carson College Dorm D-L-Building",
+  "short": "Dorm D-L-Building",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.990429,
+  "lon": -122.064399
+ },
+ {
+  "id": "redwood-grove-apartments-building-12",
+  "name": "Redwood Grove Apartments Building 12",
+  "short": "Redwood Grove 12",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.996289,
+  "lon": -122.061629
+ },
+ {
+  "id": "redwood-grove-apartments-building-13",
+  "name": "Redwood Grove Apartments Building 13",
+  "short": "Redwood Grove 13",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.998363,
+  "lon": -122.067277
+ },
+ {
+  "id": "redwood-grove-apartments-building-14",
+  "name": "Redwood Grove Apartments Building 14",
+  "short": "Redwood Grove 14",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.996589,
+  "lon": -122.06059
+ },
+ {
+  "id": "redwood-grove-apartments-building-15",
+  "name": "Redwood Grove Apartments Building 15",
+  "short": "Redwood Grove 15",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.999435,
+  "lon": -122.069151
+ },
+ {
+  "id": "redwood-grove-apartments-building-16",
+  "name": "Redwood Grove Apartments Building 16",
+  "short": "Redwood Grove 16",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.998729,
+  "lon": -122.065284
+ },
+ {
+  "id": "stevenson-college-apartment-building-9",
+  "name": "Stevenson College Apartment Building 9",
+  "short": "Casa Novena",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Novena",
+  "lat": 36.996871,
+  "lon": -122.0535
+ },
+ {
+  "id": "stevenson-college-apartment-building-10",
+  "name": "Stevenson College Apartment Building 10",
+  "short": "Casa Decima",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Decima",
+  "lat": 36.996119,
+  "lon": -122.05245
+ },
+ {
+  "id": "stevenson-college-apartment-building-11",
+  "name": "Stevenson College Apartment Building 11",
+  "short": "Casa Decima Primera",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Decima Primera",
+  "lat": 36.996665,
+  "lon": -122.05421
+ },
+ {
+  "id": "stevenson-college-house-1",
+  "name": "Stevenson College House 1",
+  "short": "Casa Primera",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Primera",
+  "lat": 36.997716,
+  "lon": -122.052094
+ },
+ {
+  "id": "stevenson-college-house-2",
+  "name": "Stevenson College House 2",
+  "short": "Casa Segunda",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Segunda",
+  "lat": 36.998108,
+  "lon": -122.052295
+ },
+ {
+  "id": "stevenson-college-house-3",
+  "name": "Stevenson College House 3",
+  "short": "Casa Tercera",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Tercera",
+  "lat": 36.998006,
+  "lon": -122.052601
+ },
+ {
+  "id": "stevenson-college-house-4",
+  "name": "Stevenson College House 4",
+  "short": "Casa Cuarta",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Cuarta",
+  "lat": 36.996915,
+  "lon": -122.049923
+ },
+ {
+  "id": "stevenson-college-house-5",
+  "name": "Stevenson College House 5",
+  "short": "Casa Quinta",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Quinta",
+  "lat": 36.996597,
+  "lon": -122.051832
+ },
+ {
+  "id": "stevenson-college-house-6",
+  "name": "Stevenson College House 6",
+  "short": "Casa Sexta",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Sexta",
+  "lat": 36.996323,
+  "lon": -122.051947
+ },
+ {
+  "id": "stevenson-college-house-7",
+  "name": "Stevenson College House 7",
+  "short": "Casa Septima",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Septima",
+  "lat": 36.99589,
+  "lon": -122.050581
+ },
+ {
+  "id": "stevenson-college-house-8",
+  "name": "Stevenson College House 8",
+  "short": "Casa Octava",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Octava",
+  "lat": 36.99621,
+  "lon": -122.050705
+ },
+ {
+  "id": "village-housing-b1",
+  "name": "Village Housing B1",
+  "short": "B1",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.986671,
+  "lon": -122.055367
+ },
+ {
+  "id": "village-housing-b2",
+  "name": "Village Housing B2",
+  "short": "B2",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.9865,
+  "lon": -122.055422
+ },
+ {
+  "id": "village-housing-b3",
+  "name": "Village Housing B3",
+  "short": "B3",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.986809,
+  "lon": -122.056022
+ },
+ {
+  "id": "village-housing-c1",
+  "name": "Village Housing C1",
+  "short": "C1",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.9872,
+  "lon": -122.055961
+ },
+ {
+  "id": "village-housing-c2",
+  "name": "Village Housing C2",
+  "short": "C2",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.987148,
+  "lon": -122.05506
+ },
+ {
+  "id": "village-housing-c3",
+  "name": "Village Housing C3",
+  "short": "C3",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.987308,
+  "lon": -122.055089
+ },
+ {
+  "id": "village-housing-c4",
+  "name": "Village Housing C4",
+  "short": "C4",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988079,
+  "lon": -122.056857
+ },
+ {
+  "id": "village-housing-c5",
+  "name": "Village Housing C5",
+  "short": "C5",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988041,
+  "lon": -122.057182
+ },
+ {
+  "id": "village-housing-c6",
+  "name": "Village Housing C6",
+  "short": "C6",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.987932,
+  "lon": -122.056074
+ },
+ {
+  "id": "village-housing-d1",
+  "name": "Village Housing D1",
+  "short": "D1",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988841,
+  "lon": -122.057747
+ },
+ {
+  "id": "village-housing-d2",
+  "name": "Village Housing D2",
+  "short": "D2",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988394,
+  "lon": -122.055864
+ },
+ {
+  "id": "village-housing-e1",
+  "name": "Village Housing E1",
+  "short": "E1",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988596,
+  "lon": -122.055568
+ },
+ {
+  "id": "village-housing-e2",
+  "name": "Village Housing E2",
+  "short": "E2",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988966,
+  "lon": -122.05616
+ },
+ {
+  "id": "village-housing-e3",
+  "name": "Village Housing E3",
+  "short": "E3",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.989053,
+  "lon": -122.056082
+ },
+ {
+  "id": "village-housing-e4",
+  "name": "Village Housing E4",
+  "short": "E4",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988954,
+  "lon": -122.05652
+ },
+ {
+  "id": "village-housing-f1",
+  "name": "Village Housing F1",
+  "short": "F1",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988707,
+  "lon": -122.055394
+ },
+ {
+  "id": "village-housing-f2",
+  "name": "Village Housing F2",
+  "short": "F2",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.989121,
+  "lon": -122.056321
+ },
+ {
+  "id": "village-housing-f3",
+  "name": "Village Housing F3",
+  "short": "F3",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988525,
+  "lon": -122.0542
+ }
+]

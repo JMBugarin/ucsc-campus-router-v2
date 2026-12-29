@@ -39,7 +39,7 @@ On December 26, 2026, I went through the app on an iPhone 18 Pro simulator (iOS 
 
 ### Known gaps
 
-- TalkBack can't reach the pins on Android's map, because MapLibre gives its markers no size there ([issue 1617](https://github.com/maplibre/maplibre-react-native/issues/1617)). The map button on each class in Today opens the same card.
+- A screen reader can't reach a single pin, because the map draws its pins itself. The map offers each class of the day as an action instead, and the map button on each class in Today opens the same card. I have not tried those actions with TalkBack or VoiceOver.
 - On Android, changing the phone's text size, display size or language while Classmap is open starts its screen again. It opens on the Map tab, and an import you haven't saved is gone. Saved classes stay. The Flutter app keeps its place.
 - I have not tried a physical phone, VoiceOver itself, a picture taken with a phone's camera, or an Android version before 16.
 

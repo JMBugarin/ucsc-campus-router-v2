@@ -1,23 +1,32 @@
 import { useEffect, useEffectEvent, useImperativeHandle, type ReactNode, type Ref } from 'react';
-import { Platform, Pressable, View, type ViewProps } from 'react-native';
+import { View, type ViewProps } from 'react-native';
 
-/** Camera moves the map screen asked for after the map loaded, newest last. Tests read and clear it. */
+/** Camera moves the map asked for after its style loaded, newest last. Tests read and clear it. */
 export const cameraCalls: { method: string; options: unknown }[] = [];
 
 /** Like the native view, the map loads a moment after it mounts, and the camera drops moves made before that. */
 const state = { loaded: false };
 export const mapLoad = { delayMs: 50 };
 
+/** What the map has drawn: under a tap, near it, and where a place is on the screen. Tests set it. */
+export const drawn: { under: GeoJSON.Feature[]; near: GeoJSON.Feature[]; point: [number, number] } = { under: [], near: [], point: [200, 200] };
+
+type MapHandle = {
+  queryRenderedFeatures: (at: [number, number] | [[number, number], [number, number]]) => Promise<GeoJSON.Feature[]>;
+  project: () => Promise<[number, number]>;
+};
+
 export function Map({
   children,
   mapStyle,
-  onDidFinishLoadingMap,
+  onDidFinishLoadingStyle,
+  ref,
   ...props
-}: ViewProps & { children?: ReactNode; mapStyle: unknown; onDidFinishLoadingMap?: () => void }) {
+}: ViewProps & { children?: ReactNode; mapStyle: unknown; onDidFinishLoadingStyle?: () => void; ref?: Ref<MapHandle> }) {
   // A native event reaches the handler from the latest render.
   const finish = useEffectEvent(() => {
     state.loaded = true;
-    onDidFinishLoadingMap?.();
+    onDidFinishLoadingStyle?.();
   });
   useEffect(() => {
     const timer = setTimeout(() => finish(), mapLoad.delayMs);
@@ -26,8 +35,12 @@ export function Map({
       state.loaded = false;
     };
   }, []);
+  useImperativeHandle(ref, () => ({
+    queryRenderedFeatures: async ([first]) => (typeof first === 'number' ? drawn.under : drawn.near),
+    project: async () => drawn.point,
+  }));
   return (
-    <View testID="maplibre-map" {...props} accessibilityHint={typeof mapStyle === 'string' ? mapStyle : undefined}>
+    <View testID="maplibre-map" {...props} {...{ mapStyle }}>
       {children}
     </View>
   );
@@ -52,14 +65,24 @@ export function Camera({ ref }: { ref?: Ref<CameraHandle> }) {
   return null;
 }
 
-type MarkerProps = { children?: ReactNode; lngLat: [number, number]; onPress?: () => void };
+export const Images = () => null;
 
-/** On Android the native marker passes no touches to its children: it calls `onPress` itself. */
-export function Marker({ children, lngLat, onPress }: MarkerProps) {
-  const android = Platform.OS === 'android';
+export function GeoJSONSource({
+  id,
+  children,
+  ref,
+  ...props
+}: {
+  id: string;
+  children?: ReactNode;
+  ref?: Ref<{ getClusterExpansionZoom: (id: number) => Promise<number> }>;
+}) {
+  useImperativeHandle(ref, () => ({ getClusterExpansionZoom: async () => 16 }));
   return (
-    <Pressable testID="maplibre-marker" accessible={false} accessibilityValue={{ text: lngLat.join(',') }} onPress={android ? onPress : undefined}>
-      <View pointerEvents={android ? 'none' : 'auto'}>{children}</View>
-    </Pressable>
+    <View testID={`source-${id}`} {...props}>
+      {children}
+    </View>
   );
 }
+
+export const Layer = ({ id, ...props }: { id: string }) => <View testID={`layer-${id}`} {...props} />;

@@ -23,6 +23,17 @@ describe('bundled campus data', () => {
     expect(read('mobile/assets/data/stops.json')).toEqual(onTheWeb);
   });
 
+  it("places.json has the web map's places without the rooms (run scripts/sync_app_data.sh)", () => {
+    const read = (file: string) => JSON.parse(readFileSync(join(root, file), 'utf8')) as unknown;
+    const { places } = read('web/public/data/places.json') as { places: Record<string, unknown>[] };
+    const fields = ['id', 'name', 'short', 'kind', 'subtitle', 'lat', 'lon'];
+    const onTheWeb = places
+      .filter((p) => p.kind !== 'room')
+      .map((p) => Object.fromEntries(Object.entries(p).filter(([field]) => fields.includes(field))));
+    expect(onTheWeb.length).toBeGreaterThan(0);
+    expect(read('mobile/assets/data/places.json')).toEqual(onTheWeb);
+  });
+
   it('the terms cover the next two years of classes', () => {
     const { terms } = JSON.parse(readFileSync(join(root, 'mobile/assets/data/holidays.json'), 'utf8')) as {
       terms: { end: string }[];

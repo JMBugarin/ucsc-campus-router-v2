@@ -10,6 +10,9 @@
       ],
       "@/assets/*": [
         "./assets/*"
+      ],
+      "maplibre-gl": [
+        "./node_modules/@maplibre/maplibre-gl-style-spec"
       ]
     },
     "types": [

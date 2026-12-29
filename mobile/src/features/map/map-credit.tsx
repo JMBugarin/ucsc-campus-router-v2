@@ -1,37 +1,36 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { useServices } from '@/app-services';
+import { TextButton } from '@/components/buttons';
+import { GlassIconButton } from '@/components/controls';
+import { Dialog, useOverlay } from '@/components/overlay';
 import { Text } from '@/components/text';
-import { withAlpha } from '@/theme/colors';
-import { radii, space } from '@/theme/scale';
+import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
-import { useTheme } from '@/theme/use-theme';
 
 import { mapCredits } from './map-style';
 
-/** The credit the map data requires. It is always readable, so it needs no attribution button (`MapAttribution`). */
+/** The credits that the map data requires, behind an info button. It belongs where no panel covers it. */
 export function MapCredit() {
   const { openUrl } = useServices();
-  const { colors: c } = useTheme();
-  return (
-    <View style={[styles.credit, { backgroundColor: withAlpha(c.bgCanvas, 0.85) }]}>
-      {mapCredits.map(({ label, url }) => (
-        <Text key={url} style={type.caption} maxFontSizeMultiplier={1.5} accessibilityRole="link" onPress={() => void openUrl(url).catch(() => {})}>
-          {label}
-        </Text>
-      ))}
-    </View>
-  );
+  const { open } = useOverlay();
+  const show = () =>
+    open((close) => (
+      <Dialog title="Map credits" onDismiss={() => close()} actions={<TextButton label="Close" onPress={() => close()} />}>
+        {mapCredits.map(({ label, url }) => (
+          <Text
+            key={url}
+            accessibilityRole="link"
+            style={[type.body, styles.link]}
+            onPress={() => void openUrl(url).catch(() => {})}>
+            {label}
+          </Text>
+        ))}
+      </Dialog>
+    ));
+  return <GlassIconButton icon="info" tooltip="Map credits" onPress={() => void show()} />;
 }
 
 const styles = StyleSheet.create({
-  credit: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignSelf: 'flex-start',
-    columnGap: space.xs,
-    marginBottom: space.xs,
-    paddingHorizontal: space.xs,
-    borderRadius: radii.tile,
-  },
+  link: { paddingVertical: space.sm, textDecorationLine: 'underline' },
 });

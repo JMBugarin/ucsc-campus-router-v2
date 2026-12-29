@@ -1,0 +1,229 @@
+import {
+  Camera,
+  GeoJSONSource,
+  Images,
+  Layer,
+  Map,
+  type CameraRef,
+  type GeoJSONSourceRef,
+  type LngLat,
+  type MapRef,
+  type PixelPointBounds,
+  type PressEvent,
+  type ViewPadding,
+} from '@maplibre/maplibre-react-native';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { StyleSheet, View, useWindowDimensions, type NativeSyntheticEvent } from 'react-native';
+
+import { useServices } from '@/app-services';
+import type { Place } from '@/features/search/place';
+import { GeoPoint } from '@/lib/campus/geo';
+import { useReduceMotion } from '@/theme/accessibility';
+import { useTheme } from '@/theme/use-theme';
+
+import { CameraMotion, type Category } from '../../../../web/src/design/tokens';
+import { placeFeatures, type Theme } from '../../../../web/src/map/style';
+import { campusPlaces, kindOf, placeFromMarker } from './campus-places';
+import { campusCenter, campusZoom, layersOf, lngLatOf, mapStyles, parkingClusters, placeZoom, zoomLimits } from './map-style';
+
+/** The pictures that the layers name. `scripts/make_map_markers.mjs` draws them. */
+const markers = {
+  'pin-academic': require('../../../assets/images/map/pin-academic.png'),
+  'pin-college': require('../../../assets/images/map/pin-college.png'),
+  'pin-library': require('../../../assets/images/map/pin-library.png'),
+  'pin-dining': require('../../../assets/images/map/pin-dining.png'),
+  'pin-landmark': require('../../../assets/images/map/pin-landmark.png'),
+  'pin-transit': require('../../../assets/images/map/pin-transit.png'),
+  'pin-parking': require('../../../assets/images/map/pin-parking.png'),
+  'pin-room': require('../../../assets/images/map/pin-room.png'),
+  'pin-housing': require('../../../assets/images/map/pin-housing.png'),
+} satisfies Record<`pin-${Category}`, number>;
+
+/**
+ * The app's data on the map, the lowest first. Text holds back its whole source until the font is there, which a phone
+ * without a network may never have, so the dot of a class and the ring of the chosen place have their own.
+ */
+const sources = [
+  { id: 'parking', of: 'parking', types: ['circle', 'symbol'] },
+  { id: 'places', of: 'places', types: ['symbol'] },
+  { id: 'classes', of: 'classes', types: ['circle'] },
+  { id: 'class-names', of: 'classes', types: ['symbol'] },
+  { id: 'selected', of: 'selected', types: ['circle'] },
+  { id: 'selected-name', of: 'selected', types: ['symbol'] },
+] as const;
+const drawn = (theme: Theme, { of, types }: (typeof sources)[number]) =>
+  layersOf(theme, of).filter((l) => types.some((type) => type === l.type));
+/** Every layer above, from the lowest. */
+const layerIds = sources.flatMap((source) => drawn('light', source).map((l) => l.id));
+
+/** How far a finger can miss a marker. */
+const reach = 22;
+
+/** A class of the day: where it is, and what the map writes beside its pin. */
+export type ClassPin = { readonly place: Place; readonly label: string; readonly next: boolean };
+
+const pointFeature = (p: GeoPoint, properties: GeoJSON.GeoJsonProperties): GeoJSON.Feature => ({
+  type: 'Feature',
+  properties,
+  geometry: { type: 'Point', coordinates: lngLatOf(p) },
+});
+
+/** The marker closest to [at], of those that a tap touched. */
+function closest(at: GeoPoint, found: readonly GeoJSON.Feature[]): GeoJSON.Feature<GeoJSON.Point> | null {
+  let best: { feature: GeoJSON.Feature<GeoJSON.Point>; metres: number } | null = null;
+  for (const { geometry, ...feature } of found) {
+    if (geometry.type !== 'Point') continue;
+    const [lon, lat] = geometry.coordinates;
+    const metres = at.metresTo(new GeoPoint(lat!, lon!));
+    if (best === null || metres < best.metres) best = { feature: { ...feature, geometry }, metres };
+  }
+  return best?.feature ?? null;
+}
+
+/**
+ * The campus map of the web app: its style, markers and places in light and dark, the day's classes, and the chosen
+ * place with its ring. The camera goes to [selected] and keeps it clear of what [cover] says a panel hides. Layers draw
+ * the markers, because Android passes no touches to React views on a map.
+ */
+export function CampusMap({
+  selected,
+  classPins,
+  category = null,
+  cover,
+  onSelect,
+}: {
+  selected: Place | null;
+  classPins: readonly ClassPin[];
+  /** Shows the places of one kind only, at every zoom. */
+  category?: Category | null;
+  /** Points at each edge that something covers. */
+  cover: ViewPadding;
+  onSelect: (place: Place) => void;
+}) {
+  const s = useServices();
+  const theme = useTheme().dark ? 'dark' : 'light';
+  const { width, height } = useWindowDimensions();
+  const reduceMotion = useReduceMotion();
+  const map = useRef<MapRef>(null);
+  const camera = useRef<CameraRef>(null);
+  const parking = useRef<GeoJSONSourceRef>(null);
+  const zoom = useRef(campusZoom);
+  const shown = useRef<Place | null>(null);
+  const landsAt = useRef(0);
+  const [ready, setReady] = useState(false);
+  const { top = 0, right = 0, bottom = 0, left = 0 } = cover;
+
+  const move = (to: { center: LngLat; zoom: number }, duration: number) => {
+    const stop = { ...to, padding: { top, right, bottom, left } };
+    if (reduceMotion) camera.current?.jumpTo(stop);
+    else if (duration === CameraMotion.fly) camera.current?.flyTo({ ...stop, duration });
+    else camera.current?.easeTo({ ...stop, duration });
+  };
+
+  const show = useEffectEvent((place: Place) => {
+    if (place.point === null) return;
+    const center = lngLatOf(place.point);
+    if (shown.current !== place || Date.now() < landsAt.current) {
+      shown.current = place;
+      landsAt.current = Date.now() + CameraMotion.fly;
+      move({ center, zoom: Math.max(zoom.current, placeZoom) }, CameraMotion.fly);
+      return;
+    }
+    // The panel grew. A place that the student moved off the screen stays there.
+    void map.current?.project(center).then(([x, y]) => {
+      const onScreen = x >= 0 && x <= width && y >= 0 && y <= height;
+      const clear = x >= left && x <= width - right && y >= top && y <= height - bottom;
+      if (onScreen && !clear && shown.current === place) move({ center, zoom: zoom.current }, CameraMotion.ease);
+    });
+  });
+  useEffect(() => {
+    if (!ready) return;
+    if (selected === null) shown.current = null;
+    else show(selected);
+  }, [ready, selected, top, right, bottom, left]);
+
+  const tapped = async ({ nativeEvent }: NativeSyntheticEvent<PressEvent>) => {
+    const [x, y] = nativeEvent.point;
+    const [lon, lat] = nativeEvent.lngLat;
+    const around: PixelPointBounds = [
+      [x - reach, y - reach],
+      [x + reach, y + reach],
+    ];
+    const at = new GeoPoint(lat, lon);
+    const marker =
+      closest(at, (await map.current?.queryRenderedFeatures([x, y], { layers: layerIds })) ?? []) ??
+      closest(at, (await map.current?.queryRenderedFeatures(around, { layers: layerIds })) ?? []);
+    if (marker === null) return;
+    const { id, cluster_id: cluster } = marker.properties ?? {};
+    if (typeof cluster === 'number') {
+      const opensAt = await parking.current?.getClusterExpansionZoom(cluster);
+      const [lon, lat] = marker.geometry.coordinates;
+      if (opensAt !== undefined) move({ center: [lon!, lat!], zoom: opensAt + 0.5 }, CameraMotion.ease);
+      return;
+    }
+    const place = [selected, ...classPins.map((pin) => pin.place)].find((p) => p?.label === id) ?? placeFromMarker(s, String(id));
+    if (place !== null) onSelect(place);
+  };
+
+  const onTheMap = category === null ? campusPlaces : campusPlaces.filter((p) => p.kind === category);
+  const data: Record<(typeof sources)[number]['of'], GeoJSON.FeatureCollection> = {
+    parking: placeFeatures(onTheMap.filter((p) => p.kind === 'parking')),
+    places: placeFeatures(onTheMap.filter((p) => p.kind !== 'parking')),
+    classes: {
+      type: 'FeatureCollection',
+      features: classPins.flatMap(({ place, label, next }) =>
+        place.point === null ? [] : [pointFeature(place.point, { id: place.label, label, next: next ? 1 : 0 })],
+      ),
+    },
+    selected: placeFeatures(
+      selected === null || selected.point === null
+        ? []
+        : [{ id: selected.label, name: selected.label, kind: kindOf(selected), lat: selected.point.lat, lon: selected.point.lon }],
+    ),
+  };
+
+  return (
+    <View
+      testID="campus-map"
+      style={StyleSheet.absoluteFill}
+      accessible
+      accessibilityLabel="Campus map"
+      // A screen reader can't reach what a layer draws.
+      accessibilityActions={classPins.map(({ place }) => ({ name: place.label, label: place.label }))}
+      onAccessibilityAction={({ nativeEvent }) => {
+        const pin = classPins.find(({ place }) => place.label === nativeEvent.actionName);
+        if (pin !== undefined) onSelect(pin.place);
+      }}>
+      {/* With Android's default surface view, the strip behind the gesture bar turns black on the other tabs. */}
+      <Map
+        ref={map}
+        style={StyleSheet.absoluteFill}
+        mapStyle={mapStyles[theme]}
+        logo={false}
+        compass={false}
+        attribution={false}
+        androidView="texture"
+        // Unlike the map's own event, this one comes without a network too.
+        onDidFinishLoadingStyle={() => setReady(true)}
+        onRegionDidChange={(e) => {
+          zoom.current = e.nativeEvent.zoom;
+        }}
+        onPress={(e) => void tapped(e)}>
+        <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} {...zoomLimits} />
+        <Images images={markers} />
+        {sources.map((source) => (
+          <GeoJSONSource
+            key={source.id}
+            id={source.id}
+            data={data[source.of]}
+            {...(source.id === 'parking' && { ref: parking, ...parkingClusters })}>
+            {drawn(theme, source).map((l) => (
+              // After a change of theme, Android adds the sources in any order.
+              <Layer key={l.id} {...l} minzoom={category === null ? l.minzoom : 0} afterId={layerIds[layerIds.indexOf(l.id) - 1]} />
+            ))}
+          </GeoJSONSource>
+        ))}
+      </Map>
+    </View>
+  );
+}

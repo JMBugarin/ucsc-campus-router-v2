@@ -1,6 +1,6 @@
 import * as maplibre from '@maplibre/maplibre-react-native';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
-import { Keyboard, Platform, ScrollView, StyleSheet, type KeyboardEvent, type ViewStyle } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, type KeyboardEvent, type ViewStyle } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
 import { walkTarget } from '@/features/directions/directions';
@@ -14,7 +14,7 @@ import { insets, onItsSide, scales, windows } from '@/test/landscape';
 import { TestRig } from '@/test/rig';
 
 import { checkedText, fromDoor, scrollCard } from './map-screen';
-import { campusCenter, mapCredits, mapStyleUrl } from './map-style';
+import { mapCredits, mapStyles } from './map-style';
 
 let mockSide = 0;
 let mockTop = 0;
@@ -33,26 +33,26 @@ const { cameraCalls, mapLoad } = maplibre as unknown as {
   cameraCalls: { method: string; options: unknown }[];
   mapLoad: { delayMs: number };
 };
-const pins = () => screen.queryAllByTestId('destination-pin');
+const pins = (source: 'classes' | 'selected') => (screen.getByTestId(`source-${source}`).props.data as GeoJSON.FeatureCollection).features;
+const { drawn } = maplibre as unknown as { drawn: { under: GeoJSON.Feature[] } };
 const destinations = (urls: readonly string[]) => urls.map((u) => new URL(u).searchParams.get('daddr'));
 
 beforeEach(() => {
   mockSide = 0;
   mockTop = 0;
   cameraCalls.length = 0;
+  drawn.under = [];
   mapLoad.delayMs = 50;
 });
 afterEach(() => jest.restoreAllMocks());
 
 describe('Map tab', () => {
-  it('is the first thing a fresh install shows, with no schedule, on OpenFreeMap at the campus', async () => {
+  it('is the first thing a fresh install shows, with no schedule, on the campus map', async () => {
     await openApp(new TestRig(), 'map');
     expect(screen.getByPlaceholderText('Search a room or building')).toBeOnTheScreen();
     expect(screen.queryByText('Add your classes')).toBeNull();
-    expect(pins()).toHaveLength(0);
-    expect(screen.getByTestId('maplibre-map').props.accessibilityHint).toBe(mapStyleUrl);
-    expect(campusCenter).toEqual([-122.0585, 36.9951]);
-    expect(screen.getByTestId('status-bar-veil')).toBeOnTheScreen();
+    expect([...pins('classes'), ...pins('selected')]).toEqual([]);
+    expect(screen.getByTestId('maplibre-map').props.mapStyle).toBe(mapStyles.light);
   });
 
   it('puts McHenry 1340 on floor 1 with the library directions, not on floor 3', async () => {
@@ -100,8 +100,8 @@ describe('Map tab', () => {
     expect(screen.queryByText(/Floor/)).toBeNull();
     expect(screen.getByText('Not checked on foot yet.')).toBeOnTheScreen();
     expect(screen.getByText(/Walk there ends at the door nearest the room/)).toBeOnTheScreen();
-    expect(pins()).toHaveLength(1);
-    expect(cameraCalls.at(-1)).toMatchObject({ method: 'easeTo', options: { zoom: 17 } });
+    expect(pins('selected')).toHaveLength(1);
+    expect(cameraCalls.at(-1)).toMatchObject({ method: 'flyTo', options: { zoom: 17.2 } });
 
     await tapText('Walk there');
     const target = walkTarget(testCampus, 'Kresge College Academic Building 3201')!;
@@ -166,23 +166,57 @@ describe('Map tab', () => {
     expect(screen.queryByText('Walk there')).toBeNull();
   });
 
-  it.each(['ios', 'android'] as const)("on %s today's classes are pinned, once for each place, and a pin opens its card", async (os) => {
-    jest.replaceProperty(Platform, 'OS', os);
-    const rig = new TestRig({
-      stored: [
-        meeting({ start: '09:00', end: '09:50', days: [0] }),
-        meeting({ course: 'ABC 20', start: '11:00', end: '11:50', days: [0] }),
-        meeting({ course: 'DEF 30', start: '14:40', end: '15:45', days: [0], location: 'Cowell Acad 113' }),
-        meeting({ course: 'GHI 40', start: '16:00', end: '16:50', days: [0], location: 'Online' }),
-      ],
-      now: mondayNoon,
-    });
-    await openApp(rig, 'map');
-    expect(pins()).toHaveLength(2);
+  describe("today's classes", () => {
+    const openDay = () =>
+      openApp(
+        new TestRig({
+          stored: [
+            meeting({ start: '09:00', end: '09:50', days: [0] }),
+            meeting({ course: 'ABC 20', start: '11:00', end: '11:50', days: [0] }),
+            meeting({ course: 'DEF 30', start: '14:40', end: '15:45', days: [0], location: 'Cowell Acad 113' }),
+            meeting({ course: 'GHI 40', start: '16:00', end: '16:50', days: [0], location: 'Online' }),
+          ],
+          now: mondayNoon,
+        }),
+        'map',
+      );
 
-    await tap(pins()[0]!);
-    expect(pins()).toHaveLength(1);
-    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    it('are pinned with their times, once for each place, and a tap on a pin opens its card', async () => {
+      await openDay();
+      expect(pins('classes').map((f) => [f.properties!.label, f.properties!.next])).toEqual([
+        ['9:00 AM XYZ 10 Lecture\n11:00 AM ABC 20 Lecture', 0],
+        ['2:40 PM DEF 30 Lecture', 1],
+      ]);
+      drawn.under = [pins('classes')[0]!];
+      await fireEvent(screen.getByTestId('maplibre-map'), 'press', { nativeEvent: { point: [1, 1], lngLat: [-122.06, 37] } });
+      await settle();
+      expect(screen.getByDisplayValue('Kresge College Academic Building 3201')).toBeOnTheScreen();
+      expect(screen.getByText('Walk there')).toBeOnTheScreen();
+      expect([pins('classes'), pins('selected')]).toEqual([[], [expect.anything()]]);
+    });
+
+    it('open their card from a screen reader too', async () => {
+      await openDay();
+      const map = screen.getByLabelText('Campus map');
+      expect(map.props.accessibilityActions).toHaveLength(2);
+      await fireEvent(map, 'accessibilityAction', { nativeEvent: { actionName: 'Kresge College Academic Building 3201' } });
+      await settle();
+      expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    });
+  });
+
+  it('a café on the map opens a card with a walk there, and does not count as a room found', async () => {
+    const rig = new TestRig();
+    const services = await openApp(rig, 'map');
+    const counted = jest.spyOn(services.activity, 'meaningfulAction');
+    drawn.under = [{ type: 'Feature', properties: { id: 'banana-joe-s-n497392843' }, geometry: { type: 'Point', coordinates: [-122.05, 37] } }];
+    await fireEvent(screen.getByTestId('maplibre-map'), 'press', { nativeEvent: { point: [1, 1], lngLat: [-122.05, 37] } });
+    await settle();
+    expect(screen.getByDisplayValue("Banana Joe's")).toBeOnTheScreen();
+    expect(screen.getByText('Café')).toBeOnTheScreen();
+    await tapText('Walk there');
+    expect(destinations(rig.urls.opened)).toHaveLength(1);
+    expect(counted).not.toHaveBeenCalled();
   });
 
   it('a class shown from Today opens its card on the map and is taken', async () => {
@@ -191,7 +225,7 @@ describe('Map tab', () => {
     expect(services.focusedPlace.getSnapshot()).toBeNull();
     expect(screen.getByDisplayValue('Kresge College Academic Building 3201')).toBeOnTheScreen();
     expect(screen.getByText('Walk there')).toBeOnTheScreen();
-    expect(cameraCalls.at(-1)).toMatchObject({ method: 'easeTo', options: { zoom: 17 } });
+    expect(cameraCalls.at(-1)).toMatchObject({ method: 'flyTo', options: { zoom: 17.2 } });
   });
 
   it('a place focused before the map has loaded moves the camera once it loads', async () => {
@@ -199,7 +233,7 @@ describe('Map tab', () => {
     const services = await openApp(new TestRig(), 'map', (s) => s.focusedPlace.focus(focus));
     expect(services.focusedPlace.getSnapshot()).toBeNull();
     expect(screen.getByText('Walk there')).toBeOnTheScreen();
-    expect(cameraCalls).toEqual([{ method: 'easeTo', options: expect.objectContaining({ zoom: 17 }) }]);
+    expect(cameraCalls).toEqual([{ method: 'flyTo', options: expect.objectContaining({ zoom: 17.2 }) }]);
   });
 
   it('a place cleared before the map has loaded does not move the camera', async () => {
@@ -210,6 +244,15 @@ describe('Map tab', () => {
     expect(cameraCalls).toEqual([]);
   });
 
+  it('the chosen place moves clear of the card once the card has its height', async () => {
+    await openApp(new TestRig(), 'map', (s) => s.focusedPlace.focus(placeFor(testCampus, 'Kresge Acad 3201')!));
+    const padding = () => (cameraCalls.at(-1)!.options as { padding: { bottom: number } }).padding;
+    const { bottom } = padding();
+    await fireEvent(screen.getByTestId('place-card'), 'layout', { nativeEvent: { layout: { height: 240 } } });
+    await settle(0);
+    expect(padding().bottom).toBe(bottom + 240);
+  });
+
   it('only the last place chosen before the map has loaded moves the camera', async () => {
     mapLoad.delayMs = 5000;
     const cowell = placeFor(testCampus, 'Cowell Acad 113')!;
@@ -217,7 +260,7 @@ describe('Map tab', () => {
     await act(async () => services.focusedPlace.focus(cowell));
     await settle(5000);
     expect(cameraCalls).toEqual([
-      { method: 'easeTo', options: expect.objectContaining({ center: [cowell.point!.lon, cowell.point!.lat] }) },
+      { method: 'flyTo', options: expect.objectContaining({ center: [cowell.point!.lon, cowell.point!.lat] }) },
     ]);
   });
 
@@ -244,7 +287,7 @@ describe('Map tab', () => {
       });
       expect(screen.getByDisplayValue(cowell.label)).toBeOnTheScreen();
       expect(cameraCalls).toEqual([
-        { method: 'easeTo', options: expect.objectContaining({ center: [cowell.point!.lon, cowell.point!.lat] }) },
+        { method: 'flyTo', options: expect.objectContaining({ center: [cowell.point!.lon, cowell.point!.lat] }) },
       ]);
     });
 
@@ -296,16 +339,20 @@ describe('Map tab', () => {
     listen.mockRestore();
   });
 
-  it('credits the map data without a tap, with links, also under a place card', async () => {
+  it('credits the map data behind an info button, with links, also under results and a place card', async () => {
     const rig = new TestRig();
     await openApp(rig, 'map');
     expect(screen.getByTestId('maplibre-map').props.attribution).toBe(false);
-    for (const { label } of mapCredits) expect(screen.getByText(label)).toBeOnTheScreen();
-    await tapText('© OpenStreetMap');
-    expect(rig.urls.opened).toEqual(['https://www.openstreetmap.org/copyright']);
+    await tapLabel('Map credits');
+    for (const { label } of mapCredits) expect(screen.getByRole('link', { name: label })).toBeOnTheScreen();
+    await tapText('Terrain: Mapzen/AWS Terrain Tiles');
+    expect(rig.urls.opened).toEqual(['https://registry.opendata.aws/terrain-tiles/']);
+    await tapText('Close');
+    expect(screen.queryByText('OpenFreeMap')).toBeNull();
     await type('BE 152');
+    expect(screen.getByLabelText('Map credits')).toBeOnTheScreen();
     await tapText('Jack Baskin Engineering 152');
-    expect(screen.getByText('© OpenStreetMap')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Map credits')).toBeOnTheScreen();
   });
 
   it('keeps the search field, the chips and the place card clear of the camera in landscape', async () => {

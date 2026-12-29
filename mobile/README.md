@@ -51,9 +51,15 @@ The address of the web map's transit service holds the server's IP address. Give
 
 ## Data
 
-`assets/data/` is a copy of `../data/`. The one exception is `stops.json`: it has the bus stops of the web map (`../web/public/data/places.json`). After a change to either source, run `../scripts/sync_app_data.sh`. A test fails when the copies differ.
+`assets/data/` is a copy of `../data/`. Two files come from the web map instead (`../web/public/data/places.json`): `places.json` has its places without the rooms, and `stops.json` has its bus stops. After a change to either source, run `../scripts/sync_app_data.sh`. A test fails when the copies differ.
 
 `api/openapi.yaml` is a copy of the contract in [classmap-transit](https://github.com/JMBugarin/classmap-transit/blob/main/api/openapi.yaml). When the contract changes, copy it again and run `npm run api:types`.
+
+## The map
+
+The map is the web app's. `src/features/map/map-style.ts` imports `../web/src/map/style.ts`, so a change to the style changes both maps. Its marker pictures in `assets/images/map/` come from the web's drawing code: after a change to `../web/src/map/markers.ts`, or to the icons or category colors it uses, run `node ../scripts/make_map_markers.mjs`. The script needs the packages in `../web` and Google Chrome.
+
+The map asks two hosts: `tiles.openfreemap.org` for map tiles and label fonts, and `s3.amazonaws.com` for hill shading. Without a network it shows its land color, or the tiles it kept from before, with the markers on it.
 
 ## How it behaves
 

@@ -1,4 +1,6 @@
+// The phone app draws this same file (mobile/src/features/map/map-style.ts), so it imports only types.
 import type { StyleSpecification, LayerSpecification, ExpressionSpecification, FilterSpecification } from 'maplibre-gl'
+import type { Place } from '../data/types'
 
 export type Theme = 'light' | 'dark'
 
@@ -105,6 +107,20 @@ const F_BOLD = ['Noto Sans Bold']
 const w = (stops: [number, number][]): ExpressionSpecification => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops.flat()] as ExpressionSpecification
 const ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const
 const ROUTE_LINE: FilterSpecification = ['in', ['get', 'kind'], ['literal', ['walk', 'bus']]]
+
+const RANK: Record<string, number> = { college: 0, library: 1, landmark: 2, academic: 3, dining: 4, transit: 5, parking: 6, room: 7, housing: 8 }
+
+/** Places as the layers below read them. */
+export function placeFeatures(places: readonly Pick<Place, 'id' | 'name' | 'short' | 'kind' | 'lat' | 'lon'>[]): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: places.map((p) => ({
+      type: 'Feature',
+      properties: { id: p.id, name: p.name, label: p.short ?? p.name, kind: p.kind, rank: RANK[p.kind] ?? 9 },
+      geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+    })),
+  }
+}
 
 export function buildStyle(theme: Theme): StyleSpecification {
   const c = palette(theme)

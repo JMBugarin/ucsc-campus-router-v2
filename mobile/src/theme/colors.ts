@@ -34,8 +34,6 @@ export type AppColors = {
   readonly scrim: string;
   readonly thumb: string;
   readonly thumbEdge: string;
-  readonly markerDestination: string;
-  readonly markerOutline: string;
 };
 
 export type ColorToken = keyof AppColors;
@@ -74,8 +72,6 @@ export const lightColors: AppColors = {
   scrim: rgb(5, 10, 20, 0.42),
   thumb: rgb(255, 255, 255, 0.96),
   thumbEdge: rgb(20, 30, 60, 0.08),
-  markerDestination: rgb(11, 111, 224),
-  markerOutline: rgb(255, 255, 255),
 };
 
 export const darkColors: AppColors = {
@@ -109,8 +105,6 @@ export const darkColors: AppColors = {
   scrim: rgb(5, 10, 20, 0.42),
   thumb: rgb(255, 255, 255, 0.18),
   thumbEdge: rgb(255, 255, 255, 0.2),
-  markerDestination: rgb(90, 200, 250),
-  markerOutline: rgb(255, 255, 255),
 };
 
 /** What a color says: the accent for plain information, the others for a status. */
