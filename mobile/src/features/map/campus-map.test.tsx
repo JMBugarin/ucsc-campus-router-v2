@@ -19,7 +19,7 @@ const colorScheme = jest.requireMock<{ default: jest.Mock }>('react-native/Libra
 
 const { cameraCalls, drawn } = maplibre as unknown as {
   cameraCalls: { method: string; options: { center: [number, number]; zoom: number; duration?: number; padding: object } }[];
-  drawn: { under: GeoJSON.Feature[] | Promise<GeoJSON.Feature[]>; near: GeoJSON.Feature[]; point: [number, number] };
+  drawn: { under: GeoJSON.Feature[] | Promise<GeoJSON.Feature[]>; near: GeoJSON.Feature[]; point: [number, number]; opensAt: number | Promise<number> };
 };
 
 const kresge = placeFor(testCampus, 'Kresge Acad 3201')!;
@@ -65,7 +65,7 @@ async function moveMap(userInteraction = true) {
 beforeEach(() => {
   jest.useFakeTimers();
   cameraCalls.length = 0;
-  Object.assign(drawn, { under: [], near: [], point: [200, 200] });
+  Object.assign(drawn, { under: [], near: [], point: [200, 200], opensAt: 16 });
   onSelect.mockClear();
   colorScheme.mockReturnValue('light');
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
@@ -234,6 +234,18 @@ describe('campus map', () => {
       const first = await heldTap();
       await (await heldTap())(library);
       await first(marker('', -122.05, 36.99, { cluster_id: 7, point_count: 3 }));
+      expect(cameraCalls).toEqual([]);
+    });
+
+    it('leaves the camera to a newer one while the zoom of a parking cluster is not known', async () => {
+      await open();
+      const opensAt = Promise.withResolvers<number>();
+      Object.assign(drawn, { under: [marker('', -122.05, 36.99, { cluster_id: 7, point_count: 3 })], opensAt: opensAt.promise });
+      await tapMap();
+      await (await heldTap())(library);
+      opensAt.resolve(16);
+      await settle(0);
+      expect(onSelect).toHaveBeenCalledTimes(1);
       expect(cameraCalls).toEqual([]);
     });
   });

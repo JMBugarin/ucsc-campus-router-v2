@@ -8,8 +8,13 @@ export const cameraCalls: { method: string; options: unknown }[] = [];
 const state = { loaded: false };
 export const mapLoad = { delayMs: 50 };
 
-/** What the map has drawn: under a tap, near it, and where a place is on the screen. Tests set it. */
-export const drawn: { under: GeoJSON.Feature[]; near: GeoJSON.Feature[]; point: [number, number] } = { under: [], near: [], point: [200, 200] };
+/** What the map has drawn: under a tap, near it, where a place is on the screen, and the zoom that opens a cluster. Tests set it. */
+export const drawn: { under: GeoJSON.Feature[]; near: GeoJSON.Feature[]; point: [number, number]; opensAt: number | Promise<number> } = {
+  under: [],
+  near: [],
+  point: [200, 200],
+  opensAt: 16,
+};
 
 type MapHandle = {
   queryRenderedFeatures: (at: [number, number] | [[number, number], [number, number]]) => Promise<GeoJSON.Feature[]>;
@@ -79,7 +84,7 @@ export function GeoJSONSource({
   children?: ReactNode;
   ref?: Ref<{ getClusterExpansionZoom: (id: number) => Promise<number> }>;
 }) {
-  useImperativeHandle(ref, () => ({ getClusterExpansionZoom: async () => 16 }));
+  useImperativeHandle(ref, () => ({ getClusterExpansionZoom: async () => drawn.opensAt }));
   return (
     <View testID={`source-${id}`} {...props}>
       {children}
