@@ -183,7 +183,7 @@ export function SettingsScreen() {
 /** A setting with a control of [controlWidth] beside it, or under it when large text needs the room. */
 function Setting({ title, subtitle, controlWidth, children }: { title: string; subtitle?: string; controlWidth: number; children: ReactNode }) {
   const window = useWindowDimensions();
-  const stacked = (controlWidth + (subtitle === undefined ? 88 : 130)) * window.fontScale > pageWidth(window);
+  const stacked = (controlWidth + (subtitle === undefined ? 120 : 130)) * window.fontScale > pageWidth(window);
   return (
     <View key={String(stacked)} style={[styles.setting, !stacked && styles.beside]}>
       <View style={!stacked && styles.grow}>

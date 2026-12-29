@@ -1,6 +1,6 @@
 import { screen } from 'expo-router/testing-library';
 
-import { Appearance } from 'react-native';
+import { Appearance, Dimensions } from 'react-native';
 
 import { openApp, tap, tapText } from '@/test/app';
 import { FakeTransit } from '@/test/fakes';
@@ -107,6 +107,17 @@ describe('the look in Settings', () => {
     await openApp(rig, 'settings');
     expect(scheme).toHaveBeenLastCalledWith('dark');
     scheme.mockRestore();
+  });
+
+  it.each([[320, 1, false], [360, 1, true], [402, 1, true], [402, 2, false]])('at %i dp and text size %f, the choice of Appearance is beside its name: %s', async (width, fontScale, beside) => {
+    const window = Dimensions.get('window');
+    Dimensions.set({ window: { ...window, width, height: 800, fontScale }, screen: Dimensions.get('screen') });
+    await openApp(onGlass(), 'settings');
+    const setting = expect(screen.getByText('Appearance').parent!.parent!);
+    if (beside) setting.toHaveStyle({ flexDirection: 'row' });
+    else setting.not.toHaveStyle({ flexDirection: 'row' });
+    await screen.unmount();
+    Dimensions.set({ window, screen: Dimensions.get('screen') });
   });
 
   it('Opaque panels takes the glass away and gives it back', async () => {
