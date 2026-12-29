@@ -1,9 +1,11 @@
 import { render, renderHook, screen } from '@testing-library/react-native';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
 import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
+import { GlassSearchField } from '@/components/controls';
+import { OutlinedField } from '@/components/fields';
 import { Text } from '@/components/text';
 import { on, parse, ratio, type Rgb } from '@/test/contrast';
 import { categoryColors, categoryInk, darkColors, lightColors, secondLine, toneColor, toneWash, withAlpha, type AppColors, type Category, type ColorToken } from '@/theme/colors';
@@ -71,6 +73,9 @@ describe('the colors are those of the web app', () => {
 describe.each(themes)('contrast in the %s theme', (theme, c, map) => {
   const solid = [c.solidTop, c.solidBottom, c.bgCanvas].map((color) => parse(color).rgb);
   const glass = mapColors(map).flatMap((back) => [on(on(back, c.glassTop), c.sheen), on(back, c.glassTop), on(back, c.glassBottom)]);
+  const page = [...mapColors(map), ...glass].map((back) => on(back, c.scrim));
+  const dialog = page.flatMap((back) => [on(back, withAlpha(c.solidTop, 0.9)), on(back, withAlpha(c.solidBottom, 0.94))]);
+  const surfaces = [...solid, ...glass, ...dialog];
   const washes = (['accent', 'success', 'warning', 'danger'] as const).map((tone) => toneWash(c, tone).wash);
 
   it.each([['solid surfaces', solid], ['glass over the worst color of the map', glass]])('text on %s is at least 4.5:1', (_where, backs) => {
@@ -111,13 +116,31 @@ describe.each(themes)('contrast in the %s theme', (theme, c, map) => {
         <TextButton label="Quiet" onPress={null} />
       </>,
     );
-    const page = [...mapColors(map), ...glass].map((back) => on(back, c.scrim));
-    const dialog = page.flatMap((back) => [on(back, withAlpha(c.solidTop, 0.9)), on(back, withAlpha(c.solidBottom, 0.94))]);
     for (const name of ['Main', 'Second', 'Quiet']) {
       const face = StyleSheet.flatten(screen.getByRole('button', { name }).props.style as ViewStyle)!.backgroundColor as string;
       const ink = StyleSheet.flatten(screen.getByText(name).props.style as TextStyle)!.color as string;
-      for (const back of [...solid, ...glass, ...dialog]) {
+      for (const back of surfaces) {
         for (const under of [back, on(back, c.fill)]) expect(ratio(ink, on(under, face))).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('selected text in a field on Android is at least 4.5:1, and its handles 3:1', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    colorScheme.mockReturnValue(theme);
+    await render(
+      <>
+        <OutlinedField label="Room" value="Form" onChangeText={() => {}} />
+        <GlassSearchField value="Search" onChangeText={() => {}} onClear={() => {}} />
+      </>,
+    );
+    for (const text of ['Form', 'Search']) {
+      const { selectionColor, selectionHandleColor, cursorColor, style } = screen.getByDisplayValue(text).props;
+      const ink = StyleSheet.flatten(style as TextStyle)!.color as string;
+      for (const back of surfaces) {
+        const field = on(back, c.fill);
+        expect(ratio(ink, on(field, selectionColor))).toBeGreaterThanOrEqual(4.5);
+        for (const mark of [selectionHandleColor, cursorColor]) expect(ratio(mark, field)).toBeGreaterThanOrEqual(3);
       }
     }
   });

@@ -21,12 +21,20 @@ import { Icon, type IconName } from '@/components/icon';
 import { FieldRoom } from '@/components/keyboard';
 import { Modal, useCloseOnResize } from '@/components/modal';
 import { useReduceMotion } from '@/theme/accessibility';
+import { withAlpha, type AppColors } from '@/theme/colors';
 import { edge, motion, radii, space } from '@/theme/scale';
 import { inputText, roles, type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
 /** Android leaves a one-line field scrolled to the end of its text. One without focus goes back to the start. */
 export const startOfText = (focused: boolean) => (Platform.OS === 'android' && !focused ? { start: 0, end: 0 } : undefined);
+
+/** The marks of the selection in a field. An iPhone tints with its color, Android lays the color itself under the text. */
+export const selectionColors = (c: AppColors) => ({
+  selectionColor: Platform.OS === 'android' ? withAlpha(c.accentFill, 0.3) : c.accentFill,
+  selectionHandleColor: c.accentFill,
+  cursorColor: c.accentFill,
+});
 
 /** The label above a field. The field itself says it to a screen reader. */
 function FieldLabel({ text }: { text: string }) {
@@ -98,8 +106,7 @@ export function OutlinedField({
           selection={multiline ? undefined : startOfText(focused || autoFocus === true)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          selectionColor={c.accentFill}
-          cursorColor={c.accentFill}
+          {...selectionColors(c)}
           textAlignVertical={multiline ? 'top' : 'center'}
           style={[
             multiline ? type.body : inputText,

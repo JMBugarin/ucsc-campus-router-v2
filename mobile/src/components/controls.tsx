@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 
 import { disabledOpacity, IconButton, useTooltip } from '@/components/buttons';
-import { startOfText } from '@/components/fields';
+import { selectionColors, startOfText } from '@/components/fields';
 import { GlassSurface } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
 import { useReduceMotion } from '@/theme/accessibility';
@@ -87,8 +87,7 @@ export function GlassSearchField({
         onBlur={() => setFocused(false)}
         autoCapitalize="none"
         autoCorrect={false}
-        selectionColor={c.accentFill}
-        cursorColor={c.accentFill}
+        {...selectionColors(c)}
         style={[inputText, styles.searchInput, { color: c.labelPrimary }]}
       />
       {value.length > 0 ? (
