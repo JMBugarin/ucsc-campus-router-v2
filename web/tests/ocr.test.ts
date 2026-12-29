@@ -2157,3 +2157,11 @@ it('reads names at the right, with a sidebar', () => {
   ], 6, 13, 1728, 919)
   expect(rows.some((r) => r.course === 'STAT 5' && r.start === '14:00' && (r.days.join('') === '4' || r.issues.has('guessedDays')))).toBe(true)
 })
+it('keeps repeated rooms close to their heading out of the days column', () => {
+  const rows = positioned([
+    [20, 20, 'Course'], [160, 20, 'Room'], [410, 20, 'Days'], [660, 20, 'Time'],
+    [20, 65, 'CSE 30'], [189, 65, 'Merrill 102'], [450, 65, 'Tu'], [660, 65, '9:00AM - 10:00AM'],
+    [20, 100, 'HIS 10'], [189, 100, 'Merrill 102'], [450, 100, 'Tu'], [660, 100, '9:00AM - 10:00AM'],
+  ], 7)
+  expect(rows.map((r) => r.location)).toEqual(['Merrill 102', 'Merrill 102'])
+})
