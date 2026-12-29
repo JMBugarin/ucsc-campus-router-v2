@@ -22,7 +22,7 @@ import { isRoom, placeFor } from '@/features/search/place';
 import { valueOf } from '@/lib/async-value';
 import { clock12, durationText } from '@/lib/format';
 import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
-import type { Tone } from '@/theme/colors';
+import { secondLine, type Tone } from '@/theme/colors';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
@@ -156,16 +156,20 @@ function DayHead({ viewDay }: { viewDay: Day | null }) {
           onPress={() => void pick()}
           hitSlop={{ top: space.sm }}
           style={({ pressed }) => [styles.date, pressed && { backgroundColor: c.fillPress }]}>
-          <View style={styles.dateLine}>
-            <Text variant="displayMedium" style={styles.dayText}>{viewDay === null ? 'Today' : dayLabel(shown)}</Text>
-            {viewDay === null ? null : opens}
-          </View>
-          {viewDay === null ? (
-            <View style={styles.dateLine}>
-              <Text maxFontSizeMultiplier={2} style={[type.subhead, styles.dayText]} color="labelSecondary">{dayLabel(today)}</Text>
-              {opens}
-            </View>
-          ) : null}
+          {({ pressed }) => (
+            <>
+              <View style={styles.dateLine}>
+                <Text variant="displayMedium" style={styles.dayText}>{viewDay === null ? 'Today' : dayLabel(shown)}</Text>
+                {viewDay === null ? null : opens}
+              </View>
+              {viewDay === null ? (
+                <View style={styles.dateLine}>
+                  <Text maxFontSizeMultiplier={2} style={[type.subhead, styles.dayText]} color={secondLine(pressed)}>{dayLabel(today)}</Text>
+                  {opens}
+                </View>
+              ) : null}
+            </>
+          )}
         </Pressable>
         {viewDay === null ? null : (
           <Pressable accessibilityRole="button" onPress={() => s.viewedDay.backToToday()} hitSlop={{ bottom: space.sm, left: space.md, right: space.md }}>

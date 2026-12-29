@@ -18,7 +18,7 @@ import type { Place } from '@/features/search/place';
 import { termFor } from '@/lib/campus/terms';
 import { wholeTimes } from '@/lib/format';
 import { isoDate, pacificTime } from '@/lib/time/pacific';
-import { withAlpha } from '@/theme/colors';
+import { secondLine, withAlpha } from '@/theme/colors';
 import { edge, radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
@@ -196,9 +196,13 @@ function DraftCard({ draft: d, room, onEdit, onFind, onRemove, onUse }: {
       <View style={styles.row}>
         <View style={styles.fill}>
           <Pressable accessibilityRole="button" onPress={onEdit} style={({ pressed }) => [styles.class, pressed && { backgroundColor: c.fillHover }]}>
-            <Text style={type.headline}>{d.label || '(no course)'}</Text>
-            {when !== '' && <Text style={type.subhead} color="labelSecondary">{wholeTimes(when)}</Text>}
-            <Text style={type.subhead} color="labelSecondary">{d.location || 'No room'}</Text>
+            {({ pressed }) => (
+              <>
+                <Text style={type.headline}>{d.label || '(no course)'}</Text>
+                {when !== '' && <Text style={type.subhead} color={secondLine(pressed)}>{wholeTimes(when)}</Text>}
+                <Text style={type.subhead} color={secondLine(pressed)}>{d.location || 'No room'}</Text>
+              </>
+            )}
           </Pressable>
           <View style={styles.notes}>
             {d.problem ? <Note icon="warn" color="danger" text={d.problem} /> :

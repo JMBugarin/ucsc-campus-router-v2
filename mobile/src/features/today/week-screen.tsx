@@ -11,6 +11,7 @@ import { valueOf } from '@/lib/async-value';
 import { holidaysOf } from '@/lib/campus/terms';
 import { clock12 } from '@/lib/format';
 import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
+import { secondLine } from '@/theme/colors';
 import { edge, radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
@@ -78,7 +79,7 @@ function WeekRow({ day, isToday, isShown, onPress }: { day: WeekDay; isToday: bo
           <SectionLabel spoken={false}>{name}</SectionLabel>
           {classes.length === 0 ? (
             <View style={[styles.none, { backgroundColor: pressed ? c.fillPress : isShown ? c.accentTint : c.fill }, isShown && edge(c.accentLine)]}>
-              <Text style={type.footnote} color="labelSecondary">{weekDayText(day)}</Text>
+              <Text style={type.footnote} color={secondLine(pressed)}>{weekDayText(day)}</Text>
             </View>
           ) : null}
           {classes.map(({ title, when, room }, i) => (

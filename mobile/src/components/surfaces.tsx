@@ -5,7 +5,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { pageWidth } from '@/components/panel-layout';
 import { Text } from '@/components/text';
 import { wholeTimes } from '@/lib/format';
-import { toneColor, toneWash, withAlpha, type Tone } from '@/theme/colors';
+import { secondLine, toneColor, toneWash, withAlpha, type ColorToken, type Tone } from '@/theme/colors';
 import { edge, radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
@@ -108,8 +108,8 @@ export function ClassCard({
 function Room({ text, icon, onPress, label, spoken, past }: ClassRoom & { past: boolean }) {
   const { colors: c } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const words = <Text style={[type.footnote, styles.shrink]} color={past || onPress === undefined ? 'labelSecondary' : 'labelPrimary'}>{text}</Text>;
-  if (onPress === undefined) return words;
+  const words = (color: ColorToken) => <Text style={[type.footnote, styles.shrink]} color={color}>{text}</Text>;
+  if (onPress === undefined) return words('labelSecondary');
   return (
     <Pressable
       accessibilityRole="button"
@@ -118,12 +118,16 @@ function Room({ text, icon, onPress, label, spoken, past }: ClassRoom & { past: 
       onPress={onPress}
       hitSlop={{ top: 14, bottom: 12, left: space.xs, right: space.xs }}
       style={({ pressed }) => [styles.room, pressed && { backgroundColor: c.fillPress }]}>
-      {icon === undefined ? null : (
-        <View style={{ height: type.footnote.lineHeight! * fontScale, justifyContent: 'center' }}>
-          <Icon name={icon} size={15} color={past ? c.labelTertiary : c.accentFill} />
-        </View>
+      {({ pressed }) => (
+        <>
+          {icon === undefined ? null : (
+            <View style={{ height: type.footnote.lineHeight! * fontScale, justifyContent: 'center' }}>
+              <Icon name={icon} size={15} color={past ? c.labelTertiary : c.accentFill} />
+            </View>
+          )}
+          {words(past ? secondLine(pressed) : 'labelPrimary')}
+        </>
       )}
-      {words}
     </Pressable>
   );
 }
@@ -148,12 +152,12 @@ export function ClassLine({ when, title, lines, pressed, selected = false, flagg
   return (
     // Yoga keeps the widths of a column in a row unless the view is new.
     <View key={String(column)} style={[styles.classLine, column !== undefined && styles.beside, { backgroundColor: pressed ? c.fillPress : selected ? c.accentTint : c.fill }, line]}>
-      <Text style={[type.footnote, styles.until, column !== undefined && [styles.when, { width: column * window.fontScale }]]} color="labelSecondary">
+      <Text style={[type.footnote, styles.until, column !== undefined && [styles.when, { width: column * window.fontScale }]]} color={secondLine(pressed)}>
         {wholeTimes(when)}
       </Text>
       <View style={[styles.lineMain, column !== undefined && styles.grow]}>
         <Text style={type.headline}>{title}</Text>
-        {lines.map((text) => <Text key={text} style={type.footnote} color="labelSecondary">{text}</Text>)}
+        {lines.map((text) => <Text key={text} style={type.footnote} color={secondLine(pressed)}>{text}</Text>)}
       </View>
     </View>
   );

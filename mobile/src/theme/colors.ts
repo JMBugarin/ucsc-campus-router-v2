@@ -38,6 +38,9 @@ export type AppColors = {
 
 export type ColorToken = keyof AppColors;
 
+/** The color of a second line in a row. On the fill of a pressed row the secondary color is too weak. */
+export const secondLine = (pressed: boolean): ColorToken => (pressed ? 'labelPrimary' : 'labelSecondary');
+
 const rgb = (r: number, g: number, b: number, alpha = 1): string =>
   `#${[r, g, b, ...(alpha < 1 ? [Math.round(alpha * 255)] : [])].map((n) => n.toString(16).padStart(2, '0').toUpperCase()).join('')}`;
 

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState, type ReactElement } from 'react';
-import { AccessibilityInfo, Dimensions, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Dimensions, Platform, StyleSheet, View, type TextStyle, type ViewStyle } from 'react-native';
 
 import { StatusBanner } from '@/components/banner';
 import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
@@ -8,7 +8,7 @@ import { GlassIconButton, GlassSearchField, SegmentedControl, SideBySide, sideBy
 import { OutlinedField } from '@/components/fields';
 import { GlassSurface } from '@/components/glass';
 import { ListRow, SwitchRow } from '@/components/rows';
-import { ClassCard, StatusPill } from '@/components/surfaces';
+import { ClassCard, ClassLine, StatusPill } from '@/components/surfaces';
 import { TabBar } from '@/components/tab-bar';
 import { Text } from '@/components/text';
 import {
@@ -357,6 +357,15 @@ describe.each(looks)('components in %s', (look) => {
     expect(room).toHaveAccessibilityValue({ text: 'Kresge Acad 3201' });
     await fireEvent.press(room);
     expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it('ClassLine has strong text only while a finger is on it', async () => {
+    const line = (pressed: boolean) => <ClassLine when="9:20 AM" title="CSE 12 Lecture" lines={['Thim Lecture 003']} pressed={pressed} />;
+    const colors = () => ['9:20 AM', 'Thim Lecture 003'].map((text) => StyleSheet.flatten<TextStyle>(screen.getByText(text).props.style)!.color);
+    const { rerender } = await render(line(false));
+    expect(new Set(colors())).toEqual(new Set([lightColors.labelSecondary]));
+    await rerender(line(true));
+    expect(new Set(colors())).toEqual(new Set([lightColors.labelPrimary]));
   });
 
   it('StatusBanner: offline with a button, stale, updating with progress', async () => {

@@ -5,6 +5,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { Reveal } from '@/components/keyboard';
 import { Text } from '@/components/text';
 import { dayCodes, dayNames } from '@/lib/format';
+import { secondLine } from '@/theme/colors';
 import { edge, radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
@@ -45,7 +46,7 @@ export function PickField({ label, value, icon, invalid, onPress }: { label: str
         <>
           <PartLabel>{label}</PartLabel>
           <View style={[styles.value, { backgroundColor: pressed ? c.fillPress : c.fill }, invalid ? edge(c.danger, 1.5) : edge(c.separator)]}>
-            <Text style={[type.callout, styles.grow]} color={value === null ? 'labelSecondary' : 'labelPrimary'}>
+            <Text style={[type.callout, styles.grow]} color={value === null ? secondLine(pressed) : 'labelPrimary'}>
               {value ?? 'Choose'}
             </Text>
             {width >= 380 * fontScale ? <Icon name={icon} size={18} color={c.labelSecondary} /> : null}

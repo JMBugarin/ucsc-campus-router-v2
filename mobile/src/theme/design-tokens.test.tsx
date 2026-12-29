@@ -5,7 +5,7 @@ import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 
 import { FilledButton, TextButton } from '@/components/buttons';
 import { Text } from '@/components/text';
-import { categoryColors, categoryInk, darkColors, lightColors, toneColor, toneWash, withAlpha, type AppColors, type Category, type ColorToken } from '@/theme/colors';
+import { categoryColors, categoryInk, darkColors, lightColors, secondLine, toneColor, toneWash, withAlpha, type AppColors, type Category, type ColorToken } from '@/theme/colors';
 import { elevation, radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
@@ -104,6 +104,15 @@ describe.each(themes)('contrast in the %s theme', (_name, c, map) => {
       for (const layer of [c.fillHover, c.fillPress, ...washes]) expect(ratio(c.labelPrimary, on(back, layer))).toBeGreaterThanOrEqual(4.5);
       const thumb = on(on(back, c.fill), c.thumb);
       expect(ratio(c.labelPrimary, thumb)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('the second line of a row is at least 4.5:1, also while a finger is on it', () => {
+    for (const back of [...solid, ...glass]) {
+      for (const row of [back, on(back, c.fill)]) {
+        expect(ratio(c[secondLine(false)], row)).toBeGreaterThanOrEqual(4.5);
+        for (const press of [c.fill, c.fillHover, c.fillPress]) expect(ratio(c[secondLine(true)], on(row, press))).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 
