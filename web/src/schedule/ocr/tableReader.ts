@@ -379,6 +379,7 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
     // A second weekday under a separate heading can be a deadline or office hour.
     if (typedKinds(t.text)?.kinds.has('days') && table.unnamed.some((x) =>
       !isHeaderWord(word(x)) && Math.abs(x.left - t.left) < 0.7 * table.h &&
+      table.columns.some((c) => dayColumn(c.kind)) &&
       table.columns.every((c) => !dayColumn(c.kind) || Math.abs(c.left - t.left) > 2 * table.h))) {
       kinds.push(null)
       continue
@@ -398,7 +399,7 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
     // A right-aligned subject can begin under Description while its number
     // sits under Class. Keep the pair together when it spans that heading.
     const number = words[i + 1]
-    if (number && t.line === number.line && number.left - t.right < table.h &&
+    if (number && /^\d/.test(number.text) && t.line === number.line && number.left - t.right < table.h &&
       table.columns.some((c) => c.kind === 'course' && t.left < c.left - table.tolerance && number.right > c.left && t.left > c.left - 4 * table.h) &&
       endsCourse(t.text, number.text)) {
       kinds.push('course')
