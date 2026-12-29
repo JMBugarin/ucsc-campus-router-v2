@@ -36,7 +36,6 @@ export type AppColors = {
   readonly shadow: string;
   readonly scrim: string;
   readonly thumb: string;
-  readonly thumbEdge: string;
 };
 
 export type ColorToken = keyof AppColors;
@@ -78,7 +77,6 @@ export const lightColors: AppColors = {
   shadow: rgb(20, 30, 60),
   scrim: rgb(5, 10, 20, 0.42),
   thumb: rgb(255, 255, 255, 0.96),
-  thumbEdge: rgb(20, 30, 60, 0.08),
 };
 
 export const darkColors: AppColors = {
@@ -113,7 +111,6 @@ export const darkColors: AppColors = {
   shadow: rgb(2, 6, 18),
   scrim: rgb(5, 10, 20, 0.42),
   thumb: rgb(255, 255, 255, 0.18),
-  thumbEdge: rgb(255, 255, 255, 0.2),
 };
 
 /** What a color says: the accent for plain information, the others for a status. */

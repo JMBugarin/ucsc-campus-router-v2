@@ -130,7 +130,7 @@ export function SegmentedControl<T>({
           style={[
             styles.thumb,
             { width: step, backgroundColor: c.thumb, transform: [{ translateX: Animated.multiply(place, step) }] },
-            edge(c.thumbEdge),
+            edge(c.accentLine),
           ]}
         />
       ) : null}

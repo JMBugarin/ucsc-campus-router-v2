@@ -327,7 +327,7 @@ describe.each(looks)('components in %s', (look) => {
     expect(styleOf(screen.getByRole('button', { name: 'Walk' }).props.style).minHeight).toBeGreaterThanOrEqual(44);
     const control = screen.getByRole('button', { name: 'Bus' }).parent!;
     await fireEvent(control, 'layout', { nativeEvent: { layout: { width: 304 } } });
-    expect(control.children[0]).toHaveStyle({ width: 150, transform: [{ translateX: 150 }] });
+    expect(control.children[0]).toHaveStyle({ width: 150, transform: [{ translateX: 150 }], outlineColor: (look === 'dark' ? darkColors : lightColors).accentLine });
     await fireEvent.press(screen.getByText('Walk'));
     expect(picked).toBe('walk');
   });
