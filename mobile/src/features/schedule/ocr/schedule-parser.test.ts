@@ -1,6 +1,7 @@
 import { DartRandom } from '@/lib/dart/random';
 import { classRow, course, myUcscPage, OcrPage, ocrFixtures, sampleCourses } from '@/test/ocr-pages';
 
+import { courseStatus } from './fields';
 import { straighten, tokensOf, Token, typicalHeight, visualLines } from './layout';
 import { needsReview, reasonsOf, type ParsedRow, type ParsedSchedule, type RowIssue } from './parsed-row';
 import { Box, RecognizedText, type RecognizedLine } from './recognized-text';
@@ -207,7 +208,7 @@ describe('leveling a schedule photo', () => {
   });
 
   it.each([
-    [1.06, 'Pat Doe', '', ' unsureText'],
+    [1.06, 'Pat Doe', '', ''],
     [3.5, 'Pat Doe', ' unsureText', ''],
     [1.5, 'Pat Day', '', ''],
   ])('asks only about the rooms that leveling changes (%s degrees)', (angle, teacher, first, second) => {
@@ -226,7 +227,7 @@ describe('leveling a schedule photo', () => {
     expect(read(lines)).toEqual([
       'CHEM 1B 13 09:50-11:25 Cowell Acad 113',
       'HIS 10 2 17:20-18:55 Merrill Acad 102',
-      'CSE 30 024 14:40-15:45 Merrill Acad 102',
+      'CSE 30 024 14:40-15:45 Merrill Acad 102 unsureText',
       'ECON 113 13 09:50-11:25 Cowell Acad 113 unsureText',
     ]);
   });
@@ -266,19 +267,19 @@ describe('leveling a schedule photo', () => {
     expect(read(lines)).toEqual(['HIS 115A 024 09:20-10:25 Kresge Acad 3201', 'MATH 19A  null-null TBA noTime noDays']);
   });
 
-  it('asks about a class that leveling reads differently, and shows it once', () => {
+  it('keeps the correct leveled class once', () => {
     const { lines, cell } = draw(() => -0.015);
     cell(40, 106, 'CHEM 1B MoWeFr 9:20AM - 10:25AM Merrill Acad 102');
     cell(510, 123, 'CHEM 1B We 2:40PM - 3:45PM Merrill Acad 102');
     cell(510, 150, 'CHEM 1B Fr 5:20PM - 6:55PM Oakes 222');
     expect(read(lines)).toEqual([
-      'CHEM 1B 024 09:20-10:25 Merrill Acad 102 unsureText',
+      'CHEM 1B 024 09:20-10:25 Merrill Acad 102',
       'CHEM 1B 2 14:40-15:45 Merrill Acad 102',
       'CHEM 1B 4 17:20-18:55 Oakes 222',
     ]);
   });
 
-  it('asks about dates that leveling changes', () => {
+  it('keeps the correct dates after leveling', () => {
     const { lines, rowAt } = turned(-1.5);
     const row = rowAt([40, 170, 400, 590]);
     row(100, 'Course', 'Days & Times', 'Room', 'Start/End Date');
@@ -288,7 +289,7 @@ describe('leveling a schedule photo', () => {
     for (const page of [lines, withWordSlope(0.1, lines)]) {
       expect(read(page)).toEqual([
         'CSE 30 024 09:20-10:25 Oakes 222 2026-09-24',
-        'HIS 10 13 13:20-14:55 Thimann 101 2026-11-02 unsureText',
+        'HIS 10 13 13:20-14:55 Thimann 101 2026-11-02',
         'ECON 113 4 17:20-18:55 Oakes 105 2026-09-24',
       ]);
     }
@@ -906,10 +907,11 @@ describe('a cell that does not start at its heading', () => {
       { 40: '1:20PM-2:25PM', 330: 'TuTh', 460: 'CSE 30', 640: 'Thimann 101' },
       'CSE 30 |  | [1, 3] | 13:20-14:25 | Thimann 101',
     ],
-  ])('is read whole: %s', (_, heads, cells, expected) => {
+  ])('is read whole: %s', (name, heads, cells, expected) => {
+    const checkDays = /^(the last of three days|days with wide spaces, close beside a section)/.test(name);
     const result = table(heads, cells);
     expect(briefs(result)).toEqual([expected]);
-    expect(issuesOf(result.rows[0]!)).toEqual(new Set());
+    expect(issuesOf(result.rows[0]!)).toEqual(new Set(checkDays ? ['guessedDays'] : []));
   });
 
   it.each<Cells>([{ 40: 'CSE', 106: '30', 170: 'Systems' }, { 40: 'CSE30', 126: 'Systems' }])('leaves the title of a course beside it: %j', (course) => {
@@ -1801,13 +1803,13 @@ describe('bars, joined words and names beside the days', () => {
     ['F7:10 PM - 8:45 PM', '[4] | 19:10-20:45'],
     ['M | W | F | 1:20 PM - 2:25 PM', '[0, 2, 4] | 13:20-14:25'],
     ['M • W • F • 1:20 PM - 2:25 PM', '[0, 2, 4] | 13:20-14:25'],
-    ['MO | WF | 9:20 AM - 10:25 AM', '[2, 4] | 09:20-10:25'],
     ['FRI 9:20 AM - 10:25 AM', '[4] | 09:20-10:25'],
   ])('%s', (when, expected) => {
     expect(card(when)).toEqual([[`CSE 30 |  | ${expected} | Kresge Acad 3201`]]);
   });
 
   it.each([
+    ['MO | WF | 9:20 AM - 10:25 AM', '[2, 4] | 09:20-10:25', 'The days may be wrong.'],
     ['SU, T. M 9:20 AM - 10:25 AM', '[0] | 09:20-10:25', 'The days may be wrong.'],
     ['MWE 9:20 AM - 10:25 AM', '[0, 2, 4] | 09:20-10:25', 'The days may be wrong.'],
     ['MO TuTh 9:20 AM - 10:25 AM', '[1, 3] | 09:20-10:25', 'The days may be wrong.'],
@@ -3653,4 +3655,127 @@ it('checks a weekday discarded beside an unrecognized teacher heading', () => {
     [760, 80, 'Oakes 222'],
   ]);
   expect(rows[0]!.issues.has('guessedDays')).toBe(true);
+});
+
+it('keeps Course Name when Course qualifies Days', () => {
+  const rows = positioned([
+    [20, 20, 'Course Name'],
+    [160, 20, 'Title'],
+    [390, 20, 'Course Days'],
+    [600, 20, 'Time'],
+    [850, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [160, 80, 'Drawing'],
+    [390, 80, 'Mon + Wed'],
+    [600, 80, '08:00 - 09:05'],
+    [850, 80, 'Oakes 222'],
+  ]);
+  expect(rows.map((r) => [r.course, r.days])).toEqual([['ART 20', [0, 2]]]);
+});
+
+it('protects the class day beside a section meeting day', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [190, 20, 'Class Meeting Days'],
+    [400, 20, 'Meeting Time'],
+    [650, 20, 'Room'],
+    [900, 20, 'Section Meeting Day'],
+    [20, 80, 'ART 20'],
+    [190, 80, 'W'],
+    [400, 80, '08:00 - 09:05'],
+    [650, 80, 'Oakes 222'],
+    [900, 80, 'Fri'],
+  ]);
+  expect(rows.map((r) => r.days)).toEqual([[2]]);
+});
+
+it('checks Lab Day beside Time', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [210, 20, 'Lab Day'],
+    [420, 20, 'Time'],
+    [700, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [210, 80, 'Wednesday'],
+    [420, 80, '08:00 - 09:05'],
+    [700, 80, 'Oakes 222'],
+  ]);
+  expect(rows[0]!.issues.has('guessedDays')).toBe(true);
+});
+
+it('checks Days beside Study Time', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [210, 20, 'Days'],
+    [420, 20, 'Study Time'],
+    [700, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [210, 80, 'Wednesday'],
+    [420, 80, '08:00 - 09:05'],
+    [700, 80, 'Oakes 222'],
+  ]);
+  expect(rows[0]!.issues.has('unsureText')).toBe(true);
+});
+
+it('keeps the first course beside Class Search below a heading', () => {
+  const rows = positioned([
+    [230, 20, 'Course'],
+    [390, 20, 'Days'],
+    [580, 20, 'Time'],
+    [800, 20, 'Room'],
+    [20, 46, 'Class Search'],
+    [230, 46, 'CSE 30'],
+    [390, 46, 'MW'],
+    [580, 46, '08:00 - 09:05'],
+    [800, 46, 'Oakes 222'],
+    [230, 98, 'ART 20'],
+    [390, 98, 'Tu'],
+    [580, 98, '10:00 - 11:05'],
+    [800, 98, 'Oakes 105'],
+  ]);
+  expect(rows.map((r) => r.course)).toEqual(['CSE 30', 'ART 20']);
+});
+
+it('checks a final weekday under another heading', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [190, 20, 'Days'],
+    [320, 20, 'Final'],
+    [520, 20, 'Time'],
+    [780, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [190, 80, 'Mon'],
+    [320, 80, 'Wed'],
+    [520, 80, '08:00 - 09:05'],
+    [780, 80, 'Oakes 222'],
+  ]);
+  expect(rows[0]!.issues.has('guessedDays')).toBe(true);
+});
+
+it('checks mixed weekday styles within a single word', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [170, 20, 'Days'],
+    [460, 20, 'Time'],
+    [700, 20, 'Room'],
+    [20, 80, 'ART 20'],
+    [170, 80, 'Monday/Wed'],
+    [460, 80, '08:00 - 09:05'],
+    [700, 80, 'Oakes 222'],
+  ]);
+  expect(rows[0]!.issues.has('guessedDays')).toBe(true);
+});
+
+it('checks an incomplete room in a list', () => {
+  const rows = positioned([[20, 20, 'ART 20 MW 08:00 - 09:05 Soc Sci 2']]);
+  expect(rows[0]!.issues.has('unsureText')).toBe(true);
+});
+
+it('asks about a second complete time on a list line', () => {
+  const rows = positioned([[20, 20, 'ART 20 MW 08:00 - 09:05 Oakes 222 10:00 - 11:05']]);
+  expect(rows[0]!.issues.has('unsureText')).toBe(true);
+});
+
+it('ignores Enroll in the menu before a dropped status', () => {
+  expect(courseStatus(['Enroll', 'Dropped'])).toBe('dropped');
 });
