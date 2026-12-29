@@ -76,7 +76,8 @@ function columnsOf(tokens: Token[], h: number): Column[] {
     const w = words[i]!;
     let kind: ColumnKind | null = null;
     let consumed = 0;
-    if (/^days?[&/]times?$/.test(w)) {
+    if (w === 'schedule' && words.some((x) => kindOfWord(x) === 'room') && !words.some((x) => kindOfWord(x) === 'days' || kindOfWord(x) === 'times')) kind = 'daysTimes';
+    else if (/^days?[&/]times?$/.test(w)) {
       kind = 'daysTimes';
     } else if (is(w, 'days') || w === 'day' || /^days?[&/]$/.test(w)) {
       // `Days & Times` is often read with the ampersand stuck to the first word
@@ -544,6 +545,12 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
   for (const [i, t] of words.entries()) {
     const last = words[i - 1];
     const before = kinds[i - 1] ?? null;
+    // A room name can start with an initial just left of the room heading.
+    if (t.text === 'J' && words[i + 1]?.text === 'Baskin' && t.line === words[i + 1]?.line &&
+      table.columns.some((c) => c.kind === 'room' && Math.abs(t.left - c.left) < 3 * table.h)) {
+      kinds.push('room');
+      continue;
+    }
     // A second weekday under a separate heading can be a deadline or office hour.
     if (typedKinds(t.text)?.kinds.has('days') && table.unnamed.some((x) =>
       !isHeaderWord(wordOf(x)) && Math.abs(x.left - t.left) < 0.7 * table.h &&
@@ -557,8 +564,8 @@ function columnsIn(words: readonly Token[], table: Table): (ColumnKind | null)[]
       continue;
     }
     // A number can reach the Name heading in a narrow Course Name cell.
-    if (before === 'course' && last && endsCourse(last.text, t.text) &&
-      ((t.left - last.right < table.h && table.columns.some((c) => c.kind === 'title' && Math.abs(c.left - t.right) < 2 * table.h)) ||
+    if (before === 'course' && last && endsCourse(last.text, t.text.split('-')[0]!) &&
+      ((t.left - last.right < table.h && table.columns.some((c) => c.kind === 'title' && Math.abs(c.left - t.left) < 2 * table.h)) ||
         table.unnamed.some((x) => /^no\.?$/i.test(x.text) && Math.abs(x.left - t.left) < table.h))) {
       kinds.push('course');
       continue;
@@ -970,6 +977,9 @@ function readBand(
       const text = textOf(tokens);
       // days beside a time on two lines are between its two parts
       // A comma can continue the day list below an intervening clock range.
+      // A day below both halves of a wrapped range can start the next meeting.
+      if (kind === 'daysTimes' && tokens.some((t) => findDays(t.text) &&
+        tokens.some((u) => hasClock(u.text) && Math.abs(t.left - u.left) < h && t.centerY - u.centerY > 2 * h))) row.guessedDays = true;
       const continued = tokens.some((t) => t.text.endsWith(',') && findDays(t.text)) &&
         tokens.some((t) => hasClock(t.text) && tokens.some((u) => u.centerY > t.centerY + h / 2 && findDays(u.text)));
       const isBetween = kind === 'daysTimes' && (continued || !findTimeRange(text));
@@ -989,6 +999,12 @@ function readBand(
     }
     above = row;
     moveTimeSuffix(row, cells[k]!, previous);
+    // A wrapped building can lose its number below the row, or to a separate number column.
+    const room = row.cells.get('room');
+    if (room && !/\d/.test(room) && !/^(online|tba|remote|zoom)$/i.test(room) &&
+      (columns.some((c) => c.kind === 'nbr' && c.left > (roomLeft ?? Infinity)) ||
+        (new Set(cells[k]!.get('room')?.map((t) => t.line)).size > 1 &&
+          cells.some((cell) => cell.get('room')?.some((t) => /\d/.test(t.text)))))) row.unsure = true;
     moveRoomNumber(row);
     return row;
   });

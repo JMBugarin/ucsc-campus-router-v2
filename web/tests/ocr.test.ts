@@ -2165,3 +2165,50 @@ it('keeps repeated rooms close to their heading out of the days column', () => {
   ], 7)
   expect(rows.map((r) => r.location)).toEqual(['Merrill 102', 'Merrill 102'])
 })
+
+it('keeps a section suffix with the course beside spreadsheet row numbers', () => {
+  const rows = positioned([
+    [70, 55, 'Class'], [125, 55, 'Title'], [176, 55, 'Days of Week'], [306, 55, 'Time'], [443, 55, 'Location'],
+    [20, 82, '2'], [70, 82, 'PSYC'], [125, 82, '1-01'], [176, 82, 'We'], [306, 82, '2:40-3:45pm'], [443, 82, 'Cowell Acad 113'],
+    [20, 110, '3'],
+  ])
+  expect(rows[0].course).toBe('PSYC 1')
+})
+
+it('keeps the first word of a building beside a teacher', () => {
+  const rows = positioned([
+    [30, 20, 'Times'], [231, 20, 'Days'], [313, 20, 'Professor'], [463, 20, 'Location'], [584, 20, 'Course'],
+    [30, 59, '9:20 AM - 10:25 AM'], [231, 59, 'MoWe'], [313, 59, 'Mo Salah'], [426, 59, 'J Baskin Engr 156'], [584, 59, 'CHEM 1B'],
+  ])
+  expect(rows.map((r) => r.location)).toEqual(['J Baskin Engr 156'])
+})
+
+it('keeps classes with a wrapped Schedule column', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [106, 20, 'Schedule'], [216, 20, 'Instructor'], [338, 20, 'Credits'], [451, 20, 'Location'],
+    [30, 50, 'LIT 1'], [106, 50, 'We'], [216, 50, 'W Day'], [451, 50, 'Porter Acad 144'],
+    [106, 77, '11:40 AM -'], [106, 104, '1:15 PM'],
+    [30, 129, 'ASTR 3'], [106, 129, 'TuTh'], [216, 129, 'L Nguyen'], [451, 129, 'Oakes 222'],
+    [106, 156, '11:40 AM -'], [106, 183, '1:15 PM'],
+  ])
+  expect(rows.map((r) => r.course)).toContain('ASTR 3')
+})
+
+it('checks a day below both lines of a clock range', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [170, 20, 'Description'], [358, 20, 'Instructor'], [531, 20, 'Days/Times'], [830, 20, 'Location'],
+    [531, 57, 'MW'], [531, 83, '09:50 -'], [30, 110, 'BIOL 20A'], [358, 110, 'R Kim'], [531, 110, '11:25'], [818, 110, 'Oakes 222'],
+    [531, 140, 'MW'], [531, 167, '11:40 -'], [30, 194, 'ART 20'], [358, 194, 'T. Wu'], [531, 194, '13:15'], [716, 194, 'Classroom Unit 002'],
+    [531, 224, 'F'], [531, 250, '08:00 -'], [30, 277, 'BME 160'], [358, 277, 'Pat Day'], [531, 277, '09:00'], [796, 277, 'Thimann 101'],
+  ])
+  expect(rows.find((r) => r.course === 'ART 20')?.issues.has('guessedDays')).toBe(true)
+})
+
+it('checks a wrapped building without a number beside numbered rooms', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [200, 20, 'Days/Times'], [540, 20, 'Location'],
+    [30, 60, 'CHEM 1B'], [200, 60, 'MWF 11:40AM-1:15PM'], [540, 60, 'Baskin'], [540, 85, 'Auditorium'],
+    [30, 150, 'CSE 30'], [200, 150, 'Tu 09:20AM-10:25AM'], [540, 150, 'ISB 221'],
+  ])
+  expect(rows[0].issues.has('unsureText')).toBe(true)
+})
