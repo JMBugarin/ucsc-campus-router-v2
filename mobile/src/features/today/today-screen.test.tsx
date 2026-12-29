@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 import { transitDirectionsUri, walkingDirectionsUri, walkTarget } from '@/features/directions/directions';
 import { Meeting } from '@/features/schedule/meeting';
-import { goToTab, openApp, tap, tapLabel, tapText } from '@/test/app';
+import { goToTab, openApp, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon, testCampus, testHousing } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 import { utcMs } from '@/lib/time/tz-date-time';
@@ -62,8 +62,8 @@ describe('Today', () => {
     expect(screen.getByText("Today's classes")).toBeOnTheScreen();
     expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
     expect(screen.getByText('ABC 20 Lecture')).toBeOnTheScreen();
-    expect(screen.getAllByText(/Cowell Acad 113 · /)).toHaveLength(1);
-    expect(screen.getAllByText(/after your last class/)).toHaveLength(1);
+    expect(screen.getByLabelText('Show ABC 20 Lecture on the map')).toHaveAccessibilityValue({ text: 'Cowell Acad 113 · Cowell College Academic Building' });
+    expect(screen.getAllByText(/^4 h 50 min after your last class$/)).toHaveLength(1);
     expect(screen.getAllByText('Next')).toHaveLength(1);
   });
 
@@ -122,6 +122,41 @@ describe('Today', () => {
     expect(screen.getByText("Couldn't open your maps app.")).toBeOnTheScreen();
   });
 
+  it('the class that is on now, and one later in the week, have a small button for the way and the bus in their menu', async () => {
+    onPlatform('ios');
+    const rig = new TestRig({ stored: [everyDay()], now: utcMs(2026, 10, 12, 22) });
+    await openApp(rig);
+    expect(screen.getByText('Now')).toBeOnTheScreen();
+    expect(screen.queryByText('Walk there')).toBeNull();
+    await tapLabel('Walk to XYZ 10 Lecture');
+    await tapLabel('More for XYZ 10 Lecture');
+    await tapText('Bus there');
+    await tapLabel('Next day');
+    await tapLabel('Walk to XYZ 10 Lecture');
+    const walk = walkingDirectionsUri(kresge(), false);
+    expect(rig.urls.opened).toEqual([walk, transitDirectionsUri(kresge(), false), walk]);
+  });
+
+  it('a class that is over has no way to it, but its room still opens on the map', async () => {
+    await openApp(new TestRig({ stored: [meeting({ start: '08:00', end: '09:00' })], now: mondayNoon }));
+    expect(screen.queryByLabelText('Walk to XYZ 10 Lecture')).toBeNull();
+    await tapLabel('Show XYZ 10 Lecture on the map');
+    mapTabShowing();
+  });
+
+  it('without a home it offers to set one, on the map', async () => {
+    await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }));
+    await tapText('Set your home');
+    mapTabShowing();
+  });
+
+  it('a tap on the date opens the calendar', async () => {
+    onPlatform('ios');
+    await openApp(new TestRig({ stored: [everyDay()], now: mondayNoon }));
+    await tapLabel('Today, Mon, Oct 12');
+    expect(screen.getByText('Select date')).toBeOnTheScreen();
+  });
+
   it('an online class has nothing to walk to', async () => {
     await openApp(new TestRig({ stored: [meeting({ location: 'Online' })], now: mondayNoon }));
     expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
@@ -151,17 +186,18 @@ describe('Today', () => {
 
   it('the day picker shows another day and goes back to today', async () => {
     await openApp(new TestRig({ stored: [everyDay()], now: mondayNoon }));
-    expect(screen.getAllByText(/Today, /)).toHaveLength(1);
+    expect(screen.getAllByLabelText('Today, Mon, Oct 12')).toHaveLength(1);
     expect(screen.getByText('Walk there')).toBeOnTheScreen();
 
     await tapLabel('Next day');
-    expect(screen.queryByText(/Today, /)).toBeNull();
+    expect(screen.queryByLabelText(/Today, /)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Tue, Oct 13' })).toBeOnTheScreen();
     expect(screen.queryByText('Walk there')).toBeNull();
     expect(screen.getByText('1 class, 2:40 PM to 3:45 PM.')).toBeOnTheScreen();
     expect(screen.getByText('Classes on Tue, Oct 13')).toBeOnTheScreen();
 
-    await tap(screen.getByRole('button', { name: 'Today' }));
-    expect(screen.getAllByText(/Today, /)).toHaveLength(1);
+    await tapText('Back to today');
+    expect(screen.getAllByLabelText('Today, Mon, Oct 12')).toHaveLength(1);
     expect(screen.getByText("Today's classes")).toBeOnTheScreen();
   });
 

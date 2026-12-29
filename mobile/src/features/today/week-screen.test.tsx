@@ -82,7 +82,7 @@ describe('the Week screen', () => {
     await openWeek();
     await tapText('Today, Mon, Oct 19');
     expect(screen.queryByText(/Classes on/)).toBeNull();
-    expect(screen.getAllByText(/Today, /)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Today, Mon, Oct 19' })).toBeOnTheScreen();
   });
 
   it('with no schedule the button is off', async () => {

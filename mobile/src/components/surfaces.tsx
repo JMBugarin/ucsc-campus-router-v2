@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { Text } from '@/components/text';
@@ -20,82 +20,86 @@ export function StatusPill({ label, tone = 'accent', dot = true }: { label: stri
   );
 }
 
-export type ClassRole = 'next' | 'now' | 'later';
+export type ClassRole = 'next' | 'now' | 'later' | 'past';
+
+/** The room of a class. With [onPress] it is a button that a screen reader calls [label]. */
+export type ClassRoom = { text: string; icon?: IconName; onPress?: () => void; label?: string; spoken?: string };
 
 /**
- * One class: when, what, where, and for the next one how to get there. [arrival] and [flag] are optional lines,
- * [trailing] sits beside the room, and [action] is the main button.
+ * One class of a day: its time in a column, its name with a pill for the role, its room, and [trailing] beside them or,
+ * where the text needs the room, under them. [action] is the main button. A class that is over has weaker colors.
  */
 export function ClassCard({
   role,
-  time,
+  start,
+  end,
   title,
   room,
-  header,
-  arrival,
-  arrivalIcon = 'walk',
   flag,
   trailing,
-  extra,
   action,
-  onPress,
 }: {
   role: ClassRole;
-  time: string;
+  start: string;
+  end: string;
   title: string;
-  room: string;
-  /** Something above the time, such as how this class follows the one before it. */
-  header?: ReactNode;
-  arrival?: string;
-  arrivalIcon?: IconName;
+  room: ClassRoom;
+  /** What is wrong with the room. */
   flag?: string;
   trailing?: ReactNode;
-  /** More under the lines above. */
-  extra?: ReactNode;
   action?: ReactNode;
-  /** Makes the whole card tappable. */
-  onPress?: () => void;
 }) {
   const { colors: c } = useTheme();
-  const line = role === 'next' ? edge(c.accentLine, 1.5) : role === 'now' ? edge(withAlpha(c.success, 0.6), 1.5) : edge(c.separator);
-  const content = (
-    <>
-      {header !== undefined && header !== null ? <View style={styles.below}>{header}</View> : null}
-      <View style={styles.line}>
-        <Text style={[type.subhead, styles.grow]} color="labelSecondary">
-          {time}
-        </Text>
-        {role === 'next' ? <StatusPill label="Next" /> : null}
-        {role === 'now' ? <StatusPill label="Now" tone="success" /> : null}
-      </View>
-      <Text style={[type.headline, styles.title]}>{title}</Text>
-      <View style={styles.line}>
-        <Text style={[type.callout, styles.grow]} color="labelSecondary">
-          {room}
-        </Text>
-        {trailing}
-      </View>
-      {arrival !== undefined ? (
-        <View style={[styles.top, styles.gapAbove]}>
-          <Icon name={arrivalIcon} color={c.accentFill} />
-          <Text style={[type.headline, styles.grow]}>{arrival}</Text>
-        </View>
-      ) : null}
-      {flag !== undefined ? (
-        <View style={[styles.top, styles.gapAbove]}>
-          <Icon name="warn" size={20} color={c.warning} />
-          <Text style={[type.subhead, styles.grow]}>{flag}</Text>
-        </View>
-      ) : null}
-      {extra !== undefined && extra !== null ? <View style={styles.gapAbove}>{extra}</View> : null}
-      {action !== undefined && action !== null ? <View style={styles.action}>{action}</View> : null}
-    </>
-  );
-  const card = [styles.classCard, { backgroundColor: c.fill }, line];
-  if (onPress === undefined) return <View style={card}>{content}</View>;
+  const { fontScale } = useWindowDimensions();
+  const past = role === 'past';
+  const line = role === 'next' ? edge(c.accentLine, 1.5) : role === 'now' ? edge(withAlpha(c.success, 0.6), 1.5) : null;
+  const strong = past ? 'labelSecondary' : 'labelPrimary';
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [card, pressed && { backgroundColor: c.fillHover }]}>
-      {content}
+    <View style={[styles.classCard, { backgroundColor: past ? withAlpha(c.fill, 0.03) : c.fill }, line]}>
+      <View style={styles.classRow}>
+        <View accessible accessibilityLabel={`${start}–${end}`} style={{ width: timeWidth * fontScale }}>
+          <Text style={[type.footnote, styles.time]} color={strong}>{start}</Text>
+          <Text style={[type.footnote, styles.until]} color="labelSecondary">{end}</Text>
+        </View>
+        <View style={[styles.classMain, { flexBasis: mainWidth * fontScale }]}>
+          <View style={styles.classTitle}>
+            <Text style={[type.headline, styles.shrink]} color={strong}>{title}</Text>
+            {role === 'next' ? <StatusPill label="Next" /> : null}
+            {role === 'now' ? <StatusPill label="Now" tone="success" /> : null}
+          </View>
+          <Room {...room} past={past} />
+        </View>
+        {trailing === undefined || trailing === null ? null : <View style={styles.trailing}>{trailing}</View>}
+      </View>
+      {flag !== undefined ? (
+        <View style={styles.flag}>
+          <Icon name="warn" size={18} color={c.warning} />
+          <Text style={[type.footnote, styles.grow]}>{flag}</Text>
+        </View>
+      ) : null}
+      {action !== undefined && action !== null ? <View style={styles.action}>{action}</View> : null}
+    </View>
+  );
+}
+
+function Room({ text, icon, onPress, label, spoken, past }: ClassRoom & { past: boolean }) {
+  const { colors: c } = useTheme();
+  const words = <Text style={[type.footnote, styles.shrink]} color={past || onPress === undefined ? 'labelSecondary' : 'labelPrimary'}>{text}</Text>;
+  if (onPress === undefined) return words;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityValue={{ text: spoken ?? text }}
+      onPress={onPress}
+      hitSlop={{ top: 14, bottom: 12, left: space.xs, right: space.xs }}
+      style={({ pressed }) => [styles.room, pressed && { backgroundColor: c.fillPress }]}>
+      {icon === undefined ? null : (
+        <View style={styles.roomIcon}>
+          <Icon name={icon} size={15} color={past ? c.labelTertiary : c.accentFill} />
+        </View>
+      )}
+      {words}
     </Pressable>
   );
 }
@@ -120,18 +124,27 @@ export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.divider, { backgroundColor: c.separator }, style]} />;
 }
 
+/** The columns of a class at the normal text size. */
+export const timeWidth = 64;
+const mainWidth = 118;
+
 const styles = StyleSheet.create({
   pill: { minHeight: 22, borderRadius: radii.pill, paddingHorizontal: 9, paddingVertical: 2, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6 },
   pillText: { fontWeight: '600', flexShrink: 1 },
   dot: { width: 7, height: 7, borderRadius: radii.pill },
-  classCard: { borderRadius: radii.card, padding: space.sm, overflow: 'hidden' },
-  below: { marginBottom: space.xs },
-  line: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs },
+  classCard: { borderRadius: radii.card, padding: 10, overflow: 'hidden' },
+  classRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: space.xxs },
+  classMain: { flexGrow: 1, flexShrink: 1, gap: 2 },
+  classTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2 },
+  time: { fontWeight: '600', fontVariant: ['tabular-nums'] },
+  until: { fontVariant: ['tabular-nums'] },
+  room: { flexDirection: 'row', alignItems: 'flex-start', alignSelf: 'flex-start', gap: space.xxs, borderRadius: radii.tile },
+  roomIcon: { height: type.footnote.lineHeight, justifyContent: 'center' },
+  shrink: { flexShrink: 1 },
+  trailing: { flexDirection: 'row', alignItems: 'center', marginStart: 'auto' },
+  flag: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs, marginTop: space.xs },
   grow: { flex: 1 },
-  title: { marginTop: space.xxs, marginBottom: 2 },
-  gapAbove: { marginTop: space.xs },
-  action: { marginTop: space.sm },
+  action: { marginTop: space.xs },
   card: { borderRadius: radii.card, overflow: 'hidden' },
   section: { paddingTop: space.md, paddingBottom: space.xxs },
   sectionText: { fontWeight: '600', letterSpacing: 0.7, textTransform: 'uppercase' },
