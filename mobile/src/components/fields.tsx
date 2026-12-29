@@ -291,14 +291,14 @@ export function SwitchTrack({ value, enabled }: { value: boolean; enabled: boole
 const trackWidth = 44;
 const trackHeight = 26;
 
-/** From the inside of a field's edge to its text. */
-const textInset = 14;
+/** From a field's edge to its text. */
+const textInset = 16;
 
 export function fieldSpace(room: number, scale: number) {
   const line = type.body.lineHeight! * scale;
   // Give up the margin above the field before taking space from its line.
-  const top = line + 2 * textInset > room - space.sm - 2 ? 2 : space.sm;
-  const most = Math.max(50, Math.ceil(line) + textInset, room - top - 2);
+  const top = line + 2 * textInset > room - space.sm + 2 ? 2 : space.sm;
+  const most = Math.max(54, Math.ceil(line) + textInset, room - top + 2);
   const bottom = Math.min(textInset, Math.floor(most - line - textInset));
   return { line, most, bottom };
 }
@@ -307,8 +307,9 @@ const styles = StyleSheet.create({
   disabled: { opacity: disabledOpacity },
   labelled: { gap: space.xxs, paddingTop: space.xs },
   label: { fontWeight: '600' },
-  field: { flexDirection: 'row', alignItems: 'center', borderRadius: radii.control, padding: 2 },
-  input: { flex: 1, padding: textInset, paddingHorizontal: 10, minHeight: 50 },
+  field: { flexDirection: 'row', alignItems: 'center', borderRadius: radii.control },
+  // As large as the field, because Android scrolls to the input only and would cut off the line around it.
+  input: { flex: 1, padding: textInset, paddingHorizontal: space.sm, minHeight: 54 },
   dropdown: { minHeight: 54, paddingHorizontal: space.sm, gap: space.xs },
   grow: { flex: 1 },
   menu: { position: 'absolute' },

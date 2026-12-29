@@ -193,11 +193,11 @@ it('keeps a field of many lines within the room that a dialog has', async () => 
   const phone = onItsSide();
   await dialogWithField({ y: 0, height: 0 });
   const input = screen.getByLabelText('Schedule');
-  expect(input).toHaveStyle({ minHeight: 138, maxHeight: 204 });
+  expect(input).toHaveStyle({ minHeight: 142, maxHeight: 208 });
   await layout(180);
-  expect(input).toHaveStyle({ minHeight: 138, maxHeight: 166 });
+  expect(input).toHaveStyle({ minHeight: 142, maxHeight: 170 });
   await layout(75);
-  expect(input).toHaveStyle({ minHeight: 61, maxHeight: 61 });
+  expect(input).toHaveStyle({ minHeight: 65, maxHeight: 65 });
   await phone.upright();
 });
 
@@ -208,7 +208,7 @@ it('leaves the field in use to Android, which shows it by itself', async () => {
   await phone.type();
   expect(scrollTo).not.toHaveBeenCalled();
   await layout(72);
-  expect(screen.getByLabelText('Schedule')).toHaveStyle({ maxHeight: 58 });
+  expect(screen.getByLabelText('Schedule')).toHaveStyle({ maxHeight: 62 });
   await phone.upright();
 });
 
