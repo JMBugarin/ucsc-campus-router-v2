@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
 import { Banner } from '@/components/banner';
-import { FilledButton, IconButton, TextButton } from '@/components/buttons';
+import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { GlassIconButton } from '@/components/controls';
 import { Icon, type IconName } from '@/components/icon';
 import { PopupMenuButton } from '@/components/overlay';
@@ -70,7 +70,7 @@ function TodayBody({ plan, hasSchedule }: { plan: DayPlan; hasSchedule: boolean 
           'No schedule yet? You can still find any room on the map.'
         }>
         <FilledButton label="Go to Schedule" onPress={() => selectTab('schedule')} />
-        <TextButton label="Find a room on the map" onPress={() => selectTab('map')} />
+        <OutlinedButton label="Find a room on the map" onPress={() => selectTab('map')} />
       </Message>
     );
   }

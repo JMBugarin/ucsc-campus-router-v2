@@ -141,7 +141,7 @@ export function SegmentedControl<T>({
             onPress={() => onSelected(o.value)}
             style={({ pressed }) => [styles.segment, pressed && !on && { backgroundColor: c.fill }]}>
             {o.icon === undefined ? null : <Icon name={o.icon} size={20} color={color} />}
-            <NativeText style={[type.subhead, styles.segmentText, { color }]}>{o.label}</NativeText>
+            <NativeText maxFontSizeMultiplier={2} style={[type.subhead, styles.segmentText, { color }]}>{o.label}</NativeText>
           </Pressable>
         );
       })}
@@ -263,6 +263,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
+    alignContent: 'center',
     gap: 5,
   },
   segmentText: { fontWeight: '600' },

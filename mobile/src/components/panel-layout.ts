@@ -67,6 +67,12 @@ export function panelLayout({ width, height, fontScale }: Window, safe: EdgeInse
   };
 }
 
+/**
+ * The width that a page has for its rows. A row whose text needs more puts its parts under each other. Yoga does not
+ * wrap them by itself after a change of the text size, because it keeps the first basis that it worked out.
+ */
+export const pageWidth = (window: Window): number => panelLayout(window, { top: 0, right: 0, bottom: 0, left: 0 }, 0).width - 2 * space.sm;
+
 /** The next height, as a tap on the grabber chooses it. */
 export const nextDetent = (detent: Detent): Detent => detents[(detents.indexOf(detent as (typeof detents)[number]) + 1) % detents.length]!;
 

@@ -1,5 +1,5 @@
 import { screen } from 'expo-router/testing-library';
-import { Platform } from 'react-native';
+import { Dimensions, Platform } from 'react-native';
 
 import { transitDirectionsUri, walkingDirectionsUri, walkTarget } from '@/features/directions/directions';
 import { Meeting } from '@/features/schedule/meeting';
@@ -217,5 +217,21 @@ describe('Today', () => {
     await goToTab('Schedule');
     await goToTab('Today');
     expect(screen.getByText('Classes on Tue, Oct 13')).toBeOnTheScreen();
+  });
+
+  it('puts the buttons of a class under it on a narrow phone, and the name under the time with large text', async () => {
+    const window = Dimensions.get('window');
+    const size = (width: number, fontScale: number) => Dimensions.set({ window: { ...window, width, height: 800, fontScale }, screen: Dimensions.get('screen') });
+    const time = () => screen.getByLabelText('2:40 PM–3:45 PM').parent!;
+    const has = (label: string) => time().queryAll((n) => n.props.accessibilityLabel === label).length > 0;
+    for (const [width, scale, beside, row] of [[402, 1, true, true], [360, 1, true, true], [320, 1, false, true], [402, 3, false, false]] as const) {
+      size(width, scale);
+      await openApp(new TestRig({ stored: [everyDay()], now: utcMs(2026, 10, 12, 22) }));
+      expect([width, scale, has('Walk to XYZ 10 Lecture')]).toEqual([width, scale, beside]);
+      if (row) expect(time()).toHaveStyle({ flexDirection: 'row' });
+      else expect(time()).not.toHaveStyle({ flexDirection: 'row' });
+      await screen.unmount();
+    }
+    Dimensions.set({ window, screen: Dimensions.get('screen') });
   });
 });

@@ -4,10 +4,11 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useServices, useStore } from '@/app-services';
 import { useAnnouncement } from '@/components/announcement';
 import { Problem } from '@/components/banner';
-import { OutlinedButton, TextButton } from '@/components/buttons';
+import { OutlinedButton } from '@/components/buttons';
 import { SegmentedControl, type Segment } from '@/components/controls';
 import { Dropdown } from '@/components/fields';
 import { PanelPage } from '@/components/panel';
+import { pageWidth } from '@/components/panel-layout';
 import { SwitchRow } from '@/components/rows';
 import { Divider, SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
@@ -74,11 +75,14 @@ export function SettingsScreen() {
   useAnnouncement(problem);
   return (
     <PanelPage title="Settings">
-      <Setting title="Appearance" controlWidth={196}>
-        <SegmentedControl options={appearances} selected={settings.appearance} onSelected={(mode) => void s.settings.setAppearance(mode)} />
+      <Setting title="Appearance" controlWidth={188}>
+        <View style={styles.segments}>
+          <SegmentedControl options={appearances} selected={settings.appearance} onSelected={(mode) => void s.settings.setAppearance(mode)} />
+        </View>
       </Setting>
       <Setting
         title="Home"
+        controlWidth={115}
         subtitle={
           home === null
             ? 'Not set. Search your dorm or apartment on the map, then tap Set as home.'
@@ -117,7 +121,7 @@ export function SettingsScreen() {
       ) : null}
       {settings.remindersOn ? (
         <View style={styles.start}>
-          <TextButton label="Send a test notification" icon="bell" onPress={() => void sendTest()} />
+          <OutlinedButton label="Send a test notification" icon="bell" onPress={() => void sendTest()} />
         </View>
       ) : null}
       <Dropdown
@@ -176,16 +180,17 @@ export function SettingsScreen() {
   );
 }
 
-/** A setting with a control beside it, or under it when the text leaves no room. */
-function Setting({ title, subtitle, controlWidth, children }: { title: string; subtitle?: string; controlWidth?: number; children: ReactNode }) {
-  const { fontScale } = useWindowDimensions();
+/** A setting with a control of [controlWidth] beside it, or under it when large text needs the room. */
+function Setting({ title, subtitle, controlWidth, children }: { title: string; subtitle?: string; controlWidth: number; children: ReactNode }) {
+  const window = useWindowDimensions();
+  const stacked = (controlWidth + (subtitle === undefined ? 88 : 130)) * window.fontScale > pageWidth(window);
   return (
-    <View style={styles.setting}>
-      <View style={[styles.settingText, { flexBasis: (subtitle === undefined ? 80 : 130) * fontScale }]}>
+    <View key={String(stacked)} style={[styles.setting, !stacked && styles.beside]}>
+      <View style={!stacked && styles.grow}>
         <Text style={[type.body, styles.settingTitle]}>{title}</Text>
         {subtitle === undefined ? null : <Text style={type.subhead} color="labelSecondary">{subtitle}</Text>}
       </View>
-      <View style={controlWidth === undefined ? null : { flexShrink: 1, flexBasis: controlWidth * fontScale }}>{children}</View>
+      {children}
     </View>
   );
 }
@@ -195,8 +200,10 @@ function Line({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  setting: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs, paddingVertical: space.xs },
-  settingText: { flexGrow: 1, flexShrink: 1 },
+  setting: { gap: space.xs, paddingVertical: space.xs },
+  beside: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  segments: { minWidth: 188 },
+  grow: { flex: 1 },
   settingTitle: { fontWeight: '600' },
   divider: { marginVertical: space.xs },
   problem: { marginBottom: space.xxs },

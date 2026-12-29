@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useServices, useStore } from '@/app-services';
 import { IconButton } from '@/components/buttons';
 import { PanelPage } from '@/components/panel';
+import { pageWidth } from '@/components/panel-layout';
 import { sectionText } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { valueOf } from '@/lib/async-value';
@@ -58,10 +59,14 @@ export function WeekScreen() {
   );
 }
 
+const timeWidth = 124;
+
 /** A day under its name, with a row for each class. The whole day is one button, which opens it in Today. */
 function WeekRow({ day, isToday, isShown, onPress }: { day: WeekDay; isToday: boolean; isShown: boolean; onPress: () => void }) {
   const { colors: c } = useTheme();
-  const { fontScale } = useWindowDimensions();
+  const window = useWindowDimensions();
+  const { fontScale } = window;
+  const stacked = (timeWidth + 110) * fontScale > pageWidth(window) - 30;
   const name = isToday ? `Today, ${dayLabel(day.day)}` : dayLabel(day.day);
   const times = day.classes.map((o) => `${clock12(o.start.hour, o.start.minute)}–${clock12(o.end.hour, o.end.minute)}`);
   const spoken = day.classes.map((o, i) => `${o.label}, ${times[i]}, ${o.meeting.location || 'No room'}.`);
@@ -72,7 +77,7 @@ function WeekRow({ day, isToday, isShown, onPress }: { day: WeekDay; isToday: bo
       accessibilityState={{ selected: isShown }}
       onPress={onPress}>
       {({ pressed }) => {
-        const face = [styles.class, { backgroundColor: pressed ? c.fillPress : isShown ? c.accentTint : c.fill }, isShown && edge(c.accentLine)];
+        const face = [styles.class, !stacked && styles.beside, { backgroundColor: pressed ? c.fillPress : isShown ? c.accentTint : c.fill }, isShown && edge(c.accentLine)];
         return (
           <>
             <View style={styles.name}>
@@ -84,9 +89,9 @@ function WeekRow({ day, isToday, isShown, onPress }: { day: WeekDay; isToday: bo
               </View>
             ) : null}
             {day.classes.map((o, i) => (
-              <View key={`${o.label}|${times[i]}|${i}`} style={face}>
-                <Text style={[type.footnote, styles.time, { width: 124 * fontScale }]} color="labelSecondary">{times[i]}</Text>
-                <View style={[styles.main, { flexBasis: 110 * fontScale }]}>
+              <View key={`${stacked}|${i}`} style={face}>
+                <Text style={[type.footnote, styles.time, !stacked && { width: timeWidth * fontScale }]} color="labelSecondary">{times[i]}</Text>
+                <View style={[styles.main, !stacked && styles.grow]}>
                   <Text style={[type.callout, styles.course]}>{o.label}</Text>
                   <Text style={type.caption} color="labelSecondary">{o.meeting.location || 'No room'}</Text>
                 </View>
@@ -103,8 +108,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   range: { flex: 1, textAlign: 'center' },
   name: { paddingTop: space.md, paddingBottom: space.xxs, paddingHorizontal: space.sm },
-  class: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, marginBottom: space.xxs, paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radii.card, minHeight: space.tapMin, alignItems: 'center' },
-  time: { maxWidth: '100%', fontVariant: ['tabular-nums'] },
-  main: { flexGrow: 1, flexShrink: 1, gap: 1 },
+  class: { justifyContent: 'center', marginBottom: space.xxs, paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radii.card, minHeight: space.tapMin },
+  beside: { flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center', gap: 10 },
+  grow: { flex: 1 },
+  time: { fontVariant: ['tabular-nums'] },
+  main: { gap: 1 },
   course: { fontWeight: '600' },
 });
