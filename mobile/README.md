@@ -63,7 +63,7 @@ The app does not blur on Android. Its panels are opaque there, and Settings show
 
 ## The map
 
-The map is the web app's. `src/features/map/map-style.ts` imports `../web/src/map/style.ts`, so a change to the style changes both maps. Its marker pictures in `assets/images/map/` come from the web's drawing code: after a change to `../web/src/map/markers.ts`, or to the icons or category colors it uses, run `node ../scripts/make_map_markers.mjs`. The script needs the packages in `../web` and Google Chrome.
+The map is the web app's. `src/features/map/map-style.ts` imports `../web/src/map/style.ts`, so a change to the style changes both maps. Its marker pictures in `assets/images/map/` come from the web's drawing code with the category colors of `src/theme/colors.ts`: after a change to those colors, to `../web/src/map/markers.ts` or to its icons, run `node ../scripts/make_map_markers.mjs`. The script needs the packages in `../web` and Google Chrome.
 
 The map asks two hosts: `tiles.openfreemap.org` for map tiles and label fonts, and `s3.amazonaws.com` for hill shading. Without a network it shows its land color, or the tiles it kept from before, with the markers on it.
 
