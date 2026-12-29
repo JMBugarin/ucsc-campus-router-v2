@@ -21,6 +21,8 @@ const once = (course: string, date: string) => meeting({ course, days: [] }).cop
 const rows = (label: string) => screen.queryAllByRole('button', { name: new RegExp(`^${label}, `) }).map((row) => row.props.accessibilityLabel as string);
 const openClass = (label: string) => tap(screen.getAllByRole('button', { name: new RegExp(`^${label}, `) })[0]!);
 
+const pickTime = jest.fn<Promise<pickers.TimeOfDay | null>, [pickers.TimeOfDay]>();
+
 async function deleteClass(label: string) {
   await openClass(label);
   await tapText('Delete class');
@@ -307,6 +309,78 @@ describe('Schedule', () => {
     await settle();
     await tapText('Calendar file');
     expect(pick).toHaveBeenCalledTimes(2);
+  });
+
+  describe('when the phone cannot store it', () => {
+    const failed = "Couldn't save your classes on this phone.";
+    const changed = meeting({ location: 'Thim Lecture 003' });
+
+    it.each([
+      ['a change', async () => {
+        await openClass('XYZ 10 Lecture');
+        await fireEvent.changeText(screen.getByLabelText('Room'), 'Thim Lecture 003');
+        await tapText('Save');
+      }, 'Saved XYZ 10 Lecture.', [changed]],
+      ['a paste', () => paste('my schedule text'), 'Added 1 class.', [meeting(), meeting({ course: 'ABC 20' })]],
+      ['a calendar file', () => tapText('Calendar file'), 'Added 1 class.', [meeting(), meeting({ course: 'ABC 20' })]],
+      ['a new class', async () => {
+        await tapText('Add a class');
+        await fireEvent.changeText(screen.getByLabelText('Course'), 'ABC 20');
+        await tapLabel('Friday');
+        for (const [label, hour] of [['Starts, not set', 14], ['Ends, not set', 15]] as const) {
+          pickTime.mockResolvedValueOnce({ hour, minute: 0 });
+          await tapLabel(label);
+        }
+        await tapText('Add');
+      }, 'Added 1 class.', [meeting(), meeting({ course: 'ABC 20', days: [4], start: '14:00', end: '15:00', location: '' })]],
+      ['a deletion', () => deleteClass('XYZ 10 Lecture'), 'Removed XYZ 10 Lecture.', []],
+      ['Remove all', async () => {
+        await tapText('Remove all classes');
+        await tapText('Remove all');
+      }, null, []],
+    ] as const)('says so for %s, keeps the classes, and can try again with the same', async (what, act, done, after) => {
+      const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate: jest.fn(), pickTime });
+      try {
+        const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+        if (what === 'a paste' || what === 'a calendar file') rig.schedule.nextImport = { meetings: [meeting({ course: 'ABC 20' })], notes: [], locations: [] };
+        rig.pickedCalendarText = 'BEGIN:VCALENDAR';
+        await openApp(rig, 'schedule');
+        rig.schedule.saveFails = new Error('disk full');
+        await act();
+        expect(screen.getByText(failed)).toBeOnTheScreen();
+        expect(announced()).toBe(failed);
+        expect(rig.schedule.stored).toEqual([meeting()]);
+        await tapText('Try again');
+        await settle(10_000);
+        expect(screen.getByText(failed)).toBeOnTheScreen();
+
+        rig.schedule.saveFails = null;
+        await tapText('Try again');
+        expect(screen.queryByText(failed)).toBeNull();
+        if (done !== null) expect(screen.getByText(done)).toBeOnTheScreen();
+        expect(rig.schedule.stored).toEqual(after);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it('says so for the Undo of a deletion', async () => {
+      const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+      await openApp(rig, 'schedule');
+      await deleteClass('XYZ 10 Lecture');
+      rig.schedule.saveFails = new Error('disk full');
+      await tapText('Undo');
+      expect(screen.getByText(failed)).toBeOnTheScreen();
+      rig.schedule.saveFails = null;
+      await tapText('Try again');
+      expect(rig.schedule.stored).toEqual([meeting()]);
+    });
+
+    it('says so for a calendar file that it cannot copy', async () => {
+      await openApp(new TestRig(), 'schedule', (s) => Object.assign(s, { pickCalendarText: async () => Promise.reject(new Error('disk full')) }));
+      await tapText('Calendar file');
+      expect(screen.getByText("Couldn't open that file. Try again.")).toBeOnTheScreen();
+    });
   });
 
   it('an import that is refused shows the reason', async () => {

@@ -71,6 +71,23 @@ describe('skipping a day on Today', () => {
     expect(only(rig.schedule.stored)).toMatchObject({ location: 'Thim Lecture 003', skipDates: ['2026-10-12'] });
   });
 
+  it('says so when the phone cannot store the skipped day or its Undo, and can try again', async () => {
+    const failed = "Couldn't save your classes on this phone.";
+    const rig = rigFor();
+    await openApp(rig);
+    for (const [tries, after] of [[() => skipFromMenu('XYZ 10 Lecture'), ['2026-10-12']], [() => tapText('Undo'), []]] as const) {
+      const before = only(rig.schedule.stored).skipDates;
+      rig.schedule.saveFails = new Error('disk full');
+      await tries();
+      expect(screen.getByText(failed)).toBeOnTheScreen();
+      expect(only(rig.schedule.stored).skipDates).toEqual(before);
+      rig.schedule.saveFails = null;
+      await tapText('Try again');
+      expect(screen.queryByText(failed)).toBeNull();
+      expect(only(rig.schedule.stored).skipDates).toEqual(after);
+    }
+  });
+
   it('the menu of a class at the bottom of the screen stays on it, and closes when the phone turns', async () => {
     const phone = onItsSide();
     await openApp(rigFor());

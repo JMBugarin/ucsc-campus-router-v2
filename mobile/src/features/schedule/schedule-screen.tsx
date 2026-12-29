@@ -31,6 +31,7 @@ import { ImportReview } from './review/import-review';
 import { ScheduleError } from './import/clean';
 import type { LocationInfo, Meeting } from './meeting';
 import type { ImportSummary } from './schedule-controller';
+import { useStoreChange } from './use-store-change';
 
 type Busy = { label: string; note?: string } | null;
 
@@ -38,13 +39,14 @@ export function ScheduleScreen() {
   const s = useServices();
   const { open } = useOverlay();
   const alone = useAlone();
+  const store = useStoreChange();
   const snackbar = useSnackbar();
   const schedule = useStore(s.schedule);
   const locations = valueOf(useStore(s.locations)) ?? [];
   const [busy, setBusy] = useState<Busy>(null);
   const say = (message: string) => snackbar.show({ message, durationMs: 8000 });
 
-  const run = async (working: string, action: () => Promise<string>) => {
+  const run = (working: string, action: () => Promise<string>) => store(async () => {
     setBusy({ label: working });
     let message: string;
     try {
@@ -56,7 +58,7 @@ export function ScheduleScreen() {
       setBusy(null);
     }
     say(message);
-  };
+  });
 
   const photo = async () => {
     const reader = s.pictures;
@@ -102,8 +104,7 @@ export function ScheduleScreen() {
     try {
       text = await alone(s.pickCalendarText);
     } catch (error) {
-      if (!(error instanceof FormatException)) throw error;
-      say(error.message);
+      say(error instanceof FormatException ? error.message : "Couldn't open that file. Try again.");
       return;
     }
     if (text == null) return;
@@ -147,17 +148,17 @@ export function ScheduleScreen() {
         <DialogText>This clears the schedule saved on this phone.</DialogText>
       </Dialog>
     )));
-    if (ok === true) await s.schedule.clear();
+    if (ok === true) await store(() => s.schedule.clear());
   };
 
-  const remove = async (meeting: Meeting) => {
+  const remove = (meeting: Meeting) => store(async () => {
     const undo = await s.schedule.remove(meeting);
     if (undo === null) return;
     snackbar.show({
       message: `Removed ${meeting.label || 'the class'}.`,
-      action: { label: 'Undo', onPress: () => void undo() },
+      action: { label: 'Undo', onPress: () => void store(undo) },
     });
-  };
+  });
 
   const view = shown(schedule);
   const idle = busy === null;

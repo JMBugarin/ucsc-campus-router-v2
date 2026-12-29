@@ -18,6 +18,7 @@ import { SpokenHeading, Text } from '@/components/text';
 import { walkTarget } from '@/features/directions/directions';
 import { GoButtons, useOpenDirections } from '@/features/directions/go-buttons';
 import { useChooseHome, useSelectTab } from '@/features/navigation/tabs';
+import { useStoreChange } from '@/features/schedule/use-store-change';
 import { isRoom, placeFor } from '@/features/search/place';
 import { valueOf } from '@/lib/async-value';
 import { clock12, durationText } from '@/lib/format';
@@ -250,7 +251,8 @@ function ClassTile({ occurrence, role, canSkip }: { occurrence: Occurrence; role
 export function useSkipClassDay(): (occurrence: Occurrence) => Promise<void> {
   const s = useServices();
   const snackbar = useSnackbar();
-  return async (occurrence) => {
+  const store = useStoreChange();
+  return (occurrence) => store(async () => {
     const meeting = occurrence.meeting;
     const day = isoDate(occurrence.start);
     const undo = await s.schedule.skipDay(meeting, day, isoDate(pacificTime(s.clock())));
@@ -259,9 +261,9 @@ export function useSkipClassDay(): (occurrence: Occurrence) => Promise<void> {
       message: undo
         ? `Skipped ${occurrence.label} on ${label}.`
         : `Can't skip another day for ${occurrence.label}: too many days are already skipped.`,
-      action: undo ? { label: 'Undo', onPress: () => void undo() } : undefined,
+      action: undo ? { label: 'Undo', onPress: () => void store(undo) } : undefined,
     });
-  };
+  });
 }
 
 function Message({ tone, icon, title, body, children }: { tone?: Tone; icon?: IconName; title: string; body: string; children: ReactNode }) {
