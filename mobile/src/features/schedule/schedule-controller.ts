@@ -29,18 +29,6 @@ function answer<T>(waiters: Waiter<T>[], result: AsyncValue<T>): void {
 
 const allFields = (m: Meeting) => JSON.stringify(m.toJson());
 
-/**
- * Where [meeting] stands in [classes], or -1. A schedule can hold one class twice, with another title or other skipped
- * days, and reading it again makes new objects.
- */
-function placeIn(classes: readonly Meeting[], meeting: Meeting): number {
-  const same = classes.indexOf(meeting);
-  if (same >= 0) return same;
-  const fields = allFields(meeting);
-  const equal = classes.findIndex((m) => allFields(m) === fields);
-  return equal >= 0 ? equal : classes.findIndex((m) => meeting.sameClassAs(m));
-}
-
 /** The saved classes. Each change is saved to the phone before it shows. */
 export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
   private generation = 0;
@@ -112,13 +100,25 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     return done;
   }
 
+  private placeIn(classes: readonly Meeting[], meeting: Meeting): number {
+    let current = meeting;
+    for (;;) {
+      const index = classes.indexOf(current);
+      if (index >= 0) return index;
+      const next = this.became.get(current);
+      if (next === null) return -1;
+      if (next === undefined) break;
+      current = next;
+    }
+    // A reload makes new objects. Prefer a complete match to distinguish equal classes.
+    const fields = allFields(current);
+    const equal = classes.findIndex((m) => allFields(m) === fields);
+    return equal >= 0 ? equal : classes.findIndex((m) => current.sameClassAs(m));
+  }
+
   /** [meeting] as the changes still being saved leave it, or null if they take it out. */
   asSaved(meeting: Meeting): Promise<Meeting | null> {
-    return this.change(async (classes) => {
-      let now: Meeting | null | undefined = meeting;
-      while (now && !classes.includes(now)) now = this.became.get(now);
-      return now === undefined ? (classes[placeIn(classes, meeting)] ?? null) : now;
-    });
+    return this.change(async (classes) => classes[this.placeIn(classes, meeting)] ?? null);
   }
 
   importText(text: string): Promise<ImportSummary> {
@@ -139,13 +139,10 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     return this.merge(() => this.repo.clean([meeting]));
   }
 
-  /**
-   * Marks [iso] (`2026-10-21`) as a day [meeting] does not meet. The answer gives the day back to the same class. Null
-   * if there is no room for another skipped date, or the class is no longer in the schedule.
-   */
-  async skipDay(meeting: Meeting, iso: string, today: string): Promise<(() => Promise<void>) | null> {
-    const skipped = await this.update(meeting, (m) => m.skipping(iso, today));
-    if (skipped === null) return null;
+  /** Only a newly skipped date earns an Undo. Null means the class is gone. */
+  async skipDay(meeting: Meeting, iso: string, today: string): Promise<(() => Promise<void>) | 'already' | 'full' | null> {
+    const skipped = await this.update(meeting, (m) => m.skips(iso) ? 'already' : m.skipping(iso, today) ?? 'full');
+    if (skipped === null || typeof skipped === 'string') return skipped;
     return async () => {
       await this.update(skipped, (m) => m.meetingOn(iso));
     };
@@ -158,13 +155,15 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
   }
 
   /** Puts what [edit] makes of [meeting] in its place, and answers with it. */
-  private update(meeting: Meeting, edit: (saved: Meeting) => Meeting | null): Promise<Meeting | null> {
+  private update<T extends string>(meeting: Meeting, edit: (saved: Meeting) => Meeting | T | null): Promise<Meeting | T | null> {
     return this.change(async (classes) => {
-      const i = placeIn(classes, meeting);
+      const i = this.placeIn(classes, meeting);
       const updated = i < 0 ? null : edit(classes[i]!);
-      if (updated === null) return null;
+      if (updated === null || typeof updated === 'string') return updated;
       await this.replace(classes.map((m, k) => (k === i ? updated : m)));
-      this.became.set(classes[i]!, updated);
+      // Restoring an earlier object must not leave a cycle when a reload replaces every identity.
+      this.became.delete(updated);
+      if (classes[i] !== updated) this.became.set(classes[i]!, updated);
       return updated;
     });
   }
@@ -175,7 +174,7 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
    */
   remove(meeting: Meeting): Promise<(() => Promise<void>) | null> {
     return this.change(async (classes) => {
-      const i = placeIn(classes, meeting);
+      const i = this.placeIn(classes, meeting);
       if (i < 0) return null;
       const removed = classes[i]!;
       const copies = (all: readonly Meeting[]) => all.filter((m) => removed.sameClassAs(m)).length;
@@ -183,7 +182,10 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
       this.became.set(removed, null);
       return () =>
         this.change(async (now) => {
-          if (copies(now) < copies(classes)) await this.replace([...now.slice(0, i), removed, ...now.slice(i)]);
+          if (copies(now) < copies(classes)) {
+            await this.replace([...now.slice(0, i), removed, ...now.slice(i)]);
+            this.became.delete(removed);
+          }
         });
     });
   }

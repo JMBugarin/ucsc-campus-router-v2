@@ -195,3 +195,52 @@ describe('skipped days on the Schedule', () => {
     expect(only(rig.schedule.stored).skipDates).toEqual([]);
   });
 });
+
+it.each(['edit', 'delete'])('queues Skip behind a pending %s of the second equal class', async (change) => {
+  const first = meeting().copyWith({ title: 'First', skipDates: ['2026-10-12'] });
+  const second = meeting().copyWith({ title: 'Second' });
+  const rig = new TestRig({ stored: [first, second], now: mondayNoon, remindersOn: true });
+  const { reminders } = await openApp(rig);
+  const keys = () => [...rig.scheduler.scheduled.keys()].filter((key) => key.startsWith('2026-10-12'));
+  await goToTab('Schedule');
+  await tap(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[1]!);
+  const hold = Promise.withResolvers<void>();
+  rig.schedule.saveHold = hold.promise;
+  if (change === 'edit') {
+    await fireEvent.changeText(screen.getByLabelText('Room'), 'Thim Lecture 003');
+    await tapText('Save');
+  } else await tapText('Delete class');
+  await goToTab('Today');
+  await skipFromMenu('XYZ 10 Lecture');
+  hold.resolve();
+  await settle();
+  await reminders.settled();
+  expect(keys()).toEqual([]);
+  if (change === 'delete') {
+    expect(rig.schedule.stored).toEqual([first]);
+    expect(screen.getByText('XYZ 10 Lecture is no longer in your schedule.')).toBeOnTheScreen();
+    return;
+  }
+  const edited = second.copyWith({ location: 'Thim Lecture 003' });
+  expect(rig.schedule.stored).toEqual([first, edited.copyWith({ skipDates: ['2026-10-12'] })]);
+  await tapText('Undo');
+  await reminders.settled();
+  expect(rig.schedule.stored).toEqual([first, edited]);
+  expect(keys()).toEqual(['2026-10-12T14:40:00-07:00|class|XYZ 10 Lecture|Thim Lecture 003']);
+});
+
+it('only saves the first of two pending skips and keeps its Undo', async () => {
+  const rig = rigFor();
+  await openApp(rig);
+  const save = jest.spyOn(rig.schedule, 'save');
+  const hold = Promise.withResolvers<void>();
+  rig.schedule.saveHold = hold.promise;
+  await skipFromMenu('XYZ 10 Lecture');
+  await skipFromMenu('XYZ 10 Lecture');
+  hold.resolve();
+  await settle();
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Skipped XYZ 10 Lecture on Mon, Oct 12.')).toBeOnTheScreen();
+  await tapText('Undo');
+  expect(only(rig.schedule.stored).skipDates).toEqual([]);
+});

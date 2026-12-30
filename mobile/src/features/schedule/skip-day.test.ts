@@ -47,7 +47,8 @@ describe('the schedule', () => {
     const undo = await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12');
     expect(rig.schedule.stored[0]!.skipDates).toEqual(['2026-10-14']);
 
-    await undo!();
+    if (typeof undo !== 'function') throw new Error('Expected Undo');
+    await undo();
     expect(rig.schedule.stored[0]!.skipDates).toEqual([]);
   });
 
@@ -64,7 +65,23 @@ describe('the schedule', () => {
     const { schedule } = rig.services();
     const undo = await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12');
     await schedule.skipDay(meeting(), '2026-10-21', '2026-10-12');
-    await undo!();
+    if (typeof undo !== 'function') throw new Error('Expected Undo');
+    await undo();
     expect(rig.schedule.stored.map((m) => m.skipDates)).toEqual([['2026-10-21']]);
   });
+});
+
+it('matches the last replacement by value after reload', async () => {
+  const first = meeting().copyWith({ title: 'First' });
+  const second = meeting().copyWith({ title: 'Second' });
+  const rig = new TestRig({ stored: [first, second] });
+  const { schedule } = rig.services();
+  await schedule.meetings();
+  const edited = second.copyWith({ location: 'Thim Lecture 003' });
+  await schedule.edit(second, edited);
+  rig.schedule.stored = rig.schedule.stored.map((m) => Meeting.fromJson(m.toJson()));
+  await schedule.reload();
+  expect(await schedule.asSaved(second)).toEqual(edited);
+  await schedule.remove(second);
+  expect(rig.schedule.stored).toEqual([first]);
 });

@@ -79,11 +79,20 @@ describe('schedule', () => {
       ['XYZ 10', 'TuTh', 'Thim Lecture 003'],
       ['ABC 20', 'MoWeFr', 'Kresge Acad 3201'],
     ]);
-    expect(await s.schedule.edit(first!, first!)).toBe(false);
+    expect(await s.schedule.edit(meeting({ course: 'Missing' }), first!)).toBe(false);
 
     rig.schedule.failWith = new ScheduleError('the end time must be after the start time');
     await expect(s.schedule.edit(saved(s)[0]!, first!)).rejects.toThrow('the end time');
     expect(rig.schedule.stored[0]!.whenLabel).toBe('TuTh');
+
+    // The original reference follows the edit, even if the edit puts that very object back.
+    rig.schedule.failWith = null;
+    const changed = saved(s)[0]!;
+    expect(await s.schedule.edit(first!, first!)).toBe(true);
+    expect(rig.schedule.stored).toEqual([first, meeting({ course: 'ABC 20' })]);
+    rig.schedule.stored = rig.schedule.stored.map((m) => m.copyWith({}));
+    await s.schedule.reload();
+    expect(await s.schedule.asSaved(changed)).toEqual(first);
   });
 
   it('removing and clearing', async () => {

@@ -256,12 +256,13 @@ export function useSkipClassDay(): (occurrence: Occurrence) => Promise<void> {
     const meeting = occurrence.meeting;
     const day = isoDate(occurrence.start);
     const undo = await s.schedule.skipDay(meeting, day, isoDate(pacificTime(s.clock())));
+    if (undo === 'already') return;
+    if (undo === null) return snackbar.show({ message: `${occurrence.label} is no longer in your schedule.` });
+    if (undo === 'full') return snackbar.show({ message: `Can't skip another day for ${occurrence.label}: too many days are already skipped.` });
     const label = dayLabel(utcDay(occurrence.start.year, occurrence.start.month, occurrence.start.day));
     snackbar.show({
-      message: undo
-        ? `Skipped ${occurrence.label} on ${label}.`
-        : `Can't skip another day for ${occurrence.label}: too many days are already skipped.`,
-      action: undo ? { label: 'Undo', onPress: () => void store(undo) } : undefined,
+      message: `Skipped ${occurrence.label} on ${label}.`,
+      action: { label: 'Undo', onPress: () => void store(undo) },
     });
   });
 }
