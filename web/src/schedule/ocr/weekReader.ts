@@ -214,7 +214,8 @@ function singleDay(name: string) {
 
 function headingParts(line: VisualLine, h: number) {
   return lineParts(line, h).flatMap(({ tokens }) => {
-    const cuts = [...tokens.keys()].filter((i) => i && /\d$/.test(tokens[i - 1]!.text) &&
+    const cuts = [...tokens.keys()].filter((i) => i &&
+      (tokens[i]!.left - tokens[i - 1]!.right > 0.6 * h || /\d(?:st|nd|rd|th)?[,.]?$/i.test(tokens[i - 1]!.text)) &&
       /^(?:mon|tue|wed|thu|fri|sat|sun)/i.test(tokens[i]!.text))
     return [0, ...cuts].map((start, i) => new VisualLine(tokens.slice(start, cuts[i])))
   })
