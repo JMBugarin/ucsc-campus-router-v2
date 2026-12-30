@@ -110,7 +110,7 @@ A table can have `Class` on the left and `Section` far to its right, with a titl
 
 A sentence above a list can name columns too. `Room and time of each class can change before the start of the quarter` used to count as headings, and the classes below it were lost. It no longer does.
 
-These counts come from tables that I drew, not from photos. macOS Vision and Tesseract.js read them, and I didn't run them on either phone. The first set has 240 tables in six fonts. Eight more sets of 320 tables showed me other faults, and I fixed what I could. I drew the last set after I had finished the rules of that day. The rows marked `now` are from December 28. I added rules after that and haven't read these sets again. It has 16 fonts that no other set has, random column orders, and mostly new day and time formats.
+These counts come from tables that I drew, not from photos. macOS Vision and Tesseract.js read them, and I didn't run them on either phone. The first set has 240 tables in six fonts. Eight more sets of 320 tables showed me other faults, and I fixed what I could. I drew the last set after I had finished the rules of that day. It has 16 fonts that no other set has, random column orders, and mostly new day and time formats. The rows marked `now` are from December 28. I added rules after that and haven't read these sets again.
 
 | Tables | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |
 | --- | --- | --- | --- | --- | --- | --- |
