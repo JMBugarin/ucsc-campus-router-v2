@@ -1,307 +1,222 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View, useWindowDimensions, type ScaledSize, type StyleProp, type ViewStyle } from 'react-native';
 
-import { useAnnouncement } from '@/components/announcement';
-import { TextButton } from '@/components/buttons';
-import { GlassSurface } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
-import { LinearProgress } from '@/components/progress';
+import { pageWidth } from '@/components/panel-layout';
 import { Text } from '@/components/text';
-import { statusFill, statusOn, withAlpha } from '@/theme/colors';
-import { radii, space } from '@/theme/scale';
-import { roles, type } from '@/theme/typography';
+import { wholeTimes } from '@/lib/format';
+import { secondLine, toneColor, toneWash, withAlpha, type ColorToken, type Tone } from '@/theme/colors';
+import { edge, radii, space } from '@/theme/scale';
+import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
-/** A line just inside a card's edge. It takes no room, as on a Material shape. */
-export const edge = (color: string, width = 1) =>
-  ({ outlineStyle: 'solid', outlineColor: color, outlineWidth: width, outlineOffset: -width }) as const;
-
-/** A status that always carries a word, never colour alone: `ok`, `tight`, `late` or anything else for `?`. */
-export function StatusChip({ status }: { status: string }) {
+/** A small pill with a word in it, and a dot in the color of its tone. */
+export function StatusPill({ label, tone = 'accent', dot = true }: { label: string; tone?: Tone; dot?: boolean }) {
   const { colors: c } = useTheme();
-  const label = status === 'ok' ? 'OK' : status === 'tight' ? 'Tight' : status === 'late' ? 'Late' : '?';
+  const { wash, line } = toneWash(c, tone);
   return (
-    <View style={[styles.chip, { backgroundColor: statusFill(c, status) }]}>
-      <Text style={[type.footnote, styles.chipText, { color: statusOn(c, status) }]}>{label}</Text>
+    <View style={[styles.pill, { backgroundColor: wash }, edge(line)]}>
+      {dot ? <View style={[styles.dot, { backgroundColor: toneColor(c, tone) }]} /> : null}
+      <Text style={[type.caption, styles.pillText]}>{label}</Text>
     </View>
   );
 }
 
-/** A small pill with a word in it, such as Next or Now. */
-export function RoleChip({ label, fill, onFill }: { label: string; fill?: string; onFill?: string }) {
-  const { colors: c } = useTheme();
-  return (
-    <View style={[styles.chip, { backgroundColor: fill ?? c.accentFill }]}>
-      <Text style={[type.footnote, styles.chipText, { color: onFill ?? c.accentOnFill }]}>{label}</Text>
-    </View>
-  );
-}
+export type ClassRole = 'next' | 'now' | 'later' | 'past';
 
-export type ClassRole = 'next' | 'now' | 'later';
+/** The room of a class. With [onPress] it is a button that a screen reader calls [label]. */
+export type ClassRoom = { text: string; icon?: IconName; onPress?: () => void; label?: string; spoken?: string };
+
+/** The width that a class card has left beside its time and its name. Below 0, the name goes under the time. */
+const roomBeside = (window: ScaledSize): number => pageWidth(window) - 2 * cardInset - (timeWidth + mainWidth) * window.fontScale - columnGap;
+
+/** Where the names of a day's classes start, for a line between two cards. */
+export const nameInset = (window: ScaledSize): number => cardInset + (roomBeside(window) < 0 ? 0 : timeWidth * window.fontScale + columnGap);
 
 /**
- * One class on a solid surface: when, what, where, and for the next one how to get there. [arrival] and [flag] are
- * optional lines, [trailing] sits beside the room, and [action] is a solid prominent button.
+ * One class of a day: its time in a column, its name with a pill for the role, its room, and [trailing] beside them or,
+ * where the text needs the room, under them. The name of the class that is on goes over [trailing], so that its pill fits
+ * beside it. [action] is the main button. A class that is over has weaker colors.
  */
 export function ClassCard({
   role,
-  time,
+  start,
+  end,
   title,
   room,
-  header,
-  arrival,
-  arrivalIcon = 'directions_walk',
   flag,
   trailing,
-  extra,
   action,
-  onPress,
 }: {
   role: ClassRole;
-  time: string;
+  start: string;
+  end: string;
   title: string;
-  room: string;
-  /** Something above the time, such as how this class follows the one before it. */
-  header?: ReactNode;
-  arrival?: string;
-  arrivalIcon?: IconName;
+  room: ClassRoom;
+  /** What is wrong with the room. */
   flag?: string;
   trailing?: ReactNode;
-  /** More under the lines above. */
-  extra?: ReactNode;
   action?: ReactNode;
-  /** Makes the whole card tappable. */
-  onPress?: () => void;
 }) {
   const { colors: c } = useTheme();
-  const line = role === 'next' ? edge(c.accentFill, 2) : role === 'now' ? edge(c.statusOkFill, 2) : edge(c.separator);
-  const content = (
-    <>
-      {header !== undefined && header !== null ? <View style={styles.below}>{header}</View> : null}
-      <View style={styles.line}>
-        <Text style={[type.subhead, styles.grow]} color="labelSecondary">
-          {time}
-        </Text>
-        {role === 'next' ? <RoleChip label="Next" /> : null}
-        {role === 'now' ? <RoleChip label="Now" fill={c.statusOkFill} onFill={c.statusOkOn} /> : null}
-      </View>
-      <Text style={[type.headline, styles.title]}>{title}</Text>
-      <View style={styles.line}>
-        <Text style={[type.callout, styles.grow]} color="labelSecondary">
-          {room}
-        </Text>
-        {trailing}
-      </View>
-      {arrival !== undefined ? (
-        <View style={[styles.top, styles.gapAbove]}>
-          <Icon name={arrivalIcon} color={c.accentText} />
-          <Text style={[type.headline, styles.grow]} color="accentText">
-            {arrival}
-          </Text>
-        </View>
-      ) : null}
-      {flag !== undefined ? (
-        <View style={[styles.top, styles.gapAbove]}>
-          <Icon name="warning_amber_rounded" color={c.statusTightFill} />
-          <Text style={[type.subhead, styles.grow]}>{flag}</Text>
-        </View>
-      ) : null}
-      {extra !== undefined && extra !== null ? <View style={styles.gapAbove}>{extra}</View> : null}
-      {action !== undefined && action !== null ? <View style={styles.action}>{action}</View> : null}
-    </>
-  );
-  const card = [styles.classCard, { backgroundColor: c.surfaceContent }, line];
-  if (onPress === undefined) return <View style={card}>{content}</View>;
+  const window = useWindowDimensions();
+  const { fontScale } = window;
+  const rest = roomBeside(window);
+  const stacked = rest < 0;
+  const beside = rest >= columnGap + (role === 'next' ? 48 : 96);
+  const aside = trailing === undefined || trailing === null ? null : <View style={styles.trailing}>{trailing}</View>;
+  const under = beside && role === 'now' && aside !== null;
+  const past = role === 'past';
+  const line = role === 'next' ? edge(c.accentLine, 1.5) : role === 'now' ? edge(withAlpha(c.success, 0.6), 1.5) : null;
+  const strong = past ? 'labelSecondary' : 'labelPrimary';
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      android_ripple={{ color: withAlpha(c.labelPrimary, 0.1) }}
-      style={({ pressed }) => [card, pressed && Platform.OS !== 'android' && { backgroundColor: c.surfaceRaised }]}>
-      {content}
-    </Pressable>
+    <View style={[styles.classCard, { backgroundColor: past ? withAlpha(c.fill, 0.03) : c.fill }, line]}>
+      <View key={String(stacked)} style={stacked ? styles.classColumn : styles.classRow}>
+        <View accessible accessibilityLabel={`${start}–${end}`} style={{ width: timeWidth * fontScale }}>
+          <Text style={[type.footnote, styles.time]} color={strong}>{start}</Text>
+          <Text style={[type.footnote, styles.until]} color="labelSecondary">{end}</Text>
+        </View>
+        <View style={[styles.classMain, !stacked && styles.grow]}>
+          <View style={styles.classTitle}>
+            <Text style={[type.headline, styles.shrink]} color={strong}>{title}</Text>
+            {role === 'next' ? <StatusPill label="Next" /> : null}
+            {role === 'now' ? <StatusPill label="Now" tone="success" /> : null}
+          </View>
+          {under ? (
+            <View style={styles.roomRow}>
+              <View style={styles.grow}><Room {...room} past={past} /></View>
+              {aside}
+            </View>
+          ) : (
+            <Room {...room} past={past} />
+          )}
+        </View>
+        {beside && !under ? aside : null}
+      </View>
+      {beside ? null : aside}
+      {flag !== undefined ? (
+        <View style={styles.flag}>
+          <Icon name="warn" size={18} color={c.warning} />
+          <Text style={[type.footnote, styles.grow]}>{flag}</Text>
+        </View>
+      ) : null}
+      {action !== undefined && action !== null ? <View style={styles.action}>{action}</View> : null}
+    </View>
   );
 }
 
-export type BannerKind = 'offline' | 'stale' | 'updating';
-
-/** Says plainly that what is on screen comes from the phone's memory, or that it is asking again. */
-export function StatusBanner({
-  kind,
-  title,
-  body,
-  actionLabel,
-  onAction,
-}: {
-  kind: BannerKind;
-  title: string;
-  body: string;
-  actionLabel?: string;
-  onAction?: () => void;
-}) {
+function Room({ text, icon, onPress, label, spoken, past }: ClassRoom & { past: boolean }) {
   const { colors: c } = useTheme();
-  useAnnouncement(`${title}. ${body}`);
-  const icon: IconName = kind === 'offline' ? 'cloud_off_outlined' : kind === 'stale' ? 'schedule' : 'sync';
+  const { fontScale } = useWindowDimensions();
+  const words = (color: ColorToken) => <Text style={[type.footnote, styles.shrink]} color={color}>{text}</Text>;
+  if (onPress === undefined) return words('labelSecondary');
   return (
-    <View accessibilityLiveRegion="polite" style={[styles.banner, { backgroundColor: c.bannerFill }]}>
-      <View style={styles.line}>
-        <Icon name={icon} color={c.accentText} />
-        <Text style={[type.headline, styles.grow]}>{title}</Text>
-      </View>
-      <Text style={[type.subhead, styles.gapAbove]}>{body}</Text>
-      {kind === 'updating' ? <LinearProgress style={styles.gapAbove} /> : null}
-      {actionLabel !== undefined ? (
-        <View style={styles.start}>
-          <TextButton label={actionLabel} onPress={onAction} />
-        </View>
-      ) : null}
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityValue={{ text: spoken ?? text }}
+      onPress={onPress}
+      hitSlop={{ top: 14, bottom: 12, left: space.xs, right: space.xs }}
+      style={({ pressed }) => [styles.room, pressed && { backgroundColor: c.fillPress }]}>
+      {({ pressed }) => (
+        <>
+          {icon === undefined ? null : (
+            <View style={{ height: type.footnote.lineHeight! * fontScale, justifyContent: 'center' }}>
+              <Icon name={icon} size={15} color={past ? c.labelTertiary : c.accentFill} />
+            </View>
+          )}
+          {words(past ? secondLine(pressed) : 'labelPrimary')}
+        </>
+      )}
+    </Pressable>
   );
 }
 
 /**
- * What a screen shows while a server that has sat idle wakes up: a progress bar at once and, if the wait drags on,
- * the reason. It is glass over the map and a solid card on a list.
+ * A class in the list of a day: [when] in a column beside its name and [lines], or over them where the text needs the
+ * room. It has no button of its own. [flagged] marks a class that needs a look.
  */
-export function WakingCard({
-  glass = false,
-  afterMs = 0,
-  title = 'Waking the server',
-  body = 'Still working. The server may be waking up after sitting idle, which can take up to a minute.',
-}: {
-  glass?: boolean;
-  /** How long to wait before saying why. Zero says it at once. */
-  afterMs?: number;
-  title?: string;
-  body?: string;
-}) {
-  const { colors: c } = useTheme();
-  const [explaining, setExplaining] = useState(afterMs === 0);
-  useEffect(() => {
-    if (afterMs === 0) return;
-    const timer = setTimeout(() => setExplaining(true), afterMs);
-    return () => clearTimeout(timer);
-  }, [afterMs]);
-  const content = (
-    <View style={styles.padded}>
-      <LinearProgress />
-      {explaining ? (
-        <>
-          <Text accessibilityLiveRegion="polite" style={[type.headline, styles.gapAbove]}>
-            {title}
-          </Text>
-          <Text style={[type.subhead, styles.gapAbove]} color="labelSecondary">
-            {body}
-          </Text>
-        </>
-      ) : null}
-    </View>
-  );
-  if (glass) return <GlassSurface>{content}</GlassSurface>;
-  return <View style={[styles.waking, { backgroundColor: c.surfaceContent, borderColor: c.separator }]}>{content}</View>;
-}
-
-/** A row in a solid list, such as a search result. [flagged] puts a warning with a sentence under the title. */
-export function ListRow({
-  title,
-  subtitle,
-  icon = 'place_outlined',
-  flagged = false,
-  onPress,
-}: {
+export function ClassLine({ when, title, lines, pressed, selected = false, flagged = false }: {
+  when: string;
   title: string;
-  subtitle?: string;
-  icon?: IconName;
+  lines: readonly string[];
+  pressed: boolean;
+  selected?: boolean;
   flagged?: boolean;
-  onPress?: () => void;
 }) {
   const { colors: c } = useTheme();
+  const window = useWindowDimensions();
+  const fits = (column: number) => (column + mainWidth) * window.fontScale + 3 * columnGap <= pageWidth(window);
+  const column = [timeOnOneLine, timeOnTwoLines].find(fits);
+  const line = selected ? edge(c.accentLine) : flagged ? edge(withAlpha(c.warning, 0.5), 1.5) : null;
   return (
-    <Pressable
-      accessible
-      accessibilityRole={onPress === undefined ? undefined : 'button'}
-      disabled={onPress === undefined}
-      onPress={onPress}
-      android_ripple={onPress === undefined ? undefined : { color: withAlpha(c.labelPrimary, 0.1) }}
-      style={({ pressed }) => [
-        styles.listRow,
-        { backgroundColor: pressed && Platform.OS !== 'android' ? c.surfaceRaised : c.surfaceContent },
-      ]}>
-      <Icon name={icon} color={c.labelSecondary} />
-      <View style={styles.grow}>
-        <Text style={type.body}>{title}</Text>
-        {subtitle !== undefined ? (
-          <View style={styles.top}>
-            {flagged ? <Icon name="warning_amber_rounded" size={18} color={c.statusTightFill} /> : null}
-            <Text style={[type.subhead, styles.grow]} color={flagged ? 'labelPrimary' : 'labelSecondary'}>
-              {subtitle}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-      {onPress !== undefined ? <Icon name="chevron_right" color={c.labelTertiary} /> : null}
-    </Pressable>
-  );
-}
-
-/** The large title that opens a tab, with round glass buttons beside it. */
-export function LargeTitleHeader({ title, actions }: { title: string; actions?: ReactNode }) {
-  return (
-    <View style={styles.header}>
-      <Text accessibilityRole="header" variant="displayMedium" style={styles.grow}>
-        {title}
+    // Yoga keeps the widths of a column in a row unless the view is new.
+    <View key={String(column)} style={[styles.classLine, column !== undefined && styles.beside, { backgroundColor: pressed ? c.fillPress : selected ? c.accentTint : c.fill }, line]}>
+      <Text style={[type.footnote, styles.until, column !== undefined && [styles.when, { width: column * window.fontScale }]]} color={secondLine(pressed)}>
+        {wholeTimes(when)}
       </Text>
-      {actions}
+      <View style={[styles.lineMain, column !== undefined && styles.grow]}>
+        <Text style={type.headline}>{title}</Text>
+        {lines.map((text) => <Text key={text} style={type.footnote} color={secondLine(pressed)}>{text}</Text>)}
+      </View>
     </View>
   );
 }
 
-/** A solid rounded group for settings rows. */
-export function GroupCard({ children }: { children: ReactNode }) {
-  const { colors: c } = useTheme();
-  return <View style={[styles.group, { backgroundColor: c.surfaceContent }, edge(c.separator)]}>{children}</View>;
-}
-
-/** Material's `Card` in the app theme: solid, rounded, a hairline edge, a little space above and below. */
+/** A group of rows or lines on a fill. */
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors: c } = useTheme();
-  return <View style={[styles.card, { backgroundColor: c.surfaceContent }, edge(c.separator), style]}>{children}</View>;
+  return <View style={[styles.card, { backgroundColor: c.fill }, edge(c.separator), style]}>{children}</View>;
 }
 
-/** A 1 pt separator line. */
+/** The small heading over a part of a page. [spoken] is false in a button that says it, [flush] is for a part without rows of its own fill. */
+export function SectionLabel({ children, spoken = true, flush = false }: { children: string; spoken?: boolean; flush?: boolean }) {
+  return (
+    <View style={[styles.section, flush && styles.flush]}>
+      <Text accessibilityRole={spoken ? 'header' : undefined} style={[type.caption, styles.sectionText]} color="labelSecondary">{children}</Text>
+    </View>
+  );
+}
+
 export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
   const { colors: c } = useTheme();
   return <View style={[styles.divider, { backgroundColor: c.separator }, style]} />;
 }
 
-/** The secondary text style of a Material `ListTile` subtitle. */
-export const subtitleStyle = roles.bodyMedium;
+/** The columns of a class at the normal text size. */
+const timeWidth = 64;
+const mainWidth = 118;
+/** Room for `10:40 AM–11:45 AM` in the footnote size, and for `10:40 AM–`. */
+const timeOnOneLine = 124;
+const timeOnTwoLines = 72;
+const cardInset = 10;
+const columnGap = 10;
 
 const styles = StyleSheet.create({
-  chip: { borderRadius: radii.pill, paddingHorizontal: space.sm, paddingVertical: space.xxs, alignSelf: 'center' },
-  chipText: { fontWeight: '600' },
-  classCard: { borderRadius: radii.xl, padding: space.md, overflow: 'hidden' },
-  below: { marginBottom: space.xs },
-  line: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs },
+  pill: { minHeight: 22, borderRadius: radii.pill, paddingHorizontal: 9, paddingVertical: 2, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pillText: { fontWeight: '600', flexShrink: 1 },
+  dot: { width: 7, height: 7, borderRadius: radii.pill },
+  classCard: { borderRadius: radii.card, padding: cardInset, overflow: 'hidden' },
+  classRow: { flexDirection: 'row', alignItems: 'center', gap: columnGap },
+  classColumn: { gap: space.xxs },
+  classMain: { gap: 2 },
+  roomRow: { flexDirection: 'row', alignItems: 'center', gap: columnGap },
+  classLine: { minHeight: 56, gap: 2, marginBottom: space.xxs, paddingHorizontal: cardInset, paddingVertical: space.xs, borderRadius: radii.card },
+  beside: { flexDirection: 'row', gap: columnGap },
+  when: { paddingTop: 3 },
+  lineMain: { gap: 1 },
+  classTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 2 },
+  time: { fontWeight: '600', fontVariant: ['tabular-nums'] },
+  until: { fontVariant: ['tabular-nums'] },
+  room: { flexDirection: 'row', alignItems: 'flex-start', alignSelf: 'flex-start', gap: space.xxs, borderRadius: radii.tile },
+  shrink: { flexShrink: 1 },
+  trailing: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end' },
+  flag: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs, marginTop: space.xs },
   grow: { flex: 1 },
-  title: { marginTop: space.xs, marginBottom: space.xxs },
-  gapAbove: { marginTop: space.xs },
-  action: { marginTop: space.sm },
-  banner: { borderRadius: radii.lg, paddingTop: space.md, paddingHorizontal: space.md, paddingBottom: space.sm },
-  start: { alignItems: 'flex-start' },
-  padded: { padding: space.md },
-  waking: { borderRadius: radii.glass, borderWidth: 1 },
-  listRow: {
-    minHeight: 56,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-  },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  group: { borderRadius: radii.xl, paddingHorizontal: space.md, paddingVertical: space.sm, overflow: 'hidden' },
-  card: { borderRadius: radii.xl, marginVertical: space.xxs, overflow: 'hidden' },
+  action: { marginTop: space.xs },
+  card: { borderRadius: radii.card, overflow: 'hidden' },
+  section: { paddingTop: space.md, paddingBottom: space.xxs, paddingHorizontal: space.sm },
+  flush: { paddingHorizontal: 0 },
+  sectionText: { fontWeight: '600', letterSpacing: 0.7, textTransform: 'uppercase' },
   divider: { height: 1, alignSelf: 'stretch' },
 });

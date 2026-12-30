@@ -1,5 +1,5 @@
 import { createContext, useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Dimensions, Keyboard, Platform, TextInput, type LayoutChangeEvent, type ScrollView } from 'react-native';
+import { Dimensions, Keyboard, Platform, TextInput, type LayoutChangeEvent, type ScrollView, type View } from 'react-native';
 
 import { space } from '@/theme/scale';
 
@@ -30,14 +30,20 @@ export const isTight = (height: number, keyboard: number): boolean => height - k
 /** How high a dialog shows its content. A field of many lines stays below it, so that the line in use is never hidden. */
 export const FieldRoom = createContext(Infinity);
 
+/** Scrolls a dialog's content to a view in it, such as a field that needs a change. */
+export const Reveal = createContext<(view: ComponentRef<typeof View>) => void>(() => {});
+
 /**
- * Keeps the field in use in view: [view] goes to the scroll view around it and [room] to [FieldRoom]. Android does that
- * by itself, and an iPhone does only for a field of one line.
+ * Keeps the field in use in view: [view] goes to the scroll view around it, [room] to [FieldRoom] and [reveal] to [Reveal]. Android does that
+ * by itself, and an iPhone does only for a field of one line. [covered] is the height of what lies over the view's end.
  */
-export function useShownField(keyboard: number) {
+export function useShownField(keyboard: number, covered = 0) {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const shownHeight = useRef(0);
-  const [room, setRoom] = useState(Infinity);
+  const [seen, setSeen] = useState(Infinity);
+  const seenNow = useRef(Infinity);
+  const revealed = useRef<ComponentRef<typeof View>>(null);
+  const room = seen - covered;
   const show = useCallback(
     (onlyIfGrown: boolean) => {
       const content = ref.current?.getInnerViewRef();
@@ -57,6 +63,21 @@ export function useShownField(keyboard: number) {
     const shown = Keyboard.addListener('keyboardDidShow', () => show(false));
     return () => shown.remove();
   }, [keyboard, room, show]);
-  const onLayout = (e: LayoutChangeEvent) => setRoom(e.nativeEvent.layout.height);
-  return { room, view: Platform.OS === 'ios' ? { ref, onLayout, onContentSizeChange: () => show(true) } : { onLayout } };
+  const reveal = useCallback((view: ComponentRef<typeof View>) => {
+    revealed.current = view;
+    const content = ref.current?.getInnerViewRef();
+    // The message is the end of the view, so the end comes first when the text is too large for all of it.
+    if (content) view.measureLayout(content, (_x, y, _width, height) =>
+      ref.current?.scrollTo({ y: Math.max(0, y - space.xs, y + height + space.xs - seenNow.current) }));
+  }, []);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { height } = e.nativeEvent.layout;
+    const grown = height > seenNow.current;
+    seenNow.current = height;
+    setSeen(height);
+    // The keyboard goes only after the scroll to a message, and leaves room for more of the field then.
+    if (!grown) revealed.current = null;
+    else if (revealed.current) reveal(revealed.current);
+  };
+  return { room, reveal, view: { ref, onLayout, onContentSizeChange: Platform.OS === 'ios' ? () => show(true) : undefined } };
 }

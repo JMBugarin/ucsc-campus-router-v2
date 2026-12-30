@@ -1,19 +1,17 @@
 import { useState } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useServices, useStore } from '@/app-services';
 import { useAnnouncement } from '@/components/announcement';
+import { Problem } from '@/components/banner';
 import { FilledButton, TextButton } from '@/components/buttons';
 import { ActionChip, OutlinedField } from '@/components/fields';
-import { tabBarPlacement, useFloatingBarInset } from '@/components/floating-bar';
-import { Dialog, useOverlay } from '@/components/overlay';
+import { Dialog, useAlone, useOverlay } from '@/components/overlay';
 import { useSnackbar } from '@/components/snackbar';
 import { Text } from '@/components/text';
 import type { FeedbackResult } from '@/lib/transit/transit-client';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
-import { useTheme } from '@/theme/use-theme';
 
 const longestNote = 280;
 
@@ -51,20 +49,18 @@ const notes: Record<NoteKind, { title: string; label: string; placeholder: strin
 
 /** Opens the note, sends it and says thanks. The note stays open with its text until it was sent or cancelled. */
 function useNote(): (place: string, kind: NoteKind, initial?: string) => Promise<void> {
-  const overlay = useOverlay();
+  const { open } = useOverlay();
+  const alone = useAlone();
   const snackbar = useSnackbar();
-  // The keyboard is gone by the time the note was sent, so the thanks goes where the bar rests without it.
-  const { inset } = tabBarPlacement(useSafeAreaInsets().bottom);
   return async (place, kind, initial = '') => {
     Keyboard.dismiss();
-    const sent = await overlay.open<true>((close) => <NoteDialog place={place} kind={kind} initial={initial} close={close} />);
-    if (sent) snackbar.show({ message: notes[kind].thanks, inset });
+    const sent = await alone(() => open<true>((close) => <NoteDialog place={place} kind={kind} initial={initial} close={close} />));
+    if (sent) snackbar.show({ message: notes[kind].thanks });
   };
 }
 
 function NoteDialog({ place, kind, initial, close }: { place: string; kind: NoteKind; initial: string; close: (sent?: true) => void }) {
   const { transit } = useServices();
-  const { colors: c } = useTheme();
   const [text, setText] = useState(initial);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -117,9 +113,7 @@ function NoteDialog({ place, kind, initial, close }: { place: string; kind: Note
         up.
       </Text>
       {problem !== null ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.gap, { color: c.statusLateFill }]}>
-          {problem}
-        </Text>
+        <Problem text={problem} style={styles.gap} />
       ) : null}
     </Dialog>
   );
@@ -129,7 +123,6 @@ function NoteDialog({ place, kind, initial, close }: { place: string; kind: Note
 export function RoomFeedback({ room }: { room: string }) {
   const { transit, easyRooms } = useServices();
   const snackbar = useSnackbar();
-  const inset = useFloatingBarInset();
   const openNote = useNote();
   const votes = useStore(easyRooms);
   const easy = votes.marked.includes(room);
@@ -138,15 +131,15 @@ export function RoomFeedback({ room }: { room: string }) {
 
   const markEasy = async () => {
     const result = await easyRooms.vote(room, () => transit.sendFeedback({ place: room, kind: 'easy' }));
-    if (result !== null) snackbar.show({ message: result === 'ok' ? 'Thanks. Marked easy to find.' : failureText[result], inset });
+    if (result !== null) snackbar.show({ message: result === 'ok' ? 'Thanks. Marked easy to find.' : failureText[result] });
   };
   return (
     <View style={styles.feedback}>
       <Text style={[type.subhead, styles.strong]}>Did this get you there?</Text>
       <View style={styles.chips}>
         {easy || sending ? null : <ActionChip icon="check" label="Easy to find" onPress={() => void markEasy()} />}
-        <ActionChip icon="warning_amber_rounded" label="Pin or route was off" onPress={() => void openNote(room, 'unclear')} />
-        <ActionChip icon="add" label="Add a tip" onPress={() => void openNote(room, 'tip')} />
+        <ActionChip icon="warn" label="Pin or route was off" onPress={() => void openNote(room, 'unclear')} />
+        <ActionChip icon="plus" label="Add a tip" onPress={() => void openNote(room, 'tip')} />
       </View>
       <Text style={type.footnote} color="labelSecondary">
         {easy ? 'You marked this room easy to find.' : sending ? 'Sending…' : 'Sent without your name, schedule or location.'}

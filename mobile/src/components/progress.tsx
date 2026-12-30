@@ -1,29 +1,29 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { useReduceMotion } from '@/theme/accessibility';
 import { useTheme } from '@/theme/use-theme';
 
-/**
- * Material's indeterminate `LinearProgressIndicator` in the app theme: a 6 pt rounded bar on a separator track. Like
- * Flutter's, it has no label, so a screen reader passes over it.
- */
+function useLoop(duration: number, easing: (t: number) => number) {
+  const [run] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(run, { toValue: 1, duration, easing, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [run, duration, easing]);
+  return run;
+}
+
+const soft = Easing.inOut(Easing.ease);
+
+/** A bar that moves while something loads. It has no label, so a screen reader passes over it. */
 export function LinearProgress({ style }: { style?: StyleProp<ViewStyle> }) {
   const { colors: c } = useTheme();
   const [width, setWidth] = useState(0);
-  const [run] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.timing(run, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [run]);
+  const run = useLoop(1800, soft);
   const bar = width * 0.4;
   return (
-    <View
-      testID="linear-progress"
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.track, { backgroundColor: c.separator }, style]}>
+    <View testID="linear-progress" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[styles.track, { backgroundColor: c.fillPress }, style]}>
       <Animated.View
         style={[
           styles.bar,
@@ -38,10 +38,26 @@ export function LinearProgress({ style }: { style?: StyleProp<ViewStyle> }) {
   );
 }
 
-/** Material's `CircularProgressIndicator` in the accent colour. */
-export function CircularProgress({ size = 'large' }: { size?: 'small' | 'large' }) {
+/** A ring that turns while a page or a picture loads. It turns slowly with Reduce Motion. */
+export function Spinner({ size = 28 }: { size?: number }) {
   const { colors: c } = useTheme();
-  return <ActivityIndicator size={size} color={c.accentFill} />;
+  const run = useLoop(useReduceMotion() ? 2400 : 800, Easing.linear);
+  return (
+    <Animated.View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        borderWidth: size / 9,
+        borderColor: c.separator,
+        borderTopColor: c.accentFill,
+        transform: [{ rotate: run.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }],
+      }}
+    />
+  );
 }
 
 const styles = StyleSheet.create({

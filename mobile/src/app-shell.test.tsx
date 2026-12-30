@@ -1,7 +1,7 @@
 import { act, screen } from 'expo-router/testing-library';
 import { AppState, Dimensions, StyleSheet, type AppStateStatus, type ViewStyle } from 'react-native';
 
-import { openApp, settle, tapLabel } from '@/test/app';
+import { goToTab, openApp, settle, tapLabel } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 
@@ -39,6 +39,16 @@ it('opens Map at the root and refreshes the clock and reminders once per return'
   expect(replan).toHaveBeenCalledTimes(1);
 });
 
+it('starts on Today with classes and on Map without, as the web app', async () => {
+  await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'first');
+  expect(screen.getByRole('tab', { name: 'Today', selected: true })).toBeOnTheScreen();
+  await goToTab('Map');
+  expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();
+  await screen.unmount();
+  await openApp(new TestRig({ now: mondayNoon }), 'first');
+  expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();
+});
+
 it('changes a style of the open page with the text size, without which an iPhone keeps the old size', async () => {
   const [window, device] = [Dimensions.get('window'), Dimensions.get('screen')];
   const textSize = (fontScale: number) => act(() => Dimensions.set({ window: { ...window, fontScale }, screen: device }));
@@ -57,6 +67,6 @@ it('changes a style of the open page with the text size, without which an iPhone
   }
   await tapLabel('Week');
   await textSize(3);
-  expect(leastWidthsAround('Next week')).toEqual([3]);
+  expect(leastWidthsAround('Next week')).toEqual([3, 3]);
   await act(() => Dimensions.set({ window, screen: device }));
 });

@@ -29,7 +29,7 @@ export const testHousing = new HousingIndex(housingFromJson(data('housing')));
 
 export const testTerms = termsFromJson(asMap(JSON.parse(data('holidays')), 'holidays'));
 
-/** A class in the fall 2026 term, with defaults like the Flutter tests' `meeting()`. */
+/** A class in the fall 2026 term. */
 export const meeting = ({
   course = 'XYZ 10',
   component = 'Lecture',

@@ -11,7 +11,12 @@ export class HomePlace extends Store<string | null> {
 
   async set(id: string | null): Promise<void> {
     this.state = id;
-    if (id === null) await this.prefs.remove(kHome);
-    else await this.prefs.setString(kHome, id);
+    try {
+      if (id === null) await this.prefs.remove(kHome);
+      else await this.prefs.setString(kHome, id);
+    } catch (error) {
+      this.state = this.prefs.getString(kHome);
+      throw error;
+    }
   }
 }
