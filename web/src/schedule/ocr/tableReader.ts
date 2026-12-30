@@ -844,9 +844,14 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
   const number = columns.find((c) => c.kind === 'nbr')
   const probe = new Table(columns, h, [])
   const numbers = number ? region.flatMap((line) => line.tokens.filter((t) => probe.kindOf(t) === 'nbr')) : []
-  const byCourse = columns.some((c) => c.kind === 'course') &&
+  const hasCourse = columns.some((c) => c.kind === 'course')
+  const freeNumber = hasCourse &&
     numbers.filter((t) => ID_TOKEN.test(t.text)).length * 2 <= numbers.length
-  if (number && byCourse && !band.lines.some((line) => line.tokens.some((t) =>
+  const byCourse = freeNumber || (hasCourse &&
+    region.filter((line) => parts(line, 0.6 * h).some((cell) =>
+      probe.kindOf(cell[0]!) === 'course' && (startsCourse(cell) || knownCode(cell, h)))).length >=
+    region.filter((line) => line.tokens.some((t) => probe.kindOf(t) === 'nbr' && ID_TOKEN.test(t.text))).length)
+  if (number && freeNumber && !band.lines.some((line) => line.tokens.some((t) =>
     word(t) === 'course' && number.left >= t.right && number.left - t.right < 0.8 * h))) {
     columns.splice(columns.indexOf(number), 1)
   }
@@ -855,7 +860,7 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
   // the words of a wrapping cell are above and below the class number, so each word goes to the nearest row
   const reach = 2.6 * h
   table.free = band.lines.flatMap((line) => line.tokens).filter((t) =>
-    !columns.some((c) => !(byCourse && c.kind === 'nbr') && t.left >= c.left && t.left < (c.right ?? c.left + h)))
+    !columns.some((c) => !(freeNumber && c.kind === 'nbr') && t.left >= c.left && t.left < (c.right ?? c.left + h)))
   // A separate cell such as Final must not extend the room. A heading over room numbers can.
   const roomColumn = columns.find((c) => c.kind === 'room')
   if (roomColumn) {
@@ -976,6 +981,9 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
       row.cells.set('course', above)
       row.guessedCourse = true
     }
+    const prior = cells[k - 1]
+    if (prior?.size === 1 && prior.has('course') && row.cells.has('nbr') &&
+      anchors[k]!.y - anchors[k - 1]!.y < 1.9 * h) row.guessedCourse = true
     above = row.cells.get('course')
     moveTimeSuffix(row, cells[k], previous)
     moveRoomNumber(row)
