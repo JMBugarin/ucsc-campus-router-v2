@@ -1,4 +1,4 @@
-import { courseStatus, editDistance, findCourse, findDates, findDays, findTimeRange, hasClock, isNoRoom, withFriday } from './fields'
+import { courseStatus, editDistance, findCourse, findDates, findDays, findTimeRange, hasClock, isNoRoom, isSubject, withFriday } from './fields'
 import { CELL_BREAK, visualLines, type Token, type VisualLine } from './layout'
 import { RawRow, type ColumnKind } from './rows'
 
@@ -461,6 +461,15 @@ const isComplete: Partial<Record<ColumnKind, (cell: string) => boolean>> = {
  * The column of each word. The end of a cell can reach under the next heading, and there it stays with the word before
  * it. The start of a cell can be far left of its heading, and there it comes after a complete cell and a wide gap.
  */
+function knownCode(words: Token[], h: number): boolean {
+  const [subject, number] = words
+  if (!subject || !number || subject.line !== number.line || number.left - subject.right > 0.7 * h) return false
+  const text = `${subject.text} ${number.text}`
+  const course = findCourse(text)
+  return course?.from === 0 && course.certainty === 'exact' && isSubject(course.code) &&
+    !/ 0/.test(course.code) && !hasClock(text)
+}
+
 function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
   const kinds: (ColumnKind | null)[] = []
   const indexOf = (kind: ColumnKind | null) => table.columns.findIndex((c) => c.kind === kind)
@@ -566,6 +575,12 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
       if (stays && gap < 0.7 * table.h) kind = before
     }
     kinds.push(kind)
+  }
+  const start = words.length > 2 && /^\d{1,3}$/.test(words[0]!.text) ? 1 : 0
+  if (kinds[start] === 'section' && table.columns.some((c) =>
+    c.kind === 'course' && words[start]!.left <= c.left + 6 * table.h) && knownCode(words.slice(start, start + 2), table.h)) {
+    kinds[start] = 'course'
+    kinds[start + 1] = 'course'
   }
   return kinds
 }
