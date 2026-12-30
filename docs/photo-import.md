@@ -219,6 +219,7 @@ If a page gives no complete class, the app now looks for the names of days with 
 - A block that the phone doesn't read leaves a day out. A class of about an hour is usually on three days, and one of an hour and a half on two. With fewer days the app asks you to check them.
 - The app also asks if the name of a day was not read, or if two blocks differ in one thing.
 - If the picture ends inside Monday or Friday, the app asks about the days of every class.
+- A photo with empty space beside a calendar that is itself cut inside Friday can still lose a class there without a question. It happens when another class fills the visible half of that day.
 - If a class has a block on one more day but its time was not read, the app asks about its days.
 - If it can read the hours at the left but not the names of the days, you get the classes without days and add them yourself.
 
