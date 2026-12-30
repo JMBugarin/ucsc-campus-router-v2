@@ -562,15 +562,32 @@ function moveToCells(columns: Column[], headings: Token[], region: VisualLine[],
     return true
   }))
   const hasDays = columns.some((c) => c.kind === 'days')
-  return columns.map((c) => {
+  return columns.map((c, index) => {
+    let candidates = starts
     if (c.kind === 'course') {
       let edge = c.left
       for (const t of headings.slice().reverse()) {
         if (t.left < edge && edge - t.right <= 0.8 * h) edge = t.left
       }
+      const next = columns[index + 1]?.left ?? Infinity
+      const below = new Set<Token>()
+      let timed = 0
+      let matched = 0
+      for (const line of region) {
+        const cells = parts(line, 0.6 * h).filter((cell) =>
+          cell[0]!.left < next && cell.at(-1)!.right > edge && startsCourse(cell))
+        for (const cell of cells) for (const t of cell) below.add(t)
+        if (hasClock(line.text)) {
+          timed++
+          if (cells.length) matched++
+        }
+      }
+      const own = matched * 2 > timed
+      if (own) candidates = starts.filter((t) => below.has(t))
       let left = c.left
       for (const line of region) {
-        const words = line.tokens
+        const words = own ? line.tokens.filter((t) => below.has(t)) : line.tokens
+        if (words.length < 2) continue
         const i = words.length > 2 && /^\d{1,3}$/.test(words[0].text) ? 1 : 0
         if (!knownCode(words.slice(i, i + 2), h)) continue
         const cell = parts(line, 0.6 * h).find((part) => part.includes(words[i]))!
@@ -582,7 +599,7 @@ function moveToCells(columns: Column[], headings: Token[], region: VisualLine[],
       ...headings.filter((t) => t.left < c.left - 0.6 * h).map((t) => t.right),
       ...columns.filter((other) => other.left < c.left).map((other) => other.left + 1.5 * h),
     )
-    const lefts = starts.filter((t) => !(hasDays && !dayColumn(c.kind) && timeColumn(c.kind) && typedKinds(t.text)?.kinds.has('days')) &&
+    const lefts = candidates.filter((t) => !(hasDays && !dayColumn(c.kind) && timeColumn(c.kind) && typedKinds(t.text)?.kinds.has('days')) &&
       (c.kind !== 'course' || !/^\d+$/.test(t.text)) &&
       (c.kind !== 'instructor' || (!numbered.has(t) && !typedKinds(t.text)?.kinds.has('days') && !/^[MTWRFS] [A-Z]\. /.test(t.text))) && t.left > before && t.left < c.left + 0.7 * h).map((t) => t.left)
     const at = (x: number) => lefts.filter((y) => Math.abs(y - x) < 0.4 * h).length
