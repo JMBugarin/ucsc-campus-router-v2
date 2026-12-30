@@ -6,3 +6,6 @@ String.prototype.matchAll = function* (pattern) {
     yield match;
   }
 };
+
+// There is no second runtime in Node for the gestures to install themselves in.
+jest.mock('react-native-gesture-handler/lib/module/handlers/gestures/installUIRuntimeBindings', () => ({ installUIRuntimeBindings() {} }));

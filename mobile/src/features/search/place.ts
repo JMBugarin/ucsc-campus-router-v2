@@ -19,7 +19,7 @@ export type Place = {
   readonly point: GeoPoint | null;
   /** A residence hall or apartment building: walked to as a whole, never resolved as a class location. */
   readonly isHousing: boolean;
-  /** Shown under the name in search results and on the place card. */
+  /** Shown under the name in search results and on the page of the place. */
   readonly subtitle: string | null;
   /** METRO's ids for a bus stop, which shows its next buses. Like a dorm, it is walked to as a whole. */
   readonly stops?: readonly string[];
@@ -55,7 +55,7 @@ export function placeFromStop(s: BusStop): Place {
   return place({
     buildingId: s.id,
     buildingName: s.name,
-    label: `${s.name} bus stop`,
+    label: `${s.name} stop`,
     query: s.name,
     point: s.point,
     subtitle: 'Santa Cruz METRO',

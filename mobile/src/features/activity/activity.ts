@@ -49,7 +49,6 @@ function withQuery(url: string, params: Record<string, string>): string {
 }
 
 export class HttpActivitySender implements ActivitySender {
-  /** The Flutter client allowed 10 s to connect and 15 s for the answer; fetch has one limit for both. */
   static readonly timeoutMs = 25_000;
 
   constructor(

@@ -9,7 +9,7 @@ const channelId = 'class_reminders';
 // Without a group, Android 16 mutes a reminder that comes while an earlier one is still on the screen.
 const contentOf = ({ title, body }: Reminder) => ({ title, body, threadIdentifier: channelId });
 
-/** What the phone shows while the app is open: the banner and the sound, as the Flutter app's iOS defaults did. */
+/** What the phone shows while the app is open: the banner and the sound. */
 export function showRemindersInForeground(): void {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -21,7 +21,7 @@ export function showRemindersInForeground(): void {
   });
 }
 
-/** Class reminders through expo-notifications, with the Flutter app's ids, channel and wording. */
+/** Class reminders through expo-notifications, with the ids, the channel and the wording that the app has always had, so that an update plans no reminder twice. */
 export class ExpoReminderScheduler implements ReminderScheduler {
   private ready: Promise<void> | null = null;
 

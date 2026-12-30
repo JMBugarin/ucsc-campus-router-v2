@@ -39,7 +39,7 @@ async function openKresge(...platforms: [Departures, Departures]) {
   const rig = new TestRig({ transit });
   const services = await openApp(rig, 'map');
   await tapText('Bus stops');
-  await tapText('Kresge College bus stop');
+  await tapText('Kresge College stop');
   return { transit, rig, services };
 }
 const rows = () => screen.queryAllByLabelText(/^Route /).map((row) => String(row.props.accessibilityLabel));
@@ -49,7 +49,7 @@ const said = () => rows().map((row) => row.replace(/\d+:\d+ [AP]M, /, ''));
 afterEach(() => jest.restoreAllMocks());
 
 describe('a bus stop on the map', () => {
-  it('is found from the Bus stops button and shows the next buses of both sides of the road', async () => {
+  it('is found from the Bus stops row and shows the next buses of both sides of the road', async () => {
     const { transit, rig } = await openKresge(
       platform([{ minutes: 4 }, { minutes: 25, kind: 'scheduled' }]),
       platform([{ minutes: 11, route: '20', sign: 'UCSC via Coolidge' }]),
@@ -61,7 +61,7 @@ describe('a bus stop on the map', () => {
       'Route 18, Downtown via Bay, 25 min, Scheduled',
     ]);
     expect(rows()[0]).toMatch(/, \d+:\d\d [AP]M, Live$/);
-    expect(screen.getByText('Santa Cruz METRO')).toBeOnTheScreen();
+    expect(screen.getByText('Transit stop · Santa Cruz METRO')).toBeOnTheScreen();
 
     expect(screen.queryByLabelText('Bus there')).toBeNull();
     await tapText('Walk there');
@@ -77,18 +77,26 @@ describe('a bus stop on the map', () => {
     };
     await type('kresge');
     const found = screen.getAllByText(/^Kresge College/).map((t) => String(t.props.children));
-    expect(found.at(-1)).toBe('Kresge College bus stop');
-    expect(found.length).toBeGreaterThan(1);
+    const last = found.findLastIndex((name) => name.startsWith('Kresge College Academic Building'));
+    expect(found.indexOf('Kresge College stop')).toBeGreaterThan(last);
+    expect(last).toBeGreaterThanOrEqual(0);
     await type('kr');
-    expect(screen.queryByText(/bus stop$/)).toBeNull();
+    expect(screen.queryByText(/ stop$/)).toBeNull();
   });
 
-  it('is absent from a build without the transit service', async () => {
+  it('is only a place on the map in a build without the transit service', async () => {
     await openApp(new TestRig(), 'map');
     expect(screen.queryByText('Bus stops')).toBeNull();
     await fireEvent.changeText(screen.getByPlaceholderText('Search a room or building'), 'kresge');
     await settle();
-    expect(screen.queryByText(/bus stop$/)).toBeNull();
+    expect(screen.queryByText(/ stop$/)).toBeNull();
+
+    await tapLabel('Clear search');
+    await tapLabel('Transit');
+    await tapText('Kresge College stop');
+    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    expect(screen.queryByText('Next buses')).toBeNull();
+    expect(screen.queryByText('Did this get you there?')).toBeNull();
   });
 
   it('does not count toward the weekly count of rooms', async () => {
@@ -96,7 +104,7 @@ describe('a bus stop on the map', () => {
     const counted = jest.spyOn(services.activity, 'meaningfulAction');
     await tapLabel('Clear search');
     await tapText('Bus stops');
-    await tapText('Kerr Hall bus stop');
+    await tapText('Kerr Hall stop');
     expect(counted).not.toHaveBeenCalled();
   });
 
@@ -150,7 +158,7 @@ describe('asking again', () => {
     expect(said()[0]).toContain('1 min');
   });
 
-  it('stops when the card closes or another tab opens', async () => {
+  it('stops when the place closes or another tab opens', async () => {
     const { transit } = await openKresge(platform([{ minutes: 9 }]), platform([]));
     await goToTab('Today');
     const asked = transit.asked.length;
@@ -243,7 +251,7 @@ describe('asking again', () => {
     const transit = new FakeTransit();
     await openApp(new TestRig({ transit }), 'map');
     await tapText('Bus stops');
-    await tapText('Kerr Hall bus stop');
+    await tapText('Kerr Hall stop');
     expect(screen.getByText("Can't load bus times")).toBeOnTheScreen();
     transit.answers.set('1599', platform([{ minutes: 3 }]));
     await settle(pollMs);

@@ -29,7 +29,7 @@ export type ServiceOptions = {
   repository?: ScheduleRepository;
   /** Null is a build without the weekly count. */
   activitySender?: ActivitySender | null;
-  /** Null is a build without the transit service, which shows no bus stops and takes no room feedback. */
+  /** Null is a build without the transit service, which shows no bus times or Bus stops shortcut and takes no room feedback. */
   transit?: TransitClient | null;
   /** How often Today's clock ticks; null stops it (tests). */
   refreshIntervalMs?: number | null;
@@ -40,7 +40,7 @@ const once = <T>(make: () => T): (() => T) => {
   return () => (made ??= { value: make() }).value;
 };
 
-/** Everything the screens use, made once at start. It stands where the Flutter app's Riverpod providers were. */
+/** Everything the screens use, made once at start. */
 export function createServices(o: ServiceOptions) {
   const clock = o.clock ?? Date.now;
   const terms = o.terms ?? bundledTerms();

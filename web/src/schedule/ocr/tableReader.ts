@@ -1,4 +1,4 @@
-import { courseStatus, editDistance, findCourse, findDates, findDays, findTimeRange, hasClock, isNoRoom, withFriday } from './fields'
+import { courseStatus, editDistance, findCourse, findDates, findDays, findTimeRange, hasClock, isNoRoom, isSubject, withFriday } from './fields'
 import { CELL_BREAK, visualLines, VisualLine, type Token } from './layout'
 import { RawRow, type ColumnKind } from './rows'
 
@@ -51,6 +51,13 @@ function withoutField(tokens: Token[]): Token[] {
 /** The columns a header row names, left to right, with the x position of each heading. */
 const meetingWords = new Set(['class', 'meeting', 'meet', 'meets', 'lecture', 'lec', 'weekly', 'regular', 'scheduled'])
 const otherEvents = new Set(['discussion', 'disc', 'dis', 'lab', 'exam', 'final', 'midterm', 'office', 'due', 'study', 'test', 'quiz', 'deadline', 'tutoring', 'review'])
+
+export function tabLine(lines: VisualLine[], h: number): VisualLine | undefined {
+  const address = lines.findIndex((line) => line.tokens.some((t) =>
+    !t.text.includes('@') && /[a-z0-9]\.(?:edu|com|org)(?![a-z0-9])/i.test(t.text)))
+  const above = lines[address - 1]
+  return above && parts(above, h).length >= 2 && !hasClock(above.text) ? above : undefined
+}
 
 function parts(line: VisualLine, gap: number): Token[][] {
   const cells: Token[][] = []
@@ -614,6 +621,15 @@ const isComplete: Partial<Record<ColumnKind, (cell: string) => boolean>> = {
  * The column of each word. The end of a cell can reach under the next heading, and there it stays with the word before
  * it. The start of a cell can be far left of its heading, and there it comes after a complete cell and a wide gap.
  */
+function knownCode(words: Token[], h: number): boolean {
+  const [subject, number] = words
+  if (!subject || !number || subject.line !== number.line || number.left - subject.right > 0.7 * h) return false
+  const text = `${subject.text} ${number.text}`
+  const course = findCourse(text)
+  return course?.from === 0 && course.certainty === 'exact' && isSubject(course.code) &&
+    !/ 0/.test(course.code) && !hasClock(text)
+}
+
 function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
   const kinds: (ColumnKind | null)[] = []
   const indexOf = (kind: ColumnKind | null) => table.columns.findIndex((c) => c.kind === kind)
@@ -652,7 +668,7 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
     // A number can reach the Name heading in a narrow Course Name cell.
     if (before === 'course' && last && endsCourse(last.text, t.text) &&
       ((t.left - last.right < table.h && table.columns.some((c) => c.kind === 'title' && Math.abs(c.left - t.left) < 2 * table.h)) ||
-        table.free.some((x) => x.left <= t.right + table.h && x.right >= t.left - table.h))) {
+        (!hasClock(t.text) && table.free.some((x) => x.left <= t.right + table.h && x.right >= t.left - table.h)))) {
       kinds.push('course')
       continue
     }
@@ -719,6 +735,12 @@ function columnsIn(words: Token[], table: Table): (ColumnKind | null)[] {
       if (stays && gap < 0.7 * table.h) kind = before
     }
     kinds.push(kind)
+  }
+  const start = words.length > 2 && /^\d{1,3}$/.test(words[0]!.text) ? 1 : 0
+  if (kinds[start] === 'section' && table.columns.some((c) =>
+    c.kind === 'course' && words[start]!.left <= c.left + 6 * table.h) && knownCode(words.slice(start, start + 2), table.h)) {
+    kinds[start] = 'course'
+    kinds[start + 1] = 'course'
   }
   return kinds
 }
@@ -940,6 +962,7 @@ interface Match {
  */
 function meetingsWithoutClass(region: VisualLine[], table: Table, classes: Token[], reach: number): Meeting[] {
   const meetings = meetingsOf(region, table, classes, reach)
+  const roomColumn = table.columns.some((c) => c.kind === 'room')
   // a number alone is the end of the room above
   const namesRoom = ({ tokens }: VisualLine) => columnsIn(tokens, table).some((kind, i) => kind === 'room' && !ROOM_NUMBER.test(tokens[i].text))
   const rooms = region.filter(namesRoom).map((l) => l.centerY)
@@ -955,7 +978,9 @@ function meetingsWithoutClass(region: VisualLine[], table: Table, classes: Token
     for (const [i, m] of meetings.entries()) {
       const away = Math.max(m.top - centerY, centerY - m.bottom, 0)
       const options = [best[i + 1], without(next[i], m)]
-      const between = covered && m.top > previous.centerY && m.bottom < centerY - zone
+      const middle = (m.top + m.bottom) / 2
+      const between = covered && m.top > previous.centerY && m.bottom < centerY - zone &&
+        (roomColumn || middle - previous.centerY <= centerY - middle + 0.6 * table.h)
       if (!between && away <= (hasRoom(centerY) && hasRoom(m.top, m.bottom) ? 1.2 * table.h : reach)) options.push({ away: best[i].away + away, left: best[i].left })
       next.push(options.reduce((a, b) => (b.away < a.away ? b : a)))
     }
@@ -1011,9 +1036,14 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
   const number = columns.find((c) => c.kind === 'nbr')
   const probe = new Table(columns, h, [], Infinity)
   const numbers = number ? region.flatMap((line) => line.tokens.filter((t) => probe.kindOf(t) === 'nbr')) : []
-  const byCourse = columns.some((c) => c.kind === 'course') &&
+  const hasCourse = columns.some((c) => c.kind === 'course')
+  const freeNumber = hasCourse &&
     numbers.filter((t) => ID_TOKEN.test(t.text)).length * 2 <= numbers.length
-  if (number && byCourse && !headingLines.some((line) => line.tokens.some((t) =>
+  const byCourse = freeNumber || (hasCourse &&
+    region.filter((line) => parts(line, 0.6 * h).some((cell) =>
+      probe.kindOf(cell[0]!) === 'course' && (startsCourse(cell) || knownCode(cell, h)))).length >=
+    region.filter((line) => line.tokens.some((t) => probe.kindOf(t) === 'nbr' && ID_TOKEN.test(t.text))).length)
+  if (number && freeNumber && !headingLines.some((line) => line.tokens.some((t) =>
     word(t) === 'course' && number.left >= t.right && number.left - t.right < 0.8 * h))) {
     columns.splice(columns.indexOf(number), 1)
   }
@@ -1027,17 +1057,33 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
   const hidesCourse = time !== undefined && columns.length > 1 && unnamed.some((x) => x.left > columns[1].left && x.left < time.left)
   const table = new Table(columns, h, unnamed, end)
   table.free = headingLines.flatMap((line) => line.tokens).filter((t) =>
-    !columns.some((c) => !(byCourse && c.kind === 'nbr') && t.left >= c.left && t.left < (c.right ?? c.left + h)))
+    !columns.some((c) => !(freeNumber && c.kind === 'nbr') && t.left >= c.left && t.left < (c.right ?? c.left + h)))
   // A separate cell such as Final must not extend the room. A heading over room numbers can.
   const roomColumn = columns.find((c) => c.kind === 'room')
   if (roomColumn) {
-    const numbers = region.flatMap((line) => parts(line, 0.6 * h))
+    const body = region.flatMap((line) => parts(line, 0.6 * h))
+    const hasTime = columns.some((c) => c.kind === 'start') ||
+      headingLines.some((line) => line.tokens.some((t) => /time|schedule/.test(word(t))))
+    const hasDays = columns.some((c) => dayColumn(c.kind))
+    const numbers = body
       .filter((cell) => cell.length === 1 && ROOM_NUMBER.test(cell[0]!.text))
     for (const cell of headingLines.flatMap((line) => parts(line, 0.6 * h))) {
       const left = cell[0]!.left
       const right = cell.at(-1)!.right
       if (left > roomColumn.left && cell.some((t) => !isHeaderWord(word(t))) &&
-        !numbers.some((n) => n[0]!.left < right && n[0]!.right > left)) table.unknown.push({ left, right })
+        !numbers.some((n) => n[0]!.left < right && n[0]!.right > left)) {
+        const below = body.filter((part) => part[0]!.left < right && part.at(-1)!.right > left)
+        const meetings = below.filter((part) => {
+          if (!hasTime && hasClock(part[0]!.text)) return true
+          if (hasDays) return false
+          const text = part.map((t) => t.text).join(' ')
+          const days = findDays(text)
+          return days?.from === 0 && days.to === text.length
+        })
+        if (below.length >= 2 && meetings.length * 2 >= below.length &&
+          !cell.some((t) => otherEvents.has(word(t)) || word(t) === 'oh')) continue
+        table.unknown.push({ left, right })
+      }
     }
   }
   const classes = rowAnchors(region, table, byCourse)
@@ -1182,6 +1228,9 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
       row.cells.set('course', above.cells.get('course')!)
       row.guessedCourse = true
     }
+    const prior = cells[k - 1]
+    if (prior?.size === 1 && prior.has('course') && row.cells.has('nbr') &&
+      anchors[k]!.y - anchors[k - 1]!.y < 1.9 * h) row.guessedCourse = true
     above = row
     moveTimeSuffix(row, cells[k], previous)
     // A wrapped building can lose its number below the row, or to a separate number column.

@@ -1,0 +1,5903 @@
+[
+ {
+  "id": "college-nine",
+  "name": "College Nine",
+  "kind": "college",
+  "lat": 37.00225,
+  "lon": -122.058367,
+  "aliases": [
+   "College 9",
+   "Nine",
+   "C9"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "cowell-college",
+  "name": "Cowell College",
+  "kind": "college",
+  "lat": 36.997381,
+  "lon": -122.053471,
+  "aliases": [
+   "Cowell"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "crown-college",
+  "name": "Crown College",
+  "kind": "college",
+  "lat": 37.000273,
+  "lon": -122.054696,
+  "aliases": [
+   "Crown"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "john-r-lewis-college",
+  "name": "John R. Lewis College",
+  "kind": "college",
+  "lat": 37.000784,
+  "lon": -122.058725,
+  "aliases": [
+   "College Ten",
+   "College 10",
+   "Lewis",
+   "Ten",
+   "JRL",
+   "C10"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "kresge-college",
+  "name": "Kresge College",
+  "kind": "college",
+  "lat": 36.997901,
+  "lon": -122.065953,
+  "aliases": [
+   "Kresge"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "merrill-college",
+  "name": "Merrill College",
+  "kind": "college",
+  "lat": 36.99961,
+  "lon": -122.053469,
+  "aliases": [
+   "Merrill"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "oakes-college",
+  "name": "Oakes College",
+  "kind": "college",
+  "lat": 36.990054,
+  "lon": -122.062971,
+  "aliases": [
+   "Oakes"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "porter-college",
+  "name": "Porter College",
+  "kind": "college",
+  "lat": 36.994354,
+  "lon": -122.065488,
+  "aliases": [
+   "Porter"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "rachel-carson-college",
+  "name": "Rachel Carson College",
+  "kind": "college",
+  "lat": 36.991581,
+  "lon": -122.064879,
+  "aliases": [
+   "Carson",
+   "Rachel Carson",
+   "RCC",
+   "College Eight",
+   "College 8",
+   "C8"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "stevenson-college",
+  "name": "Stevenson College",
+  "kind": "college",
+  "lat": 36.997244,
+  "lon": -122.05208,
+  "aliases": [
+   "Stevenson"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "biomedical-sciences",
+  "name": "Biomedical Sciences",
+  "kind": "academic",
+  "lat": 36.999792,
+  "lon": -122.061129,
+  "aliases": [
+   "Biomed Sci",
+   "Biomed"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "classroom-unit",
+  "name": "Classroom Unit",
+  "kind": "academic",
+  "lat": 36.997931,
+  "lon": -122.056842,
+  "aliases": [
+   "Class Unit",
+   "ClassroomUnit"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "communications-building",
+  "name": "Communications Building",
+  "kind": "academic",
+  "subtitle": "Science and Engineering Hill",
+  "lat": 37.000718,
+  "lon": -122.061001,
+  "aliases": [
+   "Communications",
+   "Communications Bldg"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-classroom",
+  "name": "Cowell Classroom (Cowell 131)",
+  "kind": "academic",
+  "lat": 36.997208,
+  "lon": -122.053742,
+  "aliases": [
+   "Cowell Classroom",
+   "Cowell 131",
+   "Cowell Clrm"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "cowell-academic",
+  "name": "Cowell College Academic Building",
+  "kind": "academic",
+  "lat": 36.997339,
+  "lon": -122.053409,
+  "aliases": [
+   "Cowell College Academic",
+   "Cowell Academic",
+   "Cowell Acad",
+   "Cowell"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "cowell-com",
+  "name": "Cowell Com (facility 1C)",
+  "kind": "academic",
+  "lat": 36.997339,
+  "lon": -122.053409,
+  "aliases": [
+   "Cowell Com"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "crown-classroom",
+  "name": "Crown College Classroom Building",
+  "kind": "academic",
+  "lat": 37.00005,
+  "lon": -122.054827,
+  "aliases": [
+   "Crown Classroom",
+   "Crown College Classroom",
+   "Crown Clrm",
+   "Crown"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "digital-arts-research-center",
+  "name": "Digital Arts Research Center",
+  "kind": "academic",
+  "lat": 36.993883,
+  "lon": -122.060563,
+  "aliases": [
+   "DARC"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "earth-marine-sciences",
+  "name": "Earth & Marine Sciences",
+  "kind": "academic",
+  "lat": 36.997875,
+  "lon": -122.059621,
+  "aliases": [
+   "Earth and Marine Sciences",
+   "Earth Marine Sciences",
+   "Earth and Marine Sci",
+   "Earth Marine Sci",
+   "Earth and Mar Sci",
+   "EMS",
+   "Earth&Marine",
+   "E&MS"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "elena-baskin-building-a",
+  "name": "Elena Baskin Building A",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.993783,
+  "lon": -122.05763,
+  "aliases": [
+   "Elena Baskin A",
+   "Elena Baskin Bldg A",
+   "Elena Baskin Unit A"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "elena-baskin-building-c",
+  "name": "Elena Baskin Building C",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.99393,
+  "lon": -122.057951,
+  "aliases": [
+   "Elena Baskin Bldg C",
+   "Elena Baskin C",
+   "E Baskin Woodshop",
+   "Elena Baskin Unit C"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "elena-baskin-building-f",
+  "name": "Elena Baskin Building F",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.995333,
+  "lon": -122.063215,
+  "aliases": [
+   "Elena Baskin Bldg F",
+   "Elena Baskin F",
+   "Elena Baskin Unit F"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "elena-baskin-building-g",
+  "name": "Elena Baskin Building G",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.994233,
+  "lon": -122.059993,
+  "aliases": [
+   "Elena Baskin Bldg G",
+   "Elena Baskin G",
+   "Elena Baskin Unit G"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "elena-baskin-building-i",
+  "name": "Elena Baskin Building I",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.99517,
+  "lon": -122.062015,
+  "aliases": [
+   "Elena Baskin Bldg I",
+   "Elena Baskin I",
+   "Elena Baskin Unit I"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "elena-baskin-building-j",
+  "name": "Elena Baskin Building J",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.994537,
+  "lon": -122.060884,
+  "aliases": [
+   "Elena Baskin Bldg J",
+   "Elena Baskin J",
+   "Elena Baskin Unit J"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "elena-baskin-building-l",
+  "name": "Elena Baskin Building L",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.993627,
+  "lon": -122.058641,
+  "aliases": [
+   "Elena Baskin Bldg L",
+   "Elena Baskin L",
+   "Elena Baskin Unit L"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "elena-baskin-building-m",
+  "name": "Elena Baskin Building M",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.994456,
+  "lon": -122.060622,
+  "aliases": [
+   "Elena Baskin Bldg M",
+   "Elena Baskin M",
+   "Elena Baskin Unit M"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "elena-baskin-building-p",
+  "name": "Elena Baskin Building P",
+  "kind": "academic",
+  "subtitle": "Elena Baskin Visual Arts Center",
+  "lat": 36.994862,
+  "lon": -122.060667,
+  "aliases": [
+   "Elena Baskin Bldg P",
+   "Elena Baskin P",
+   "Elena Baskin Unit P"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "engineering-2",
+  "name": "Engineering 2",
+  "kind": "academic",
+  "lat": 37.000982,
+  "lon": -122.062996,
+  "aliases": [
+   "Engr 2",
+   "Eng 2",
+   "Engineer 2",
+   "E2"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "gamelan-studio",
+  "name": "Gamelan Studio",
+  "kind": "academic",
+  "subtitle": "Music Center Neighborhood",
+  "lat": 36.993523,
+  "lon": -122.061001,
+  "aliases": [
+   "Music Center Gamelan Studio"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "hahn-art-facility",
+  "name": "Hahn Art Facility",
+  "kind": "academic",
+  "subtitle": "Stevenson College",
+  "lat": 36.998118,
+  "lon": -122.053401,
+  "aliases": [
+   "Art East"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "humanities-1",
+  "name": "Humanities 1",
+  "kind": "academic",
+  "lat": 36.99798,
+  "lon": -122.054677,
+  "aliases": [
+   "Humanities Bldg 1",
+   "Hum 1"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "humanities-and-social-sciences",
+  "name": "Humanities and Social Sciences",
+  "kind": "academic",
+  "lat": 36.998417,
+  "lon": -122.0549,
+  "aliases": [
+   "Humanities 2",
+   "Hum 2",
+   "Hum & Soc Sci",
+   "H&SS",
+   "HSS"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "humanities-auditorium",
+  "name": "Humanities Auditorium",
+  "kind": "academic",
+  "subtitle": "Humanities Center",
+  "lat": 36.998723,
+  "lon": -122.055491,
+  "aliases": [
+   "Hum Aud",
+   "Hum Auditorium",
+   "Humanities Aud"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "humanities-lecture-hall",
+  "name": "Humanities Lecture Hall",
+  "kind": "academic",
+  "lat": 36.998434,
+  "lon": -122.054506,
+  "aliases": [
+   "Humanities Lecture",
+   "Hum Lecture Hall",
+   "Hum Lec Hall",
+   "Hum Lecture",
+   "Humn Lecture Hall"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "interdisciplinary-sciences",
+  "name": "Interdisciplinary Sciences Building",
+  "kind": "academic",
+  "lat": 36.998651,
+  "lon": -122.059849,
+  "aliases": [
+   "Interdisciplinary Sciences",
+   "Interdisc Sci",
+   "ISB"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "baskin-auditorium",
+  "name": "Jack Baskin Auditorium",
+  "kind": "academic",
+  "lat": 37.00023,
+  "lon": -122.062377,
+  "aliases": [
+   "Baskin Auditorium",
+   "J Bask Aud",
+   "BA",
+   "Baskin Aud"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "baskin-engineering",
+  "name": "Jack Baskin Engineering",
+  "kind": "academic",
+  "lat": 37.000381,
+  "lon": -122.063202,
+  "aliases": [
+   "Baskin Engineering",
+   "Baskin Engr",
+   "J Baskin Engr",
+   "Jack Baskin Engr",
+   "Baskin Eng",
+   "Bask Engr",
+   "BE",
+   "B Eng"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "kresge-academic",
+  "name": "Kresge College Academic Building",
+  "kind": "academic",
+  "lat": 36.998975,
+  "lon": -122.066254,
+  "aliases": [
+   "Kresge College Academic",
+   "Kresge Academic",
+   "Kresge Acad",
+   "Kresge"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "kresge-college-annex-building-b",
+  "name": "Kresge College Annex Building B",
+  "kind": "academic",
+  "subtitle": "Kresge College",
+  "lat": 36.997806,
+  "lon": -122.067433,
+  "aliases": [
+   "Kresge Annex B",
+   "Kresge Annex Bldg B",
+   "Kresge Annex Building B",
+   "Kresge College Annex B",
+   "Kresge College Annex Bldg B",
+   "Annex B",
+   "Annex Bldg B"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-classroom-building",
+  "name": "Kresge College Classroom Building",
+  "kind": "academic",
+  "subtitle": "Kresge College",
+  "lat": 36.997536,
+  "lon": -122.064684,
+  "aliases": [
+   "Kresge Classroom",
+   "Kresge Classroom Bldg",
+   "Kresge Classroom Building",
+   "Kresge Clrm",
+   "Kresge Clrm Bldg",
+   "Kresge Clrm Building",
+   "Kresge College Classroom",
+   "Kresge College Classroom Bldg",
+   "Kresge College Clrm",
+   "Kresge College Clrm Bldg",
+   "Kresge College Clrm Building"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "media-theater",
+  "name": "Media Theater",
+  "kind": "academic",
+  "lat": 36.995234,
+  "lon": -122.061669,
+  "aliases": [
+   "Performing Arts Media Theater"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "merrill-academic",
+  "name": "Merrill Academic Building",
+  "kind": "academic",
+  "lat": 36.999636,
+  "lon": -122.053526,
+  "aliases": [
+   "Merrill Academic",
+   "Merrill Acad Bldg",
+   "Merrill Acad",
+   "Merrill"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "music-center",
+  "name": "Music Center",
+  "kind": "academic",
+  "lat": 36.99319,
+  "lon": -122.059799,
+  "aliases": [
+   "Music Ctr"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "nat-sci-paleo-magnetic-lab",
+  "name": "Nat Sci Paleo-Magnetic Lab",
+  "kind": "academic",
+  "subtitle": "Science and Engineering Hill",
+  "lat": 37.001881,
+  "lon": -122.062112,
+  "aliases": [
+   "Paleo-Magnetic Lab",
+   "Surge #2",
+   "Surge 2",
+   "Paleomagnetic Laboratory",
+   "Paleomagnetic Lab"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "natural-sciences-2",
+  "name": "Natural Sciences 2",
+  "kind": "academic",
+  "lat": 36.998549,
+  "lon": -122.06048,
+  "aliases": [
+   "Natural Sci 2",
+   "Nat Sci 2",
+   "NS2",
+   "NS 2"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "natural-sciences-2-annex",
+  "name": "Natural Sciences 2 Annex",
+  "kind": "academic",
+  "lat": 36.99851,
+  "lon": -122.061117,
+  "aliases": [
+   "Nat Sci 2 Annex",
+   "Nat Sci Annex",
+   "NS2 Annex",
+   "N. Sci Annex"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "oakes-academic",
+  "name": "Oakes Academic Building",
+  "kind": "academic",
+  "lat": 36.989828,
+  "lon": -122.062844,
+  "aliases": [
+   "Oakes Academic Administrative Building",
+   "Oakes Academic",
+   "Oakes Acad",
+   "Oakes"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "physical-sciences",
+  "name": "Physical Sciences Building",
+  "kind": "academic",
+  "lat": 36.999599,
+  "lon": -122.061923,
+  "aliases": [
+   "Physical Sciences",
+   "Phys Sci Bldg",
+   "Phys Sci",
+   "PhysSciences"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "porter-academic",
+  "name": "Porter Academic Building",
+  "kind": "academic",
+  "lat": 36.994011,
+  "lon": -122.065396,
+  "aliases": [
+   "Porter Academic",
+   "Porter Acad",
+   "Porter"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "carson-academic",
+  "name": "Rachel Carson College Academic Building",
+  "kind": "academic",
+  "lat": 36.991805,
+  "lon": -122.064494,
+  "aliases": [
+   "Rachel Carson Academic",
+   "Carson Academic",
+   "Carson Acad",
+   "R Carson Acad",
+   "Carson",
+   "Rachel Carson"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "sinsheimer-laboratories",
+  "name": "Sinsheimer Laboratories",
+  "kind": "academic",
+  "subtitle": "Science and Engineering Hill",
+  "lat": 36.998806,
+  "lon": -122.061898,
+  "aliases": [
+   "Sinsheimer Lab",
+   "Sinsheimer Labs",
+   "Natural Sciences 3",
+   "Nat Sci 3",
+   "Nat Sciences 3",
+   "Natural Sci 3",
+   "NS3"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "social-sciences-1",
+  "name": "Social Sciences 1",
+  "kind": "academic",
+  "lat": 37.002258,
+  "lon": -122.058076,
+  "aliases": [
+   "Social Sci 1",
+   "Soc Sci 1",
+   "SS1",
+   "SS 1",
+   "Social Science 1"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "social-sciences-2",
+  "name": "Social Sciences 2",
+  "kind": "academic",
+  "lat": 37.001665,
+  "lon": -122.058871,
+  "aliases": [
+   "Social Sci 2",
+   "Soc Sci 2",
+   "SS2",
+   "SS 2",
+   "Social Science 2"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "stevenson-academic",
+  "name": "Stevenson Academic Building",
+  "kind": "academic",
+  "lat": 36.997208,
+  "lon": -122.05189,
+  "aliases": [
+   "Stevenson Academic Administration Building",
+   "Stevenson Academic",
+   "Stevenson Acad",
+   "Steven Acad",
+   "Stevenson"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "theater-arts-b-drama",
+  "name": "Theater Arts B Drama",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.994619,
+  "lon": -122.061357,
+  "aliases": [
+   "Theater Arts B",
+   "Theater Arts Unit B"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "theater-arts-c-studio",
+  "name": "Theater Arts C Studio",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.995075,
+  "lon": -122.062069,
+  "aliases": [
+   "Theater Arts C",
+   "Theater Arts Unit C"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "theater-arts-d-student-production",
+  "name": "Theater Arts D Student Production",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.994358,
+  "lon": -122.05999,
+  "aliases": [
+   "Theater Arts D",
+   "Theater Arts Unit D"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "theater-arts-e-classroom",
+  "name": "Theater Arts E Classroom",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.994861,
+  "lon": -122.061386,
+  "aliases": [
+   "Theater Arts E Clrm",
+   "Theater Arts E",
+   "Theater Arts Unit E"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "theater-arts-foundry",
+  "name": "Theater Arts Foundry",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.995383,
+  "lon": -122.062081,
+  "aliases": [],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "theater-arts-h-2nd-stage",
+  "name": "Theater Arts H 2nd Stage",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.994619,
+  "lon": -122.061743,
+  "aliases": [
+   "Theater Arts H",
+   "Theater Arts Unit H"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "theater-arts-l-experimental-theater",
+  "name": "Theater Arts L Experimental Theater",
+  "kind": "academic",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.995295,
+  "lon": -122.062092,
+  "aliases": [
+   "Experimental Theater",
+   "Theater Arts L",
+   "Theater Arts Unit L"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "thimann-labs",
+  "name": "Thimann Labs",
+  "kind": "academic",
+  "lat": 36.998144,
+  "lon": -122.06203,
+  "aliases": [
+   "Thimann Lab",
+   "Thimann Laboratories"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "thimann-lecture-hall",
+  "name": "Thimann Lecture Hall",
+  "kind": "academic",
+  "lat": 36.998044,
+  "lon": -122.061337,
+  "aliases": [
+   "Thimann Lecture",
+   "Thimann Lec",
+   "Thim Lecture",
+   "Thimann Hall"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "visual-arts-research-facility",
+  "name": "Visual Arts Research Facility",
+  "kind": "academic",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991606,
+  "lon": -122.061771,
+  "aliases": [],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-college-library",
+  "name": "Cowell College Library",
+  "kind": "library",
+  "subtitle": "Cowell College",
+  "lat": 36.996769,
+  "lon": -122.053156,
+  "aliases": [
+   "Cowell College Lib",
+   "Cowell Lib",
+   "Cowell Library",
+   "Page Smith Gallery"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-college-library",
+  "name": "Crown College Library",
+  "kind": "library",
+  "subtitle": "Crown College",
+  "lat": 36.999561,
+  "lon": -122.054182,
+  "aliases": [
+   "Crown College Lib",
+   "Crown Lib",
+   "Crown Library"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-library",
+  "name": "Kresge College Library",
+  "kind": "library",
+  "subtitle": "Kresge College",
+  "lat": 36.998534,
+  "lon": -122.067382,
+  "aliases": [
+   "Kresge College Lib",
+   "Kresge Lib",
+   "Kresge Library"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "mchenry-library",
+  "name": "McHenry Library",
+  "kind": "library",
+  "lat": 36.99572,
+  "lon": -122.058931,
+  "aliases": [
+   "McHenry Lib",
+   "McHenry",
+   "Library",
+   "Main Library"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "merrill-college-library",
+  "name": "Merrill College Library",
+  "kind": "library",
+  "subtitle": "Merrill College",
+  "lat": 36.999345,
+  "lon": -122.053213,
+  "aliases": [
+   "Merrill College Lib",
+   "Merrill Lib",
+   "Merrill Library",
+   "Casa Latina",
+   "Merrill College Casa Latina",
+   "Merrill Casa Latina"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "page-smith-library",
+  "name": "Page Smith Library",
+  "kind": "library",
+  "lat": 36.996893,
+  "lon": -122.053573,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "science-engineering-library",
+  "name": "Science & Engineering Library",
+  "kind": "library",
+  "lat": 36.999121,
+  "lon": -122.060771,
+  "aliases": [
+   "Science and Engineering Library",
+   "Sci and Engr Library",
+   "Sci Engr Library",
+   "SEL",
+   "Sci & Engr Library",
+   "S&E Library",
+   "SE Library",
+   "Science Library"
+  ],
+  "source": "ucsc-dataset"
+ },
+ {
+  "id": "stevenson-college-library",
+  "name": "Stevenson College Library",
+  "kind": "library",
+  "subtitle": "Stevenson College",
+  "lat": 36.997775,
+  "lon": -122.05367,
+  "aliases": [
+   "Stevenson College Lib",
+   "Stevenson Lib",
+   "Stevenson Library"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "stevenson-library",
+  "name": "Stevenson Library",
+  "kind": "library",
+  "lat": 36.997066,
+  "lon": -122.051482,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "banana-joe-s-n497392843",
+  "name": "Banana Joe's",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.999972,
+  "lon": -122.05442,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "blue-note-caf-n3227028668",
+  "name": "Blue Note Café",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.991695,
+  "lon": -122.068525,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "bowls-by-cafe-brasil-n1286979143",
+  "name": "Bowls by Cafe Brasil",
+  "kind": "dining",
+  "lat": 36.994215,
+  "lon": -122.065814,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "cafe-iveta-n395037306",
+  "name": "Cafe Iveta",
+  "kind": "dining",
+  "lat": 36.998087,
+  "lon": -122.055802,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "cowell-coffee-shop-n821295759",
+  "name": "Cowell Coffee Shop",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.997118,
+  "lon": -122.053148,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "crown-merrill-dining-commons",
+  "name": "Crown/Merrill Dining Commons",
+  "kind": "dining",
+  "lat": 37.000133,
+  "lon": -122.054402,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "crown-merrill-dining-hall-n1951380221",
+  "name": "Crown/Merrill Dining Hall",
+  "kind": "dining",
+  "lat": 37.000148,
+  "lon": -122.054415,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "cruz-n-gourmet-food-truck-n6456721963",
+  "name": "Cruz N Gourmet Food Truck",
+  "kind": "dining",
+  "lat": 36.999157,
+  "lon": -122.062193,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "global-village-caf-by-amazon-juices-n2364340621",
+  "name": "Global Village Café by Amazon Juices",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.996056,
+  "lon": -122.059297,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "nine-and-ten-dining-commons-n497392046",
+  "name": "Nine & Ten Dining Commons",
+  "kind": "dining",
+  "lat": 37.000796,
+  "lon": -122.057898,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "oakes-caf-n2187585342",
+  "name": "Oakes Café",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.989251,
+  "lon": -122.063269,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "perk-coffee-bar-n2315312284",
+  "name": "Perk Coffee Bar",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.997946,
+  "lon": -122.059964,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "perk-coffee-bar-at-baskin-n2315312282",
+  "name": "Perk Coffee Bar at Baskin",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 37.00051,
+  "lon": -122.063114,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "perk-coffee-bar-at-physical-sciences-n2315312286",
+  "name": "Perk Coffee Bar at Physical Sciences",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.99949,
+  "lon": -122.061751,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "porter-c-building-dining-commons",
+  "name": "Porter \"C\" Building (Dining Commons)",
+  "kind": "dining",
+  "lat": 36.994305,
+  "lon": -122.066032,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "porter-kresge-dining-hall-n1951380224",
+  "name": "Porter/Kresge Dining Hall",
+  "kind": "dining",
+  "lat": 36.994269,
+  "lon": -122.066074,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "rachel-carson-college-dining-commons",
+  "name": "Rachel Carson College Dining Commons",
+  "kind": "dining",
+  "lat": 36.991934,
+  "lon": -122.065037,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "rachel-carson-oakes-dining-hall-n1951380220",
+  "name": "Rachel Carson/Oakes Dining Hall",
+  "kind": "dining",
+  "lat": 36.991626,
+  "lon": -122.065411,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "redwood-free-market-n1951380222",
+  "name": "Redwood Free Market",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.991565,
+  "lon": -122.064404,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "stevenson-coffee-house-n496255823",
+  "name": "Stevenson Coffee House",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 36.997333,
+  "lon": -122.052319,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "stevenson-cowell-dining-hall-w68148717",
+  "name": "Stevenson/Cowell Dining Hall",
+  "kind": "dining",
+  "lat": 36.99684,
+  "lon": -122.053033,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "terra-fresca-restaurant-n2013538192",
+  "name": "Terra Fresca Restaurant",
+  "kind": "dining",
+  "lat": 37.000673,
+  "lon": -122.05778,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "terry-freitas-caf-n3099104539",
+  "name": "Terry Freitas Café",
+  "kind": "dining",
+  "subtitle": "Café",
+  "lat": 37.000346,
+  "lon": -122.057947,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "village-dining-n3227028669",
+  "name": "Village Dining",
+  "kind": "dining",
+  "lat": 36.98865,
+  "lon": -122.055042,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "vivas-organic-mexican-grill-w380886719",
+  "name": "Vivas Organic Mexican Grill",
+  "kind": "dining",
+  "lat": 37.000199,
+  "lon": -122.053382,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "academic-resource-center-multipurpose-building",
+  "name": "Academic Resource Center Multipurpose Building",
+  "kind": "landmark",
+  "subtitle": "Central Core",
+  "lat": 36.9942,
+  "lon": -122.059221,
+  "aliases": [
+   "Acad Resource Center Multipurpose",
+   "Acad Resource Center Multipurpose Bldg",
+   "Acad Resource Center Multipurpose Building",
+   "Academic Resource Center Multipurpose",
+   "Academic Resource Center Multipurpose Bldg",
+   "ARC Multipurpose Building",
+   "ARC Multipurpose",
+   "ARC Multipurpose Bldg",
+   "Student Press Center"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "academic-resources-center",
+  "name": "Academic Resources Center",
+  "kind": "landmark",
+  "lat": 36.9943,
+  "lon": -122.059355,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "athletics-and-recreation-activities-building",
+  "name": "Athletics & Recreation Activities Building",
+  "kind": "landmark",
+  "subtitle": "OPERS Eastside",
+  "lat": 36.9939,
+  "lon": -122.055116,
+  "aliases": [
+   "Athletics & Recreation Activities",
+   "Athletics & Recreation Activities Bldg",
+   "East Fieldhouse Activities",
+   "OPERS Multipurpose Building",
+   "OPERS Multipurpose",
+   "OPERS Multipurpose Bldg"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "athletics-and-recreation-fitness-center",
+  "name": "Athletics & Recreation Fitness Center",
+  "kind": "landmark",
+  "subtitle": "OPERS Eastside",
+  "lat": 36.99367,
+  "lon": -122.054817,
+  "aliases": [
+   "OPERS Fitness Center",
+   "Fitness Center",
+   "Wellness Center"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "athletics-and-recreation-tennis-building",
+  "name": "Athletics & Recreation Tennis Building",
+  "kind": "landmark",
+  "subtitle": "OPERS Eastside",
+  "lat": 36.995513,
+  "lon": -122.057694,
+  "aliases": [
+   "Athletics & Recreation Tennis",
+   "Athletics & Recreation Tennis Bldg",
+   "OPERS Tennis"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "baskin-plaza",
+  "name": "Baskin Plaza",
+  "kind": "landmark",
+  "subtitle": "Plaza",
+  "lat": 37.000732,
+  "lon": -122.062842,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "bay-tree-bookstore",
+  "name": "Bay Tree Bookstore",
+  "kind": "landmark",
+  "subtitle": "Quarry Plaza",
+  "lat": 36.997905,
+  "lon": -122.055222,
+  "aliases": [],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cantu-glbti-resource-center",
+  "name": "Cantu GLBTI Resource Center",
+  "kind": "landmark",
+  "lat": 37.000536,
+  "lon": -122.053939,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "center-for-adaptive-optics",
+  "name": "Center for Adaptive Optics",
+  "kind": "landmark",
+  "lat": 36.998196,
+  "lon": -122.06049,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "cowell-college-commons",
+  "name": "Cowell College Commons",
+  "kind": "landmark",
+  "subtitle": "Cowell College",
+  "lat": 36.997024,
+  "lon": -122.052875,
+  "aliases": [
+   "Cowell Commons",
+   "Cowell Coffee Shop",
+   "Eloise Pickard Smith Gallery"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-student-health-center",
+  "name": "Cowell Student Health Center",
+  "kind": "landmark",
+  "lat": 36.999546,
+  "lon": -122.057577,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "east-field-house",
+  "name": "East Field House",
+  "kind": "landmark",
+  "subtitle": "OPERS Eastside",
+  "lat": 36.994495,
+  "lon": -122.054996,
+  "aliases": [],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "east-gym",
+  "name": "East Gym",
+  "kind": "landmark",
+  "lat": 36.994562,
+  "lon": -122.054894,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "eloise-pickard-smith-gallery",
+  "name": "Eloise Pickard Smith Gallery",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.997054,
+  "lon": -122.05291,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "environmental-health-and-safety-facility",
+  "name": "Environmental Health and Safety Facility",
+  "kind": "landmark",
+  "subtitle": "North Campus",
+  "lat": 36.996249,
+  "lon": -122.063194,
+  "aliases": [
+   "EH&S Facility"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "experimental-theater",
+  "name": "eXperimental Theater",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.995267,
+  "lon": -122.061963,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "fieldhouse-west",
+  "name": "Fieldhouse West",
+  "kind": "landmark",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991573,
+  "lon": -122.064682,
+  "aliases": [
+   "West Fieldhouse",
+   "West Field House"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "graduate-commons",
+  "name": "Graduate Commons",
+  "kind": "landmark",
+  "subtitle": "Quarry Plaza",
+  "lat": 36.998154,
+  "lon": -122.055778,
+  "aliases": [
+   "Joe's",
+   "Joe's Pizza",
+   "Iveta"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "hahn-student-services",
+  "name": "Hahn Student Services",
+  "kind": "landmark",
+  "lat": 36.996085,
+  "lon": -122.057031,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "humanities-plaza",
+  "name": "Humanities Plaza",
+  "kind": "landmark",
+  "subtitle": "Plaza",
+  "lat": 36.99836,
+  "lon": -122.05471,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "kerr-hall",
+  "name": "Kerr Hall",
+  "kind": "landmark",
+  "lat": 36.996983,
+  "lon": -122.062017,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "kresge-college-academic-center",
+  "name": "Kresge College Academic Center",
+  "kind": "landmark",
+  "subtitle": "Kresge College",
+  "lat": 36.998702,
+  "lon": -122.065244,
+  "aliases": [
+   "Kresge Acad Center",
+   "Kresge Academic Center",
+   "Kresge College Acad Center",
+   "Owl's Nest",
+   "Kresge Owl's Nest"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-lounge",
+  "name": "Kresge College Lounge",
+  "kind": "landmark",
+  "subtitle": "Kresge College",
+  "lat": 36.997085,
+  "lon": -122.065731,
+  "aliases": [
+   "Kresge Lounge",
+   "Kresge College Triplets",
+   "Kresge Triplets"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-plaza",
+  "name": "Kresge Plaza",
+  "kind": "landmark",
+  "subtitle": "Plaza",
+  "lat": 36.997378,
+  "lon": -122.066761,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "linguistics-learning-center",
+  "name": "Linguistics Learning Center",
+  "kind": "landmark",
+  "lat": 36.99789,
+  "lon": -122.050719,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "merrill-college-common",
+  "name": "Merrill College Common",
+  "kind": "landmark",
+  "subtitle": "Merrill College",
+  "lat": 37.001274,
+  "lon": -122.057281,
+  "aliases": [
+   "Merrill Common",
+   "Merrill Commons",
+   "Baobob Lounge",
+   "Merrill Baobob Lounge"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "merrill-college-faculty-common",
+  "name": "Merrill College Faculty Common",
+  "kind": "landmark",
+  "subtitle": "Merrill College",
+  "lat": 36.999823,
+  "lon": -122.05492,
+  "aliases": [
+   "Merrill Faculty Common",
+   "Merrill Lounge"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "merrill-college-plaza",
+  "name": "Merrill College Plaza",
+  "kind": "landmark",
+  "subtitle": "Merrill College",
+  "lat": 37.000134,
+  "lon": -122.053256,
+  "aliases": [
+   "Merrill Plaza"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "merrill-college-recreation-room",
+  "name": "Merrill College Recreation Room",
+  "kind": "landmark",
+  "subtitle": "Merrill College",
+  "lat": 37.00108,
+  "lon": -122.055459,
+  "aliases": [
+   "Merrill Recreation Room",
+   "Cantu Queer Center",
+   "Merrill Rec Building",
+   "Merrill Rec",
+   "Merrill Rec Bldg",
+   "GLBTI"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "merrill-garden-house",
+  "name": "Merrill Garden House",
+  "kind": "landmark",
+  "subtitle": "Merrill College",
+  "lat": 36.99994,
+  "lon": -122.05457,
+  "aliases": [
+   "Garden House",
+   "Chadwick Garden Chalet",
+   "Up-Farm Chalet",
+   "Merrill Garden Chalet"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "merrill-ming-ong-computer-lab",
+  "name": "Merrill Ming Ong Computer Lab",
+  "kind": "landmark",
+  "subtitle": "Merrill College",
+  "lat": 37.000297,
+  "lon": -122.054219,
+  "aliases": [
+   "Ming Ong Computer Lab"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "oakes-college-tutorial-commons",
+  "name": "Oakes College Tutorial Commons",
+  "kind": "landmark",
+  "subtitle": "Oakes College",
+  "lat": 36.989363,
+  "lon": -122.063517,
+  "aliases": [
+   "Oakes Tutorial Commons",
+   "Tutorial Commons",
+   "Oakes Café",
+   "Oakes Learning Center"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "opers-office-of-physical-education-recreation-and-sports",
+  "name": "OPERS (Office of Physical Education, Recreation and Sports)",
+  "kind": "landmark",
+  "lat": 36.995035,
+  "lon": -122.054089,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "porter-stage",
+  "name": "Porter Stage",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.994749,
+  "lon": -122.065528,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "quarry-amphitheater",
+  "name": "Quarry Amphitheater",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.998798,
+  "lon": -122.056606,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "quarry-plaza",
+  "name": "Quarry Plaza",
+  "kind": "landmark",
+  "subtitle": "Plaza",
+  "lat": 36.998005,
+  "lon": -122.055694,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "recital-hall",
+  "name": "Recital Hall",
+  "kind": "landmark",
+  "lat": 36.993048,
+  "lon": -122.060743,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "redwood-building",
+  "name": "Redwood Building",
+  "kind": "landmark",
+  "lat": 36.997543,
+  "lon": -122.056018,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "science-hill",
+  "name": "Science Hill",
+  "kind": "landmark",
+  "subtitle": "Area",
+  "lat": 36.998823,
+  "lon": -122.061171,
+  "aliases": [
+   "Sci Hill"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "second-stage",
+  "name": "Second Stage",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.994653,
+  "lon": -122.061866,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "sinsheimer-stanley-festival-glen",
+  "name": "Sinsheimer-Stanley Festival Glen",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.995651,
+  "lon": -122.062164,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "stevenson-college-commons",
+  "name": "Stevenson College Commons",
+  "kind": "landmark",
+  "subtitle": "Stevenson College",
+  "lat": 36.997074,
+  "lon": -122.052197,
+  "aliases": [
+   "Stevenson Commons",
+   "Stevenson Event Center",
+   "Stevenson Activity Center",
+   "Stevenson Dining Commons"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "stevenson-event-center",
+  "name": "Stevenson Event Center",
+  "kind": "landmark",
+  "subtitle": "Arts",
+  "lat": 36.996985,
+  "lon": -122.052306,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "student-union",
+  "name": "Student Union",
+  "kind": "landmark",
+  "subtitle": "Quarry Plaza",
+  "lat": 36.998061,
+  "lon": -122.056489,
+  "aliases": [],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "theater-arts-a-main-stage",
+  "name": "Theater Arts A Main Stage",
+  "kind": "landmark",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.994741,
+  "lon": -122.062376,
+  "aliases": [
+   "Theater Arts A",
+   "Theater Arts Unit A"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "theater-arts-k-costume",
+  "name": "Theater Arts K Costume",
+  "kind": "landmark",
+  "subtitle": "Theater Arts Center",
+  "lat": 36.994016,
+  "lon": -122.060595,
+  "aliases": [
+   "Theater Arts K",
+   "Theater Arts Unit K"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "transfer-student-center-stars",
+  "name": "Transfer Student Center (STARS)",
+  "kind": "landmark",
+  "lat": 36.99748,
+  "lon": -122.066976,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "university-center",
+  "name": "University Center",
+  "kind": "landmark",
+  "lat": 37.001028,
+  "lon": -122.05778,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "wellness-center",
+  "name": "Wellness Center",
+  "kind": "landmark",
+  "lat": 36.993601,
+  "lon": -122.054555,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "west-field-house",
+  "name": "West Field House",
+  "kind": "landmark",
+  "lat": 36.991376,
+  "lon": -122.064151,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "stop-bookstore-cowell-and-stevenson",
+  "name": "Bookstore, Cowell & Stevenson stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.99708,
+  "lon": -122.055236,
+  "aliases": [
+   "Bookstore, Cowell & Stevenson",
+   "Bookstore, Cowell & Stevenson bus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
+  "id": "stop-college-9-and-john-r-lewis",
+  "name": "College 9 & John R. Lewis stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.99984,
+  "lon": -122.058315,
+  "aliases": [
+   "College 9 & John R. Lewis",
+   "College 9 & John R. Lewis bus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
+  "id": "cowell-circle-n2013487112",
+  "name": "Cowell Circle stop",
+  "kind": "transit",
+  "subtitle": "Campus",
+  "lat": 36.997602,
+  "lon": -122.053489,
+  "aliases": [
+   "Cowell Circle"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "stop-crown-and-merrill-college",
+  "name": "Crown & Merrill College stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.999008,
+  "lon": -122.055176,
+  "aliases": [
+   "Crown & Merrill College",
+   "Crown & Merrill College bus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
+  "id": "crown-circle-n2013487119",
+  "name": "Crown Circle stop",
+  "kind": "transit",
+  "subtitle": "Campus",
+  "lat": 37.000348,
+  "lon": -122.054706,
+  "aliases": [
+   "Crown Circle"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "stop-east-field-house",
+  "name": "East Field House stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.994263,
+  "lon": -122.055511,
+  "aliases": [
+   "East Field House",
+   "East Field House bus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
+  "id": "stop-east-remote-parking",
+  "name": "East Remote Parking stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.991295,
+  "lon": -122.054775,
+  "aliases": [
+   "East Remote Parking",
+   "East Remote Parking bus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
+  "id": "empire-grade-and-heller-drive-n1999456663",
+  "name": "Empire Grade & Heller Drive stop",
+  "kind": "transit",
+  "subtitle": "Campus",
+  "lat": 36.9883,
+  "lon": -122.06879,
+  "aliases": [
+   "Empire Grade & Heller Drive"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "stop-family-student-housing",
+  "name": "Family Student Housing stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.991791,
+  "lon": -122.066803,
+  "aliases": [
+   "Family Student Housing",
+   "Family Student Housing bus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
+  "id": "stop-kerr-hall",
+  "name": "Kerr Hall stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.996708,
+  "lon": -122.063583,
+  "aliases": [
+   "Kerr Hall",
+   "Kerr Hall bus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
+  "id": "stop-kresge-college",
+  "name": "Kresge College stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.999247,
+  "lon": -122.064445,
+  "aliases": [
+   "Kresge College",
+   "Kresge College bus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
+  "id": "stop-oakes-college",
+  "name": "Oakes College stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.990273,
+  "lon": -122.066646,
+  "aliases": [
+   "Oakes College",
+   "Oakes College bus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
+  "id": "porter-circle-n2013487110",
+  "name": "Porter Circle stop",
+  "kind": "transit",
+  "subtitle": "Campus",
+  "lat": 36.99444,
+  "lon": -122.064867,
+  "aliases": [
+   "Porter Circle"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "stop-rachel-carson-college-and-porter",
+  "name": "Rachel Carson College & Porter stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.992899,
+  "lon": -122.065025,
+  "aliases": [
+   "Rachel Carson College & Porter",
+   "Rachel Carson College & Porter bus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
+  "id": "stop-science-hill",
+  "name": "Science Hill stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.999914,
+  "lon": -122.062252,
+  "aliases": [
+   "Science Hill",
+   "Science Hill bus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
+  "id": "social-sciences-2-n2013487113",
+  "name": "Social Sciences 2 stop",
+  "kind": "transit",
+  "subtitle": "Campus",
+  "lat": 37.001349,
+  "lon": -122.058991,
+  "aliases": [
+   "Social Sciences 2"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "stop-the-farm",
+  "name": "The Farm stop",
+  "kind": "transit",
+  "subtitle": "METRO bus",
+  "lat": 36.985727,
+  "lon": -122.053547,
+  "aliases": [
+   "The Farm",
+   "The Farm bus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
+  "id": "west-remote-parking-entrance-n6276597072",
+  "name": "West Remote Parking Entrance stop",
+  "kind": "transit",
+  "subtitle": "Campus",
+  "lat": 36.988748,
+  "lon": -122.066947,
+  "aliases": [
+   "West Remote Parking Entrance"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "core-west-w1169131635",
+  "name": "Core West",
+  "kind": "parking",
+  "lat": 36.999115,
+  "lon": -122.063643,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "east-remote-overflow-parking-lot-r10372889",
+  "name": "East Remote Overflow Parking Lot",
+  "kind": "parking",
+  "lat": 36.991864,
+  "lon": -122.053009,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "east-remote-parking-lot-r10268417",
+  "name": "East Remote Parking Lot",
+  "kind": "parking",
+  "lat": 36.991076,
+  "lon": -122.052877,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "hahn-student-services-parking-r12540499",
+  "name": "Hahn Student Services Parking",
+  "kind": "parking",
+  "lat": 36.995036,
+  "lon": -122.057067,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "lot-102-r10372888",
+  "name": "Lot 102",
+  "kind": "parking",
+  "lat": 36.997459,
+  "lon": -122.055636,
+  "aliases": [
+   "Parking 102",
+   "102"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-106-w188685981",
+  "name": "Lot 106",
+  "kind": "parking",
+  "lat": 36.998319,
+  "lon": -122.053879,
+  "aliases": [
+   "Parking 106",
+   "106"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-107-w188686286",
+  "name": "Lot 107",
+  "kind": "parking",
+  "lat": 36.997813,
+  "lon": -122.053337,
+  "aliases": [
+   "Parking 107",
+   "107"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-108-w190282893",
+  "name": "Lot 108",
+  "kind": "parking",
+  "lat": 36.997716,
+  "lon": -122.052486,
+  "aliases": [
+   "Parking 108",
+   "108"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-109-w40815653",
+  "name": "Lot 109",
+  "kind": "parking",
+  "lat": 36.998292,
+  "lon": -122.052806,
+  "aliases": [
+   "Parking 109",
+   "109"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-110-w40815652",
+  "name": "Lot 110",
+  "kind": "parking",
+  "lat": 36.998325,
+  "lon": -122.051375,
+  "aliases": [
+   "Parking 110",
+   "110"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-111-w66444009",
+  "name": "Lot 111",
+  "kind": "parking",
+  "lat": 37.000957,
+  "lon": -122.055298,
+  "aliases": [
+   "Parking 111",
+   "111"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-113-w188688748",
+  "name": "Lot 113",
+  "kind": "parking",
+  "lat": 36.998187,
+  "lon": -122.062581,
+  "aliases": [
+   "Parking 113",
+   "113"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-114-w188689547",
+  "name": "Lot 114",
+  "kind": "parking",
+  "lat": 37.000135,
+  "lon": -122.059123,
+  "aliases": [
+   "Parking 114",
+   "114"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-119-r9248990",
+  "name": "Lot 119",
+  "kind": "parking",
+  "lat": 36.999703,
+  "lon": -122.051519,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "lot-120-w191037623",
+  "name": "Lot 120",
+  "kind": "parking",
+  "lat": 36.996425,
+  "lon": -122.059262,
+  "aliases": [
+   "Parking 120",
+   "120"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-121-w190667765",
+  "name": "Lot 121",
+  "kind": "parking",
+  "lat": 36.998542,
+  "lon": -122.059434,
+  "aliases": [
+   "Parking 121",
+   "121"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-123-w190668708",
+  "name": "Lot 123",
+  "kind": "parking",
+  "lat": 37.001372,
+  "lon": -122.061293,
+  "aliases": [
+   "Parking 123",
+   "123"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-124-w189256607",
+  "name": "Lot 124",
+  "kind": "parking",
+  "lat": 36.99437,
+  "lon": -122.064252,
+  "aliases": [
+   "Parking 124",
+   "124"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-125-w189128615",
+  "name": "Lot 125",
+  "kind": "parking",
+  "lat": 36.993869,
+  "lon": -122.064764,
+  "aliases": [
+   "Parking 125",
+   "125"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-128-w189460420",
+  "name": "Lot 128",
+  "kind": "parking",
+  "lat": 36.999422,
+  "lon": -122.058345,
+  "aliases": [
+   "Parking 128",
+   "128"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-129-w46271627",
+  "name": "Lot 129",
+  "kind": "parking",
+  "lat": 36.991047,
+  "lon": -122.067079,
+  "aliases": [
+   "Parking 129",
+   "129"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-130-w46271629",
+  "name": "Lot 130",
+  "kind": "parking",
+  "lat": 36.990805,
+  "lon": -122.067692,
+  "aliases": [
+   "Parking 130",
+   "130"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-131-w46271669",
+  "name": "Lot 131",
+  "kind": "parking",
+  "lat": 36.991209,
+  "lon": -122.067706,
+  "aliases": [
+   "Parking 131",
+   "131"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-132-w46271652",
+  "name": "Lot 132",
+  "kind": "parking",
+  "lat": 36.990822,
+  "lon": -122.068358,
+  "aliases": [
+   "Parking 132",
+   "132"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-133-w46271625",
+  "name": "Lot 133",
+  "kind": "parking",
+  "lat": 36.991206,
+  "lon": -122.068426,
+  "aliases": [
+   "Parking 133",
+   "133"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-134-w46271639",
+  "name": "Lot 134",
+  "kind": "parking",
+  "lat": 36.990475,
+  "lon": -122.068802,
+  "aliases": [
+   "Parking 134",
+   "134"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-135-w46271667",
+  "name": "Lot 135",
+  "kind": "parking",
+  "lat": 36.991913,
+  "lon": -122.067668,
+  "aliases": [
+   "Parking 135",
+   "135"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-136-w46271694",
+  "name": "Lot 136",
+  "kind": "parking",
+  "lat": 36.992628,
+  "lon": -122.067538,
+  "aliases": [
+   "Parking 136",
+   "136"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-138-w190300844",
+  "name": "Lot 138",
+  "kind": "parking",
+  "lat": 36.999863,
+  "lon": -122.063956,
+  "aliases": [
+   "Parking 138",
+   "138"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-139-w189765352",
+  "name": "Lot 139",
+  "kind": "parking",
+  "lat": 37.001432,
+  "lon": -122.062458,
+  "aliases": [
+   "Parking 139",
+   "139"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-140-w190670774",
+  "name": "Lot 140",
+  "kind": "parking",
+  "lat": 36.994763,
+  "lon": -122.061565,
+  "aliases": [
+   "Parking 140",
+   "140"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-143-w189267855",
+  "name": "Lot 143",
+  "kind": "parking",
+  "lat": 36.997024,
+  "lon": -122.06707,
+  "aliases": [
+   "Parking 143",
+   "143"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-144-w191005261",
+  "name": "Lot 144",
+  "kind": "parking",
+  "lat": 36.990404,
+  "lon": -122.063384,
+  "aliases": [
+   "Parking 144",
+   "144"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-145-w189267856",
+  "name": "Lot 145",
+  "kind": "parking",
+  "lat": 36.997313,
+  "lon": -122.067239,
+  "aliases": [
+   "Parking 145",
+   "145"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-146-w189772841",
+  "name": "Lot 146",
+  "kind": "parking",
+  "lat": 36.992412,
+  "lon": -122.064525,
+  "aliases": [
+   "Parking 146",
+   "146"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-152-w185890509",
+  "name": "Lot 152",
+  "kind": "parking",
+  "lat": 37.00212,
+  "lon": -122.053607,
+  "aliases": [
+   "Parking 152",
+   "152"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-153-w185890511",
+  "name": "Lot 153",
+  "kind": "parking",
+  "lat": 37.002104,
+  "lon": -122.054307,
+  "aliases": [
+   "Parking 153",
+   "153"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-154-w185890506",
+  "name": "Lot 154",
+  "kind": "parking",
+  "lat": 37.002135,
+  "lon": -122.054822,
+  "aliases": [
+   "Parking 154",
+   "154"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-155-w190098064",
+  "name": "Lot 155",
+  "kind": "parking",
+  "lat": 37.00226,
+  "lon": -122.05404,
+  "aliases": [
+   "Parking 155",
+   "155"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-156-w129132314",
+  "name": "Lot 156",
+  "kind": "parking",
+  "lat": 37.002169,
+  "lon": -122.055484,
+  "aliases": [
+   "Parking 156",
+   "156"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-157-w191007840",
+  "name": "Lot 157",
+  "kind": "parking",
+  "lat": 36.999983,
+  "lon": -122.064597,
+  "aliases": [
+   "Parking 157",
+   "157"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-158-w191008010",
+  "name": "Lot 158",
+  "kind": "parking",
+  "lat": 36.998261,
+  "lon": -122.064471,
+  "aliases": [
+   "Parking 158",
+   "158"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-159-w191008505",
+  "name": "Lot 159",
+  "kind": "parking",
+  "lat": 36.997217,
+  "lon": -122.063866,
+  "aliases": [
+   "Parking 159",
+   "159"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-160-w46208387",
+  "name": "Lot 160",
+  "kind": "parking",
+  "lat": 36.990182,
+  "lon": -122.064874,
+  "aliases": [
+   "Parking 160",
+   "160"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-161-w189773709",
+  "name": "Lot 161",
+  "kind": "parking",
+  "lat": 36.989972,
+  "lon": -122.065016,
+  "aliases": [
+   "Parking 161",
+   "161"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-162-w189773852",
+  "name": "Lot 162",
+  "kind": "parking",
+  "lat": 36.990196,
+  "lon": -122.065743,
+  "aliases": [
+   "Parking 162",
+   "162"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-163-w193221017",
+  "name": "Lot 163",
+  "kind": "parking",
+  "lat": 36.996104,
+  "lon": -122.05473,
+  "aliases": [
+   "Parking 163",
+   "163"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-164-w191011367",
+  "name": "Lot 164",
+  "kind": "parking",
+  "lat": 37.000757,
+  "lon": -122.059278,
+  "aliases": [
+   "Parking 164",
+   "164"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-165-w191011372",
+  "name": "Lot 165",
+  "kind": "parking",
+  "lat": 37.001775,
+  "lon": -122.059335,
+  "aliases": [
+   "Parking 165",
+   "165"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-166-w40876692",
+  "name": "Lot 166",
+  "kind": "parking",
+  "lat": 37.001481,
+  "lon": -122.057976,
+  "aliases": [
+   "Parking 166",
+   "166"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-168-w189774372",
+  "name": "Lot 168",
+  "kind": "parking",
+  "lat": 36.985332,
+  "lon": -122.055505,
+  "aliases": [
+   "Parking 168",
+   "168"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "lot-169-w189775646",
+  "name": "Lot 169",
+  "kind": "parking",
+  "lat": 36.98684,
+  "lon": -122.05542,
+  "aliases": [
+   "Parking 169",
+   "169"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "north-perimeter-w37092494",
+  "name": "North Perimeter",
+  "kind": "parking",
+  "lat": 37.002612,
+  "lon": -122.065744,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "performing-arts-parking-r12145111",
+  "name": "Performing Arts Parking",
+  "kind": "parking",
+  "lat": 36.993477,
+  "lon": -122.061649,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "west-remote-parking-lot-r12145112",
+  "name": "West Remote Parking Lot",
+  "kind": "parking",
+  "lat": 36.988531,
+  "lon": -122.065859,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "college-nine-apartment-building-1",
+  "name": "College Nine Apartment Building 1",
+  "short": "Apartment Building 1",
+  "kind": "housing",
+  "subtitle": "College Nine",
+  "lat": 37.001906,
+  "lon": -122.058924,
+  "aliases": [
+   "C9 Apartment Building 1",
+   "C9 Apt 1",
+   "C9 Apartments 1",
+   "C9 Apartment 1",
+   "C9 Apt Building 1",
+   "C9 Building 1",
+   "College 9 Apartment Building 1",
+   "College 9 Apt 1",
+   "College 9 Apartments 1",
+   "College 9 Apartment 1",
+   "College 9 Apt Building 1",
+   "College 9 Building 1",
+   "Nine Apartment Building 1",
+   "Nine Apt 1",
+   "Nine Apartments 1",
+   "Nine Apartment 1",
+   "Nine Apt Building 1",
+   "Nine Building 1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "college-nine-apartment-building-2",
+  "name": "College Nine Apartment Building 2",
+  "short": "Apartment Building 2",
+  "kind": "housing",
+  "subtitle": "College Nine",
+  "lat": 37.002445,
+  "lon": -122.059072,
+  "aliases": [
+   "C9 Apartment Building 2",
+   "C9 Apt 2",
+   "C9 Apartments 2",
+   "C9 Apartment 2",
+   "C9 Apt Building 2",
+   "C9 Building 2",
+   "College 9 Apartment Building 2",
+   "College 9 Apt 2",
+   "College 9 Apartments 2",
+   "College 9 Apartment 2",
+   "College 9 Apt Building 2",
+   "College 9 Building 2",
+   "Nine Apartment Building 2",
+   "Nine Apt 2",
+   "Nine Apartments 2",
+   "Nine Apartment 2",
+   "Nine Apt Building 2",
+   "Nine Building 2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "college-nine-apartment-building-3",
+  "name": "College Nine Apartment Building 3",
+  "short": "Apartment Building 3",
+  "kind": "housing",
+  "subtitle": "College Nine",
+  "lat": 37.002635,
+  "lon": -122.058299,
+  "aliases": [
+   "C9 Apartment Building 3",
+   "C9 Apt 3",
+   "C9 Apartments 3",
+   "C9 Apartment 3",
+   "C9 Apt Building 3",
+   "C9 Building 3",
+   "College 9 Apartment Building 3",
+   "College 9 Apt 3",
+   "College 9 Apartments 3",
+   "College 9 Apartment 3",
+   "College 9 Apt Building 3",
+   "College 9 Building 3",
+   "Nine Apartment Building 3",
+   "Nine Apt 3",
+   "Nine Apartments 3",
+   "Nine Apartment 3",
+   "Nine Apt Building 3",
+   "Nine Building 3"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "college-nine-apartment-building-4",
+  "name": "College Nine Apartment Building 4",
+  "short": "Apartment Building 4",
+  "kind": "housing",
+  "subtitle": "College Nine",
+  "lat": 37.003806,
+  "lon": -122.060688,
+  "aliases": [
+   "C9 Apartment Building 4",
+   "C9 Apt 4",
+   "C9 Apartments 4",
+   "C9 Apartment 4",
+   "C9 Apt Building 4",
+   "C9 Building 4",
+   "College 9 Apartment Building 4",
+   "College 9 Apt 4",
+   "College 9 Apartments 4",
+   "College 9 Apartment 4",
+   "College 9 Apt Building 4",
+   "College 9 Building 4",
+   "Nine Apartment Building 4",
+   "Nine Apt 4",
+   "Nine Apartments 4",
+   "Nine Apartment 4",
+   "Nine Apt Building 4",
+   "Nine Building 4"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "college-nine-apartment-building-5",
+  "name": "College Nine Apartment Building 5",
+  "short": "International Learning Center",
+  "kind": "housing",
+  "subtitle": "College Nine · International Learning Center",
+  "lat": 37.002888,
+  "lon": -122.056966,
+  "aliases": [
+   "International Learning Center",
+   "C9 Apartment Building 5",
+   "C9 Apt 5",
+   "C9 Apartments 5",
+   "C9 Apartment 5",
+   "C9 Apt Building 5",
+   "C9 Building 5",
+   "College 9 Apartment Building 5",
+   "College 9 Apt 5",
+   "College 9 Apartments 5",
+   "College 9 Apartment 5",
+   "College 9 Apt Building 5",
+   "College 9 Building 5",
+   "Nine Apartment Building 5",
+   "Nine Apt 5",
+   "Nine Apartments 5",
+   "Nine Apartment 5",
+   "Nine Apt Building 5",
+   "Nine Building 5"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "college-nine-residence-hall-1",
+  "name": "College Nine Residence Hall 1",
+  "short": "Hague House",
+  "kind": "housing",
+  "subtitle": "College Nine · Hague House",
+  "lat": 37.002083,
+  "lon": -122.058539,
+  "aliases": [
+   "Hague House",
+   "C9 Residence Hall 1",
+   "C9 Res Hall 1",
+   "C9 Hall 1",
+   "College 9 Residence Hall 1",
+   "College 9 Res Hall 1",
+   "College 9 Hall 1",
+   "Nine Residence Hall 1",
+   "Nine Res Hall 1",
+   "Nine Hall 1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "college-nine-residence-hall-2",
+  "name": "College Nine Residence Hall 2",
+  "short": "Gandhi House",
+  "kind": "housing",
+  "subtitle": "College Nine · Gandhi House",
+  "lat": 37.000924,
+  "lon": -122.056385,
+  "aliases": [
+   "Gandhi House",
+   "C9 Residence Hall 2",
+   "C9 Res Hall 2",
+   "C9 Hall 2",
+   "College 9 Residence Hall 2",
+   "College 9 Res Hall 2",
+   "College 9 Hall 2",
+   "Nine Residence Hall 2",
+   "Nine Res Hall 2",
+   "Nine Hall 2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "college-nine-residence-hall-3",
+  "name": "College Nine Residence Hall 3",
+  "short": "Geneva House",
+  "kind": "housing",
+  "subtitle": "College Nine · Geneva House",
+  "lat": 37.00157,
+  "lon": -122.057793,
+  "aliases": [
+   "Geneva House",
+   "C9 Residence Hall 3",
+   "C9 Res Hall 3",
+   "C9 Hall 3",
+   "College 9 Residence Hall 3",
+   "College 9 Res Hall 3",
+   "College 9 Hall 3",
+   "Nine Residence Hall 3",
+   "Nine Res Hall 3",
+   "Nine Hall 3"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-college-adams-house",
+  "name": "Cowell College Adams House",
+  "short": "Adams House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.996691,
+  "lon": -122.052195,
+  "aliases": [
+   "Adams House",
+   "Adams",
+   "Cowell Adams House",
+   "Cowell Adams"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-college-apartment-building-1",
+  "name": "Cowell College Apartment Building 1",
+  "short": "Apartment Building 1",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.997059,
+  "lon": -122.055453,
+  "aliases": [
+   "Cowell Apartment Building 1",
+   "Cowell Apt 1",
+   "Cowell Apartments 1",
+   "Cowell Apartment 1",
+   "Cowell Apt Building 1",
+   "Cowell Building 1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-college-apartment-building-2",
+  "name": "Cowell College Apartment Building 2",
+  "short": "Apartment Building 2",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.996729,
+  "lon": -122.055654,
+  "aliases": [
+   "Cowell Apartment Building 2",
+   "Cowell Apt 2",
+   "Cowell Apartments 2",
+   "Cowell Apartment 2",
+   "Cowell Apt Building 2",
+   "Cowell Building 2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-college-apartment-building-3",
+  "name": "Cowell College Apartment Building 3",
+  "short": "Apartment Building 3",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.996466,
+  "lon": -122.055464,
+  "aliases": [
+   "Cowell Apartment Building 3",
+   "Cowell Apt 3",
+   "Cowell Apartments 3",
+   "Cowell Apartment 3",
+   "Cowell Apt Building 3",
+   "Cowell Building 3"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-college-beard-house",
+  "name": "Cowell College Beard House",
+  "short": "Beard House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.996044,
+  "lon": -122.052751,
+  "aliases": [
+   "Beard House",
+   "Beard",
+   "Cowell Beard House",
+   "Cowell Beard"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-college-morison-house",
+  "name": "Cowell College Morison House",
+  "short": "Morison House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.996112,
+  "lon": -122.05188,
+  "aliases": [
+   "Morison House",
+   "Morison",
+   "Cowell Morison House",
+   "Cowell Morison"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-college-parkman-house",
+  "name": "Cowell College Parkman House",
+  "short": "Parkman House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.997199,
+  "lon": -122.053849,
+  "aliases": [
+   "Parkman House",
+   "Parkman",
+   "Cowell Parkman House",
+   "Cowell Parkman"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-college-parrington-house",
+  "name": "Cowell College Parrington House",
+  "short": "Parrington House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.99702,
+  "lon": -122.056254,
+  "aliases": [
+   "Parrington House",
+   "Parrington",
+   "Cowell Parrington House",
+   "Cowell Parrington"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-college-prescott-house",
+  "name": "Cowell College Prescott House",
+  "short": "Prescott House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.997754,
+  "lon": -122.056855,
+  "aliases": [
+   "Prescott House",
+   "Prescott",
+   "Cowell Prescott House",
+   "Cowell Prescott"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-college-scholars-house",
+  "name": "Cowell College Scholars House",
+  "short": "Cowell Scholars House",
+  "kind": "housing",
+  "subtitle": "Cowell College · Cowell Scholars House",
+  "lat": 36.997855,
+  "lon": -122.055256,
+  "aliases": [
+   "Cowell Scholars House",
+   "French House",
+   "Cowell College French House",
+   "Cowell College Apt Bldg 4",
+   "Scholars House",
+   "Scholars",
+   "Cowell Scholars"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-college-turner-house",
+  "name": "Cowell College Turner House",
+  "short": "Turner House",
+  "kind": "housing",
+  "subtitle": "Cowell College",
+  "lat": 36.996418,
+  "lon": -122.053128,
+  "aliases": [
+   "Turner House",
+   "Turner",
+   "Cowell Turner House",
+   "Cowell Turner"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-college-descartes-house",
+  "name": "Crown College Descartes House",
+  "short": "Descartes House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 36.999834,
+  "lon": -122.056402,
+  "aliases": [
+   "Descartes House",
+   "Descartes",
+   "Crown Descartes House",
+   "Crown Descartes"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-college-galen-house",
+  "name": "Crown College Galen House",
+  "short": "Galen House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 37.000234,
+  "lon": -122.055078,
+  "aliases": [
+   "Galen House",
+   "Galen",
+   "Crown Galen House",
+   "Crown Galen"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-college-galileo-house",
+  "name": "Crown College Galileo House",
+  "short": "Galileo House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 36.999198,
+  "lon": -122.053131,
+  "aliases": [
+   "Galileo House",
+   "Galileo",
+   "Crown Galileo House",
+   "Crown Galileo"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-college-gauss-house",
+  "name": "Crown College Gauss House",
+  "short": "Gauss House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 36.999851,
+  "lon": -122.05604,
+  "aliases": [
+   "Gauss House",
+   "Gauss",
+   "Crown Gauss House",
+   "Crown Gauss"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-college-harvey-house",
+  "name": "Crown College Harvey House",
+  "short": "Harvey House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 37.001008,
+  "lon": -122.05867,
+  "aliases": [
+   "Harvey House",
+   "Harvey",
+   "Crown Harvey House",
+   "Crown Harvey"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-college-leonardo-house",
+  "name": "Crown College Leonardo House",
+  "short": "Leonardo House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 37.002061,
+  "lon": -122.06087,
+  "aliases": [
+   "Leonardo House",
+   "Leonardo",
+   "Crown Leonardo House",
+   "Crown Leonardo"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-college-maxwell-house",
+  "name": "Crown College Maxwell House",
+  "short": "Maxwell House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 36.999936,
+  "lon": -122.054864,
+  "aliases": [
+   "Maxwell House",
+   "Maxwell",
+   "Crown Maxwell House",
+   "Crown Maxwell"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-college-rutherford-house",
+  "name": "Crown College Rutherford House",
+  "short": "Rutherford House",
+  "kind": "housing",
+  "subtitle": "Crown College",
+  "lat": 36.998552,
+  "lon": -122.05127,
+  "aliases": [
+   "Rutherford House",
+   "Rutherford",
+   "Crown Rutherford House",
+   "Crown Rutherford"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-1",
+  "name": "Crown-Merrill Housing Building 1",
+  "short": "Building 1",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001926,
+  "lon": -122.054731,
+  "aliases": [
+   "Crown Merrill Building 1",
+   "Crown Merrill 1",
+   "Crown-Merrill Building 1",
+   "Crown-Merrill 1",
+   "Crown Merrill Apartments Building 1",
+   "Crown Merrill Apartments 1",
+   "CM Building 1",
+   "CM 1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-2",
+  "name": "Crown-Merrill Housing Building 2",
+  "short": "Building 2",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.002257,
+  "lon": -122.055718,
+  "aliases": [
+   "Crown Merrill Building 2",
+   "Crown Merrill 2",
+   "Crown-Merrill Building 2",
+   "Crown-Merrill 2",
+   "Crown Merrill Apartments Building 2",
+   "Crown Merrill Apartments 2",
+   "CM Building 2",
+   "CM 2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-3",
+  "name": "Crown-Merrill Housing Building 3",
+  "short": "Building 3",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001637,
+  "lon": -122.053817,
+  "aliases": [
+   "Crown Merrill Building 3",
+   "Crown Merrill 3",
+   "Crown-Merrill Building 3",
+   "Crown-Merrill 3",
+   "Crown Merrill Apartments Building 3",
+   "Crown Merrill Apartments 3",
+   "CM Building 3",
+   "CM 3"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-4",
+  "name": "Crown-Merrill Housing Building 4",
+  "short": "Building 4",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001373,
+  "lon": -122.05209,
+  "aliases": [
+   "Crown Merrill Building 4",
+   "Crown Merrill 4",
+   "Crown-Merrill Building 4",
+   "Crown-Merrill 4",
+   "Crown Merrill Apartments Building 4",
+   "Crown Merrill Apartments 4",
+   "CM Building 4",
+   "CM 4"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-5",
+  "name": "Crown-Merrill Housing Building 5",
+  "short": "Building 5",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.00099,
+  "lon": -122.050418,
+  "aliases": [
+   "Crown Merrill Building 5",
+   "Crown Merrill 5",
+   "Crown-Merrill Building 5",
+   "Crown-Merrill 5",
+   "Crown Merrill Apartments Building 5",
+   "Crown Merrill Apartments 5",
+   "CM Building 5",
+   "CM 5"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-6",
+  "name": "Crown-Merrill Housing Building 6",
+  "short": "Building 6",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001497,
+  "lon": -122.054054,
+  "aliases": [
+   "Crown Merrill Building 6",
+   "Crown Merrill 6",
+   "Crown-Merrill Building 6",
+   "Crown-Merrill 6",
+   "Crown Merrill Apartments Building 6",
+   "Crown Merrill Apartments 6",
+   "CM Building 6",
+   "CM 6"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-7",
+  "name": "Crown-Merrill Housing Building 7",
+  "short": "Building 7",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001279,
+  "lon": -122.053595,
+  "aliases": [
+   "Crown Merrill Building 7",
+   "Crown Merrill 7",
+   "Crown-Merrill Building 7",
+   "Crown-Merrill 7",
+   "Crown Merrill Apartments Building 7",
+   "Crown Merrill Apartments 7",
+   "CM Building 7",
+   "CM 7"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-8",
+  "name": "Crown-Merrill Housing Building 8",
+  "short": "Building 8",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001576,
+  "lon": -122.053074,
+  "aliases": [
+   "Crown Merrill Building 8",
+   "Crown Merrill 8",
+   "Crown-Merrill Building 8",
+   "Crown-Merrill 8",
+   "Crown Merrill Apartments Building 8",
+   "Crown Merrill Apartments 8",
+   "CM Building 8",
+   "CM 8"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-9",
+  "name": "Crown-Merrill Housing Building 9",
+  "short": "Building 9",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.001674,
+  "lon": -122.05288,
+  "aliases": [
+   "Crown Merrill Building 9",
+   "Crown Merrill 9",
+   "Crown-Merrill Building 9",
+   "Crown-Merrill 9",
+   "Crown Merrill Apartments Building 9",
+   "Crown Merrill Apartments 9",
+   "CM Building 9",
+   "CM 9"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-10",
+  "name": "Crown-Merrill Housing Building 10",
+  "short": "Building 10",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.002025,
+  "lon": -122.054789,
+  "aliases": [
+   "Crown Merrill Building 10",
+   "Crown Merrill 10",
+   "Crown-Merrill Building 10",
+   "Crown-Merrill 10",
+   "Crown Merrill Apartments Building 10",
+   "Crown Merrill Apartments 10",
+   "CM Building 10",
+   "CM 10"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-11",
+  "name": "Crown-Merrill Housing Building 11",
+  "short": "Building 11",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.000067,
+  "lon": -122.048463,
+  "aliases": [
+   "Crown Merrill Building 11",
+   "Crown Merrill 11",
+   "Crown-Merrill Building 11",
+   "Crown-Merrill 11",
+   "Crown Merrill Apartments Building 11",
+   "Crown Merrill Apartments 11",
+   "CM Building 11",
+   "CM 11"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-12",
+  "name": "Crown-Merrill Housing Building 12",
+  "short": "Building 12",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.000669,
+  "lon": -122.048733,
+  "aliases": [
+   "Crown Merrill Building 12",
+   "Crown Merrill 12",
+   "Crown-Merrill Building 12",
+   "Crown-Merrill 12",
+   "Crown Merrill Apartments Building 12",
+   "Crown Merrill Apartments 12",
+   "CM Building 12",
+   "CM 12"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-13",
+  "name": "Crown-Merrill Housing Building 13",
+  "short": "Building 13",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.002414,
+  "lon": -122.05479,
+  "aliases": [
+   "Crown Merrill Building 13",
+   "Crown Merrill 13",
+   "Crown-Merrill Building 13",
+   "Crown-Merrill 13",
+   "Crown Merrill Apartments Building 13",
+   "Crown Merrill Apartments 13",
+   "CM Building 13",
+   "CM 13"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-merrill-housing-building-14",
+  "name": "Crown-Merrill Housing Building 14",
+  "short": "Building 14",
+  "kind": "housing",
+  "subtitle": "Crown/Merrill Apartments",
+  "lat": 37.002626,
+  "lon": -122.054833,
+  "aliases": [
+   "Crown Merrill Building 14",
+   "Crown Merrill 14",
+   "Crown-Merrill Building 14",
+   "Crown-Merrill 14",
+   "Crown Merrill Apartments Building 14",
+   "Crown Merrill Apartments 14",
+   "CM Building 14",
+   "CM 14"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-a-1-4",
+  "name": "Family Student Housing A 1-4",
+  "short": "A 1-4",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991106,
+  "lon": -122.066876,
+  "aliases": [
+   "FSH A 1-4",
+   "Family Housing A 1-4"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-a-5-7",
+  "name": "Family Student Housing A 5-7",
+  "short": "A 5-7",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.99036,
+  "lon": -122.064833,
+  "aliases": [
+   "FSH A 5-7",
+   "Family Housing A 5-7"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-a-8-12",
+  "name": "Family Student Housing A 8-12",
+  "short": "A 8-12",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991051,
+  "lon": -122.067735,
+  "aliases": [
+   "FSH A 8-12",
+   "Family Housing A 8-12"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-a-13-18",
+  "name": "Family Student Housing A 13-18",
+  "short": "A 13-18",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990715,
+  "lon": -122.067236,
+  "aliases": [
+   "FSH A 13-18",
+   "Family Housing A 13-18"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-a-19-21",
+  "name": "Family Student Housing A 19-21",
+  "short": "A 19-21",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991695,
+  "lon": -122.069899,
+  "aliases": [
+   "FSH A 19-21",
+   "Family Housing A 19-21"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-b-1-2",
+  "name": "Family Student Housing B 1-2",
+  "short": "B 1-2",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.989871,
+  "lon": -122.063974,
+  "aliases": [
+   "FSH B 1-2",
+   "Family Housing B 1-2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-b-3-6",
+  "name": "Family Student Housing B 3-6",
+  "short": "B 3-6",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990567,
+  "lon": -122.06761,
+  "aliases": [
+   "FSH B 3-6",
+   "Family Housing B 3-6"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-b-7-9",
+  "name": "Family Student Housing B 7-9",
+  "short": "B 7-9",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991449,
+  "lon": -122.071161,
+  "aliases": [
+   "FSH B 7-9",
+   "Family Housing B 7-9"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-b-10-12",
+  "name": "Family Student Housing B 10-12",
+  "short": "B 10-12",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990383,
+  "lon": -122.067506,
+  "aliases": [
+   "FSH B 10-12",
+   "Family Housing B 10-12"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-b-13-19",
+  "name": "Family Student Housing B 13-19",
+  "short": "B 13-19",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990033,
+  "lon": -122.066554,
+  "aliases": [
+   "FSH B 13-19",
+   "Family Housing B 13-19"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-b-20-23",
+  "name": "Family Student Housing B 20-23",
+  "short": "B 20-23",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990806,
+  "lon": -122.068816,
+  "aliases": [
+   "FSH B 20-23",
+   "Family Housing B 20-23"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-b-24-28",
+  "name": "Family Student Housing B 24-28",
+  "short": "B 24-28",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991097,
+  "lon": -122.068943,
+  "aliases": [
+   "FSH B 24-28",
+   "Family Housing B 24-28"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-c-1-5",
+  "name": "Family Student Housing C 1-5",
+  "short": "C 1-5",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.989643,
+  "lon": -122.062854,
+  "aliases": [
+   "FSH C 1-5",
+   "Family Housing C 1-5"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-c-6-7-and-e-19",
+  "name": "Family Student Housing C 6-7 and E 19",
+  "short": "C 6-7 and E 19",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992514,
+  "lon": -122.072381,
+  "aliases": [
+   "FSH C 6-7 and E 19",
+   "Family Housing C 6-7 and E 19"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-c-8-16",
+  "name": "Family Student Housing C 8-16",
+  "short": "C 8-16",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992265,
+  "lon": -122.070421,
+  "aliases": [
+   "FSH C 8-16",
+   "Family Housing C 8-16"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-c-17-23",
+  "name": "Family Student Housing C 17-23",
+  "short": "C 17-23",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991059,
+  "lon": -122.066762,
+  "aliases": [
+   "FSH C 17-23",
+   "Family Housing C 17-23"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-d-1-6",
+  "name": "Family Student Housing D 1-6",
+  "short": "D 1-6",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.98986,
+  "lon": -122.065277,
+  "aliases": [
+   "FSH D 1-6",
+   "Family Housing D 1-6"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-d-7-9",
+  "name": "Family Student Housing D 7-9",
+  "short": "D 7-9",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.988658,
+  "lon": -122.062817,
+  "aliases": [
+   "FSH D 7-9",
+   "Family Housing D 7-9"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-d-10-14",
+  "name": "Family Student Housing D 10-14",
+  "short": "D 10-14",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990265,
+  "lon": -122.06787,
+  "aliases": [
+   "FSH D 10-14",
+   "Family Housing D 10-14"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-d-15-21",
+  "name": "Family Student Housing D 15-21",
+  "short": "D 15-21",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990435,
+  "lon": -122.067823,
+  "aliases": [
+   "FSH D 15-21",
+   "Family Housing D 15-21"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-e-1-5",
+  "name": "Family Student Housing E 1-5",
+  "short": "E 1-5",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990501,
+  "lon": -122.067045,
+  "aliases": [
+   "FSH E 1-5",
+   "Family Housing E 1-5"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-e-6-9",
+  "name": "Family Student Housing E 6-9",
+  "short": "E 6-9",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.99129,
+  "lon": -122.068871,
+  "aliases": [
+   "FSH E 6-9",
+   "Family Housing E 6-9"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-e-10-13",
+  "name": "Family Student Housing E 10-13",
+  "short": "E 10-13",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991147,
+  "lon": -122.067747,
+  "aliases": [
+   "FSH E 10-13",
+   "Family Housing E 10-13"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-f-1-5",
+  "name": "Family Student Housing F 1-5",
+  "short": "F 1-5",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991129,
+  "lon": -122.071296,
+  "aliases": [
+   "FSH F 1-5",
+   "Family Housing F 1-5"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-f-6-10",
+  "name": "Family Student Housing F 6-10",
+  "short": "F 6-10",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.99035,
+  "lon": -122.069105,
+  "aliases": [
+   "FSH F 6-10",
+   "Family Housing F 6-10"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-f-11-14",
+  "name": "Family Student Housing F 11-14",
+  "short": "F 11-14",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990304,
+  "lon": -122.069069,
+  "aliases": [
+   "FSH F 11-14",
+   "Family Housing F 11-14"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-f-15-17",
+  "name": "Family Student Housing F 15-17",
+  "short": "F 15-17",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.989258,
+  "lon": -122.065792,
+  "aliases": [
+   "FSH F 15-17",
+   "Family Housing F 15-17"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-f-18-23",
+  "name": "Family Student Housing F 18-23",
+  "short": "F 18-23",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990878,
+  "lon": -122.071404,
+  "aliases": [
+   "FSH F 18-23",
+   "Family Housing F 18-23"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-f-24-29",
+  "name": "Family Student Housing F 24-29",
+  "short": "F 24-29",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991164,
+  "lon": -122.071617,
+  "aliases": [
+   "FSH F 24-29",
+   "Family Housing F 24-29"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-f-30-33",
+  "name": "Family Student Housing F 30-33",
+  "short": "F 30-33",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990455,
+  "lon": -122.068548,
+  "aliases": [
+   "FSH F 30-33",
+   "Family Housing F 30-33"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-g-1-4",
+  "name": "Family Student Housing G 1-4",
+  "short": "G 1-4",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991705,
+  "lon": -122.067533,
+  "aliases": [
+   "FSH G 1-4",
+   "Family Housing G 1-4"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-g-5-8",
+  "name": "Family Student Housing G 5-8",
+  "short": "G 5-8",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.990038,
+  "lon": -122.062115,
+  "aliases": [
+   "FSH G 5-8",
+   "Family Housing G 5-8"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-g-9-11",
+  "name": "Family Student Housing G 9-11",
+  "short": "G 9-11",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992259,
+  "lon": -122.069944,
+  "aliases": [
+   "FSH G 9-11",
+   "Family Housing G 9-11"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-g-12-14",
+  "name": "Family Student Housing G 12-14",
+  "short": "G 12-14",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992492,
+  "lon": -122.06896,
+  "aliases": [
+   "FSH G 12-14",
+   "Family Housing G 12-14"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-g-15-16",
+  "name": "Family Student Housing G 15-16",
+  "short": "G 15-16",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991993,
+  "lon": -122.067323,
+  "aliases": [
+   "FSH G 15-16",
+   "Family Housing G 15-16"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-g-17-21",
+  "name": "Family Student Housing G 17-21",
+  "short": "G 17-21",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992728,
+  "lon": -122.069131,
+  "aliases": [
+   "FSH G 17-21",
+   "Family Housing G 17-21"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-h-1-13",
+  "name": "Family Student Housing H 1-13",
+  "short": "H 1-13",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992799,
+  "lon": -122.06864,
+  "aliases": [
+   "FSH H 1-13",
+   "Family Housing H 1-13"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-h-14-18",
+  "name": "Family Student Housing H 14-18",
+  "short": "H 14-18",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992192,
+  "lon": -122.064843,
+  "aliases": [
+   "FSH H 14-18",
+   "Family Housing H 14-18"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-h-19-22",
+  "name": "Family Student Housing H 19-22",
+  "short": "H 19-22",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.99349,
+  "lon": -122.069428,
+  "aliases": [
+   "FSH H 19-22",
+   "Family Housing H 19-22"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-h-23-29",
+  "name": "Family Student Housing H 23-29",
+  "short": "H 23-29",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.992052,
+  "lon": -122.065646,
+  "aliases": [
+   "FSH H 23-29",
+   "Family Housing H 23-29"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "family-student-housing-h-30-33",
+  "name": "Family Student Housing H 30-33",
+  "short": "H 30-33",
+  "kind": "housing",
+  "subtitle": "Family Student Housing",
+  "lat": 36.991649,
+  "lon": -122.064872,
+  "aliases": [
+   "FSH H 30-33",
+   "Family Housing H 30-33"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "graduate-student-housing-1",
+  "name": "Graduate Student Housing 1",
+  "short": "Heller Housing 1",
+  "kind": "housing",
+  "subtitle": "Graduate Student Housing · Heller Housing 1",
+  "lat": 37.000019,
+  "lon": -122.067156,
+  "aliases": [
+   "Heller Housing 1",
+   "Grad Housing 1",
+   "Graduate Housing 1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "graduate-student-housing-2",
+  "name": "Graduate Student Housing 2",
+  "short": "Heller Housing 2",
+  "kind": "housing",
+  "subtitle": "Graduate Student Housing · Heller Housing 2",
+  "lat": 37.000231,
+  "lon": -122.067006,
+  "aliases": [
+   "Heller Housing 2",
+   "Grad Housing 2",
+   "Graduate Housing 2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "graduate-student-housing-3",
+  "name": "Graduate Student Housing 3",
+  "short": "Heller Housing 3",
+  "kind": "housing",
+  "subtitle": "Graduate Student Housing · Heller Housing 3",
+  "lat": 37.000341,
+  "lon": -122.066689,
+  "aliases": [
+   "Heller Housing 3",
+   "Grad Housing 3",
+   "Graduate Housing 3"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "graduate-student-housing-4",
+  "name": "Graduate Student Housing 4",
+  "short": "Heller Housing 4",
+  "kind": "housing",
+  "subtitle": "Graduate Student Housing · Heller Housing 4",
+  "lat": 36.997883,
+  "lon": -122.058464,
+  "aliases": [
+   "Graduate Housing Laundry",
+   "Heller Housing 4",
+   "Grad Housing 4",
+   "Graduate Housing 4"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "john-r-lewis-college-residence-hall-4",
+  "name": "John R. Lewis College Residence Hall 4",
+  "short": "Residence Hall 4",
+  "kind": "housing",
+  "subtitle": "John R. Lewis College",
+  "lat": 37.000448,
+  "lon": -122.057356,
+  "aliases": [
+   "JRL Residence Hall 4",
+   "JRL Res Hall 4",
+   "JRL Hall 4",
+   "C10 Residence Hall 4",
+   "C10 Res Hall 4",
+   "C10 Hall 4",
+   "College 10 Residence Hall 4",
+   "College 10 Res Hall 4",
+   "College 10 Hall 4",
+   "College Ten Residence Hall 4",
+   "College Ten Res Hall 4",
+   "College Ten Hall 4",
+   "Lewis Residence Hall 4",
+   "Lewis Res Hall 4",
+   "Lewis Hall 4"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "john-r-lewis-college-residence-hall-5",
+  "name": "John R. Lewis College Residence Hall 5",
+  "short": "Residence Hall 5",
+  "kind": "housing",
+  "subtitle": "John R. Lewis College",
+  "lat": 37.000644,
+  "lon": -122.059567,
+  "aliases": [
+   "JRL Residence Hall 5",
+   "JRL Res Hall 5",
+   "JRL Hall 5",
+   "C10 Residence Hall 5",
+   "C10 Res Hall 5",
+   "C10 Hall 5",
+   "College 10 Residence Hall 5",
+   "College 10 Res Hall 5",
+   "College 10 Hall 5",
+   "College Ten Residence Hall 5",
+   "College Ten Res Hall 5",
+   "College Ten Hall 5",
+   "Lewis Residence Hall 5",
+   "Lewis Res Hall 5",
+   "Lewis Hall 5"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "john-r-lewis-college-residence-hall-6",
+  "name": "John R. Lewis College Residence Hall 6",
+  "short": "Residence Hall 6",
+  "kind": "housing",
+  "subtitle": "John R. Lewis College",
+  "lat": 37.000816,
+  "lon": -122.059354,
+  "aliases": [
+   "JRL Residence Hall 6",
+   "JRL Res Hall 6",
+   "JRL Hall 6",
+   "C10 Residence Hall 6",
+   "C10 Res Hall 6",
+   "C10 Hall 6",
+   "College 10 Residence Hall 6",
+   "College 10 Res Hall 6",
+   "College 10 Hall 6",
+   "College Ten Residence Hall 6",
+   "College Ten Res Hall 6",
+   "College Ten Hall 6",
+   "Lewis Residence Hall 6",
+   "Lewis Res Hall 6",
+   "Lewis Hall 6"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-apartment-building-j",
+  "name": "Kresge College Apartment Building J",
+  "short": "Apartment Building J",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.996598,
+  "lon": -122.066206,
+  "aliases": [
+   "Kresge Apartment Building J",
+   "Kresge Apt J",
+   "Kresge Apartments J",
+   "Kresge Apartment J",
+   "Kresge Apt Building J",
+   "Kresge Building J"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-apartment-building-k",
+  "name": "Kresge College Apartment Building K",
+  "short": "Apartment Building K",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.996593,
+  "lon": -122.065636,
+  "aliases": [
+   "Kresge Apartment Building K",
+   "Kresge Apt K",
+   "Kresge Apartments K",
+   "Kresge Apartment K",
+   "Kresge Apt Building K",
+   "Kresge Building K"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-house-01",
+  "name": "Kresge College House 01",
+  "short": "House 01",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997627,
+  "lon": -122.066935,
+  "aliases": [
+   "Kresge House 01",
+   "Kresge House 1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-house-02",
+  "name": "Kresge College House 02",
+  "short": "House 02",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997622,
+  "lon": -122.066149,
+  "aliases": [
+   "Kresge House 02",
+   "Kresge House 2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-house-03",
+  "name": "Kresge College House 03",
+  "short": "House 03",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.998464,
+  "lon": -122.068447,
+  "aliases": [
+   "Kresge House 03",
+   "Kresge House 3"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-house-04",
+  "name": "Kresge College House 04",
+  "short": "House 04",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997785,
+  "lon": -122.065413,
+  "aliases": [
+   "Kresge House 04",
+   "Kresge House 4"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-house-05",
+  "name": "Kresge College House 05",
+  "short": "House 05",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997401,
+  "lon": -122.06378,
+  "aliases": [
+   "Kresge House 05",
+   "Kresge House 5"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-house-06",
+  "name": "Kresge College House 06",
+  "short": "House 06",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.998425,
+  "lon": -122.066225,
+  "aliases": [
+   "Kresge House 06",
+   "Kresge House 6"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-house-08",
+  "name": "Kresge College House 08",
+  "short": "House 08",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.998651,
+  "lon": -122.067146,
+  "aliases": [
+   "Kresge House 08",
+   "Kresge House 8"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-house-09",
+  "name": "Kresge College House 09",
+  "short": "House 09",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.99825,
+  "lon": -122.067361,
+  "aliases": [
+   "Kresge House 09",
+   "Kresge House 9"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-house-10",
+  "name": "Kresge College House 10",
+  "short": "House 10",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997187,
+  "lon": -122.064914,
+  "aliases": [
+   "Kresge House 10"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-college-house-11",
+  "name": "Kresge College House 11",
+  "short": "House 11",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997501,
+  "lon": -122.066487,
+  "aliases": [
+   "Kresge House 11"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-residence-hall-a",
+  "name": "Kresge Residence Hall A",
+  "short": "Residence Hall A",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.998223,
+  "lon": -122.068367,
+  "aliases": [
+   "Kresge Res Hall A",
+   "Kresge Hall A",
+   "Kresge A"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-residence-hall-b",
+  "name": "Kresge Residence Hall B",
+  "short": "Residence Hall B",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.997828,
+  "lon": -122.065572,
+  "aliases": [
+   "Kresge Res Hall B",
+   "Kresge Hall B",
+   "Kresge B"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "kresge-residence-hall-c",
+  "name": "Kresge Residence Hall C",
+  "short": "Residence Hall C",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.99842,
+  "lon": -122.066236,
+  "aliases": [
+   "Kresge Res Hall C",
+   "Kresge Hall C",
+   "Kresge C"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "merrill-college-house-a",
+  "name": "Merrill College House A",
+  "short": "Lorde-Studds",
+  "kind": "housing",
+  "subtitle": "Merrill College · Lorde-Studds",
+  "lat": 37.00075,
+  "lon": -122.054577,
+  "aliases": [
+   "Lorde-Studds",
+   "Kochiyama",
+   "Buloson",
+   "Merrill House A",
+   "Merrill Building A",
+   "Merrill A Building",
+   "Merrill A"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "merrill-college-house-b",
+  "name": "Merrill College House B",
+  "short": "Gandhi-Kahlo",
+  "kind": "housing",
+  "subtitle": "Merrill College · Gandhi-Kahlo",
+  "lat": 36.999726,
+  "lon": -122.05175,
+  "aliases": [
+   "Gandhi-Kahlo",
+   "Ghandi-Kahlo",
+   "Merrill House B",
+   "Merrill Building B",
+   "Merrill B Building",
+   "Merrill B"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "merrill-college-house-c",
+  "name": "Merrill College House C",
+  "short": "Chavez-Menchu",
+  "kind": "housing",
+  "subtitle": "Merrill College · Chavez-Menchu",
+  "lat": 37.000898,
+  "lon": -122.055198,
+  "aliases": [
+   "Chavez-Menchu",
+   "Chávez-Menchú",
+   "Merrill House C",
+   "Merrill Building C",
+   "Merrill C Building",
+   "Merrill C"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "merrill-college-house-d",
+  "name": "Merrill College House D",
+  "short": "DuBois",
+  "kind": "housing",
+  "subtitle": "Merrill College · DuBois",
+  "lat": 37.000198,
+  "lon": -122.052799,
+  "aliases": [
+   "DuBois",
+   "Du Bois",
+   "Merrill House D",
+   "Merrill Building D",
+   "Merrill D Building",
+   "Merrill D"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "oakes-college-dorm-1",
+  "name": "Oakes College Dorm 1",
+  "short": "Biko House",
+  "kind": "housing",
+  "subtitle": "Oakes College · Biko House",
+  "lat": 36.988747,
+  "lon": -122.064345,
+  "aliases": [
+   "Biko House",
+   "Biko",
+   "Oakes Dorm E",
+   "Oakes Dorm 1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "oakes-college-dorm-2",
+  "name": "Oakes College Dorm 2",
+  "short": "Hong Lim House",
+  "kind": "housing",
+  "subtitle": "Oakes College · Hong Lim House",
+  "lat": 36.989524,
+  "lon": -122.065511,
+  "aliases": [
+   "Hong Lim House",
+   "Hong-Lim",
+   "Oakes Dorm F",
+   "Oakes Dorm 2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "oakes-college-dorm-3",
+  "name": "Oakes College Dorm 3",
+  "short": "Bayit Wiesel House",
+  "kind": "housing",
+  "subtitle": "Oakes College · Bayit Wiesel House",
+  "lat": 36.989404,
+  "lon": -122.064846,
+  "aliases": [
+   "Bayit Wiesel House",
+   "Bayit Wiesel",
+   "Oakes Dorm G",
+   "Oakes Dorm 3"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "oakes-college-dorm-4",
+  "name": "Oakes College Dorm 4",
+  "short": "Casa Huerta",
+  "kind": "housing",
+  "subtitle": "Oakes College · Casa Huerta",
+  "lat": 36.989244,
+  "lon": -122.06609,
+  "aliases": [
+   "Casa Huerta",
+   "Case Huerta",
+   "Oakes Dorm H",
+   "Oakes Dorm 4"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "oakes-college-residence-a11-12",
+  "name": "Oakes College Residence A11-12",
+  "short": "Frida Kahlo",
+  "kind": "housing",
+  "subtitle": "Oakes College · Frida Kahlo",
+  "lat": 36.990442,
+  "lon": -122.066669,
+  "aliases": [
+   "Frida Kahlo",
+   "A Block apartments",
+   "Frida Kahlo Apts A11 12",
+   "Kahlo Apts A11 12",
+   "Oakes Residence A11-12"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "oakes-college-residence-a13-15",
+  "name": "Oakes College Residence A13-15",
+  "short": "Frida Kahlo",
+  "kind": "housing",
+  "subtitle": "Oakes College · Frida Kahlo",
+  "lat": 36.990038,
+  "lon": -122.064583,
+  "aliases": [
+   "Frida Kahlo",
+   "A Block apartments",
+   "Frida Kahlo Apts A13 15",
+   "Kahlo Apts A13 15",
+   "Oakes Residence A13-15"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "oakes-college-residence-a16-17",
+  "name": "Oakes College Residence A16-17",
+  "short": "Frida Kahlo",
+  "kind": "housing",
+  "subtitle": "Oakes College · Frida Kahlo",
+  "lat": 36.990559,
+  "lon": -122.065563,
+  "aliases": [
+   "Frida Kahlo",
+   "A Block apartments",
+   "Frida Kahlo Apts A16 17",
+   "Kahlo Apts A16 17",
+   "Oakes Residence A16-17"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "oakes-college-residence-b11-15",
+  "name": "Oakes College Residence B11-15",
+  "short": "Casa Shabazz",
+  "kind": "housing",
+  "subtitle": "Oakes College · Casa Shabazz",
+  "lat": 36.990216,
+  "lon": -122.064613,
+  "aliases": [
+   "Casa Shabazz",
+   "B Block apartments",
+   "Casa Shabazz Apts B11 15",
+   "Shabazz",
+   "Oakes Residence B11-15"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "oakes-college-residence-b16-17",
+  "name": "Oakes College Residence B16-17",
+  "short": "Casa Shabazz",
+  "kind": "housing",
+  "subtitle": "Oakes College · Casa Shabazz",
+  "lat": 36.989584,
+  "lon": -122.061844,
+  "aliases": [
+   "Casa Shabazz",
+   "B Block apartments",
+   "Shabazz",
+   "Casa Shabazz Apts B16 17",
+   "Oakes Residence B16-17"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "oakes-college-residence-c11-15",
+  "name": "Oakes College Residence C11-15",
+  "short": "Harvey Milk",
+  "kind": "housing",
+  "subtitle": "Oakes College · Harvey Milk",
+  "lat": 36.989021,
+  "lon": -122.063017,
+  "aliases": [
+   "Harvey Milk",
+   "C Block apartments",
+   "Harvey Milk Apts C11 15",
+   "Milk",
+   "Oakes Residence C11-15"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "oakes-college-residence-d11-12",
+  "name": "Oakes College Residence D11-12",
+  "short": "Liliukalani-Minami",
+  "kind": "housing",
+  "subtitle": "Oakes College · Liliukalani-Minami",
+  "lat": 36.988798,
+  "lon": -122.06377,
+  "aliases": [
+   "Liliukalani-Minami",
+   "D Block apartments",
+   "Liliuokalani-Minai Apts D11 12",
+   "Oakes Residence D11-12"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "oakes-college-residence-d14-16",
+  "name": "Oakes College Residence D14-16",
+  "short": "Liliukalani-Minami",
+  "kind": "housing",
+  "subtitle": "Oakes College · Liliukalani-Minami",
+  "lat": 36.988456,
+  "lon": -122.062204,
+  "aliases": [
+   "Liliukalani-Minami",
+   "D Block apartments",
+   "Liliuokalani-Minai Apts D14 16",
+   "Oakes Residence D14-16"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "porter-college-apartment-building-e",
+  "name": "Porter College Apartment Building E",
+  "short": "Apartment Building E",
+  "kind": "housing",
+  "subtitle": "Porter College",
+  "lat": 36.995341,
+  "lon": -122.064088,
+  "aliases": [
+   "Porter Apartment Building E",
+   "Porter Apt E",
+   "Porter Apartments E",
+   "Porter Apartment E",
+   "Porter Apt Building E",
+   "Porter Building E"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "porter-college-apartment-building-f",
+  "name": "Porter College Apartment Building F",
+  "short": "Apartment Building F",
+  "kind": "housing",
+  "subtitle": "Porter College",
+  "lat": 36.996333,
+  "lon": -122.065733,
+  "aliases": [
+   "Porter Apartment Building F",
+   "Porter Apt F",
+   "Porter Apartments F",
+   "Porter Apartment F",
+   "Porter Apt Building F",
+   "Porter Building F"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "porter-college-apartment-building-g",
+  "name": "Porter College Apartment Building G",
+  "short": "Apartment Building G",
+  "kind": "housing",
+  "subtitle": "Porter College",
+  "lat": 36.995583,
+  "lon": -122.064588,
+  "aliases": [
+   "Porter Apartment Building G",
+   "Porter Apt G",
+   "Porter Apartments G",
+   "Porter Apartment G",
+   "Porter Apt Building G",
+   "Porter Building G"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "porter-college-apartment-building-h",
+  "name": "Porter College Apartment Building H",
+  "short": "Apartment Building H",
+  "kind": "housing",
+  "subtitle": "Porter College",
+  "lat": 36.9962,
+  "lon": -122.065352,
+  "aliases": [
+   "Porter Apartment Building H",
+   "Porter Apt H",
+   "Porter Apartments H",
+   "Porter Apartment H",
+   "Porter Apt Building H",
+   "Porter Building H"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "porter-college-house-a",
+  "name": "Porter College House A",
+  "short": "House A",
+  "kind": "housing",
+  "subtitle": "Porter College",
+  "lat": 36.99483,
+  "lon": -122.064917,
+  "aliases": [
+   "Porter House A",
+   "Porter Building A",
+   "Porter A Building",
+   "Porter A"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "porter-college-house-b",
+  "name": "Porter College House B",
+  "short": "House B",
+  "kind": "housing",
+  "subtitle": "Porter College",
+  "lat": 36.99477,
+  "lon": -122.065147,
+  "aliases": [
+   "Porter House B",
+   "Porter Building B",
+   "Porter B Building",
+   "Porter B"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-apartment-building-1",
+  "name": "Rachel Carson College Apartment Building 1",
+  "short": "Apartment Building 1",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991848,
+  "lon": -122.06268,
+  "aliases": [
+   "RCC Apartment Building 1",
+   "RCC Apt 1",
+   "RCC Apartments 1",
+   "RCC Apartment 1",
+   "RCC Apt Building 1",
+   "RCC Building 1",
+   "Carson Apartment Building 1",
+   "Carson Apt 1",
+   "Carson Apartments 1",
+   "Carson Apartment 1",
+   "Carson Apt Building 1",
+   "Carson Building 1",
+   "Rachel Carson Apartment Building 1",
+   "Rachel Carson Apt 1",
+   "Rachel Carson Apartments 1",
+   "Rachel Carson Apartment 1",
+   "Rachel Carson Apt Building 1",
+   "Rachel Carson Building 1",
+   "C8 Apartment Building 1",
+   "C8 Apt 1",
+   "C8 Apartments 1",
+   "C8 Apartment 1",
+   "C8 Apt Building 1",
+   "C8 Building 1",
+   "College 8 Apartment Building 1",
+   "College 8 Apt 1",
+   "College 8 Apartments 1",
+   "College 8 Apartment 1",
+   "College 8 Apt Building 1",
+   "College 8 Building 1",
+   "College Eight Apartment Building 1",
+   "College Eight Apt 1",
+   "College Eight Apartments 1",
+   "College Eight Apartment 1",
+   "College Eight Apt Building 1",
+   "College Eight Building 1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-apartment-building-2",
+  "name": "Rachel Carson College Apartment Building 2",
+  "short": "Apartment Building 2",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.992147,
+  "lon": -122.063588,
+  "aliases": [
+   "RCC Apartment Building 2",
+   "RCC Apt 2",
+   "RCC Apartments 2",
+   "RCC Apartment 2",
+   "RCC Apt Building 2",
+   "RCC Building 2",
+   "Carson Apartment Building 2",
+   "Carson Apt 2",
+   "Carson Apartments 2",
+   "Carson Apartment 2",
+   "Carson Apt Building 2",
+   "Carson Building 2",
+   "Rachel Carson Apartment Building 2",
+   "Rachel Carson Apt 2",
+   "Rachel Carson Apartments 2",
+   "Rachel Carson Apartment 2",
+   "Rachel Carson Apt Building 2",
+   "Rachel Carson Building 2",
+   "C8 Apartment Building 2",
+   "C8 Apt 2",
+   "C8 Apartments 2",
+   "C8 Apartment 2",
+   "C8 Apt Building 2",
+   "C8 Building 2",
+   "College 8 Apartment Building 2",
+   "College 8 Apt 2",
+   "College 8 Apartments 2",
+   "College 8 Apartment 2",
+   "College 8 Apt Building 2",
+   "College 8 Building 2",
+   "College Eight Apartment Building 2",
+   "College Eight Apt 2",
+   "College Eight Apartments 2",
+   "College Eight Apartment 2",
+   "College Eight Apt Building 2",
+   "College Eight Building 2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-apartment-building-3",
+  "name": "Rachel Carson College Apartment Building 3",
+  "short": "Apartment Building 3",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.990905,
+  "lon": -122.062756,
+  "aliases": [
+   "RCC Apartment Building 3",
+   "RCC Apt 3",
+   "RCC Apartments 3",
+   "RCC Apartment 3",
+   "RCC Apt Building 3",
+   "RCC Building 3",
+   "Carson Apartment Building 3",
+   "Carson Apt 3",
+   "Carson Apartments 3",
+   "Carson Apartment 3",
+   "Carson Apt Building 3",
+   "Carson Building 3",
+   "Rachel Carson Apartment Building 3",
+   "Rachel Carson Apt 3",
+   "Rachel Carson Apartments 3",
+   "Rachel Carson Apartment 3",
+   "Rachel Carson Apt Building 3",
+   "Rachel Carson Building 3",
+   "C8 Apartment Building 3",
+   "C8 Apt 3",
+   "C8 Apartments 3",
+   "C8 Apartment 3",
+   "C8 Apt Building 3",
+   "C8 Building 3",
+   "College 8 Apartment Building 3",
+   "College 8 Apt 3",
+   "College 8 Apartments 3",
+   "College 8 Apartment 3",
+   "College 8 Apt Building 3",
+   "College 8 Building 3",
+   "College Eight Apartment Building 3",
+   "College Eight Apt 3",
+   "College Eight Apartments 3",
+   "College Eight Apartment 3",
+   "College Eight Apt Building 3",
+   "College Eight Building 3"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-apartment-building-4",
+  "name": "Rachel Carson College Apartment Building 4",
+  "short": "Apartment Building 4",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991708,
+  "lon": -122.06565,
+  "aliases": [
+   "RCC Apartment Building 4",
+   "RCC Apt 4",
+   "RCC Apartments 4",
+   "RCC Apartment 4",
+   "RCC Apt Building 4",
+   "RCC Building 4",
+   "Carson Apartment Building 4",
+   "Carson Apt 4",
+   "Carson Apartments 4",
+   "Carson Apartment 4",
+   "Carson Apt Building 4",
+   "Carson Building 4",
+   "Rachel Carson Apartment Building 4",
+   "Rachel Carson Apt 4",
+   "Rachel Carson Apartments 4",
+   "Rachel Carson Apartment 4",
+   "Rachel Carson Apt Building 4",
+   "Rachel Carson Building 4",
+   "C8 Apartment Building 4",
+   "C8 Apt 4",
+   "C8 Apartments 4",
+   "C8 Apartment 4",
+   "C8 Apt Building 4",
+   "C8 Building 4",
+   "College 8 Apartment Building 4",
+   "College 8 Apt 4",
+   "College 8 Apartments 4",
+   "College 8 Apartment 4",
+   "College 8 Apt Building 4",
+   "College 8 Building 4",
+   "College Eight Apartment Building 4",
+   "College Eight Apt 4",
+   "College Eight Apartments 4",
+   "College Eight Apartment 4",
+   "College Eight Apt Building 4",
+   "College Eight Building 4"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-apartment-building-5",
+  "name": "Rachel Carson College Apartment Building 5",
+  "short": "Apartment Building 5",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991061,
+  "lon": -122.064498,
+  "aliases": [
+   "RCC Apartment Building 5",
+   "RCC Apt 5",
+   "RCC Apartments 5",
+   "RCC Apartment 5",
+   "RCC Apt Building 5",
+   "RCC Building 5",
+   "Carson Apartment Building 5",
+   "Carson Apt 5",
+   "Carson Apartments 5",
+   "Carson Apartment 5",
+   "Carson Apt Building 5",
+   "Carson Building 5",
+   "Rachel Carson Apartment Building 5",
+   "Rachel Carson Apt 5",
+   "Rachel Carson Apartments 5",
+   "Rachel Carson Apartment 5",
+   "Rachel Carson Apt Building 5",
+   "Rachel Carson Building 5",
+   "C8 Apartment Building 5",
+   "C8 Apt 5",
+   "C8 Apartments 5",
+   "C8 Apartment 5",
+   "C8 Apt Building 5",
+   "C8 Building 5",
+   "College 8 Apartment Building 5",
+   "College 8 Apt 5",
+   "College 8 Apartments 5",
+   "College 8 Apartment 5",
+   "College 8 Apt Building 5",
+   "College 8 Building 5",
+   "College Eight Apartment Building 5",
+   "College Eight Apt 5",
+   "College Eight Apartments 5",
+   "College Eight Apartment 5",
+   "College Eight Apt Building 5",
+   "College Eight Building 5"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-apartment-building-6",
+  "name": "Rachel Carson College Apartment Building 6",
+  "short": "Apartment Building 6",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.990927,
+  "lon": -122.064229,
+  "aliases": [
+   "RCC Apartment Building 6",
+   "RCC Apt 6",
+   "RCC Apartments 6",
+   "RCC Apartment 6",
+   "RCC Apt Building 6",
+   "RCC Building 6",
+   "Carson Apartment Building 6",
+   "Carson Apt 6",
+   "Carson Apartments 6",
+   "Carson Apartment 6",
+   "Carson Apt Building 6",
+   "Carson Building 6",
+   "Rachel Carson Apartment Building 6",
+   "Rachel Carson Apt 6",
+   "Rachel Carson Apartments 6",
+   "Rachel Carson Apartment 6",
+   "Rachel Carson Apt Building 6",
+   "Rachel Carson Building 6",
+   "C8 Apartment Building 6",
+   "C8 Apt 6",
+   "C8 Apartments 6",
+   "C8 Apartment 6",
+   "C8 Apt Building 6",
+   "C8 Building 6",
+   "College 8 Apartment Building 6",
+   "College 8 Apt 6",
+   "College 8 Apartments 6",
+   "College 8 Apartment 6",
+   "College 8 Apt Building 6",
+   "College 8 Building 6",
+   "College Eight Apartment Building 6",
+   "College Eight Apt 6",
+   "College Eight Apartments 6",
+   "College Eight Apartment 6",
+   "College Eight Apt Building 6",
+   "College Eight Building 6"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-dorm-a-garden",
+  "name": "Rachel Carson College Dorm A-Garden",
+  "short": "Dorm A-Garden",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.990509,
+  "lon": -122.063502,
+  "aliases": [
+   "RCC Dorm A-Garden",
+   "RCC A Garden",
+   "RCC Garden A",
+   "Carson Dorm A-Garden",
+   "Carson A Garden",
+   "Carson Garden A",
+   "Rachel Carson Dorm A-Garden",
+   "Rachel Carson A Garden",
+   "Rachel Carson Garden A",
+   "C8 Dorm A-Garden",
+   "C8 A Garden",
+   "C8 Garden A",
+   "College 8 Dorm A-Garden",
+   "College 8 A Garden",
+   "College 8 Garden A",
+   "College Eight Dorm A-Garden",
+   "College Eight A Garden",
+   "College Eight Garden A"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-dorm-a-l-building",
+  "name": "Rachel Carson College Dorm A-L-Building",
+  "short": "Dorm A-L-Building",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991238,
+  "lon": -122.065707,
+  "aliases": [
+   "RCC Dorm A-L-Building",
+   "RCC A Building",
+   "RCC Building A",
+   "RCC Dorm A",
+   "Carson Dorm A-L-Building",
+   "Carson A Building",
+   "Carson Building A",
+   "Carson Dorm A",
+   "Rachel Carson Dorm A-L-Building",
+   "Rachel Carson A Building",
+   "Rachel Carson Building A",
+   "Rachel Carson Dorm A",
+   "C8 Dorm A-L-Building",
+   "C8 A Building",
+   "C8 Building A",
+   "C8 Dorm A",
+   "College 8 Dorm A-L-Building",
+   "College 8 A Building",
+   "College 8 Building A",
+   "College 8 Dorm A",
+   "College Eight Dorm A-L-Building",
+   "College Eight A Building",
+   "College Eight Building A",
+   "College Eight Dorm A"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-dorm-b-garden",
+  "name": "Rachel Carson College Dorm B-Garden",
+  "short": "Dorm B-Garden",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991609,
+  "lon": -122.066759,
+  "aliases": [
+   "RCC Dorm B-Garden",
+   "RCC B Garden",
+   "RCC Garden B",
+   "Carson Dorm B-Garden",
+   "Carson B Garden",
+   "Carson Garden B",
+   "Rachel Carson Dorm B-Garden",
+   "Rachel Carson B Garden",
+   "Rachel Carson Garden B",
+   "C8 Dorm B-Garden",
+   "C8 B Garden",
+   "C8 Garden B",
+   "College 8 Dorm B-Garden",
+   "College 8 B Garden",
+   "College 8 Garden B",
+   "College Eight Dorm B-Garden",
+   "College Eight B Garden",
+   "College Eight Garden B"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-dorm-b-l-building",
+  "name": "Rachel Carson College Dorm B-L-Building",
+  "short": "Dorm B-L-Building",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.99076,
+  "lon": -122.06392,
+  "aliases": [
+   "RCC Dorm B-L-Building",
+   "RCC B Building",
+   "RCC Building B",
+   "RCC Dorm B",
+   "Carson Dorm B-L-Building",
+   "Carson B Building",
+   "Carson Building B",
+   "Carson Dorm B",
+   "Rachel Carson Dorm B-L-Building",
+   "Rachel Carson B Building",
+   "Rachel Carson Building B",
+   "Rachel Carson Dorm B",
+   "C8 Dorm B-L-Building",
+   "C8 B Building",
+   "C8 Building B",
+   "C8 Dorm B",
+   "College 8 Dorm B-L-Building",
+   "College 8 B Building",
+   "College 8 Building B",
+   "College 8 Dorm B",
+   "College Eight Dorm B-L-Building",
+   "College Eight B Building",
+   "College Eight Building B",
+   "College Eight Dorm B"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-dorm-c-garden",
+  "name": "Rachel Carson College Dorm C-Garden",
+  "short": "Dorm C-Garden",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.991167,
+  "lon": -122.067121,
+  "aliases": [
+   "RCC Dorm C-Garden",
+   "RCC C Garden",
+   "RCC Garden C",
+   "Carson Dorm C-Garden",
+   "Carson C Garden",
+   "Carson Garden C",
+   "Rachel Carson Dorm C-Garden",
+   "Rachel Carson C Garden",
+   "Rachel Carson Garden C",
+   "C8 Dorm C-Garden",
+   "C8 C Garden",
+   "C8 Garden C",
+   "College 8 Dorm C-Garden",
+   "College 8 C Garden",
+   "College 8 Garden C",
+   "College Eight Dorm C-Garden",
+   "College Eight C Garden",
+   "College Eight Garden C"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-dorm-c-l-building",
+  "name": "Rachel Carson College Dorm C-L-Building",
+  "short": "Dorm C-L-Building",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.990653,
+  "lon": -122.065254,
+  "aliases": [
+   "RCC Dorm C-L-Building",
+   "RCC C Building",
+   "RCC Building C",
+   "RCC Dorm C",
+   "Carson Dorm C-L-Building",
+   "Carson C Building",
+   "Carson Building C",
+   "Carson Dorm C",
+   "Rachel Carson Dorm C-L-Building",
+   "Rachel Carson C Building",
+   "Rachel Carson Building C",
+   "Rachel Carson Dorm C",
+   "C8 Dorm C-L-Building",
+   "C8 C Building",
+   "C8 Building C",
+   "C8 Dorm C",
+   "College 8 Dorm C-L-Building",
+   "College 8 C Building",
+   "College 8 Building C",
+   "College 8 Dorm C",
+   "College Eight Dorm C-L-Building",
+   "College Eight C Building",
+   "College Eight Building C",
+   "College Eight Dorm C"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-dorm-d-garden",
+  "name": "Rachel Carson College Dorm D-Garden",
+  "short": "Dorm D-Garden",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.990188,
+  "lon": -122.063579,
+  "aliases": [
+   "RCC Dorm D-Garden",
+   "RCC D Garden",
+   "RCC Garden D",
+   "Carson Dorm D-Garden",
+   "Carson D Garden",
+   "Carson Garden D",
+   "Rachel Carson Dorm D-Garden",
+   "Rachel Carson D Garden",
+   "Rachel Carson Garden D",
+   "C8 Dorm D-Garden",
+   "C8 D Garden",
+   "C8 Garden D",
+   "College 8 Dorm D-Garden",
+   "College 8 D Garden",
+   "College 8 Garden D",
+   "College Eight Dorm D-Garden",
+   "College Eight D Garden",
+   "College Eight Garden D"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "rachel-carson-college-dorm-d-l-building",
+  "name": "Rachel Carson College Dorm D-L-Building",
+  "short": "Dorm D-L-Building",
+  "kind": "housing",
+  "subtitle": "Rachel Carson College",
+  "lat": 36.990429,
+  "lon": -122.064399,
+  "aliases": [
+   "RCC Dorm D-L-Building",
+   "RCC D Building",
+   "RCC Building D",
+   "RCC Dorm D",
+   "Carson Dorm D-L-Building",
+   "Carson D Building",
+   "Carson Building D",
+   "Carson Dorm D",
+   "Rachel Carson Dorm D-L-Building",
+   "Rachel Carson D Building",
+   "Rachel Carson Building D",
+   "Rachel Carson Dorm D",
+   "C8 Dorm D-L-Building",
+   "C8 D Building",
+   "C8 Building D",
+   "C8 Dorm D",
+   "College 8 Dorm D-L-Building",
+   "College 8 D Building",
+   "College 8 Building D",
+   "College 8 Dorm D",
+   "College Eight Dorm D-L-Building",
+   "College Eight D Building",
+   "College Eight Building D",
+   "College Eight Dorm D"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "redwood-grove-apartments-building-12",
+  "name": "Redwood Grove Apartments Building 12",
+  "short": "Redwood Grove 12",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.996289,
+  "lon": -122.061629,
+  "aliases": [
+   "Redwood Grove 12",
+   "Redwood Grove Building 12",
+   "Redwood Grove Apartments 12"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "redwood-grove-apartments-building-13",
+  "name": "Redwood Grove Apartments Building 13",
+  "short": "Redwood Grove 13",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.998363,
+  "lon": -122.067277,
+  "aliases": [
+   "Redwood Grove 13",
+   "Redwood Grove Building 13",
+   "Redwood Grove Apartments 13"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "redwood-grove-apartments-building-14",
+  "name": "Redwood Grove Apartments Building 14",
+  "short": "Redwood Grove 14",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.996589,
+  "lon": -122.06059,
+  "aliases": [
+   "Redwood Grove 14",
+   "Redwood Grove Building 14",
+   "Redwood Grove Apartments 14"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "redwood-grove-apartments-building-15",
+  "name": "Redwood Grove Apartments Building 15",
+  "short": "Redwood Grove 15",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.999435,
+  "lon": -122.069151,
+  "aliases": [
+   "Redwood Grove 15",
+   "Redwood Grove Building 15",
+   "Redwood Grove Apartments 15"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "redwood-grove-apartments-building-16",
+  "name": "Redwood Grove Apartments Building 16",
+  "short": "Redwood Grove 16",
+  "kind": "housing",
+  "subtitle": "Kresge College",
+  "lat": 36.998729,
+  "lon": -122.065284,
+  "aliases": [
+   "Redwood Grove 16",
+   "Redwood Grove Building 16",
+   "Redwood Grove Apartments 16"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "stevenson-college-apartment-building-9",
+  "name": "Stevenson College Apartment Building 9",
+  "short": "Casa Novena",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Novena",
+  "lat": 36.996871,
+  "lon": -122.0535,
+  "aliases": [
+   "Casa Novena",
+   "Novena",
+   "Stevenson Novena",
+   "Stevenson Apartment Building 9",
+   "Stevenson Apt 9",
+   "Stevenson Apartments 9",
+   "Stevenson Apartment 9",
+   "Stevenson Apt Building 9",
+   "Stevenson Building 9"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "stevenson-college-apartment-building-10",
+  "name": "Stevenson College Apartment Building 10",
+  "short": "Casa Decima",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Decima",
+  "lat": 36.996119,
+  "lon": -122.05245,
+  "aliases": [
+   "Casa Decima",
+   "Decima",
+   "Stevenson Decima",
+   "Stevenson Apartment Building 10",
+   "Stevenson Apt 10",
+   "Stevenson Apartments 10",
+   "Stevenson Apartment 10",
+   "Stevenson Apt Building 10",
+   "Stevenson Building 10"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "stevenson-college-apartment-building-11",
+  "name": "Stevenson College Apartment Building 11",
+  "short": "Casa Decima Primera",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Decima Primera",
+  "lat": 36.996665,
+  "lon": -122.05421,
+  "aliases": [
+   "Casa Decima Primera",
+   "Decima Primera",
+   "Stevenson Decima Primera",
+   "Stevenson Apartment Building 11",
+   "Stevenson Apt 11",
+   "Stevenson Apartments 11",
+   "Stevenson Apartment 11",
+   "Stevenson Apt Building 11",
+   "Stevenson Building 11"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "stevenson-college-house-1",
+  "name": "Stevenson College House 1",
+  "short": "Casa Primera",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Primera",
+  "lat": 36.997716,
+  "lon": -122.052094,
+  "aliases": [
+   "Stevenson College Casa Primera",
+   "Casa Primera",
+   "Primera",
+   "Stevenson Primera",
+   "Stevenson House 1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "stevenson-college-house-2",
+  "name": "Stevenson College House 2",
+  "short": "Casa Segunda",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Segunda",
+  "lat": 36.998108,
+  "lon": -122.052295,
+  "aliases": [
+   "Stevenson College Casa Segunda",
+   "Casa Segunda",
+   "Segunda",
+   "Stevenson Segunda",
+   "Stevenson House 2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "stevenson-college-house-3",
+  "name": "Stevenson College House 3",
+  "short": "Casa Tercera",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Tercera",
+  "lat": 36.998006,
+  "lon": -122.052601,
+  "aliases": [
+   "Stevenson College Casa Tercera",
+   "Casa Tercera",
+   "Tercera",
+   "Stevenson Tercera",
+   "Stevenson House 3"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "stevenson-college-house-4",
+  "name": "Stevenson College House 4",
+  "short": "Casa Cuarta",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Cuarta",
+  "lat": 36.996915,
+  "lon": -122.049923,
+  "aliases": [
+   "Stevenson College Casa Cuarta",
+   "Casa Cuarta",
+   "Cuarta",
+   "Stevenson Cuarta",
+   "Stevenson House 4"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "stevenson-college-house-5",
+  "name": "Stevenson College House 5",
+  "short": "Casa Quinta",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Quinta",
+  "lat": 36.996597,
+  "lon": -122.051832,
+  "aliases": [
+   "Stevenson College Casa Quinta",
+   "Casa Quinta",
+   "Quinta",
+   "Stevenson Quinta",
+   "Stevenson House 5"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "stevenson-college-house-6",
+  "name": "Stevenson College House 6",
+  "short": "Casa Sexta",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Sexta",
+  "lat": 36.996323,
+  "lon": -122.051947,
+  "aliases": [
+   "Stevenson College Casa Sexta",
+   "Casa Sexta",
+   "Sexta",
+   "Stevenson Sexta",
+   "Stevenson House 6"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "stevenson-college-house-7",
+  "name": "Stevenson College House 7",
+  "short": "Casa Septima",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Septima",
+  "lat": 36.99589,
+  "lon": -122.050581,
+  "aliases": [
+   "Stevenson College Casa Septima",
+   "Casa Septima",
+   "Septima",
+   "Stevenson Septima",
+   "Stevenson House 7"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "stevenson-college-house-8",
+  "name": "Stevenson College House 8",
+  "short": "Casa Octava",
+  "kind": "housing",
+  "subtitle": "Stevenson College · Casa Octava",
+  "lat": 36.99621,
+  "lon": -122.050705,
+  "aliases": [
+   "Stevenson College Casa Octava",
+   "Casa Octava",
+   "Octava",
+   "Stevenson Octava",
+   "Stevenson House 8"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-b1",
+  "name": "Village Housing B1",
+  "short": "B1",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.986671,
+  "lon": -122.055367,
+  "aliases": [
+   "Village B1",
+   "The Village B1",
+   "Lower Quarry Village B1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-b2",
+  "name": "Village Housing B2",
+  "short": "B2",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.9865,
+  "lon": -122.055422,
+  "aliases": [
+   "Village B2",
+   "The Village B2",
+   "Lower Quarry Village B2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-b3",
+  "name": "Village Housing B3",
+  "short": "B3",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.986809,
+  "lon": -122.056022,
+  "aliases": [
+   "Village B3",
+   "The Village B3",
+   "Lower Quarry Village B3"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-c1",
+  "name": "Village Housing C1",
+  "short": "C1",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.9872,
+  "lon": -122.055961,
+  "aliases": [
+   "Village C1",
+   "The Village C1",
+   "Lower Quarry Village C1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-c2",
+  "name": "Village Housing C2",
+  "short": "C2",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.987148,
+  "lon": -122.05506,
+  "aliases": [
+   "Village C2",
+   "The Village C2",
+   "Lower Quarry Village C2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-c3",
+  "name": "Village Housing C3",
+  "short": "C3",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.987308,
+  "lon": -122.055089,
+  "aliases": [
+   "Village C3",
+   "The Village C3",
+   "Lower Quarry Village C3"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-c4",
+  "name": "Village Housing C4",
+  "short": "C4",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988079,
+  "lon": -122.056857,
+  "aliases": [
+   "Village C4",
+   "The Village C4",
+   "Lower Quarry Village C4"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-c5",
+  "name": "Village Housing C5",
+  "short": "C5",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988041,
+  "lon": -122.057182,
+  "aliases": [
+   "Village C5",
+   "The Village C5",
+   "Lower Quarry Village C5"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-c6",
+  "name": "Village Housing C6",
+  "short": "C6",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.987932,
+  "lon": -122.056074,
+  "aliases": [
+   "Village C6",
+   "The Village C6",
+   "Lower Quarry Village C6"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-d1",
+  "name": "Village Housing D1",
+  "short": "D1",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988841,
+  "lon": -122.057747,
+  "aliases": [
+   "Village D1",
+   "The Village D1",
+   "Lower Quarry Village D1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-d2",
+  "name": "Village Housing D2",
+  "short": "D2",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988394,
+  "lon": -122.055864,
+  "aliases": [
+   "Village D2",
+   "The Village D2",
+   "Lower Quarry Village D2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-e1",
+  "name": "Village Housing E1",
+  "short": "E1",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988596,
+  "lon": -122.055568,
+  "aliases": [
+   "Village E1",
+   "The Village E1",
+   "Lower Quarry Village E1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-e2",
+  "name": "Village Housing E2",
+  "short": "E2",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988966,
+  "lon": -122.05616,
+  "aliases": [
+   "Village E2",
+   "The Village E2",
+   "Lower Quarry Village E2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-e3",
+  "name": "Village Housing E3",
+  "short": "E3",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.989053,
+  "lon": -122.056082,
+  "aliases": [
+   "Village E3",
+   "The Village E3",
+   "Lower Quarry Village E3"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-e4",
+  "name": "Village Housing E4",
+  "short": "E4",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988954,
+  "lon": -122.05652,
+  "aliases": [
+   "Village E4",
+   "The Village E4",
+   "Lower Quarry Village E4"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-f1",
+  "name": "Village Housing F1",
+  "short": "F1",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988707,
+  "lon": -122.055394,
+  "aliases": [
+   "Village F1",
+   "The Village F1",
+   "Lower Quarry Village F1"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-f2",
+  "name": "Village Housing F2",
+  "short": "F2",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.989121,
+  "lon": -122.056321,
+  "aliases": [
+   "Village F2",
+   "The Village F2",
+   "Lower Quarry Village F2"
+  ],
+  "source": "ucsc-facilities"
+ },
+ {
+  "id": "village-housing-f3",
+  "name": "Village Housing F3",
+  "short": "F3",
+  "kind": "housing",
+  "subtitle": "The Village",
+  "lat": 36.988525,
+  "lon": -122.0542,
+  "aliases": [
+   "Village F3",
+   "The Village F3",
+   "Lower Quarry Village F3"
+  ],
+  "source": "ucsc-facilities"
+ }
+]

@@ -14,9 +14,8 @@ const GLYPH: Record<Category, keyof typeof ICON_PATHS> = {
   housing: 'home',
 }
 
-/** Round, flat category marker with a white rim: legible on forest, roads and buildings alike. */
-export function addMarkerImages(map: MLMap) {
-  const px = 2
+/** Round, flat category marker with a white rim: legible on forest, roads and buildings alike. The phone app has them as files. */
+export function addMarkerImages(map: MLMap, px = 2) {
   const size = 30
   for (const kind of Object.keys(CATEGORY_COLOR) as Category[]) {
     const id = `pin-${kind}`
@@ -26,8 +25,8 @@ export function addMarkerImages(map: MLMap) {
     const ctx = c.getContext('2d')!
     ctx.scale(px, px)
     ctx.shadowColor = 'rgba(0,0,0,0.35)'
-    ctx.shadowBlur = 3
-    ctx.shadowOffsetY = 1
+    ctx.shadowBlur = 1.5 * px // a canvas does not scale its shadows
+    ctx.shadowOffsetY = px / 2
     ctx.beginPath()
     ctx.arc(size / 2, size / 2, 12, 0, Math.PI * 2)
     ctx.fillStyle = CATEGORY_COLOR[kind]
@@ -61,8 +60,8 @@ function addStairsBadge(map: MLMap, px: number) {
   const ctx = c.getContext('2d')!
   ctx.scale(px, px)
   ctx.shadowColor = 'rgba(0,0,0,0.3)'
-  ctx.shadowBlur = 2.5
-  ctx.shadowOffsetY = 1
+  ctx.shadowBlur = 1.25 * px
+  ctx.shadowOffsetY = px / 2
   ctx.beginPath()
   ctx.arc(size / 2, size / 2, 9.5, 0, Math.PI * 2)
   ctx.fillStyle = '#d9730d'

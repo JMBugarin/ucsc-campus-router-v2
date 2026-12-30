@@ -18,27 +18,35 @@ type DraftFields = {
   readonly title?: string;
   readonly section?: string;
   readonly component?: string;
+  readonly classNbr?: string;
   readonly days?: readonly number[];
   readonly start?: string | null;
   readonly end?: string | null;
   readonly location?: string;
   readonly startDate?: string | null;
   readonly endDate?: string | null;
+  readonly once?: boolean;
+  readonly skipDates?: readonly string[];
   readonly reasons?: readonly string[];
   readonly edited?: boolean;
 };
 
-type DraftChanges = Partial<
-  Pick<DraftFields, 'course' | 'component' | 'days' | 'start' | 'end' | 'location' | 'startDate' | 'endDate' | 'edited'>
->;
+type DraftChanges = Partial<Omit<DraftFields, 'id' | 'section' | 'classNbr' | 'reasons'>>;
 
-/** A class read from a picture, while the student checks it. Nothing here is saved until they say so. */
+/** The part of the form that a problem is about. */
+export type FormField = 'course' | 'component' | 'title' | 'days' | 'times' | 'location' | 'dates' | 'skipDates';
+export type Issue = { readonly field: FormField; readonly text: string };
+
+const tooLong = 'Something here is too long to save. Shorten it.';
+
+/** A class while the student adds, changes or checks it. Nothing here is saved until they say so. */
 export class ClassDraft {
   readonly id: number;
   readonly course: string;
   readonly title: string;
   readonly section: string;
   readonly component: string;
+  readonly classNbr: string;
   /** Weekday numbers, 0 = Monday. */
   readonly days: readonly number[];
   /** `HH:mm`. */
@@ -48,6 +56,9 @@ export class ClassDraft {
   /** `YYYY-MM-DD`. */
   readonly startDate: string | null;
   readonly endDate: string | null;
+  /** It is on `startDate` only, not every week. */
+  readonly once: boolean;
+  readonly skipDates: readonly string[];
   /** Why the picture's reading was not sure of this class, in words for the student. */
   readonly reasons: readonly string[];
   /** True once the student has looked at this class and changed it. */
@@ -59,12 +70,15 @@ export class ClassDraft {
     this.title = f.title ?? '';
     this.section = f.section ?? '';
     this.component = f.component ?? '';
+    this.classNbr = f.classNbr ?? '';
     this.days = f.days ?? [];
     this.start = f.start ?? null;
     this.end = f.end ?? null;
     this.location = f.location ?? '';
     this.startDate = f.startDate ?? null;
     this.endDate = f.endDate ?? null;
+    this.once = f.once ?? false;
+    this.skipDates = f.skipDates ?? [];
     this.reasons = f.reasons ?? [];
     this.edited = f.edited ?? false;
   }
@@ -86,9 +100,34 @@ export class ClassDraft {
     });
   }
 
+  static fromMeeting(m: Meeting): ClassDraft {
+    return new ClassDraft({
+      id: 0,
+      course: m.course,
+      title: m.title,
+      section: m.section,
+      component: m.component,
+      classNbr: m.classNbr,
+      days: m.days,
+      start: m.start,
+      end: m.end,
+      location: m.location,
+      startDate: m.startDate,
+      // The one day of an event is not the last day of a class that it becomes.
+      endDate: m.days.length === 0 ? null : m.endDate,
+      once: m.days.length === 0,
+      skipDates: m.skipDates,
+    });
+  }
+
   /** The reading was not sure of this class and the student has not looked at it yet. */
   get flagged(): boolean {
     return this.reasons.length > 0 && !this.edited;
+  }
+
+  /** The skipped days that count: a one-time event has only its own day. */
+  get skipped(): readonly string[] {
+    return this.once ? this.skipDates.filter((d) => d === this.startDate) : this.skipDates;
   }
 
   /** `XYZ 10 Lecture`. */
@@ -111,24 +150,27 @@ export class ClassDraft {
     return this.startDate !== null && this.endDate !== null;
   }
 
-  /** What stops this class being saved, in words for the student, or null if it can be saved. */
-  get problem(): string | null {
-    if (dartTrim(this.course) === '') return 'Enter the course, like CSE 130.';
-    if (this.days.length === 0) return 'Pick the days it meets.';
-    if (this.start === null || this.end === null) return 'Pick a start and end time.';
-    if (this.end <= this.start) return 'The end time must be after the start time.';
-    if (this.startDate === null || this.endDate === null) return 'Pick the first and last dates.';
-    if (this.endDate < this.startDate) return 'The last date is before the first.';
-    if (
-      tidy(this.course).length > 40 ||
-      tidy(this.title).length > 80 ||
-      tidy(this.section).length > 10 ||
-      tidy(this.component).length > 30 ||
-      tidy(this.location).length > 80
-    ) {
-      return 'Something here is too long to save. Shorten it.';
+  /** What stops this class being saved, in words for the student, and where; or null if it can be saved. */
+  get issue(): Issue | null {
+    const issue = (field: FormField, text: string): Issue => ({ field, text });
+    if (dartTrim(this.course) === '') return issue('course', 'Enter the course, like CSE 130.');
+    if (!this.once && this.days.length === 0) return issue('days', 'Pick the days it meets.');
+    if (this.start === null || this.end === null) return issue('times', 'Pick a start and end time.');
+    if (this.end <= this.start) return issue('times', 'The end time must be after the start time.');
+    if (this.once && this.startDate === null) return issue('dates', 'Pick the date.');
+    if (!this.once) {
+      if (this.startDate === null || this.endDate === null) return issue('dates', 'Pick the first and last dates.');
+      if (this.endDate < this.startDate) return issue('dates', 'The last date is before the first.');
     }
+    if (tidy(this.course).length > 40 || tidy(this.section).length > 10) return issue('course', tooLong);
+    if (tidy(this.component).length > 30) return issue('component', tooLong);
+    if (tidy(this.title).length > 80) return issue('title', tooLong);
+    if (tidy(this.location).length > 80) return issue('location', tooLong);
     return null;
+  }
+
+  get problem(): string | null {
+    return this.issue?.text ?? null;
   }
 
   /** The class as it is saved. Only call this when [problem] is null. */
@@ -138,12 +180,14 @@ export class ClassDraft {
       title: tidy(this.title),
       section: tidy(this.section),
       component: tidy(this.component),
-      days: sortNums([...this.days]),
+      classNbr: tidy(this.classNbr),
+      days: this.once ? [] : sortNums([...this.days]),
       start: this.start!,
       end: this.end!,
       location: tidy(this.location),
       startDate: this.startDate!,
-      endDate: this.endDate!,
+      endDate: this.once ? this.startDate! : this.endDate!,
+      skipDates: this.skipped,
     });
   }
 
@@ -151,15 +195,18 @@ export class ClassDraft {
     return new ClassDraft({
       id: this.id,
       course: c.course ?? this.course,
-      title: this.title,
+      title: c.title ?? this.title,
       section: this.section,
       component: c.component ?? this.component,
+      classNbr: this.classNbr,
       days: c.days ?? this.days,
       start: c.start ?? this.start,
       end: c.end ?? this.end,
       location: c.location ?? this.location,
       startDate: c.startDate ?? this.startDate,
       endDate: c.endDate ?? this.endDate,
+      once: c.once ?? this.once,
+      skipDates: c.skipDates ?? this.skipDates,
       reasons: this.reasons,
       edited: c.edited ?? this.edited,
     });

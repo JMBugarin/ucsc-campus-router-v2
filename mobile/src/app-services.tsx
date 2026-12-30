@@ -2,13 +2,14 @@ import { createContext, useContext, useSyncExternalStore, type ReactNode } from 
 import { Linking } from 'react-native';
 
 import type { PictureReader } from '@/features/schedule/ocr/picture-reader';
-import { FocusedPlace } from '@/features/map/focused-place';
+import { FocusedPlace, MapSearch } from '@/features/map/focused-place';
 import { pickCalendarFileText } from '@/features/schedule/calendar-file';
 import { createServices, type ServiceOptions, type Services } from '@/services';
 
 /** Everything the screens use: the services and the state that only the screens share. */
 export type AppServices = Services & {
   focusedPlace: FocusedPlace;
+  mapSearch: MapSearch;
   pictures: PictureReader | null;
   /** Opens a link outside the app; false or a rejection means it did not open. Tests replace it. */
   openUrl: (url: string) => Promise<boolean>;
@@ -24,10 +25,16 @@ export const openExternally = async (url: string): Promise<boolean> => {
 export function createAppServices(
   o: ServiceOptions & { pictures?: PictureReader | null; openUrl?: (url: string) => Promise<boolean>; pickCalendarText?: () => Promise<string | null> },
 ): AppServices {
+  const services = createServices(o);
+  const mapSearch = new MapSearch();
   return {
-    ...createServices(o),
+    ...services,
     pictures: o.pictures ?? null,
-    focusedPlace: new FocusedPlace(),
+    mapSearch,
+    focusedPlace: new FocusedPlace(mapSearch, (place) => {
+      // The weekly count is of students who found a room or opened a class, as Settings says.
+      if (place.isHousing || services.campus().buildings.has(place.buildingId)) void services.activity.meaningfulAction();
+    }),
     openUrl: o.openUrl ?? openExternally,
     pickCalendarText: o.pickCalendarText ?? pickCalendarFileText,
   };
