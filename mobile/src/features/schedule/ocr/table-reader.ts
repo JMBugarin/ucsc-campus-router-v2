@@ -395,8 +395,11 @@ function leaveMenu(lines: VisualLine[], band: Band, previous: Band | undefined, 
   };
   if (!band.lines.some((l) => l.tokens.some((t) => isBeside(t) && isHeaderWord(wordOf(t)))) || !beside.every((c) => c.kind === 'course' || c.kind === 'dates') || lines.some(isCell)) return;
   const own = band.lines.map((l) => l.tokens.filter((t) => !isBeside(t))).filter((tokens) => tokens.some((t) => isHeaderWord(wordOf(t))));
-  band.lines = own.map((tokens) => new VisualLine(tokens));
-  band.columns = columnsOf(own.flat(), h, lines.filter((l) => l.top > (band.lines.at(-1)?.bottom ?? -Infinity)));
+  const kept = own.map((tokens) => new VisualLine(tokens));
+  const columns = columnsOf(own.flat(), h, lines.filter((l) => l.top > (kept.at(-1)?.bottom ?? -Infinity)));
+  if (!columns.some((c) => c.kind === 'section')) return;
+  band.lines = kept;
+  band.columns = columns;
 }
 
 const dateWord = /^[0-9OolI|]{1,2}\/[0-9OolI|]{1,2}\/[0-9OolIsB]{4}-?$/;

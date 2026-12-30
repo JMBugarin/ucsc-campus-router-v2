@@ -5294,3 +5294,24 @@ it.each<FullPhoto>([
     notes: [],
   },
 ])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'a list with no section column beside the menu of the enrollment page',
+    cells: [
+      [440, 336.3, 'MATH 19A - Calculus'],
+      [436, 386.3, 'Days & Times'],
+      [756, 386.3, 'Room'],
+      [56, 387.1, 'Enrollment: Edit a Class'],
+      [56, 523.1, 'Enrollment Shopping Cart'],
+      [440, 529.5, 'HIS 10 - US History'],
+      [436, 617.9, 'TuTh 3:20PM - 4:55PM'],
+      [756, 617.9, 'Humanities 1 202'],
+    ],
+    width: 12.2,
+    height: 23,
+    page: [1504, 732],
+    rows: ['HIS 10|13|15:20|16:55|Humanities 1 202|'],
+    notes: ["Couldn't read everything about MATH 19A."],
+  },
+])('$name', checkPhoto)
