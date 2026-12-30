@@ -433,13 +433,15 @@ function singleWeek(tokens: Token[], h: number, notes: string[], hasHours: boole
     if (same.some((r) => r.cells.get('days') === row.cells.get('days'))) continue
     for (const r of same) if (r.cells.has('days')) r.guessedDays = true
   }
-  const consecutive = Math.max(...week.named) - Math.min(...week.named) + 1 === week.named.size
+  // a timetable can leave out the days without classes
+  const inRow = (d: ReadonlySet<number>) => Math.max(...d) - Math.min(...d) + 1 === d.size
   // The picture can end inside Monday or Friday. On the left, compare with where the text of the other days starts.
   const others = tokens.filter((t) => t.top > week.bottom && t.box.centerX >= week.left + week.width)
   const starts = visualLines(others, h).flatMap((line) => lineParts(line, h)).map((part) => (part.left - week.left) % week.width)
   const isCut = (hidden: number, least: number) => hidden > least && hidden < 0.92 * week.width
   const cut = isCut(-week.left, Math.min(...starts)) || isCut(week.left + 5 * week.width - pageWidth, 0.08 * week.width)
-  if (cut || (consecutive && [0, 4].some((d) => !week.named.has(d) && !days.has(d)))) {
+  const missing = inRow(week.named) && [0, 4].some((d) => !week.named.has(d) && !days.has(d))
+  if (missing || (cut && inRow(new Set([...week.named, ...days])))) {
     for (const row of rows) if (row.cells.has('days')) row.guessedDays = true
   }
   return days.size > 1 ? rows : []

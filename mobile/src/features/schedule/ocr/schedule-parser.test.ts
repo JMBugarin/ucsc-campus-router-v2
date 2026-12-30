@@ -10287,3 +10287,24 @@ it.each<FullPhoto>([
     notes: [],
   },
 ])('$name', checkPhoto);
+
+it.each<FullPhoto>([
+  {
+    name: 'a timetable with columns for Tuesday and Thursday only',
+    cells: [
+      [79, 40, 'Tuesday'],
+      [279, 40, 'Thursday'],
+      [82, 100, 'HIS 10'],
+      [52, 116, '9:50AM - 11:25AM'],
+      [79, 132, 'ISB 221'],
+      [282, 100, 'HIS 10'],
+      [252, 116, '9:50AM - 11:25AM'],
+      [279, 132, 'ISB 221'],
+    ],
+    width: 6,
+    height: 12,
+    page: [430, 360],
+    rows: ['HIS 10|13|09:50|11:25|ISB 221|'],
+    notes: [],
+  },
+])('$name', checkPhoto);
