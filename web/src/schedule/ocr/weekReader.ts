@@ -236,6 +236,7 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
   const lines = visualLines(tokens, h)
   const candidates = lines.flatMap((line) => {
     const names = []
+    const remarks = []
     let note = false
     let detail = false
     if (hasClock(line.text)) return []
@@ -248,12 +249,21 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
       const days = words.map(singleDay)
       const weekend = days.length > 1 && days.every((d) => d === 5 || d === 6)
       if (!weekend && (words.length !== 1 || days[0] === undefined)) {
+        const heading = startsWithDay(text, words)
+        if (heading !== undefined) {
+          remarks.push({ name: words[0]!, day: heading, weekend: false, left: part.left, right: part.right, center: (part.left + part.right) / 2 })
+          continue
+        }
         const day = findDays(text)
         if (/\d/.test(text) || (day && day.certainty !== 'guessed')) detail = true
         note = true
         continue
       }
       names.push({ name, day: weekend ? -1 : days[0]!, weekend, left: part.left, right: part.right, center: (part.left + part.right) / 2 })
+    }
+    if (names.length && remarks.length) {
+      names.push(...remarks)
+      names.sort((a, b) => a.left - b.left)
     }
     if (detail && names.filter((n) => !n.weekend).length < 2) return []
     return names.length ? [{ line, names, optional: note && names.length === 1 && names[0]!.name.length === 1 }] : []
