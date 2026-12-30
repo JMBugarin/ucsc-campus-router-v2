@@ -114,6 +114,7 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
   };
   useEffect(() => { backRef.current = cancel; });
   const save = async () => {
+    snackbar.hide();
     setSaving(true);
     try {
       close(await schedule.addChecked(drafts.map((d) => d.toMeeting()), parsed.notes));
@@ -156,11 +157,11 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
               <Card style={styles.dates}>
                 <Text style={type.subhead}>{dates ? 'The picture shows no dates for some classes, so they run ' + dateLabel(dates.start) + ' to ' + dateLabel(dates.end) + '.'
                   : 'The picture shows no dates for some classes. Choose when they run.'}</Text>
-                <OutlinedButton icon="calendar" style={styles.start} label={dates ? 'Change dates' : 'Choose dates'} onPress={() => void alone(chooseDates)} />
+                <OutlinedButton icon="calendar" style={styles.start} label={dates ? 'Change dates' : 'Choose dates'} onPress={saving ? null : () => void alone(chooseDates)} />
               </Card>
             )}
             {drafts.map((d) => (
-              <DraftCard key={d.id} draft={d} room={d.location.trim() === '' ? { state: 'none' } : (checked(d) ?? { state: 'checking' })}
+              <DraftCard key={d.id} draft={d} saving={saving} room={d.location.trim() === '' ? { state: 'none' } : (checked(d) ?? { state: 'checking' })}
                 onEdit={() => void edit(d)} onFind={() => void find(d)} onRemove={() => remove(d)}
                 onUse={(place) => replace(d.copyWith({ location: place.query }))} />
             ))}
@@ -168,7 +169,7 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
           <View style={[styles.save, { borderTopColor: colors.separator }]} onLayout={(e) => setSaveBar(e.nativeEvent.layout.height)}>
             <LabelLimit.Provider value={2}>
               <TextButton label="Cancel" onPress={saving ? null : () => void cancel()} />
-              <FilledButton icon="check" label={'Save ' + amount} onPress={saving || invalid || !count ? null : () => void save()} />
+              <FilledButton icon="check" label={'Save ' + amount} onPress={saving || invalid || !count ? null : () => void alone(save)} />
             </LabelLimit.Provider>
           </View>
         </View>
@@ -177,8 +178,9 @@ function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<(
   );
 }
 
-function DraftCard({ draft: d, room, onEdit, onFind, onRemove, onUse }: {
+function DraftCard({ draft: d, saving, room, onEdit, onFind, onRemove, onUse }: {
   draft: ClassDraft;
+  saving: boolean;
   room: RoomCheck;
   onEdit: () => void;
   onFind: () => void;
@@ -190,15 +192,15 @@ function DraftCard({ draft: d, room, onEdit, onFind, onRemove, onUse }: {
   const { suggestion } = room;
   const lost = roomNeedsLook(room.state);
   const when = [d.daysLabel, d.timeLabel].filter(Boolean).join(' · ');
-  const editButton = <TextButton label="Edit" onPress={onEdit} />;
+  const editButton = <TextButton label="Edit" onPress={saving ? null : onEdit} />;
   return (
     <Card style={(d.problem || d.flagged || lost) && edge(d.problem ? c.danger : withAlpha(c.warning, 0.5), 1.5)}>
       <View style={styles.row}>
         <View style={styles.fill}>
-          <Pressable accessibilityRole="button" onPress={onEdit} style={({ pressed }) => [styles.class, pressed && { backgroundColor: c.fillHover }]}>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: saving }} disabled={saving} onPress={saving ? undefined : onEdit} style={({ pressed }) => [styles.class, saving && { backgroundColor: c.fillOff }, pressed && { backgroundColor: c.fillHover }]}>
             {({ pressed }) => (
               <>
-                <Text style={type.headline}>{d.label || '(no course)'}</Text>
+                <Text style={type.headline} color={saving ? 'labelSecondary' : 'labelPrimary'}>{d.label || '(no course)'}</Text>
                 {when !== '' && <Text style={type.subhead} color={secondLine(pressed)}>{wholeTimes(when)}</Text>}
                 <Text style={type.subhead} color={secondLine(pressed)}>{d.location || 'No room'}</Text>
               </>
@@ -211,14 +213,14 @@ function DraftCard({ draft: d, room, onEdit, onFind, onRemove, onUse }: {
           </View>
         </View>
         <View style={styles.end}>
-          <IconButton icon="close" color={c.labelSecondary} tooltip={'Remove ' + (d.label || 'this class')} onPress={onRemove} />
+          <IconButton icon="close" color={c.labelSecondary} tooltip={'Remove ' + (d.label || 'this class')} onPress={saving ? null : onRemove} />
           {beside && editButton}
         </View>
       </View>
       {(lost || !beside) && (
         <View style={styles.actions}>
-          {suggestion && <OutlinedButton icon="check" label={'Use ' + suggestion.label} onPress={() => onUse(suggestion)} />}
-          {lost && <OutlinedButton icon="search" label="Find the room" onPress={onFind} />}
+          {suggestion && <OutlinedButton icon="check" label={'Use ' + suggestion.label} onPress={saving ? null : () => onUse(suggestion)} />}
+          {lost && <OutlinedButton icon="search" label="Find the room" onPress={saving ? null : onFind} />}
           {!beside && editButton}
         </View>
       )}

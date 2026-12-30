@@ -554,3 +554,31 @@ it('keeps the recognition error when cleanup also fails', async () => {
   shows('Picture unavailable.');
   absent('Reading your picture…');
 });
+
+it.each([false, true])('locks the reviewed classes during Save (failure %s)', async (fails) => {
+  const { read, rig } = unknownRoom();
+  const hold = Promise.withResolvers<void>();
+  rig.schedule.saveHold = hold.promise;
+  await read();
+  if (!fails) {
+    await tapLabel('Remove ART 20 Discussion');
+    shows('Undo');
+  }
+  const controls = () => [/^BME 160 Lecture/, 'Edit', 'Remove BME 160 Lecture', 'Use ' + label, 'Find the room', 'Change dates']
+    .flatMap((name) => screen.getAllByRole('button', { name }));
+  await tapText(fails ? 'Save 2 classes' : 'Save 1 class');
+  for (const control of controls()) expect(control).toBeDisabled();
+  absent('Undo');
+  if (fails) rig.schedule.saveFails = new Error('disk');
+  hold.resolve();
+  await settle();
+  if (fails) {
+    shows(/Couldn't save your classes/);
+    for (const control of controls()) expect(control).toBeEnabled();
+    expect(rig.schedule.stored).toEqual([]);
+    rig.schedule.saveFails = null;
+    await tapLabel('Remove ART 20 Discussion');
+    await tapText('Save 1 class');
+  }
+  expect(rig.schedule.stored.map((m) => [m.label, m.location])).toEqual([['BME 160 Lecture', wrong]]);
+});
