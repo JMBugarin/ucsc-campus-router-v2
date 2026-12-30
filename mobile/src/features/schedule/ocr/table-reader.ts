@@ -890,11 +890,25 @@ function checkTableDays(words: Token[], cells: Map<ColumnKind, Token[]>, days: r
 
 function rowAnchors(region: VisualLine[], table: Table, byCourse: boolean): Token[] {
   const anchors: Token[] = [];
-  for (const line of region) {
+  const courseCell = (line: VisualLine) => {
+    const kinds = columnsIn(line.tokens, table);
+    return line.tokens.filter((_, i) => kinds[i] === 'course');
+  };
+  for (const [index, line] of region.entries()) {
     if (byCourse) {
-      const kinds = columnsIn(line.tokens, table);
-      const cell = line.tokens.filter((_, i) => kinds[i] === 'course');
+      const cell = courseCell(line);
       if (cell.length > 0 && findCourse(cell.map((t) => t.text).join(' ')) !== null) anchors.push(cell[0]!);
+      else if (cell.length === 1 && /^[A-Z&]{2,5}$/.test(cell[0]!.text) && isSubject(cell[0]!.text)) {
+        for (const next of region.slice(index + 1)) {
+          if (next.centerY <= line.centerY + 0.6 * table.h) continue;
+          const number = courseCell(next);
+          if (!number.length) continue;
+          if (number.length === 1 && /^\d{1,3}[A-Z]{0,2}$/.test(number[0]!.text)) {
+            anchors.push(!hasClock(line.text) && hasClock(next.text) ? number[0]! : cell[0]!);
+          }
+          break;
+        }
+      }
       continue;
     }
     for (const t of line.tokens) {
