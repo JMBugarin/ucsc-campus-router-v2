@@ -226,6 +226,12 @@ function readClasses(tokens: Token[]): ParsedSchedule {
       raw = [...read, ...raw.filter((row) => !row.tokens.some((t) => seen.has(t)))]
     }
   }
+  for (const [i, row] of raw.entries()) {
+    const next = raw[i + 1]
+    if (!next || buildRow(row) || hasClock(row.tokens.map((t) => t.text).join(' '))) continue
+    const parsed = buildRow(next)
+    if (parsed && !parsed.issues.has('noDays')) next.guessedDays = true
+  }
   const rows = raw.map(buildRow).filter((r): r is ParsedRow => r !== null)
   for (const row of raw.filter((r) => !buildRow(r))) {
     const text = row.tokens.map((t) => t.text).join(' ')

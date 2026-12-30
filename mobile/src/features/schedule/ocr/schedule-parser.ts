@@ -57,6 +57,12 @@ function readClasses(tokens: readonly Token[], readsFAsE: boolean): ParsedSchedu
       raw = [...read, ...raw.filter((row) => !row.tokens.some((t) => seen.has(t)))];
     }
   }
+  for (const [i, row] of raw.entries()) {
+    const next = raw[i + 1];
+    if (!next || buildRow(row) || hasClock(row.tokens.map((t) => t.text).join(' '))) continue;
+    const parsed = buildRow(next);
+    if (parsed && !parsed.issues.has('noDays')) next.guessedDays = true;
+  }
   const rowsWith = (readDays: ReadDays) => raw.map((r) => buildRow(r, readDays)).filter((r): r is ParsedRow => r !== null);
   const readDays = readsFAsE ? withLostF(rowsWith) : findDays;
   const rows = rowsWith(readDays);
