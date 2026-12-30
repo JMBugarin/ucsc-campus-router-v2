@@ -12,9 +12,13 @@ export class ImportSummary {
     readonly notes: readonly string[],
   ) {}
 
-  get message(): string {
+  get title(): string {
     const already = this.alreadyThere > 0 ? ` (${this.alreadyThere} already there)` : '';
-    return [`Added ${this.added} ${this.added === 1 ? 'class' : 'classes'}${already}.`, ...this.notes].join(' ');
+    return `Added ${this.added} ${this.added === 1 ? 'class' : 'classes'}${already}`;
+  }
+
+  get message(): string {
+    return [this.title + '.', ...this.notes].join(' ');
   }
 }
 

@@ -1,6 +1,6 @@
 import { useNavigation } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
 import { Banner } from '@/components/banner';
@@ -34,7 +34,14 @@ import type { LocationInfo, Meeting } from './meeting';
 import type { ImportSummary } from './schedule-controller';
 import { useStoreChange } from './use-store-change';
 
+export function fitsImportMessage(message: string, { width, height, fontScale }: { width: number; height: number; fontScale: number }) {
+  const columns = Math.max(1, Math.floor((width - 56) / (8 * fontScale)));
+  const lines = Math.ceil(message.length / columns);
+  return message.length <= 160 && lines * 20 * fontScale <= height / 2;
+}
+
 export function ScheduleScreen() {
+  const size = useWindowDimensions();
   const s = useServices();
   const { open } = useOverlay();
   const navigation = useNavigation();
@@ -47,9 +54,20 @@ export function ScheduleScreen() {
   const [reading, setReading] = useState(false);
   const say = (message: string) => snackbar.show({ message, durationMs: 8000 });
 
-  const run = (working: string, action: () => Promise<string>) => store(async () => {
+  const result = async ({ title, message, notes }: Pick<ImportSummary, 'title' | 'message' | 'notes'>, explanation?: string) => {
+    if (!notes.length || fitsImportMessage(message, size)) return say(message);
+    snackbar.hide();
+    await open<void>((close) => (
+      <Dialog title={title} onDismiss={() => close()} actions={<TextButton label="Close" onPress={() => close()} />}>
+        {explanation && <DialogText>{explanation}</DialogText>}
+        {notes.map((note, i) => <DialogText key={i}>{note}</DialogText>)}
+      </Dialog>
+    ));
+  };
+
+  const run = (working: string, action: () => Promise<string | ImportSummary>) => store(async () => {
     setBusy(working);
-    let message: string;
+    let message: string | ImportSummary;
     try {
       message = await action();
     } catch (error) {
@@ -58,7 +76,8 @@ export function ScheduleScreen() {
     } finally {
       setBusy(null);
     }
-    say(message);
+    if (typeof message === 'string') say(message);
+    else await result(message);
   });
 
   const photo = async () => {
@@ -87,17 +106,17 @@ export function ScheduleScreen() {
       const why = parsed.problem === 'noText'
         ? "I couldn't find any text in that picture. Try a clearer screenshot of your schedule."
         : "I couldn't find any classes in that picture. Try a screenshot of your class list, like MyUCSC's Class Schedule page, or paste the text instead.";
-      say([why, ...parsed.notes].join(' '));
+      await result({ title: 'No classes found', message: [why, ...parsed.notes].join(' '), notes: parsed.notes }, why);
       return;
     }
     const summary = await open<ImportSummary>((close) => <ImportReview parsed={parsed} close={close} />);
-    if (summary) say(summary.message);
+    if (summary) await result(summary);
   };
 
   const paste = async () => {
     const text = await open<string>((close) => <PasteDialog close={close} />);
     if (text === undefined || text.trim() === '') return;
-    await run('Reading your schedule…', async () => (await s.schedule.importText(text)).message);
+    await run('Reading your schedule…', () => s.schedule.importText(text));
   };
 
   const calendar = async () => {
@@ -110,7 +129,7 @@ export function ScheduleScreen() {
     }
     if (text === null) return;
     const picked = text;
-    await run('Reading your schedule…', async () => (await s.schedule.importCalendar(picked)).message);
+    await run('Reading your schedule…', () => s.schedule.importCalendar(picked));
   };
 
   const add = async () => {
@@ -118,7 +137,7 @@ export function ScheduleScreen() {
     const draft = new ClassDraft({ id: 0, component: 'Lecture', startDate: term?.start, endDate: term?.end });
     const result = await open<Edit>((close) => <ClassEditor title="Add a class" initial={draft} saveLabel="Add" onceAllowed close={close} />);
     if (result?.kind !== 'save') return;
-    await run('Checking the class…', async () => (await s.schedule.add(result.draft.toMeeting())).message);
+    await run('Checking the class…', () => s.schedule.add(result.draft.toMeeting()));
   };
 
   const change = async (row: Meeting) => {

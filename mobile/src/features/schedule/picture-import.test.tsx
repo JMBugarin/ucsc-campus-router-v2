@@ -135,11 +135,19 @@ it.each([
 it.each([
   [new RecognizedText(100, 100, []), /couldn't find any text/],
   [new OcrPage().line(40, 40, 'Corner Cafe - Lunch Menu').cells(100, { 40: 'Margherita Pizza', 700: '$12.50' }).build(), /couldn't find any classes.*paste the text instead/],
-  [myUcscPage([dropped]).build(), /Skipped DEF 30 \(dropped\)/],
 ] as const)('explains an empty result %s', async (reading, message) => {
   const { read, picker } = setup(reading);
   await read();
   shows(message);
+  absent('Check your classes');
+  expect(picker.release).toHaveBeenCalledTimes(1);
+});
+
+it('shows both notes when both readers report the same dropped course', async () => {
+  const { read, picker } = setup(myUcscPage([dropped]).build());
+  await read();
+  shows('No classes found');
+  expect(screen.getAllByText('Skipped DEF 30 (dropped).')).toHaveLength(2);
   absent('Check your classes');
   expect(picker.release).toHaveBeenCalledTimes(1);
 });
