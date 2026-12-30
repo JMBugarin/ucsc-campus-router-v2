@@ -188,12 +188,17 @@ function readBlocks(words: Token[], h: number, notes: string[]): RawRow[] {
 }
 
 // An incomplete second heading can still rule out the day printed above it.
+function startsWithDay(text: string, words: string[]) {
+  const first = words[0]
+  if (!first || first.length < 2) return undefined
+  if (first.length === 2 && words.length > 1 && !/^[a-z]{2}\.?\s*[-:(|]/i.test(text)) return undefined
+  return singleDay(first)
+}
+
 function changedDay(words: Token[], h: number, day: number) {
   for (const line of visualLines(words, h)) {
     for (const part of headingParts(line, h)) {
-      const first = headingWords(part.text)[0]
-      if (!first || first.length < 3) continue
-      const next = singleDay(first)
+      const next = startsWithDay(part.text, headingWords(part.text))
       if (next !== undefined && next !== day) return part.top
     }
   }
