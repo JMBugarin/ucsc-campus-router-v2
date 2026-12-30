@@ -1,26 +1,29 @@
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
-import { FilledButton, IconButton, TextButton } from '@/components/buttons';
+import { Banner } from '@/components/banner';
+import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
 import { GlassIconButton } from '@/components/controls';
-import { useFloatingBarInset } from '@/components/floating-bar';
 import { Icon, type IconName } from '@/components/icon';
-import { PopupMenuButton } from '@/components/overlay';
+import { PopupMenuButton, useAlone } from '@/components/overlay';
+import { PanelPage } from '@/components/panel';
 import { usePickers } from '@/components/pickers';
-import { CircularProgress } from '@/components/progress';
+import { Spinner } from '@/components/progress';
+import { ListRow } from '@/components/rows';
 import { useSnackbar } from '@/components/snackbar';
-import { Card, ClassCard, type ClassRole } from '@/components/surfaces';
-import { Text } from '@/components/text';
+import { Card, ClassCard, nameInset, type ClassRole, type ClassRoom } from '@/components/surfaces';
+import { SpokenHeading, Text } from '@/components/text';
 import { walkTarget } from '@/features/directions/directions';
-import { GoButtons } from '@/features/directions/go-buttons';
-import { useSelectTab } from '@/features/navigation/tabs';
-import { placeFor } from '@/features/search/place';
+import { GoButtons, useOpenDirections } from '@/features/directions/go-buttons';
+import { useChooseHome, useSelectTab } from '@/features/navigation/tabs';
+import { useStoreChange } from '@/features/schedule/use-store-change';
+import { isRoom, placeFor } from '@/features/search/place';
 import { valueOf } from '@/lib/async-value';
 import { clock12, durationText } from '@/lib/format';
 import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
+import { secondLine, type Tone } from '@/theme/colors';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
@@ -31,43 +34,25 @@ import { scheduleSpan } from './week';
 
 export function TodayScreen() {
   const s = useServices();
-  const router = useRouter();
   const schedule = useStore(s.schedule);
   const viewDay = useStore(s.viewedDay);
   const now = useStore(s.now);
-  const inset = useFloatingBarInset();
   const plan = dayPlanOf(schedule, s.terms, viewDay, now);
   const meetings = valueOf(schedule) ?? [];
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
-      <View style={styles.header}>
-        <Text accessibilityRole="header" variant="displayMedium" style={styles.grow}>
-          Today
-        </Text>
-        <GlassIconButton
-          icon="calendar_view_week_outlined"
-          tooltip="Week"
-          onPress={meetings.length === 0 ? null : () => router.push('/week')}
-        />
-      </View>
-      <ScrollView contentContainerStyle={[styles.list, { paddingBottom: space.md + inset }]}>
-        {plan.kind === 'loading' ? (
-          <View style={styles.loading}>
-            <CircularProgress />
-          </View>
-        ) : plan.kind === 'error' ? (
-          <MessageCard
-            icon="error_outline"
-            title="Couldn't load your day"
-            body="Something went wrong reading your saved schedule."
-            actionLabel="Try again"
-            onAction={() => void s.schedule.reload()}
-          />
-        ) : (
-          <TodayBody plan={plan.value} hasSchedule={meetings.length > 0} />
-        )}
-      </ScrollView>
-    </SafeAreaView>
+    <PanelPage title="Today" head={<DayHead viewDay={viewDay} />}>
+      {plan.kind === 'loading' ? (
+        <View style={styles.loading}>
+          <Spinner />
+        </View>
+      ) : plan.kind === 'error' ? (
+        <Message tone="danger" title="Couldn't load your day" body="Something went wrong reading your saved schedule.">
+          <FilledButton label="Try again" onPress={() => void s.schedule.reload()} />
+        </Message>
+      ) : (
+        <TodayBody plan={plan.value} hasSchedule={meetings.length > 0} />
+      )}
+    </PanelPage>
   );
 }
 
@@ -77,19 +62,16 @@ function TodayBody({ plan, hasSchedule }: { plan: DayPlan; hasSchedule: boolean 
   const now = useStore(s.now);
   if (!hasSchedule) {
     return (
-      <MessageCard
-        icon="calendar_month_outlined"
+      <Message
+        icon="calendar"
         title="Add your classes"
         body={
-          'Paste your MyUCSC schedule, import a calendar file, or add classes by hand. Then this ' +
-          'screen shows what is on today, where each room is, and a button to walk there. ' +
-          'No schedule yet? You can still find any room on the map.'
-        }
-        actionLabel="Go to Schedule"
-        onAction={() => selectTab('schedule')}
-        secondaryLabel="Find a room on the map"
-        onSecondary={() => selectTab('map')}
-      />
+          'Paste your schedule from MyUCSC, import a calendar file, or add classes by hand. They stay on this phone. ' +
+          'Without a schedule you can still find any room on the map.'
+        }>
+        <FilledButton label="Go to Schedule" onPress={() => selectTab('schedule')} />
+        <OutlinedButton label="Find a room" onPress={() => selectTab('map')} />
+      </Message>
     );
   }
   const viewing = !plan.isToday;
@@ -97,66 +79,66 @@ function TodayBody({ plan, hasSchedule }: { plan: DayPlan; hasSchedule: boolean 
   const roleOf = (occurrence: Occurrence): ClassRole => {
     if (viewing) return 'later';
     if (plan.current === occurrence) return 'now';
-    return plan.next !== null && plan.next === occurrence ? 'next' : 'later';
+    if (!occurrence.end.isAfter(here)) return 'past';
+    return plan.next === occurrence ? 'next' : 'later';
   };
   const last = plan.classes[plan.classes.length - 1];
   return (
     <View>
-      <DayBar viewDay={viewing ? plan.day : null} />
-      <Text variant="titleLarge">{daySummary(plan, now)}</Text>
-      {plan.classes.length > 0 ? (
-        <>
-          <Text variant="titleMedium" style={styles.sectionTitle}>
-            {viewing ? `Classes on ${dayLabel(plan.day)}` : "Today's classes"}
-          </Text>
-          {plan.classes.map((occurrence, i) => (
-            <View key={`${occurrence.label}|${occurrence.start.millisecondsSinceEpoch}|${i}`} style={styles.tile}>
-              <ClassTile
-                occurrence={occurrence}
-                role={roleOf(occurrence)}
-                breakBefore={plan.breakBefore(i)}
-                canSkip={occurrence.end.isAfter(here)}
-              />
-            </View>
-          ))}
-          {!viewing && last !== undefined ? <HeadHome last={last} /> : null}
-        </>
-      ) : null}
+      <Text style={[type.body, styles.summary]}>{daySummary(plan, now)}</Text>
+      {plan.classes.length > 0 ? <SpokenHeading>{viewing ? `Classes on ${dayLabel(plan.day)}` : "Today's classes"}</SpokenHeading> : null}
+      {plan.classes.map((occurrence, i) => (
+        <View key={`${occurrence.label}|${occurrence.start.millisecondsSinceEpoch}|${i}`} style={styles.class}>
+          <Break minutes={plan.breakBefore(i)} />
+          <ClassTile occurrence={occurrence} role={roleOf(occurrence)} canSkip={occurrence.end.isAfter(here)} />
+        </View>
+      ))}
+      {!viewing && last !== undefined ? <HeadHome last={last} /> : null}
     </View>
+  );
+}
+
+/** The time between two classes, on a small line between their cards. */
+function Break({ minutes }: { minutes: number | null }) {
+  const window = useWindowDimensions();
+  if (minutes === null) return null;
+  return (
+    <Text style={[type.caption, styles.break, { marginStart: nameInset(window) }]} color="labelSecondary">
+      {minutes < 0 ? 'Overlaps the class before' : `${durationText(minutes)} break`}
+    </Text>
   );
 }
 
 /** After the day's last class, the walk back to the saved dorm or apartment. */
 function HeadHome({ last }: { last: Occurrence }) {
   const s = useServices();
-  const { colors: c } = useTheme();
+  const chooseHome = useChooseHome();
   const homeId = useStore(s.home);
   const now = pacificTime(useStore(s.now));
   const home = s.housing().byId(homeId);
-  if (home === null || now.isAfter(last.end.add(3_600_000))) return null;
+  if (now.isAfter(last.end.add(3_600_000))) return null;
+  if (home === null) {
+    return <ListRow icon="home" category="housing" title="Set your home" subtitle="See the walk back after your last class" onPress={chooseHome} />;
+  }
   return (
-    <Card>
-      <View style={styles.cardBody}>
-        <Text variant="titleMedium">Head home after {last.label}</Text>
-        <Text style={[type.subhead, { color: c.labelSecondary }]}>
-          {home.short ?? home.name} · {home.area}
-        </Text>
-        <View style={styles.gapSm} />
-        <GoButtons target={{ label: home.name, point: home.point }} home walkIcon="home_outlined" />
-      </View>
+    <Card style={styles.home}>
+      <ListRow flush icon="home" category="housing" title={`Head home after ${last.label}`} subtitle={`${home.short ?? home.name} · ${home.area}`} />
+      <GoButtons target={{ label: home.name, point: home.point }} home walkIcon="home" />
     </Card>
   );
 }
 
 const localDate = (d: Day) => new Date(d.year, d.month - 1, d.day);
 
-/** Steps through the days of the schedule; a tap on the date opens a calendar. */
-function DayBar({ viewDay }: { viewDay: Day | null }) {
+/** The day on the page between the buttons for the day before and after it. A tap on the date opens a calendar. */
+function DayHead({ viewDay }: { viewDay: Day | null }) {
   const s = useServices();
+  const router = useRouter();
   const { colors: c } = useTheme();
   const { pickDate } = usePickers();
+  const alone = useAlone();
   const meetings = valueOf(useStore(s.schedule)) ?? [];
-  const nowPacific = pacificTime(s.clock());
+  const nowPacific = pacificTime(useStore(s.now));
   const today = utcDay(nowPacific.year, nowPacific.month, nowPacific.day);
   const shown = viewDay ?? today;
   const { first, last } = scheduleSpan(meetings, today);
@@ -165,97 +147,102 @@ function DayBar({ viewDay }: { viewDay: Day | null }) {
     const picked = await pickDate({ initial: localDate(shown), first: localDate(first), last: localDate(last) });
     if (picked !== null) s.viewedDay.show({ year: picked.getFullYear(), month: picked.getMonth() + 1, day: picked.getDate() });
   };
+  const opens = <Icon name="down" size={14} color={c.labelTertiary} />;
   return (
-    <View style={styles.dayBar}>
-      <IconButton
-        icon="chevron_left"
-        tooltip="Previous day"
-        color={c.accentText}
-        onPress={shown.isAfter(first) ? () => s.viewedDay.show(step(-1)) : null}
-      />
-      <View style={styles.grow}>
-        <TextButton label={viewDay === null ? `Today, ${dayLabel(today)}` : dayLabel(shown)} onPress={() => void pick()} />
+    <View style={styles.dayHead}>
+      <IconButton icon="back" tooltip="Previous day" onPress={shown.isAfter(first) ? () => s.viewedDay.show(step(-1)) : null} />
+      <View style={styles.day}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={viewDay === null ? `Today, ${dayLabel(today)}` : dayLabel(shown)}
+          onPress={() => void alone(pick)}
+          hitSlop={{ top: space.sm }}
+          style={({ pressed }) => [styles.date, pressed && { backgroundColor: c.fillPress }]}>
+          {({ pressed }) => (
+            <>
+              <View style={styles.dateLine}>
+                <Text variant="displayMedium" style={styles.dayText}>{viewDay === null ? 'Today' : dayLabel(shown)}</Text>
+                {viewDay === null ? null : opens}
+              </View>
+              {viewDay === null ? (
+                <View style={styles.dateLine}>
+                  <Text maxFontSizeMultiplier={2} style={[type.subhead, styles.dayText]} color={secondLine(pressed)}>{dayLabel(today)}</Text>
+                  {opens}
+                </View>
+              ) : null}
+            </>
+          )}
+        </Pressable>
+        {viewDay === null ? null : (
+          <Pressable accessibilityRole="button" onPress={() => s.viewedDay.backToToday()} hitSlop={{ bottom: space.sm, left: space.md, right: space.md }}>
+            {({ pressed }) => (
+              <Text maxFontSizeMultiplier={2} style={[type.subhead, styles.backToToday]} color={pressed ? 'labelSecondary' : 'labelPrimary'}>
+                Back to today
+              </Text>
+            )}
+          </Pressable>
+        )}
       </View>
-      <IconButton
-        icon="chevron_right"
-        tooltip="Next day"
-        color={c.accentText}
-        onPress={shown.isBefore(last) ? () => s.viewedDay.show(step(1)) : null}
-      />
-      {viewDay !== null ? <TextButton label="Today" onPress={() => s.viewedDay.backToToday()} /> : null}
+      <IconButton icon="chevron" tooltip="Next day" onPress={shown.isBefore(last) ? () => s.viewedDay.show(step(1)) : null} />
+      <GlassIconButton icon="week" tooltip="Week" onPress={meetings.length === 0 ? null : () => router.navigate('/week')} />
     </View>
   );
 }
 
-function ClassTile({
-  occurrence,
-  role,
-  breakBefore,
-  canSkip,
-}: {
-  occurrence: Occurrence;
-  role: ClassRole;
-  breakBefore: number | null;
-  canSkip: boolean;
-}) {
+function ClassTile({ occurrence, role, canSkip }: { occurrence: Occurrence; role: ClassRole; canSkip: boolean }) {
   const s = useServices();
-  const { colors: c } = useTheme();
   const selectTab = useSelectTab();
   const skip = useSkipClassDay();
+  const { walk, bus } = useOpenDirections();
   const campus = s.campus();
-  const meeting = occurrence.meeting;
+  const { start, end, label, meeting } = occurrence;
   const resolved = campus.resolve(meeting.location);
   const building = resolved.buildingId === null ? null : (campus.buildings.get(resolved.buildingId)?.name ?? null);
-  const target = walkTarget(campus, meeting.location);
+  const target = role === 'past' ? null : walkTarget(campus, meeting.location);
   const unknown = resolved.kind === 'unknown';
-  const room = [meeting.location, ...(building !== null && building !== meeting.location ? [building] : [])]
-    .filter((part) => part !== '')
-    .join(' · ');
   const place = unknown ? null : placeFor(campus, meeting.location);
-  const { start, end } = occurrence;
-  let trailing: ReactNode = null;
-  if (unknown) trailing = <TextButton label="Search the map" onPress={() => selectTab('map')} />;
-  else if (place !== null) {
-    trailing = (
-      <IconButton
-        icon="map_outlined"
-        tooltip={`Show ${occurrence.label} on the map`}
-        onPress={() => {
-          s.focusedPlace.focus(place);
-          selectTab('map');
-        }}
-      />
-    );
-  }
+  const room: ClassRoom =
+    place === null
+      ? { text: meeting.location || 'No room' }
+      : {
+          text: place.label,
+          icon: isRoom(place) ? 'door' : 'academic',
+          label: `Show ${label} on the map`,
+          spoken: [meeting.location, ...(building !== null && building !== meeting.location ? [building] : [])].join(' · '),
+          onPress: () => {
+            s.focusedPlace.focus(place);
+            selectTab('map');
+          },
+        };
+  // The next class has its own large buttons for the way.
+  const way = role === 'next' ? null : target;
+  const more = [
+    ...(way === null ? [] : [{ label: 'Bus there', onPress: () => void bus(way) }]),
+    ...(canSkip ? [{ label: 'Skip this day', onPress: () => void skip(occurrence) }] : []),
+  ];
   return (
     <ClassCard
       role={role}
-      time={`${clock12(start.hour, start.minute)}–${clock12(end.hour, end.minute)}`}
-      title={occurrence.label}
+      start={clock12(start.hour, start.minute)}
+      end={clock12(end.hour, end.minute)}
+      title={label}
       room={room}
-      header={
-        breakBefore === null ? undefined : (
-          <View style={styles.breakRow}>
-            <Icon name="schedule" size={16} color={c.labelSecondary} />
-            <Text style={[type.footnote, styles.grow, { color: c.labelSecondary }]}>
-              {breakBefore < 0 ? 'Overlaps the class before' : `${durationText(breakBefore)} after your last class`}
-            </Text>
-          </View>
-        )
-      }
       flag={unknown ? "We can't find this room on the campus map." : undefined}
       trailing={
-        <View style={styles.trailing}>
-          {trailing}
-          {canSkip ? (
-            <PopupMenuButton
-              tooltip={`More for ${occurrence.label}`}
-              items={[{ label: 'Skip this day', onPress: () => void skip(occurrence) }]}
-            />
-          ) : null}
-        </View>
+        way === null && more.length === 0 ? null : (
+          <>
+            {way === null ? null : <IconButton icon="route" tooltip={`Walk to ${label}`} onPress={() => void walk(way)} />}
+            {more.length === 0 ? null : <PopupMenuButton tooltip={`More for ${label}`} items={more} />}
+          </>
+        )
       }
-      action={target !== null && role !== 'later' ? <GoButtons target={target} /> : undefined}
+      action={
+        unknown ? (
+          <TextButton label="Search the map" icon="search" onPress={() => selectTab('map')} style={styles.start} />
+        ) : role === 'next' && target !== null ? (
+          <GoButtons target={target} />
+        ) : null
+      }
     />
   );
 }
@@ -264,71 +251,43 @@ function ClassTile({
 export function useSkipClassDay(): (occurrence: Occurrence) => Promise<void> {
   const s = useServices();
   const snackbar = useSnackbar();
-  const inset = useFloatingBarInset();
-  return async (occurrence) => {
+  const store = useStoreChange();
+  return (occurrence) => store(async () => {
     const meeting = occurrence.meeting;
     const day = isoDate(occurrence.start);
-    const skipped = await s.schedule.skipDay(meeting, day, isoDate(pacificTime(s.clock())));
+    const undo = await s.schedule.skipDay(meeting, day, isoDate(pacificTime(s.clock())));
+    if (undo === 'already') return;
+    if (undo === null) return snackbar.show({ message: `${occurrence.label} is no longer in your schedule.` });
+    if (undo === 'full') return snackbar.show({ message: `Can't skip another day for ${occurrence.label}: too many days are already skipped.` });
     const label = dayLabel(utcDay(occurrence.start.year, occurrence.start.month, occurrence.start.day));
     snackbar.show({
-      inset,
-      message: skipped
-        ? `Skipped ${occurrence.label} on ${label}.`
-        : `Can't skip another day for ${occurrence.label}: too many days are already skipped.`,
-      action: skipped ? { label: 'Undo', onPress: () => void s.schedule.restoreDay(meeting, day) } : undefined,
+      message: `Skipped ${occurrence.label} on ${label}.`,
+      action: { label: 'Undo', onPress: () => void store(undo) },
     });
-  };
+  });
 }
 
-function MessageCard({
-  icon,
-  title,
-  body,
-  actionLabel,
-  onAction,
-  secondaryLabel,
-  onSecondary,
-}: {
-  icon: IconName;
-  title: string;
-  body: string;
-  actionLabel: string;
-  onAction: () => void;
-  secondaryLabel?: string;
-  onSecondary?: () => void;
-}) {
-  const { colors: c } = useTheme();
+function Message({ tone, icon, title, body, children }: { tone?: Tone; icon?: IconName; title: string; body: string; children: ReactNode }) {
   return (
-    <Card>
-      <View style={styles.message}>
-        <Icon name={icon} size={32} color={c.accentText} />
-        <Text variant="titleLarge" style={styles.messageTitle}>
-          {title}
-        </Text>
-        <Text variant="bodyLarge" color="labelSecondary" style={styles.messageBody}>
-          {body}
-        </Text>
-        <FilledButton label={actionLabel} onPress={onAction} />
-        {secondaryLabel !== undefined && onSecondary !== undefined ? <TextButton label={secondaryLabel} onPress={onSecondary} /> : null}
-      </View>
-    </Card>
+    <Banner tone={tone} icon={icon} title={title}>
+      <Text style={type.subhead}>{body}</Text>
+      <View style={styles.messageButtons}>{children}</View>
+    </Banner>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, paddingTop: space.xs, paddingBottom: space.xxs },
-  grow: { flex: 1 },
-  list: { paddingHorizontal: space.md, paddingTop: space.xs },
   loading: { padding: space.lg, alignItems: 'center' },
-  sectionTitle: { marginTop: space.md, marginBottom: space.xs },
-  tile: { marginBottom: space.sm },
-  cardBody: { padding: space.md },
-  gapSm: { height: space.sm },
-  dayBar: { flexDirection: 'row', alignItems: 'center', marginBottom: space.xs },
-  breakRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  trailing: { flexDirection: 'row', alignItems: 'center' },
-  message: { padding: space.lg, alignItems: 'flex-start' },
-  messageTitle: { marginTop: space.sm },
-  messageBody: { marginTop: space.xs, marginBottom: space.md },
+  summary: { marginBottom: space.xs },
+  class: { marginBottom: 6 },
+  break: { marginBottom: 6 },
+  home: { paddingHorizontal: 10, paddingBottom: space.xs },
+  dayHead: { flexDirection: 'row', alignItems: 'center' },
+  day: { flex: 1, alignItems: 'center' },
+  date: { minWidth: space.tapMin, maxWidth: '100%', alignItems: 'center', borderRadius: 8, paddingHorizontal: space.xs },
+  dateLine: { flexDirection: 'row', alignItems: 'center', gap: space.xxs },
+  dayText: { flexShrink: 1, textAlign: 'center' },
+  backToToday: { textDecorationLine: 'underline', textAlign: 'center' },
+  start: { alignSelf: 'flex-start' },
+  messageButtons: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, marginTop: space.xs },
 });

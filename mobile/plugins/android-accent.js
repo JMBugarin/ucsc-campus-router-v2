@@ -2,7 +2,10 @@ const { AndroidConfig, withAndroidColors, withAndroidColorsNight, withAndroidSty
 
 const { Colors, Styles } = AndroidConfig;
 
-/** The accent of Android's own dialogs, such as the date and time pickers. Without it they are teal. */
+/**
+ * The accent of Android's own dialogs, such as the date and time pickers. Without it they are teal. The light one is
+ * darker than the app's, because Android writes the year and AM or PM on it in white at 70%.
+ */
 module.exports = (config, { light, dark }) => {
   const color = (value) => (mod) => {
     mod.modResults = Colors.assignColorValue(mod.modResults, { name: 'colorAccent', value });

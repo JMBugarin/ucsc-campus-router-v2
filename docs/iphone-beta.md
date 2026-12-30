@@ -23,7 +23,7 @@ Use this to put the app on your own iPhone Air and run the five sessions on that
    npm ci
    EXPO_PUBLIC_TRANSIT_URL=https://32-188-109-110.sslip.io npx expo run:ios --device --configuration Release
    ```
-   Without the address the app hides bus stops and room feedback. If the Mac has more than one signing team, Expo asks which to use and writes it into `app.json`; don't commit that line. If `com.jmbugarin.classmap` is taken, change `bundleIdentifier` in `app.json` to something unique (for example add `.beta`), delete `ios/` and build again.
+   Without the address the app hides the live bus times, the Bus stops shortcut and room feedback. The map still lists the stops. If the Mac has more than one signing team, Expo asks which to use and writes it into `app.json`; don't commit that line. If `com.jmbugarin.classmap` is taken, change `bundleIdentifier` in `app.json` to something unique (for example add `.beta`), delete `ios/` and build again.
 4. On first launch, trust the developer profile: Settings → General → VPN & Device Management.
 
 If the Flutter build is still on the phone, the new app takes its place and keeps the classes, home and reminders. That needs the same bundle id and team.

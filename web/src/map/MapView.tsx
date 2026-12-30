@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import type { GeoJSONSource, Map as MLMap, PaddingOptions } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { buildStyle, type Theme } from './style'
+import { buildStyle, placeFeatures, type Theme } from './style'
 import { addMarkerImages } from './markers'
 import { CAMPUS_CENTER } from '../data/campus'
 import type { Place } from '../data/types'
@@ -12,8 +12,6 @@ import { prefersReducedMotion } from '../design/motion'
 import { Glide } from './glide'
 
 maplibregl.setWorkerUrl(new URL(`${import.meta.env.BASE_URL}maplibre/maplibre-gl-worker.mjs`, location.href).href)
-
-const RANK: Record<string, number> = { college: 0, library: 1, landmark: 2, academic: 3, dining: 4, transit: 5, parking: 6, room: 7, housing: 8 }
 
 export interface MapHandle {
   flyToPlace(p: Place, zoom?: number): void
@@ -80,18 +78,6 @@ function focusFeatures(f: MapFocus | null | undefined, selected: Place | null): 
       type: 'FeatureCollection',
       features: doors.map(({ d, chosen }) => ({ type: 'Feature', properties: { chosen }, geometry: { type: 'Point', coordinates: [d[1], d[0]] } })),
     },
-  }
-}
-
-function placeFeatures(places: Place[]): GeoJSON.FeatureCollection {
-  return {
-    type: 'FeatureCollection',
-    features: places.map((p) => ({
-      type: 'Feature',
-      id: undefined,
-      properties: { id: p.id, name: p.name, label: p.short ?? p.name, kind: p.kind, rank: RANK[p.kind] ?? 9 },
-      geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
-    })),
   }
 }
 

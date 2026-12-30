@@ -1,6 +1,6 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { renderHook } from '@testing-library/react-native';
-import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { Dimensions, Platform } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
@@ -10,6 +10,7 @@ import { onItsSide, windows } from '@/test/landscape';
 import { myUcscPage, sampleCourses } from '@/test/ocr-pages';
 import { TestRig } from '@/test/rig';
 import { escape } from '@/test/voice-over';
+import { lightColors } from '@/theme/colors';
 import { useTheme } from '@/theme/use-theme';
 
 import { OverlayHost } from './overlay';
@@ -41,7 +42,7 @@ function withPicture() {
 }
 
 it.each([
-  ['2026-09-24', 'Select date'],
+  ['Sep 24, 2026', 'Select date'],
   ['Starts', 'Select time'],
 ])('leaves room for OK under the wheels when a phone on its side opens %s', async (button, title) => {
   const phone = onItsSide();
@@ -49,31 +50,44 @@ it.each([
   await tapText(button);
   expect(screen.getByText(title)).toBeOnTheScreen();
   const card = screen.container.queryAll((node) => node.props.accessibilityViewIsModal === true).at(-1);
-  expect(card).toHaveStyle({ padding: 12, marginTop: 8 });
+  expect(card).toHaveStyle({ marginTop: 8 });
+  expect(screen.getByText(title).parent!.parent!.parent).toHaveStyle({ padding: 12 });
   const picker = screen.container.queryAll((node) => typeof node.type === 'string' && node.props.displayIOS)[0]!;
   expect(picker.props.displayIOS).toBe('spinner');
   await phone.upright();
-  expect(card).toHaveStyle({ marginTop: 24 });
+  expect(card).toHaveStyle({ marginTop: 20 });
+});
+
+it.each([[320, 'spinner'], [375, 'inline']])('shows the date on an iPhone %i points wide as %s', async (width, display) => {
+  const phone = onItsSide(1, width, 667);
+  await addClass();
+  await tapText('Sep 24, 2026');
+  const picker = screen.container.queryAll((node) => typeof node.type === 'string' && node.props.displayIOS)[0]!;
+  expect(picker.props.displayIOS).toBe(display);
+  expect(picker).toHaveStyle({ maxWidth: width - 72 });
+  await phone.upright();
 });
 
 it('gives the found rooms the space of the title above a keyboard in landscape', async () => {
   const phone = onItsSide();
   await openApp(withPicture(), 'schedule');
-  await tapText('Read a photo');
+  await tapText('Read a picture');
   await tapText('XYZ 10 Lecture');
   await fireEvent.press(screen.getByLabelText('Find the room'));
   const title = screen.getByRole('header', { name: 'Find the room' });
   expect(title.parent).not.toHaveStyle({ maxHeight: expect.any(Number) });
   await phone.type();
   expect(screen.queryByRole('header', { name: 'Find the room' })).toBeNull();
-  expect(screen.getByText(/Kresge College Academic Building 3201/)).toBeOnTheScreen();
+  expect(screen.queryByText('Building and room')).toBeNull();
+  expect(screen.getByLabelText('Building and room')).toBeOnTheScreen();
+  expect(screen.getByText('Kresge College Academic Building 3201')).toBeOnTheScreen();
   await phone.upright();
 });
 
 it('opens a menu longer than the screen at its chosen item, and closes it when the phone turns', async () => {
   const phone = onItsSide();
   await openApp(withPicture(), 'schedule');
-  await tapText('Read a photo');
+  await tapText('Read a picture');
   await tapText('XYZ 10 Lecture');
   const scrolled = async (button: string) => {
     await fireEvent.press(screen.getByLabelText(button));
@@ -81,15 +95,15 @@ it('opens a menu longer than the screen at its chosen item, and closes it when t
   };
   expect(await scrolled('Type, Lecture')).toEqual({ x: 0, y: 0 });
   await tapText('Studio');
-  // Six rows of 48 and 16 of padding, on a screen with room for 279.
-  expect(await scrolled('Type, Studio')).toEqual({ x: 0, y: 25 });
+  // Six rows of 48 and 8 of padding, on a screen with room for 279.
+  expect(await scrolled('Type, Studio')).toEqual({ x: 0, y: 17 });
   await phone.upright();
   expect(screen.queryByRole('menuitem')).toBeNull();
 });
 
 it('closes one layer of the class editor for each escape gesture of VoiceOver', async () => {
   await openApp(withPicture(), 'schedule');
-  await tapText('Read a photo');
+  await tapText('Read a picture');
   await tapText('XYZ 10 Lecture');
   await fireEvent.press(screen.getByLabelText('Type, Lecture'));
   expect(screen.getByText('Studio')).toBeOnTheScreen();
@@ -98,28 +112,29 @@ it('closes one layer of the class editor for each escape gesture of VoiceOver', 
   await fireEvent.press(screen.getByLabelText('Find the room'));
   expect(screen.getByLabelText('Building and room')).toBeOnTheScreen();
   await escape();
-  expect(screen.queryByLabelText('Building and room')).toBeNull();
+  await waitFor(() => expect(screen.queryByLabelText('Building and room')).toBeNull());
   expect(screen.getByText('Edit class')).toBeOnTheScreen();
   await escape();
-  expect(screen.queryByText('Edit class')).toBeNull();
+  await waitFor(() => expect(screen.queryByText('Edit class')).toBeNull());
   expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
 });
 
 it('presents the iOS date picker inside Add a class and returns the chosen date', async () => {
   await addClass();
   await fireEvent.changeText(screen.getByLabelText('Course'), 'SAMPLE 2');
-  await tapText('2026-09-24');
+  await tapText('Sep 24, 2026');
   expect(modalDepth(screen.getByText('Select date'))).toBe(2);
   const input = screen.container.queryAll((node) => typeof node.type === 'string' && node.props.mode === 'date' && node.props.onChange)[0]!;
+  expect(input.props.accentColor).toBe(lightColors.accentPicker);
   await fireEvent(input, 'change', { nativeEvent: { timestamp: new Date(2026, 8, 28).getTime() } });
   await tapText('OK');
-  expect(screen.getByText('2026-09-28')).toBeOnTheScreen();
+  expect(screen.getByText('Sep 28, 2026')).toBeOnTheScreen();
   expect(screen.getByDisplayValue('SAMPLE 2')).toBeOnTheScreen();
 });
 
 it('presents another sheet or a picker inside the editor and keeps its edits', async () => {
   await openApp(withPicture(), 'schedule');
-  await tapText('Read a photo');
+  await tapText('Read a picture');
   await tapText('XYZ 10 Lecture');
   const depth = modalDepth(screen.getByText('Edit class'));
   expect(depth).toBe(2);
@@ -129,7 +144,7 @@ it('presents another sheet or a picker inside the editor and keeps its edits', a
   await tapText('OK');
   await fireEvent.press(screen.getByLabelText('Find the room'));
   expect(modalDepth(screen.getByLabelText('Building and room'))).toBe(depth + 1);
-  await fireEvent.press(screen.getByText(/Kresge College Academic Building 3201/));
+  await fireEvent.press(screen.getByText('Kresge College Academic Building 3201'));
   expect(screen.getByDisplayValue('SAMPLE 2')).toBeOnTheScreen();
 });
 
@@ -137,11 +152,11 @@ it('keeps Android dismissal separate from choosing a value', async () => {
   jest.replaceProperty(Platform, 'OS', 'android');
   const open = jest.spyOn(DateTimePickerAndroid, 'open').mockImplementation(() => {});
   await addClass();
-  await tapText('2026-09-24');
+  await tapText('Sep 24, 2026');
   const date = open.mock.calls[0]![0];
   expect(date.mode).toBe('date');
   await act(async () => { date.onDismiss?.(); });
-  expect(screen.getByText('2026-09-24')).toBeOnTheScreen();
+  expect(screen.getByText('Sep 24, 2026')).toBeOnTheScreen();
   await tapText('Starts');
   const time = open.mock.calls[1]![0];
   const choice = new Date(2000, 0, 1, 14, 15);
@@ -151,12 +166,22 @@ it('keeps Android dismissal separate from choosing a value', async () => {
   expect(screen.getByText('2:15 PM')).toBeOnTheScreen();
 });
 
+it('opens the date again after Android could not show it', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const open = jest.spyOn(DateTimePickerAndroid, 'open').mockImplementation(() => {});
+  await addClass();
+  await tapText('Sep 24, 2026');
+  await act(async () => { open.mock.calls[0]![0].onError?.(new Error('no activity')); });
+  await tapText('Sep 24, 2026');
+  expect(open).toHaveBeenCalledTimes(2);
+});
+
 async function androidClock() {
   jest.replaceProperty(Platform, 'OS', 'android');
   const open = jest.spyOn(DateTimePickerAndroid, 'open').mockImplementation(() => {});
   const dismiss = jest.spyOn(DateTimePickerAndroid, 'dismiss').mockResolvedValue(true);
   const { result } = await renderHook(() => ({ ...usePickers(), ...useTheme() }), { wrapper: OverlayHost });
-  return { open, dismiss, pick: () => result.current.pickTime({ hour: 9, minute: 30 }), accent: result.current.colors.accentText };
+  return { open, dismiss, pick: () => result.current.pickTime({ hour: 9, minute: 30 }), accent: result.current.colors.accentFill };
 }
 
 async function resize(width: number, height: number) {

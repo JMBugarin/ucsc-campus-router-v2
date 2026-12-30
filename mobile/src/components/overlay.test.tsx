@@ -1,12 +1,14 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
-import { Platform, ScrollView, TextInput } from 'react-native';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
+import type { ReactElement, ReactNode } from 'react';
+import { Platform, ScrollView, StyleSheet, TextInput, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TextButton } from '@/components/buttons';
 import { OutlinedField } from '@/components/fields';
-import { BottomSheet, Dialog, SheetScrollView } from '@/components/overlay';
+import { GlassSurface } from '@/components/glass';
+import { BottomSheet, Dialog, OverlayHost, PopupMenuButton, SheetScrollView, useOverlay } from '@/components/overlay';
 import { Text } from '@/components/text';
+import { answerMeasurements } from '@/test/app';
 import { onItsSide } from '@/test/landscape';
 import { pullDown } from '@/test/pull-down';
 import { escape } from '@/test/voice-over';
@@ -17,6 +19,22 @@ const scroller = () => screen.container.queryAll((n) => n.type === 'RCTScrollVie
 const layout = (height: number) => fireEvent(scroller(), 'layout', { nativeEvent: { layout: { height } } });
 
 afterEach(() => jest.restoreAllMocks());
+
+it('draws a menu on a surface of its own when its button is on glass', async () => {
+  answerMeasurements();
+  await show(
+    <GlassSurface>
+      <PopupMenuButton tooltip="More" items={[{ label: 'Skip this day', onPress: () => {} }]} />
+    </GlassSurface>,
+  );
+  await fireEvent.press(screen.getByLabelText('More'));
+  const shadows = [];
+  for (let view = screen.getByText('Skip this day').parent; view; view = view.parent) {
+    const { boxShadow } = StyleSheet.flatten(view.props.style as ViewStyle) ?? {};
+    if (boxShadow !== undefined) shadows.push(boxShadow);
+  }
+  expect(shadows).toHaveLength(2);
+});
 
 it('closes a sheet pulled down past half its height or with a fling, not with a short pull', async () => {
   const onDismiss = jest.fn();
@@ -49,7 +67,7 @@ it('pulls a sheet only by its handle while its content has more to scroll', asyn
   await fireEvent(scroller(), 'contentSizeChange', 375, 500);
   await pullDown(screen.getByText('Edit class'), 400, 100);
   expect(onDismiss).not.toHaveBeenCalled();
-  await pullDown(screen.getByLabelText('Sheet').children[0] as never, 400, 100);
+  await pullDown(screen.getByTestId('sheet-handle'), 400, 100);
   expect(onDismiss).toHaveBeenCalledTimes(1);
   await fireEvent(scroller(), 'contentSizeChange', 375, 300);
   await pullDown(screen.getByText('Edit class'), 400, 100);
@@ -75,6 +93,61 @@ it('gives VoiceOver a button on the handle of a sheet, and TalkBack only the one
   jest.replaceProperty(Platform, 'OS', 'android');
   await show(sheet);
   expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+});
+
+/** Opens a dialog with each title, one over the other. */
+async function dialogs(...names: string[]) {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <SafeAreaProvider initialMetrics={metrics}><OverlayHost>{children}</OverlayHost></SafeAreaProvider>
+  );
+  const { result } = await renderHook(useOverlay, { wrapper });
+  const closing: Record<string, () => void> = {};
+  for (const title of names) {
+    await act(async () => void result.current.open((close) => {
+      closing[title] = close;
+      return <Dialog title={title} actions={null} onDismiss={() => {}}><Text>Content</Text></Dialog>;
+    }));
+  }
+  const titles = () => screen.queryAllByText(/Note|Review|Discard/).map((t) => t.props.children);
+  return { closing, titles };
+}
+
+it('closes a dialog only after an iPhone has closed the one that was above it', async () => {
+  jest.useFakeTimers();
+  const { closing, titles } = await dialogs('Note', 'Review');
+  await act(async () => closing.Review!());
+  expect(titles()).toEqual(['Note']);
+  await act(async () => jest.advanceTimersByTime(100));
+  await act(async () => closing.Note!());
+  await act(async () => jest.advanceTimersByTime(400));
+  expect(titles()).toEqual(['Note']);
+  await act(async () => jest.advanceTimersByTime(100));
+  expect(titles()).toEqual([]);
+  jest.useRealTimers();
+});
+
+it('closes a dialog at once when nothing leaves above it', async () => {
+  jest.useFakeTimers();
+  const { closing, titles } = await dialogs('Note', 'Review');
+  await act(async () => closing.Review!());
+  await act(async () => jest.advanceTimersByTime(600));
+  await act(async () => closing.Note!());
+  expect(titles()).toEqual([]);
+  jest.useRealTimers();
+});
+
+it('closes a dialog under another one only after an iPhone has closed that one', async () => {
+  jest.useFakeTimers();
+  const { closing, titles } = await dialogs('Note', 'Review', 'Discard?');
+  await act(async () => closing.Note!());
+  expect(titles()).toEqual(['Note', 'Review', 'Discard?']);
+  await act(async () => { closing['Discard?']!(); closing.Review!(); });
+  expect(titles()).toEqual(['Note']);
+  await act(async () => jest.advanceTimersByTime(500));
+  expect(titles()).toEqual(['Note']);
+  await act(async () => jest.advanceTimersByTime(100));
+  expect(titles()).toEqual([]);
+  jest.useRealTimers();
 });
 
 const overlays = [
@@ -114,11 +187,14 @@ it('gives up margins while a keyboard in landscape leaves room for little more t
     </>,
   );
   const card = screen.container.queryAll((n) => n.props.accessibilityViewIsModal === true)[0]!;
-  const handle = screen.getByLabelText('Sheet').children[0];
-  expect(card).toHaveStyle({ padding: 24, marginTop: 44 });
+  const inside = scroller().parent;
+  const handle = screen.getByTestId('sheet-handle');
+  expect(card).toHaveStyle({ marginTop: 40 });
+  expect(inside).toHaveStyle({ padding: 20 });
   expect(handle).toHaveStyle({ height: 48 });
   await phone.type();
-  expect(card).toHaveStyle({ padding: 12, marginTop: 28 });
+  expect(card).toHaveStyle({ marginTop: 28 });
+  expect(inside).toHaveStyle({ padding: 12 });
   expect(handle).toHaveStyle({ height: 20 });
   await phone.upright();
 });
@@ -172,21 +248,12 @@ it('keeps a field of many lines within the room that a dialog has', async () => 
   const phone = onItsSide();
   await dialogWithField({ y: 0, height: 0 });
   const input = screen.getByLabelText('Schedule');
-  expect(input).toHaveStyle({ minHeight: 138, maxHeight: 204 });
+  expect(input).toHaveStyle({ minHeight: 142, maxHeight: 208 });
   await layout(180);
-  expect(input).toHaveStyle({ minHeight: 138, maxHeight: 166 });
+  expect(input).toHaveStyle({ minHeight: 142, maxHeight: 170 });
   await layout(75);
-  expect(input).toHaveStyle({ minHeight: 61, maxHeight: 61 });
+  expect(input).toHaveStyle({ minHeight: 65, maxHeight: 65 });
   await phone.upright();
-});
-
-it.each([
-  ['ios', 2],
-  ['android', 1],
-] as const)('covers the text that an iPhone scrolls up to the label of a field (%s)', async (os, parts) => {
-  jest.replaceProperty(Platform, 'OS', os);
-  await dialogWithField({ y: 0, height: 0 });
-  expect(screen.getByLabelText('Schedule').parent!.children).toHaveLength(parts);
 });
 
 it('leaves the field in use to Android, which shows it by itself', async () => {
@@ -196,7 +263,7 @@ it('leaves the field in use to Android, which shows it by itself', async () => {
   await phone.type();
   expect(scrollTo).not.toHaveBeenCalled();
   await layout(72);
-  expect(screen.getByLabelText('Schedule')).toHaveStyle({ maxHeight: 58 });
+  expect(screen.getByLabelText('Schedule')).toHaveStyle({ maxHeight: 62 });
   await phone.upright();
 });
 

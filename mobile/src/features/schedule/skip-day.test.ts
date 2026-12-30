@@ -39,28 +39,49 @@ describe('a class that skips days', () => {
 });
 
 describe('the schedule', () => {
-  it('skipping and restoring change the saved class', async () => {
+  it('skipping and its undo change the saved class', async () => {
     const rig = new TestRig({ stored: [meeting()] });
     const { schedule } = rig.services();
     await schedule.meetings();
 
-    expect(await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12')).toBe(true);
+    const undo = await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12');
     expect(rig.schedule.stored[0]!.skipDates).toEqual(['2026-10-14']);
 
-    await schedule.restoreDay(meeting(), '2026-10-14');
+    if (typeof undo !== 'function') throw new Error('Expected Undo');
+    await undo();
     expect(rig.schedule.stored[0]!.skipDates).toEqual([]);
-
-    await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12');
-    await schedule.skipDay(meeting(), '2026-10-16', '2026-10-12');
-    await schedule.restoreAllDays(meeting());
-    expect(rig.schedule.stored.map((m) => m.skipDates)).toEqual([[]]);
   });
 
   it('a class that is no longer there cannot be skipped', async () => {
     const rig = new TestRig({ stored: [meeting({ course: 'ABC 20' })] });
     const { schedule } = rig.services();
     await schedule.meetings();
-    expect(await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12')).toBe(false);
+    expect(await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12')).toBeNull();
     expect(rig.schedule.stored.map((m) => m.skipDates)).toEqual([[]]);
   });
+
+  it('a class changed after the skip still gets its day back', async () => {
+    const rig = new TestRig({ stored: [meeting()] });
+    const { schedule } = rig.services();
+    const undo = await schedule.skipDay(meeting(), '2026-10-14', '2026-10-12');
+    await schedule.skipDay(meeting(), '2026-10-21', '2026-10-12');
+    if (typeof undo !== 'function') throw new Error('Expected Undo');
+    await undo();
+    expect(rig.schedule.stored.map((m) => m.skipDates)).toEqual([['2026-10-21']]);
+  });
+});
+
+it('matches the last replacement by value after reload', async () => {
+  const first = meeting().copyWith({ title: 'First' });
+  const second = meeting().copyWith({ title: 'Second' });
+  const rig = new TestRig({ stored: [first, second] });
+  const { schedule } = rig.services();
+  await schedule.meetings();
+  const edited = second.copyWith({ location: 'Thim Lecture 003' });
+  await schedule.edit(second, edited);
+  rig.schedule.stored = rig.schedule.stored.map((m) => Meeting.fromJson(m.toJson()));
+  await schedule.reload();
+  expect(await schedule.asSaved(second)).toEqual(edited);
+  await schedule.remove(second);
+  expect(rig.schedule.stored).toEqual([first]);
 });

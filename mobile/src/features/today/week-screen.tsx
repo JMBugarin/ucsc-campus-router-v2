@@ -1,18 +1,20 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
 import { IconButton } from '@/components/buttons';
-import { ListTile } from '@/components/fields';
-import { Icon } from '@/components/icon';
-import { edge } from '@/components/surfaces';
+import { PanelPage } from '@/components/panel';
+import { ClassLine, SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
+import { tabPaths } from '@/features/navigation/tabs';
 import { valueOf } from '@/lib/async-value';
 import { holidaysOf } from '@/lib/campus/terms';
+import { clock12 } from '@/lib/format';
 import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
-import { space } from '@/theme/scale';
+import { secondLine } from '@/theme/colors';
+import { edge, radii, space } from '@/theme/scale';
+import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
 import { dayLabel, type Day } from './day-plan';
@@ -33,59 +35,67 @@ export function WeekScreen() {
   const weeks = (n: number) => utcDay(start.year, start.month, start.day + 7 * n);
   const end = week[week.length - 1]!.day;
   const shownIso = isoDate(viewed ?? today);
+  // A second tap while the page fades out would take back() past Today.
+  const leave = () => router.dismissTo(tabPaths.today);
   return (
-    <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.list}>
-        <View style={styles.row}>
-          <IconButton icon="chevron_left" tooltip="Previous week" onPress={start.isAfter(span.first) ? () => setStart(weeks(-1)) : null} />
-          <Text variant="titleMedium" style={styles.range}>
-            {dayLabel(start)} to {dayLabel(end)}
-          </Text>
-          <IconButton icon="chevron_right" tooltip="Next week" onPress={end.isBefore(span.last) ? () => setStart(weeks(1)) : null} />
-        </View>
-        {week.map((d) => (
-          <WeekRow
-            key={isoDate(d.day)}
-            day={d}
-            isToday={isoDate(d.day) === isoDate(today)}
-            isShown={isoDate(d.day) === shownIso}
-            onPress={() => {
-              s.viewedDay.show(d.day);
-              router.back();
-            }}
-          />
-        ))}
-      </ScrollView>
-    </SafeAreaView>
+    <PanelPage title="Week" onBack={leave}>
+      <View style={styles.row}>
+        <IconButton icon="back" tooltip="Previous week" onPress={start.isAfter(span.first) ? () => setStart(weeks(-1)) : null} />
+        <Text variant="titleMedium" style={styles.range}>
+          {dayLabel(start)} to {dayLabel(end)}
+        </Text>
+        <IconButton icon="chevron" tooltip="Next week" onPress={end.isBefore(span.last) ? () => setStart(weeks(1)) : null} />
+      </View>
+      {week.map((d) => (
+        <WeekRow
+          key={isoDate(d.day)}
+          day={d}
+          isToday={isoDate(d.day) === isoDate(today)}
+          isShown={isoDate(d.day) === shownIso}
+          onPress={() => {
+            s.viewedDay.show(d.day);
+            leave();
+          }}
+        />
+      ))}
+    </PanelPage>
   );
 }
 
+/** A day under its name, with a row for each class. The whole day is one button, which opens it in Today. */
 function WeekRow({ day, isToday, isShown, onPress }: { day: WeekDay; isToday: boolean; isShown: boolean; onPress: () => void }) {
   const { colors: c } = useTheme();
-  const quiet = day.classes.length === 0;
+  const name = isToday ? `Today, ${dayLabel(day.day)}` : dayLabel(day.day);
+  const classes = day.classes.map((o) => ({
+    title: o.label,
+    when: `${clock12(o.start.hour, o.start.minute)}–${clock12(o.end.hour, o.end.minute)}`,
+    room: o.meeting.location || 'No room',
+  }));
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: c.surfaceContent },
-        isShown ? edge(c.accentFill, 2) : edge(c.separator),
-      ]}>
-      <ListTile
-        title={isToday ? `Today, ${dayLabel(day.day)}` : dayLabel(day.day)}
-        subtitle={weekDayText(day)}
-        selected={isShown}
-        textColor={quiet ? c.labelSecondary : undefined}
-        trailing={<Icon name="chevron_right" color={isShown ? c.accentFill : c.labelSecondary} />}
-        onPress={onPress}
-      />
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[`${name}.`, weekDayText(day), ...classes.map(({ title, when, room }) => `${title}, ${when}, ${room}.`)].join(' ')}
+      accessibilityState={{ selected: isShown }}
+      onPress={onPress}>
+      {({ pressed }) => (
+        <>
+          <SectionLabel spoken={false}>{name}</SectionLabel>
+          {classes.length === 0 ? (
+            <View style={[styles.none, { backgroundColor: pressed ? c.fillPress : isShown ? c.accentTint : c.fill }, isShown && edge(c.accentLine)]}>
+              <Text style={type.footnote} color={secondLine(pressed)}>{weekDayText(day)}</Text>
+            </View>
+          ) : null}
+          {classes.map(({ title, when, room }, i) => (
+            <ClassLine key={i} when={when} title={title} lines={[room]} pressed={pressed} selected={isShown} />
+          ))}
+        </>
+      )}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  list: { padding: space.md },
   row: { flexDirection: 'row', alignItems: 'center' },
   range: { flex: 1, textAlign: 'center' },
-  card: { marginTop: space.xs, borderRadius: 12, overflow: 'hidden' },
+  none: { justifyContent: 'center', marginBottom: space.xxs, paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radii.card, minHeight: space.tapMin },
 });

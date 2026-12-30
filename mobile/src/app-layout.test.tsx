@@ -2,7 +2,8 @@ import { screen } from 'expo-router/testing-library';
 import { Dimensions, StyleSheet, type ViewStyle } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
-import { tabBarHeight } from '@/components/floating-bar';
+import { panelLayout } from '@/components/panel-layout';
+import { tabBarHeight } from '@/components/tab-bar';
 import { goToTab, openApp, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
@@ -11,6 +12,8 @@ const phones = {
   'an iPhone 17': { width: 402, height: 874, scale: 3 },
   'an iPhone SE': { width: 375, height: 667, scale: 2 },
   'an iPhone SE on its side': { width: 667, height: 375, scale: 2 },
+  'an Android phone 320 dp wide': { width: 320, height: 640, scale: 2 },
+  'an iPad mini': { width: 744, height: 1133, scale: 2 },
 };
 
 const everyDay = [0, 1, 2, 3, 4, 5, 6];
@@ -60,9 +63,9 @@ for (const [name, size] of Object.entries(phones)) {
       it('the paste and add-a-class dialogs', async () => {
         await openApp(rig(), 'schedule');
         await tapText('Paste from MyUCSC');
-        expect(screen.getByText('Paste your schedule')).toBeOnTheScreen();
+        expect(screen.getByRole('header', { name: 'Paste from MyUCSC' })).toBeOnTheScreen();
         await tapText('Cancel');
-        expect(screen.queryByText('Paste your schedule')).toBeNull();
+        expect(screen.queryByRole('header', { name: 'Paste from MyUCSC' })).toBeNull();
 
         await tapText('Add a class');
         expect(screen.getByLabelText('Course')).toBeOnTheScreen();
@@ -94,7 +97,7 @@ it('the last schedule and settings rows scroll clear of the tab bar', async () =
   phone(phones['an iPhone SE'], 2);
   await openApp(rig(), 'schedule');
   for (const [label, lastRow] of [
-    ['Schedule', () => screen.getByLabelText('Remove ABC 20 Lecture')],
+    ['Schedule', () => screen.getByText('Remove all classes')],
     ['Settings', () => screen.getByText(/Not affiliated with/)],
   ] as const) {
     await goToTab(label);
@@ -103,6 +106,18 @@ it('the last schedule and settings rows scroll clear of the tab bar', async () =
     const barTop = (styleOf(bar.props.style).bottom as number) + tabBarHeight;
     expect(styleOf(list.props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(barTop);
   }
+});
+
+it('a message that waits for Undo leaves the search field of the Map page free', async () => {
+  phone(phones['an iPhone 17'], 1);
+  await openApp(rig());
+  await tapLabel('More for XYZ 10 Lecture');
+  await tapText('Skip this day');
+  await goToTab('Map');
+  const message = ancestor(screen.getByText(/^Skipped XYZ 10 Lecture/), (n) => typeof styleOf(n.props.style).bottom === 'number');
+  const { bottom, heights } = panelLayout({ ...phones['an iPhone 17'], fontScale: 1 }, { top: 0, right: 0, bottom: 0, left: 0 }, 0);
+  expect(screen.getByLabelText('Panel height').props.accessibilityValue).toEqual({ text: 'Low' });
+  expect(styleOf(message.props.style).bottom).toBeGreaterThan(bottom + heights.peek);
 });
 
 describe('Today for a screen reader', () => {

@@ -13,7 +13,7 @@ import { ExpoReminderScheduler, showRemindersInForeground } from '@/features/rem
 import { devicePictureReader } from '@/features/schedule/ocr/device-picture-reader';
 import { loadDevicePrefs } from '@/lib/storage/device-prefs';
 import { PrefTypeError } from '@/lib/storage/prefs';
-import { deviceAccessibility, GlassProvider, glassSupportedOnThisPhone } from '@/theme/accessibility';
+import { deviceAccessibility, LookProvider, glassSupportedOnThisPhone } from '@/theme/accessibility';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
@@ -21,14 +21,14 @@ import { useTheme } from '@/theme/use-theme';
 void SplashScreen.preventAutoHideAsync();
 showRemindersInForeground();
 
-type Start = { kind: 'opening' } | { kind: 'failed'; invalidSetting: boolean } | { kind: 'ready'; services: AppServices };
+type Start = { kind: 'opening' } | { kind: 'failed'; invalidSetting: boolean } | { kind: 'ready'; services: AppServices; hasClasses: boolean };
 
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
-      <GlassProvider supported={glassSupportedOnThisPhone()} environment={deviceAccessibility}>
+      <LookProvider supported={glassSupportedOnThisPhone()} environment={deviceAccessibility}>
         <Starting />
-      </GlassProvider>
+      </LookProvider>
     </GestureHandlerRootView>
   );
 }
@@ -44,7 +44,8 @@ function Starting() {
         const prefs = await loadDevicePrefs();
         if (live) {
           const services = createAppServices({ prefs, scheduler: new ExpoReminderScheduler(), pictures: devicePictureReader() });
-          setStart({ kind: 'ready', services });
+          const classes = await services.schedule.meetings().catch(() => []);
+          if (live) setStart({ kind: 'ready', services, hasClasses: classes.length > 0 });
         }
       } catch (error) {
         if (!live) return;
@@ -70,7 +71,7 @@ function Starting() {
   if (start.kind === 'failed') return <OpenFailed invalidSetting={start.invalidSetting} onRetry={retry} />;
   return (
     <ServicesProvider services={start.services}>
-      <AppShell />
+      <AppShell openToday={start.hasClasses} />
     </ServicesProvider>
   );
 }
@@ -79,7 +80,7 @@ function OpenFailed({ invalidSetting, onRetry }: { invalidSetting: boolean; onRe
   const { colors: c } = useTheme();
   return (
     <View style={[styles.failed, { backgroundColor: c.bgCanvas }]}>
-      <Icon name="error_outline" size={32} color={c.accentText} />
+      <Icon name="warn" size={32} color={c.accentFill} />
       <Text variant="titleLarge">Couldn&apos;t open your saved classes</Text>
       <Text style={type.body} color="labelSecondary">
         {invalidSetting
