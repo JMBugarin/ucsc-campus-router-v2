@@ -551,6 +551,21 @@ function moveToCells(columns: Column[], headings: Token[], region: VisualLine[],
   }))
   const hasDays = columns.some((c) => c.kind === 'days')
   return columns.map((c) => {
+    if (c.kind === 'course') {
+      let edge = c.left
+      for (const t of headings.slice().reverse()) {
+        if (t.left < edge && edge - t.right <= 0.8 * h) edge = t.left
+      }
+      let left = c.left
+      for (const line of region) {
+        const words = line.tokens
+        const i = words.length > 2 && /^\d{1,3}$/.test(words[0].text) ? 1 : 0
+        if (!knownCode(words.slice(i, i + 2), h)) continue
+        const cell = parts(line, 0.6 * h).find((part) => part.includes(words[i]))!
+        if (cell[cell.length - 1].right > edge) left = Math.min(left, words[i].left)
+      }
+      if (left < c.left) return { ...c, left }
+    }
     const before = Math.max(
       ...headings.filter((t) => t.left < c.left - 0.6 * h).map((t) => t.right),
       ...columns.filter((other) => other.left < c.left).map((other) => other.left + 1.5 * h),
