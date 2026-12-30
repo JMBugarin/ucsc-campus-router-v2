@@ -337,7 +337,14 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
     Math.floor((part.left - left) / width) !== Math.floor((part.right - left) / width)).length
   const left = origins.sort((a, b) => cut(a) - cut(b) || crossed(a) - crossed(b))[0]
   const stacked = bands[0].names.length >= 5
-  return bands.flatMap(({ line, names: labels }, i) => {
+  const above = tokens.filter((t) => t.bottom < bands[0].line.top)
+  const early = readBlocks(above, h, []).filter((row) =>
+    findCourse(row.cells.get('course') ?? '') && findTimeRange(row.cells.get('daysTimes') ?? ''))
+  for (const row of early) {
+    row.cells.delete('days')
+    row.unsure = true
+  }
+  const scheduled = bands.flatMap(({ line, names: labels }, i) => {
     const bottom = bands[i + 1]?.line.top ?? Infinity
     if (left === undefined || !Number.isFinite(width) || cut(left) > content.length / 20) {
       const part = tokens.filter((t) => t.box.centerY >= line.top && t.box.centerY < bottom)
@@ -374,6 +381,7 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
       return rows
     })
   })
+  return [...early, ...scheduled]
 }
 
 function singleWeek(tokens: Token[], h: number, notes: string[], hasHours: boolean): RawRow[] {
