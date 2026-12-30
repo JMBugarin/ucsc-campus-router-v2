@@ -52,9 +52,13 @@ function withoutField(tokens: Token[]): Token[] {
 const meetingWords = new Set(['class', 'meeting', 'meet', 'meets', 'lecture', 'lec', 'weekly', 'regular', 'scheduled'])
 const otherEvents = new Set(['discussion', 'disc', 'dis', 'lab', 'exam', 'final', 'midterm', 'office', 'due', 'study', 'test', 'quiz', 'deadline', 'tutoring', 'review'])
 
-export function tabLine(lines: VisualLine[], h: number): VisualLine | undefined {
-  const address = lines.findIndex((line) => line.tokens.some((t) =>
+function firstAddress(lines: VisualLine[]): number {
+  return lines.findIndex((line) => line.tokens.some((t) =>
     !t.text.includes('@') && /[a-z0-9]\.(?:edu|com|org)(?![a-z0-9])/i.test(t.text)))
+}
+
+export function tabLine(lines: VisualLine[], h: number): VisualLine | undefined {
+  const address = firstAddress(lines)
   const above = lines[address - 1]
   return above && parts(above, h).length >= 2 && !hasClock(above.text) ? above : undefined
 }
@@ -335,7 +339,7 @@ function titleIn(line: VisualLine, { columns }: Band, h: number): VisualLine | u
  * The nearest line above a table's headings that starts with a course code (`XYZ 10 - Sample Calculus`). If it cannot be
  * read, the title of the table above does not take its place.
  */
-function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined, h: number): VisualLine | null {
+function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined, h: number, menu = false): VisualLine | null {
   const top = bandTop(band)
   let fallback: VisualLine | null = null
   for (let k = lines.length - 1; k >= 0; k--) {
@@ -346,6 +350,11 @@ function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined,
     if (top - line.bottom > 14 * h || isAbove) break
     const title = titleIn(line, band, h)
     if (!title) continue
+    if (!menu) {
+      if (title.left > line.left && Math.abs(title.left - band.columns[0].left) > 3 * h) continue
+      if (line === tabLine(lines, h)) return null
+      if (k > 0 && k === firstAddress(lines) + 1 && parts(line, h).length >= 3 && !hasClock(line.text)) return null
+    }
     if (title.left >= band.columns[0].left - h) return title
     fallback ??= title
   }
@@ -355,7 +364,7 @@ function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined,
 /** Takes the words of a menu on the left of a table out of its headings, such as `Browse Course Catalog` or `Enrollment Dates`. */
 function leaveMenu(lines: VisualLine[], band: Band, previous: Band | undefined, h: number): void {
   if (previous?.columns.some((c) => c.kind === 'course')) return
-  const title = titleAbove(lines, band, previous, h)
+  const title = titleAbove(lines, band, previous, h, true)
   if (!title) return
   if (parts(title, h).slice(1).some((cell) => !/^\d/.test(cell[0]!.text))) return
   const isBeside = ({ left }: { left: number }) => left < title.left - h
