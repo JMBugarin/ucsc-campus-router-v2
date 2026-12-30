@@ -4965,3 +4965,41 @@ it.each<FullPhoto>([
     notes: [],
   },
 ])('$name', checkPhoto);
+
+it.each<FullPhoto>([
+  {
+    name: 'grades W and F under the heading Grade, in a table with the heading Schedule',
+    cells: [
+      [40, 35, 'Course'],
+      [156, 35, 'Schedule'],
+      [465, 35, 'Room'],
+      [660, 35, 'Grade'],
+      [40, 80, 'CSE 30'],
+      [156, 80, 'MWF 9:20 AM - 10:25 AM'],
+      [465, 80, 'ISB 221'],
+      [679, 80, 'W'],
+      [40, 125, 'MATH 19A'],
+      [156, 125, 'TuTh 11:40 AM - 1:15 PM'],
+      [465, 125, 'Kresge Acad 3201'],
+      [679, 125, 'F'],
+      [40, 170, 'LIT 1'],
+      [156, 170, 'MW 3:20 PM - 4:55 PM'],
+      [465, 170, 'Soc Sci 1 110'],
+      [679, 170, 'W'],
+      [40, 215, 'HAVC 10'],
+      [156, 215, 'F 8:00 AM - 9:05 AM'],
+      [465, 215, 'Porter Acad 144'],
+      [679, 215, 'W'],
+    ],
+    width: 10,
+    height: 15,
+    page: [760, 285],
+    rows: [
+      'CSE 30|024|09:20|10:25|ISB 221|',
+      'MATH 19A|13|11:40|13:15|Kresge Acad 3201|',
+      'LIT 1|02|15:20|16:55|Soc Sci 1 110|',
+      'HAVC 10|4|08:00|09:05|Porter Acad 144|',
+    ],
+    notes: [],
+  },
+])('$name', checkPhoto);

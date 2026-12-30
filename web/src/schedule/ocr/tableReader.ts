@@ -877,7 +877,7 @@ function readBand(lines: VisualLine[], band: Band, title: VisualLine | null, lim
     const body = region.flatMap((line) => parts(line, 0.6 * h))
     const hasTime = columns.some((c) => c.kind === 'start') ||
       band.lines.some((line) => line.tokens.some((t) => /time|schedule/.test(word(t))))
-    const hasDays = columns.some((c) => c.kind === 'days')
+    const hasDays = columns.some((c) => dayColumn(c.kind))
     const numbers = body
       .filter((cell) => cell.length === 1 && ROOM_NUMBER.test(cell[0]!.text))
     for (const cell of band.lines.flatMap((line) => parts(line, 0.6 * h))) {
