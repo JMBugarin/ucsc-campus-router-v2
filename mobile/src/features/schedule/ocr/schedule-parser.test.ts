@@ -4338,3 +4338,31 @@ it.each<FullPhoto>([
     notes: [],
   },
 ])('$name', checkPhoto);
+
+it.each<FullPhoto>([
+  {
+    name: 'the heading Format between the course and the time',
+    cells: [
+      [20, 20, 'Course'],
+      [130, 20, 'Format'],
+      [180, 20, 'Time'],
+      [400, 20, 'Days'],
+      [480, 20, 'Location'],
+      [20, 60, 'CSE 30'],
+      [130, 60, 'LEC'],
+      [180, 60, '9:20 AM - 10:25 AM'],
+      [400, 60, 'MWF'],
+      [480, 60, 'Oakes 105'],
+      [20, 100, 'HIS 10'],
+      [130, 100, 'SEM'],
+      [180, 100, '1:30 PM - 3:05 PM'],
+      [400, 100, 'TuTh'],
+      [480, 100, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|Oakes 105|', 'HIS 10|13|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+])('$name', checkPhoto);
