@@ -1023,8 +1023,7 @@ type Match = { readonly away: number; readonly left: readonly Meeting[] };
  * The meetings that belong to no class that was read. The classes and their meetings are in the same order, and each
  * class has the nearest one.
  */
-function meetingsWithoutClass(region: VisualLine[], table: Table, classes: readonly Token[], reach: number): readonly Meeting[] {
-  const meetings = meetingsOf(region, table, classes, reach);
+function meetingsWithoutClass(region: VisualLine[], table: Table, classes: Token[], reach: number, meetings: Meeting[]): readonly Meeting[] {
   const roomColumn = table.columns.some((c) => c.kind === 'room');
   // a number alone is the end of the room above
   const namesRoom = ({ tokens }: VisualLine) => columnsIn(tokens, table).some((kind, i) => kind === 'room' && !roomNumber.test(tokens[i]!.text));
@@ -1193,7 +1192,25 @@ function readBand(
   // row, up to the height of a cell of three lines
   const step = 1.2 * lineStep(region, table, classes);
   const reach = Math.max(2.6 * h, step);
-  const alone = meetingsWithoutClass(region, table, classes, reach);
+  const meetings = meetingsOf(region, table, classes, reach);
+  const wrapped = new Map<VisualLine, number>();
+  const linked = new Set<Meeting>();
+  const inCourse = (cell: Token[]) => table.kindOf(cell[0]!) === 'course';
+  for (const [i, meeting] of meetings.entries()) {
+    if (meeting.hasClass) continue;
+    const anchor = classes.filter((t) => t.centerY < meeting.top).at(-1);
+    if (!anchor || (meetings[i - 1]?.bottom ?? -Infinity) >= anchor.centerY - 0.9 * h) continue;
+    const start = region.find((line) => line.tokens.includes(anchor));
+    const code = start && parts(start, 0.6 * h).find(inCourse);
+    if (!code) continue;
+    const rows = region.filter((line) => line.centerY >= meeting.top && line.centerY <= meeting.bottom);
+    if (!rows.length || !rows.every((line) => parts(line, 0.6 * h).some((cell) =>
+      inCourse(cell) && cell[0]!.left < code.at(-1)!.right && cell.at(-1)!.right > code[0]!.left &&
+      cell.some((t) => /[a-z]{2}/.test(t.text)) && !hasClock(cell.map((t) => t.text).join(' '))))) continue;
+    linked.add(meeting);
+    for (const line of rows) wrapped.set(line, anchor.centerY);
+  }
+  const alone = meetingsWithoutClass(region, table, classes, reach, meetings).filter((m) => !linked.has(m));
   const anchors = dartSort(
     [
       ...classes.map((t) => ({ y: t.centerY, end: t.centerY, withoutClass: false })),
@@ -1220,6 +1237,8 @@ function readBand(
   let timed = 0;
   for (const line of region) {
     const kinds = columnsIn(line.tokens, table);
+    const owner = wrapped.get(line);
+    const fixed = owner === undefined ? -1 : anchors.findIndex((a) => a.y === owner && !a.withoutClass);
     const isRoom = !line.tokens.some((t, i) => timeColumn(kinds[i]!) && typedKinds(t.text) !== null);
     for (const [i, t] of line.tokens.entries()) {
       const original = kinds[i]!;
@@ -1242,6 +1261,7 @@ function readBand(
         if (end !== null ? t.centerY > end : away(k) < away(nearest) - least) nearest = k;
         if (Math.abs(anchors[k]!.y - t.centerY) < Math.abs(anchors[closest]!.y - t.centerY) - least) closest = k;
       }
+      if (fixed >= 0) nearest = closest = fixed;
       if (closest !== nearest && (kind === 'room' || dayColumn(kind) || timeColumn(kind))) {
         // the space between two rows can be wrong: a row that already says `TBA` does not take the time of the next one
         const above = cells[nearest]!.get(kind)?.filter((w) => !line.tokens.includes(w));
@@ -1250,10 +1270,10 @@ function readBand(
       }
       if (timeColumn(kind) && roomLeft === undefined) {
         // without a column for it, the room is on the lines after the time
-        if (isRoom) nearest = timed;
+        if (isRoom && fixed < 0) nearest = timed;
         else timed = nearest;
       }
-      if (away(nearest) > reach) {
+      if (fixed < 0 && away(nearest) > reach) {
         if (dayColumn(kind) || timeColumn(kind)) unassigned.push(t);
         continue;
       }
