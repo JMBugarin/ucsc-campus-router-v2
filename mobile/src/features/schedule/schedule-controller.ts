@@ -12,9 +12,13 @@ export class ImportSummary {
     readonly notes: readonly string[],
   ) {}
 
-  get message(): string {
+  get title(): string {
     const already = this.alreadyThere > 0 ? ` (${this.alreadyThere} already there)` : '';
-    return [`Added ${this.added} ${this.added === 1 ? 'class' : 'classes'}${already}.`, ...this.notes].join(' ');
+    return `Added ${this.added} ${this.added === 1 ? 'class' : 'classes'}${already}`;
+  }
+
+  get message(): string {
+    return [this.title + '.', ...this.notes].join(' ');
   }
 }
 
@@ -27,11 +31,7 @@ function answer<T>(waiters: Waiter<T>[], result: AsyncValue<T>): void {
   }
 }
 
-/** Where [meeting] stands in [classes], or -1. Schedules saved by older versions can hold one class twice. */
-function placeIn(classes: readonly Meeting[], meeting: Meeting): number {
-  const i = classes.indexOf(meeting);
-  return i >= 0 ? i : classes.findIndex((m) => meeting.sameClassAs(m));
-}
+const allFields = (m: Meeting) => JSON.stringify(m.toJson());
 
 /** The saved classes. Each change is saved to the phone before it shows. */
 export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
@@ -39,6 +39,8 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
   private changes = 0;
   private waiters: Waiter<readonly Meeting[]>[] = [];
   private last: Promise<unknown> = Promise.resolve();
+  /** What each change made of a class, or null if it took the class out. */
+  private readonly became = new WeakMap<Meeting, Meeting | null>();
 
   constructor(private readonly repo: ScheduleRepository) {
     super(asyncLoading());
@@ -102,6 +104,27 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     return done;
   }
 
+  private placeIn(classes: readonly Meeting[], meeting: Meeting): number {
+    let current = meeting;
+    for (;;) {
+      const index = classes.indexOf(current);
+      if (index >= 0) return index;
+      const next = this.became.get(current);
+      if (next === null) return -1;
+      if (next === undefined) break;
+      current = next;
+    }
+    // A reload makes new objects. Prefer a complete match to distinguish equal classes.
+    const fields = allFields(current);
+    const equal = classes.findIndex((m) => allFields(m) === fields);
+    return equal >= 0 ? equal : classes.findIndex((m) => current.sameClassAs(m));
+  }
+
+  /** [meeting] as the changes still being saved leave it, or null if they take it out. */
+  asSaved(meeting: Meeting): Promise<Meeting | null> {
+    return this.change(async (classes) => classes[this.placeIn(classes, meeting)] ?? null);
+  }
+
   importText(text: string): Promise<ImportSummary> {
     return this.merge(() => this.repo.importText(text));
   }
@@ -120,31 +143,32 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     return this.merge(() => this.repo.clean([meeting]));
   }
 
-  /**
-   * Marks [iso] (`2026-10-21`) as a day [meeting] does not meet. False if there is no room for another skipped date,
-   * or the class is no longer in the schedule.
-   */
-  skipDay(meeting: Meeting, iso: string, today: string): Promise<boolean> {
-    return this.update(meeting, (m) => m.skipping(iso, today));
+  /** Only a newly skipped date earns an Undo. Null means the class is gone. */
+  async skipDay(meeting: Meeting, iso: string, today: string): Promise<(() => Promise<void>) | 'already' | 'full' | null> {
+    const skipped = await this.update(meeting, (m) => m.skips(iso) ? 'already' : m.skipping(iso, today) ?? 'full');
+    if (skipped === null || typeof skipped === 'string') return skipped;
+    return async () => {
+      await this.update(skipped, (m) => m.meetingOn(iso));
+    };
   }
 
-  /** Undoes [skipDay]: the class meets on [iso] again. */
-  async restoreDay(meeting: Meeting, iso: string): Promise<void> {
-    await this.update(meeting, (m) => m.meetingOn(iso));
+  /** Puts [edited] in the place of [meeting], after checking it. False if [meeting] is no longer in the schedule. */
+  async edit(meeting: Meeting, edited: Meeting): Promise<boolean> {
+    const [checked] = (await this.repo.clean([edited])).meetings;
+    return (await this.update(meeting, () => checked ?? null)) !== null;
   }
 
-  /** Every day skipped for [meeting] meets again. */
-  async restoreAllDays(meeting: Meeting): Promise<void> {
-    await this.update(meeting, (m) => m.copyWith({ skipDates: [] }));
-  }
-
-  private update(meeting: Meeting, edit: (saved: Meeting) => Meeting | null): Promise<boolean> {
+  /** Puts what [edit] makes of [meeting] in its place, and answers with it. */
+  private update<T extends string>(meeting: Meeting, edit: (saved: Meeting) => Meeting | T | null): Promise<Meeting | T | null> {
     return this.change(async (classes) => {
-      const i = placeIn(classes, meeting);
+      const i = this.placeIn(classes, meeting);
       const updated = i < 0 ? null : edit(classes[i]!);
-      if (updated === null) return false;
+      if (updated === null || typeof updated === 'string') return updated;
       await this.replace(classes.map((m, k) => (k === i ? updated : m)));
-      return true;
+      // Restoring an earlier object must not leave a cycle when a reload replaces every identity.
+      this.became.delete(updated);
+      if (classes[i] !== updated) this.became.set(classes[i]!, updated);
+      return updated;
     });
   }
 
@@ -154,14 +178,18 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
    */
   remove(meeting: Meeting): Promise<(() => Promise<void>) | null> {
     return this.change(async (classes) => {
-      const i = placeIn(classes, meeting);
+      const i = this.placeIn(classes, meeting);
       if (i < 0) return null;
       const removed = classes[i]!;
       const copies = (all: readonly Meeting[]) => all.filter((m) => removed.sameClassAs(m)).length;
       await this.replace(classes.filter((_, k) => k !== i));
+      this.became.set(removed, null);
       return () =>
         this.change(async (now) => {
-          if (copies(now) < copies(classes)) await this.replace([...now.slice(0, i), removed, ...now.slice(i)]);
+          if (copies(now) < copies(classes)) {
+            await this.replace([...now.slice(0, i), removed, ...now.slice(i)]);
+            this.became.delete(removed);
+          }
         });
     });
   }
@@ -188,7 +216,7 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
 }
 
 /**
- * What the campus data made of each class's room, to flag the ones it cannot place (`locationInfoProvider`). It is
+ * What the campus data made of each class's room, to flag the ones it cannot place. It is
  * worked out when first wanted, and again after each schedule change while something listens or waits; otherwise only
  * when next wanted. A schedule that failed to load is this store's error too; a failure to clean gives an empty list.
  */

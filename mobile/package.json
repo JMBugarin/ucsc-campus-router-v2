@@ -57,8 +57,10 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "resolver": "react-native-reanimated/jest/resolver.js",
     "setupFiles": [
-      "./jest.setup.js"
+      "./jest.setup.js",
+      "react-native-gesture-handler/jestSetup.js"
     ]
   },
   "overrides": {

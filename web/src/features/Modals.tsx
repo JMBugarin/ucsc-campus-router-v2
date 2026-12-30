@@ -127,7 +127,7 @@ export function AboutModal({
       <h3>Data and credits</h3>
       <p className="note">
         Basemap: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> and{' '}
-        <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Hillshade: Mapzen terrain tiles on AWS Open Data. Walking paths, stops, parking and landmarks come from OpenStreetMap; academic building names and nicknames come from UCSC&apos;s public classroom data.
+        <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a>, data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Hillshade: Mapzen terrain tiles on AWS Open Data. Walking paths, parking, and some of the stops and landmarks come from OpenStreetMap; academic building names and nicknames come from UCSC&apos;s public classroom data. Homes, the other landmarks and some buildings come from UCSC&apos;s public campus map. Most bus stops and all bus times are open data from Santa Cruz METRO (CC BY 4.0), which does not endorse this app.
       </p>
       <h3>Limits</h3>
       <ul className="plain note">

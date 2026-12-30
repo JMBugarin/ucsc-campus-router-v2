@@ -1,101 +1,57 @@
 import AppKit
 
-// Draws the app icon (1024 px, no transparency). Expo makes every other size from it.
-// Usage, on a Mac: swift scripts/make_icon.swift mobile/assets/images/icon.png
+// Draws every icon picture of the web app and the phone app from web/public/icon.svg.
+// Usage, on a Mac, from the root of the repository: swift scripts/make_icon.swift
 
-let blue = NSColor(red: 0.0, green: 0.235, blue: 0.424, alpha: 1)       // #003C6C
-let gold = NSColor(red: 0.992, green: 0.78, blue: 0.0, alpha: 1)        // #FDC700
-let white = NSColor.white
+let svg = try String(contentsOfFile: "web/public/icon.svg", encoding: .utf8)
 
-func render(size: Int, draw: (CGFloat) -> Void) -> Data {
-    let rep = NSBitmapImageRep(
-        bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8,
-        samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    NSGraphicsContext.current?.imageInterpolation = .high
-    draw(CGFloat(size))
-    NSGraphicsContext.restoreGraphicsState()
-    return rep.representation(using: .png, properties: [:])!
+func part(_ pattern: String) -> String {
+    guard let found = svg.range(of: pattern, options: .regularExpression) else { fatalError("icon.svg has no \(pattern)") }
+    return String(svg[found])
 }
 
-/// The same picture as a PNG with no alpha channel, which the App Store wants for the icon.
-func withoutAlpha(_ data: Data) -> Data {
-    let cg = NSBitmapImageRep(data: data)!.cgImage!
-    let ctx = CGContext(
-        data: nil, width: cg.width, height: cg.height, bitsPerComponent: 8, bytesPerRow: 0,
-        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-    ctx.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
-    return NSBitmapImageRep(cgImage: ctx.makeImage()!).representation(using: .png, properties: [:])!
+let start = part("<svg[^>]*>")
+let gradient = part("<defs>.*</defs>")
+let ground = part("<rect[^>]*/>")
+let pin = part("<path[^>]*/>")
+let hole = part("<circle[^>]*/>")
+let square = ground.replacingOccurrences(of: #" rx="\d+""#, with: "", options: .regularExpression)
+
+/// The size of the drawing. Its pin is 320 high and has its middle at 256, 256.
+let box: CGFloat = 512
+
+/// Draws `parts` so that `side` units of the drawing, around its middle, fill `pixels`. App stores want no transparency.
+func write(_ parts: [String], _ pixels: Int, side: CGFloat = box, opaque: Bool = false, to path: String, then: (CGContext) -> Void = { _ in }) throws {
+    let drawing = NSImage(data: Data((start + parts.joined() + "</svg>").utf8))!
+    let context = CGContext(
+        data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: (opaque ? CGImageAlphaInfo.noneSkipLast : .premultipliedLast).rawValue)!
+    let scale = CGFloat(pixels) / side
+    context.scaleBy(x: scale, y: scale)
+    context.translateBy(x: (side - box) / 2, y: (side - box) / 2)
+    NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+    drawing.draw(in: NSRect(x: 0, y: 0, width: box, height: box))
+    then(context)
+    try NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
 }
 
-/// The route and pin, drawn in a 1000 x 1000 box scaled to `s`.
-func glyph(_ s: CGFloat, pinInner: NSColor) {
-    let k = s / 1000
-    func p(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: x * k, y: y * k) }
+let whole = [gradient, ground, pin, hole]
+for size in [192, 512] { try write(whole, size, to: "web/public/icon-\(size).png") }
 
-    // the walk: a trail of dots from the bottom left up to the pin
-    let p0 = (x: 215.0, y: 205.0), p1 = (x: 430.0, y: 150.0), p2 = (x: 560.0, y: 300.0), p3 = (x: 655.0, y: 400.0)
-    func bezier(_ t: Double) -> NSPoint {
-        let u = 1 - t
-        let x = u*u*u*p0.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*p3.x
-        let y = u*u*u*p0.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*p3.y
-        return NSPoint(x: x, y: y)
-    }
-    // equal steps along the curve, not equal steps in t
-    var samples: [NSPoint] = []
-    var lengths: [Double] = [0.0]
-    for i in 0...400 {
-        let point: NSPoint = bezier(Double(i) / 400.0)
-        if i > 0 {
-            let last: NSPoint = samples[i - 1]
-            let step: Double = Double(hypot(point.x - last.x, point.y - last.y))
-            lengths.append(lengths[i - 1] + step)
-        }
-        samples.append(point)
-    }
-    let total: Double = lengths[400]
-    white.setFill()
-    let radii: [Double] = [29.0, 32.0, 35.0, 38.0, 41.0]
-    for i in 0..<radii.count {
-        let radius: Double = radii[i]
-        let want: Double = total * (0.21 + 0.155 * Double(i))
-        var at = 400
-        for j in 0...400 where lengths[j] >= want {
-            at = j
-            break
-        }
-        let c: NSPoint = samples[at]
-        let rect = NSRect(x: (Double(c.x) - radius) * Double(k), y: (Double(c.y) - radius) * Double(k), width: 2 * radius * Double(k), height: 2 * radius * Double(k))
-        NSBezierPath(ovalIn: rect).fill()
-    }
+let images = "mobile/assets/images"
+try write([gradient, square, pin, hole], 1024, opaque: true, to: "\(images)/icon.png")
+try write(whole, 512, to: "\(images)/splash-icon.png")
 
-    // where it starts
-    white.setFill()
-    NSBezierPath(ovalIn: NSRect(x: (215 - 58) * k, y: (205 - 58) * k, width: 116 * k, height: 116 * k)).fill()
-    pinInner.setFill()
-    NSBezierPath(ovalIn: NSRect(x: (215 - 26) * k, y: (205 - 26) * k, width: 52 * k, height: 52 * k)).fill()
+// Android shows 72 of the 108 units of a layer and can move the layers, so the pin stays small and the green has no edge.
+let layer = box * 108 / 72
+try write([pin, hole], 1024, side: layer, to: "\(images)/android-icon.png")
+try write([gradient, square], 1024, opaque: true, to: "\(images)/android-icon-background.png")
 
-    // the pin: a gold drop with a hole
-    let pin = NSBezierPath()
-    let cx: CGFloat = 690, cy: CGFloat = 690, r: CGFloat = 150
-    pin.appendOval(in: NSRect(x: (cx - r) * k, y: (cy - r) * k, width: 2 * r * k, height: 2 * r * k))
-    let tail = NSBezierPath()
-    tail.move(to: p(cx - r * 0.93, cy - r * 0.36))
-    tail.line(to: p(cx, cy - r * 2.05))
-    tail.line(to: p(cx + r * 0.93, cy - r * 0.36))
-    tail.close()
-    gold.setFill()
-    pin.fill()
-    tail.fill()
-    pinInner.setFill()
-    NSBezierPath(ovalIn: NSRect(x: (cx - 58) * k, y: (cy - 58) * k, width: 116 * k, height: 116 * k)).fill()
+// Android draws only the shape of a themed icon and of a notification icon, so the middle of the pin is a hole.
+let white = pin.replacingOccurrences(of: #" fill-opacity="[^"]*""#, with: "", options: .regularExpression)
+func cutHole(_ context: CGContext) {
+    context.setBlendMode(.clear)
+    context.fillEllipse(in: CGRect(x: 214, y: box - 242, width: 84, height: 84))
 }
-
-let icon = withoutAlpha(render(size: 1024) { s in
-    blue.setFill()
-    NSBezierPath.fill(NSRect(x: 0, y: 0, width: s, height: s))
-    glyph(s, pinInner: blue)
-})
-try icon.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
+try write([white], 432, side: layer, to: "\(images)/android-icon-monochrome.png", then: cutHole)
+try write([white], 96, side: 384, to: "\(images)/notification-icon.png", then: cutHole)

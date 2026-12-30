@@ -1,3 +1,8 @@
+const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
 
-module.exports = getDefaultConfig(__dirname);
+const config = getDefaultConfig(__dirname);
+// The map's style and colors are the web map's own files.
+config.watchFolders.push(path.join(__dirname, '../web/src'));
+
+module.exports = config;

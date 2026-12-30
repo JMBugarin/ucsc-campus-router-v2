@@ -12,7 +12,7 @@
 - `lib/dart/`, `lib/time/` — sorting, rounding, dates and time zones that give the same results as the Flutter app.
 - `features/schedule/` — the saved schedule, the paste, calendar and by-hand readers (`import/`), photo import (`ocr/`, `review/`) and the Schedule screen.
 - `features/today/` — `day-plan.ts` works out the day from the schedule and the clock; the Today screen and week view show it.
-- `features/map/`, `features/search/` — the map, search and the place card.
+- `features/map/`, `features/search/` — the campus map behind all pages, the Map page with its search, and the page of a place.
 - `features/directions/` — which door to walk to and the link that opens the phone's maps app.
 - `features/transit/`, `features/feedback/`, `features/activity/` — next buses, room feedback and the opt-in weekly count.
 - `features/reminders/` — plans a reminder before each class and keeps the phone's scheduled notifications in step.

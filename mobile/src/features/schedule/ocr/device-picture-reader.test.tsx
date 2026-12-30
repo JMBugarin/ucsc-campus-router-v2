@@ -123,7 +123,7 @@ it('takes the native reply through the parser into review and releases the copy'
   choose(uri);
   recognize.mockResolvedValue(myUcscPage(sampleCourses).build().toJson());
   await openApp(rig, 'schedule');
-  await tapText('Read a photo');
+  await tapText('Read a picture');
   expect(screen.getByText('Check your classes')).toBeOnTheScreen();
   expect(screen.getByText('MATH 10 Lecture')).toBeOnTheScreen();
   expect(screen.getByText('Save 4 classes')).toBeOnTheScreen();

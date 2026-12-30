@@ -45,7 +45,7 @@ export class ReminderController extends Store<AsyncValue<string | null>> {
     return (this.running ??= this.loop());
   }
 
-  /** Resolves when no plan is running (`reminderControllerProvider.future` in the Flutter tests). */
+  /** Resolves when no plan is running. */
   settled(): Promise<void> {
     return this.running ?? Promise.resolve();
   }

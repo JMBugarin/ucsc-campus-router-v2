@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Platform,
+  Animated,
   Pressable,
   StyleSheet,
   Text as NativeText,
@@ -13,72 +13,22 @@ import {
 } from 'react-native';
 
 import { IconButton, useTooltip } from '@/components/buttons';
-import { startOfText } from '@/components/fields';
+import { selectionColors, startOfText } from '@/components/fields';
 import { GlassSurface } from '@/components/glass';
 import { Icon, type IconName } from '@/components/icon';
-import { withAlpha } from '@/theme/colors';
-import { radii, space } from '@/theme/scale';
+import { useReduceMotion } from '@/theme/accessibility';
+import { edge, motion, radii, space } from '@/theme/scale';
 import { inputText, type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
-const pressedOverlay = (pressed: boolean, color: string) =>
-  pressed && Platform.OS !== 'android' ? { backgroundColor: withAlpha(color, 0.1) } : null;
-
-/**
- * A pill button on glass (`GlassButton`). [prominent] is the accent-tinted one; a solid prominent button
- * (`FilledButton`) is what goes inside a glass card, where glass is not stacked.
- */
-export function GlassButton({
-  label,
-  onPress,
-  icon,
-  prominent = false,
-  expand = false,
-}: {
-  label: string;
-  onPress: (() => void) | null;
-  icon?: IconName;
-  prominent?: boolean;
-  expand?: boolean;
-}) {
-  const { colors: c } = useTheme();
-  const color = prominent ? c.accentOnFill : c.accentText;
-  const enabled = onPress !== null;
-  return (
-    <GlassSurface level="small" prominent={prominent} radius={radii.pill} style={{ alignSelf: expand ? 'stretch' : 'center' }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ disabled: !enabled }}
-        disabled={!enabled}
-        onPress={onPress ?? undefined}
-        android_ripple={{ color: withAlpha(color, 0.2) }}
-        style={({ pressed }) => [styles.glassButton, pressedOverlay(pressed, color)]}>
-        {icon !== undefined ? <Icon name={icon} color={color} /> : null}
-        <NativeText style={[type.headline, styles.centered, { color }]}>{label}</NativeText>
-      </Pressable>
-    </GlassSurface>
-  );
-}
-
-/** A round glass button with an icon, such as the buttons beside a large title (`GlassIconButton`). */
-export function GlassIconButton({
-  icon,
-  tooltip,
-  onPress,
-  size = 50,
-}: {
-  icon: IconName;
-  tooltip: string;
-  onPress: (() => void) | null;
-  size?: number;
-}) {
+/** An icon on a face of its own: a fill in the panel, glass over the map. */
+export function GlassIconButton({ icon, tooltip, onPress }: { icon: IconName; tooltip: string; onPress: (() => void) | null }) {
   const { colors: c } = useTheme();
   const { show, bubble } = useTooltip(tooltip);
   const enabled = onPress !== null;
   return (
     <View>
-      <GlassSurface level="small" radius={size / 2} style={{ width: size, height: size }}>
+      <GlassSurface elevation="raised" radius={radii.control} style={[styles.iconFace, !enabled && { backgroundColor: c.fillOff, outlineWidth: 0 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={tooltip}
@@ -86,9 +36,8 @@ export function GlassIconButton({
           disabled={!enabled}
           onPress={onPress ?? undefined}
           onLongPress={show}
-          android_ripple={{ color: withAlpha(c.accentText, 0.2), borderless: true, radius: size / 2 }}
-          style={({ pressed }) => [styles.round, { borderRadius: size / 2 }, pressedOverlay(pressed, c.accentText)]}>
-          <Icon name={icon} color={c.accentText} />
+          style={({ pressed }) => [styles.iconTouch, pressed && { backgroundColor: c.fillPress }]}>
+          <Icon name={icon} color={enabled ? c.labelPrimary : c.labelSecondary} />
         </Pressable>
       </GlassSurface>
       {bubble}
@@ -96,17 +45,19 @@ export function GlassIconButton({
   );
 }
 
-/** The search field on glass: a magnifier, the text, and a clear button once there is text (`GlassSearchField`). */
+/** The search field: a magnifier, the text, and a clear button once there is text. */
 export function GlassSearchField({
   value,
   onChangeText,
   onClear,
+  onFocus,
   placeholder = 'Search a room or building',
   autoFocus,
 }: {
   value: string;
   onChangeText: (text: string) => void;
   onClear: () => void;
+  onFocus?: () => void;
   placeholder?: string;
   autoFocus?: boolean;
 }) {
@@ -114,7 +65,7 @@ export function GlassSearchField({
   const { fontScale } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
   return (
-    <GlassSurface level="small" radius={radii.pill} contentStyle={styles.search}>
+    <GlassSurface elevation="raised" radius={radii.card} contentStyle={styles.search}>
       <View style={styles.searchStart}>
         <Icon name="search" color={c.labelSecondary} />
       </View>
@@ -123,46 +74,69 @@ export function GlassSearchField({
         key={fontScale}
         value={value}
         onChangeText={onChangeText}
+        disableFullscreenUI
         placeholder={placeholder}
         placeholderTextColor={c.labelSecondary}
         returnKeyType="search"
         autoFocus={autoFocus}
         selection={startOfText(focused || autoFocus === true)}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setFocused(true);
+          onFocus?.();
+        }}
         onBlur={() => setFocused(false)}
         autoCapitalize="none"
         autoCorrect={false}
-        selectionColor={c.accentText}
-        cursorColor={c.accentText}
+        {...selectionColors(c)}
         style={[inputText, styles.searchInput, { color: c.labelPrimary }]}
       />
       {value.length > 0 ? (
-        <IconButton icon="cancel" tooltip="Clear search" color={c.labelSecondary} onPress={onClear} />
+        <IconButton icon="close" tooltip="Clear search" color={c.labelSecondary} onPress={onClear} />
       ) : (
         <View style={styles.searchEnd} />
       )}
+      {focused ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.focused, edge(c.accentLine, 1.5)]} /> : null}
     </GlassSurface>
   );
 }
 
-export type ModeOption<T> = { value: T; label: string; icon: IconName };
+export type Segment<T> = { value: T; label: string };
 
-/** A segmented control on glass. The selected segment is the accent; each segment is at least 44 pt. */
-export function ModeSelector<T>({
+const segmentInset = 2;
+
+/** One choice of a few, on one line. The thumb slides to the chosen one. */
+export function SegmentedControl<T>({
   options,
   selected,
   onSelected,
 }: {
-  options: readonly ModeOption<T>[];
+  options: readonly Segment<T>[];
   selected: T | null;
   onSelected: (value: T) => void;
 }) {
   const { colors: c } = useTheme();
+  const still = useReduceMotion();
+  const [width, setWidth] = useState(0);
+  const at = options.findIndex((o) => o.value === selected);
+  const step = (width - 2 * segmentInset) / options.length;
+  const [place] = useState(() => new Animated.Value(at));
+  useEffect(() => {
+    if (at >= 0) Animated.timing(place, { toValue: at, duration: still ? 0 : motion.base, easing: motion.ease, useNativeDriver: true }).start();
+  }, [at, place, still]);
   return (
-    <GlassSurface level="small" radius={radii.pill} contentStyle={styles.modes}>
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[styles.segments, { backgroundColor: c.fill }, edge(c.separator)]}>
+      {width > 0 && at >= 0 ? (
+        <Animated.View
+          style={[
+            styles.thumb,
+            { width: step, backgroundColor: c.thumb, transform: [{ translateX: Animated.multiply(place, step) }] },
+            edge(c.accentLine),
+          ]}
+        />
+      ) : null}
       {options.map((o) => {
         const on = o.value === selected;
-        const color = on ? c.accentOnFill : c.labelPrimary;
+        const color = on ? c.labelPrimary : c.labelSecondary;
         return (
           <Pressable
             key={o.label}
@@ -170,14 +144,12 @@ export function ModeSelector<T>({
             accessibilityLabel={o.label}
             accessibilityState={{ selected: on }}
             onPress={() => onSelected(o.value)}
-            android_ripple={{ color: withAlpha(color, 0.2) }}
-            style={({ pressed }) => [styles.mode, on && { backgroundColor: c.accentFill }, !on && pressedOverlay(pressed, color)]}>
-            <Icon name={o.icon} color={color} />
-            <NativeText style={[type.subhead, { color }]}>{o.label}</NativeText>
+            style={({ pressed }) => [styles.segment, pressed && !on && { backgroundColor: c.fill }]}>
+            <NativeText maxFontSizeMultiplier={2} style={[type.subhead, styles.segmentText, { color }]}>{o.label}</NativeText>
           </Pressable>
         );
       })}
-    </GlassSurface>
+    </View>
   );
 }
 
@@ -216,11 +188,10 @@ export function sideBySideLayout(
  * width when they would not fit on one line, as with large text on a small phone. Their natural widths come from a
  * hidden copy that a screen reader and taps never reach.
  */
-export function SideBySide({ primary, secondary, gap = space.xs, onHeight }: {
+export function SideBySide({ primary, secondary, gap = space.xs }: {
   primary: ReactNode;
   secondary: ReactNode;
   gap?: number;
-  onHeight?: (height: number) => void;
 }) {
   const [width, setWidth] = useState<number | null>(null);
   const [natural, setNatural] = useState<{ primary?: number; secondary?: number }>({});
@@ -246,11 +217,7 @@ export function SideBySide({ primary, secondary, gap = space.xs, onHeight }: {
           {secondary}
         </View>
       </View>
-      <View
-        key={onHeight && known ? 'measured' : 'row'}
-        testID="side-by-side"
-        onLayout={known && onHeight ? (e) => onHeight(e.nativeEvent.layout.height) : undefined}
-        style={stacked ? { gap } : [styles.line, { gap }]}>
+      <View testID="side-by-side" style={stacked ? { gap } : [styles.line, { gap }]}>
         <View style={stacked ? null : styles.grow}>{primary}</View>
         <View>{secondary}</View>
       </View>
@@ -258,7 +225,7 @@ export function SideBySide({ primary, secondary, gap = space.xs, onHeight }: {
   );
 }
 
-/** Two controls side by side, or one above the other once the text is large enough that they would not fit (`TwoUp`). */
+/** Two controls side by side, or one above the other once the text is large enough that they would not fit. */
 export function TwoUp({ first, second, style }: { first: ReactNode; second?: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { fontScale } = useWindowDimensions();
   const column = 14 * fontScale > 21;
@@ -276,40 +243,28 @@ export function TwoUp({ first, second, style }: { first: ReactNode; second?: Rea
 }
 
 const styles = StyleSheet.create({
-  glassButton: {
-    minHeight: 50,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-    borderRadius: radii.pill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.xs,
-    overflow: 'hidden',
-  },
-  centered: { textAlign: 'center', flexShrink: 1 },
-  round: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  search: { minHeight: 50, flexDirection: 'row', alignItems: 'center' },
-  searchStart: { paddingStart: space.md, paddingEnd: space.xs },
+  iconFace: { width: space.tapMin, height: space.tapMin },
+  iconTouch: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radii.control },
+  search: { minHeight: 52, flexDirection: 'row', alignItems: 'center' },
+  searchStart: { paddingStart: space.sm, paddingEnd: space.xs },
   searchInput: { flex: 1, paddingVertical: space.sm },
-  searchEnd: { width: space.md },
-  modes: { flexDirection: 'row', padding: space.xxs },
-  mode: {
+  searchEnd: { width: space.sm },
+  focused: { borderRadius: radii.card },
+  segments: { flexDirection: 'row', padding: segmentInset, borderRadius: radii.pill },
+  thumb: { position: 'absolute', top: segmentInset, bottom: segmentInset, left: segmentInset, borderRadius: radii.pill },
+  segment: {
     flex: 1,
-    minHeight: 44,
-    padding: space.xs,
+    minHeight: space.tapMin,
+    padding: space.xxs,
     borderRadius: radii.pill,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.xxs,
-    overflow: 'hidden',
   },
+  segmentText: { fontWeight: '600' },
   measure: { position: 'absolute', top: 0, left: 0, width: 10000, flexDirection: 'row', alignItems: 'flex-start', opacity: 0 },
   natural: { flexShrink: 0 },
   line: { flexDirection: 'row', alignItems: 'center' },
   grow: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  column: { gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs },
+  column: { gap: space.xs },
 });

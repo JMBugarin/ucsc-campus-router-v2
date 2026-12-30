@@ -32,10 +32,6 @@ export function sortNums(list: number[]): number[] {
   return dartSort(list, compareNum);
 }
 
-export function sortStrs(list: string[]): string[] {
-  return dartSort(list, compareStr);
-}
-
 function doSort<T>(a: T[], left: number, right: number, compare: Compare<T>): void {
   if (right - left <= insertionSortThreshold) insertionSort(a, left, right, compare);
   else dualPivotQuicksort(a, left, right, compare);

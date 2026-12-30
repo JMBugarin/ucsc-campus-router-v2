@@ -9,7 +9,7 @@ import { RawRow } from './raw-row';
 import { RecognizedText } from './recognized-text';
 import { buildRow } from './row-builder';
 import { withSeparators } from './separators';
-import { readTables } from './table-reader';
+import { readTables, tabLine } from './table-reader';
 import { readWeek } from './week-reader';
 
 const courses = (rows: RawRow[]) => rows.filter((row) => (buildRow(row)?.course ?? '') !== '').length;
@@ -26,10 +26,13 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   return { ...result, rows: result.rows.map((r) => joinedRooms.test(r.location ?? '') ? ask(r) : r) };
 }
 
-function noteMissing(lines: { tokens: readonly Token[] }[], h: number, rows: ParsedRow[], notes: string[], allowed?: Set<Token>) {
+function noteMissing(lines: ReturnType<typeof visualLines>, h: number, rows: ParsedRow[], notes: string[], allowed?: Set<Token>) {
   if (!rows.length) return
   const missing = new Set<string>()
-  for (const { tokens } of lines) {
+  const tabs = tabLine(lines, h);
+  for (const line of lines) {
+    if (line === tabs) continue;
+    const { tokens } = line;
     for (const [i, t] of tokens.entries()) {
       if (allowed && !allowed.has(t)) continue
       const before = tokens[i - 1]
@@ -57,6 +60,12 @@ function readClasses(tokens: readonly Token[], readsFAsE: boolean): ParsedSchedu
       const seen = new Set(read.flatMap((row) => row.tokens));
       raw = [...read, ...raw.filter((row) => !row.tokens.some((t) => seen.has(t)))];
     }
+  }
+  for (const [i, row] of raw.entries()) {
+    const next = raw[i + 1];
+    if (!next || buildRow(row) || hasClock(row.tokens.map((t) => t.text).join(' '))) continue;
+    const parsed = buildRow(next);
+    if (parsed && !parsed.issues.has('noDays')) next.guessedDays = true;
   }
   const rowsWith = (readDays: ReadDays) => raw.map((r) => buildRow(r, readDays)).filter((r): r is ParsedRow => r !== null);
   const readDays = readsFAsE ? withLostF(rowsWith) : findDays;
