@@ -16,12 +16,12 @@ const column = (kind: ColumnKind, left: number, more: { weak?: boolean; right?: 
 
 class Band {
   constructor(
-    readonly lines: VisualLine[],
+    public lines: VisualLine[],
     public columns: Column[],
   ) {}
 
   get top(): number {
-    return this.lines.map((l) => l.top).reduce((a, b) => Math.min(a, b));
+    return this.lines.map((l) => l.top).reduce((a, b) => Math.min(a, b), Infinity);
   }
   get bottom(): number {
     return this.lines.map((l) => l.bottom).reduce((a, b) => Math.max(a, b));
@@ -34,7 +34,7 @@ const keywords: [ColumnKind, string[]][] = [
   ['component', ['component', 'type']],
   ['days', ['days', 'day']],
   ['times', ['times', 'time']],
-  ['room', ['room', 'location', 'building', 'where', 'place']],
+  ['room', ['room', 'roo', 'location', 'building', 'where', 'place']],
   ['instructor', ['instructor', 'professor', 'teacher', 'faculty']],
   ['course', ['course', 'code', 'subject']],
   ['title', ['title', 'name', 'description']],
@@ -52,15 +52,29 @@ function kindOfWord(word: string): ColumnKind | null {
   return null;
 }
 
+/** Headings that say nothing about where or when a class is. */
+const otherHeadings = new Set(['credits', 'units', 'status', 'grade', 'grading']);
+
 const isHeaderWord = (word: string) => word === 'class' || word === 'end' || word.startsWith('start') || kindOfWord(word) !== null;
 
 const byLeft = (a: { left: number }, b: { left: number }) => compareNum(a.left, b.left);
 
+/** The words of a line that can be headings. `Enter Class Nbr` is a field beside the shopping cart on MyUCSC. */
+function withoutField(tokens: Token[]): Token[] {
+  const words = tokens.map(wordOf);
+  const at = words.findIndex((w, i) => w === 'enter' && words[i + 1] === 'class');
+  return at < 0 ? tokens : tokens.filter((_, i) => i < at || i > at + (words[at + 2] === 'nbr' ? 2 : 1));
+}
+
 const meetingWords = new Set(['class', 'meeting', 'meet', 'meets', 'lecture', 'lec', 'weekly', 'regular', 'scheduled']);
 const otherEvents = new Set(['discussion', 'disc', 'dis', 'lab', 'exam', 'final', 'midterm', 'office', 'due', 'study', 'test', 'quiz', 'deadline', 'tutoring', 'review']);
-export function tabLine(lines: VisualLine[], h: number): VisualLine | undefined {
-  const address = lines.findIndex((line) => line.tokens.some((t) =>
+function firstAddress(lines: VisualLine[]): number {
+  return lines.findIndex((line) => line.tokens.some((t) =>
     !t.text.includes('@') && /[a-z0-9]\.(?:edu|com|org)(?![a-z0-9])/i.test(t.text)));
+}
+
+export function tabLine(lines: VisualLine[], h: number): VisualLine | undefined {
+  const address = firstAddress(lines);
   const above = lines[address - 1];
   return above && parts(above, h).length >= 2 && !hasClock(above.text) ? above : undefined;
 }
@@ -136,16 +150,19 @@ function columnsOf(tokens: Token[], h: number, below: VisualLine[]): Column[] {
       kind = rank === primary ? 'course' : 'title';
       if (rank !== 1) consumed = 1;
     } else if (w === 'schedule' && standaloneSchedule(i)) kind = 'daysTimes';
-    else if (w === 'days&times' || w === 'day&time') {
+    else if (/^days?[&/]times?$/.test(w)) {
       kind = 'daysTimes';
-    } else if (is(w, 'days') || w === 'day' || w === 'days&' || w === 'day&') {
+    } else if (is(w, 'days') || w === 'day' || /^days?[&/]$/.test(w)) {
       // `Days & Times` is often read with the ampersand stuck to the first word
       let j = i + 1;
-      if (!w.endsWith('&') && (at(j) === '&' || at(j) === 'and')) j++;
-      const next = at(j);
+      const joined = /[&/]$/.test(w);
+      if (!joined && ['&', '/', 'and'].includes(at(j) ?? '')) j++;
+      const next = at(j) ?? '';
+      // `Day(s) & Location(s)` on MyUCSC has the time between them
       const secondaryDay = [1, 2].some((n) => otherEvents.has(words[i - n] ?? '') &&
         sorted[i - n + 1]!.left - sorted[i - n]!.right <= 0.7 * h && (n === 1 || (meetingWords.has(words[i - 1]!) && sorted[i]!.left - sorted[i - 1]!.right <= 0.7 * h)));
-      if (next !== null && (is(next, 'times') || next === 'time') &&
+      if ((is(next, 'times') || next === 'time' || (j - i > (joined ? 0 : 1) && kindOfWord(next) === 'room')) &&
+
           (!secondaryDay || sorted[j]!.left - sorted[j - 1]!.right <= 0.7 * h)) {
         kind = 'daysTimes';
         consumed = j - i;
@@ -156,7 +173,7 @@ function columnsOf(tokens: Token[], h: number, below: VisualLine[]): Column[] {
       if (['nbr', '#', 'no', 'num', 'number'].includes(at(i + 1) ?? '\u0000')) {
         kind = 'nbr';
         consumed = 1;
-      } else if (!hasNbr) {
+      } else if (!hasNbr || at(i + 1) === 'name') {
         columns.push(column('course', sorted[i]!.left, { weak: true, right: sorted[i]!.right }));
       }
     } else if (w.startsWith('start') && w.includes('/')) {
@@ -252,21 +269,31 @@ function borrowColumns(bands: Band[], h: number): void {
     }
   }
   for (let b = 0; b < bands.length; b++) {
-    bands[b]!.columns.push(...borrowed[b]!);
-    dartSort(bands[b]!.columns, byLeft);
+    const columns = dartSort([...bands[b]!.columns, ...borrowed[b]!], byLeft);
+    // `Days & Times` can be read as `Times`, or as two headings
+    const isJoined = columns.some((c) => c.kind === 'daysTimes');
+    bands[b]!.columns = columns.filter((c) => !isJoined || c.kind !== 'times');
   }
 }
 
 const timingKinds = new Set<ColumnKind>(['days', 'times', 'daysTimes', 'start']);
 
+const headingsOf = (line: VisualLine) => withoutField(line.tokens).filter((t) => isHeaderWord(wordOf(t)));
+
 function leftmostHeading(line: VisualLine): number {
-  const lefts = line.tokens.filter((t) => isHeaderWord(wordOf(t))).map((t) => t.left);
+  const lefts = headingsOf(line).map((t) => t.left);
   return lefts.length === 0 ? Infinity : lefts.reduce((a, b) => Math.min(a, b));
 }
 
+/** The two headings of the classes on the first page of MyUCSC: the class, and its days, times and room in one cell. */
+function classAndSchedule({ tokens: t }: VisualLine, h: number): Column[] | null {
+  const i = t.findIndex((x, k) => wordOf(x) === 'class' && (k === 0 || x.left - t[k - 1]!.right > 1.5 * h));
+  if (i < 0 || i + 2 !== t.length || !is(wordOf(t[i + 1]!), 'schedule') || t[i + 1]!.left - t[i]!.right < 2 * h) return null;
+  return [column('course', t[i]!.left, { right: t[i]!.right }), column('daysTimes', t[i + 1]!.left, { right: t[i + 1]!.right })];
+}
+
 function findBands(lines: VisualLine[], h: number): Band[] {
-  const headings = (l: VisualLine) => l.tokens.filter((t) => isHeaderWord(wordOf(t)));
-  const marked = (l: VisualLine) => headings(l).length > 0;
+  const marked = (l: VisualLine) => headingsOf(l).length > 0;
   // a meeting can hold a heading word, such as the teacher `A Instructor`; in a tilted photo it can also share its line
   // with the last words of the heading, which are beyond the ends of the words above
   const isMeeting = (l: VisualLine, above: Token[]) => {
@@ -275,12 +302,13 @@ function findBands(lines: VisualLine[], h: number): Band[] {
     if (!hasClock(l.text)) return false;
     const left = above.map((t) => t.left).reduce((a, b) => Math.min(a, b));
     const right = above.map((t) => t.right).reduce((a, b) => Math.max(a, b));
-    return headings(l).every((t) => t.right >= left && t.left <= right);
+    return headingsOf(l).every((t) => t.right >= left && t.left <= right);
   };
   const bands: Band[] = [];
   let i = 0;
   while (i < lines.length) {
-    if (!marked(lines[i]!)) {
+    const first = lines[i]!
+    if (!marked(first) || (hasClock(first.text) && parts(first, h).some(startsCourse))) {
       i++;
       continue;
     }
@@ -289,14 +317,14 @@ function findBands(lines: VisualLine[], h: number): Band[] {
     // table (`Class Schedule`, `Edit a Class`), not part of the heading
     let left = leftmostHeading(lines[i]!);
     while (j + 1 < lines.length && marked(lines[j + 1]!) && lines[j + 1]!.top - lines[j]!.bottom <= 0.6 * h) {
-      if (isMeeting(lines[j + 1]!, lines.slice(i, j + 1).flatMap(headings))) break;
+      if (isMeeting(lines[j + 1]!, lines.slice(i, j + 1).flatMap(headingsOf))) break;
       if (leftmostHeading(lines[j + 1]!) < left - 2 * h) break;
       left = Math.min(left, leftmostHeading(lines[j + 1]!));
       j++;
     }
     const group = lines.slice(i, j + 1);
     const columns = columnsOf(
-      group.flatMap((l) => l.tokens),
+      group.flatMap((l) => withoutField(l.tokens)),
       h,
       lines.slice(j + 1),
     );
@@ -304,7 +332,12 @@ function findBands(lines: VisualLine[], h: number): Band[] {
     // the words of a sentence are close together, and few of them name different columns
     const words = group.flatMap((l) => l.tokens).filter((t) => /[a-z]/i.test(t.text));
     const isTable = kinds.size > words.length / 2 || group.some((l) => l.textWithBreaks(h).includes(cellBreak));
-    if (isTable && kinds.size >= 3 && [...kinds].some((k) => timingKinds.has(k))) bands.push(new Band(group, columns));
+    if (isTable && kinds.size >= 3 && [...kinds].some((k) => timingKinds.has(k))) {
+      bands.push(new Band(group, columns));
+    } else {
+      const schedule = classAndSchedule(lines[i]!, h);
+      if (schedule !== null) bands.push(new Band([lines[i]!], schedule));
+    }
     i = j + 1;
   }
   return bands;
@@ -312,16 +345,61 @@ function findBands(lines: VisualLine[], h: number): Band[] {
 
 const titleStart = /^[A-Z][A-Z&]{1,4}\s?\d{1,3}[A-Z]{0,2}\b/;
 
+/** The title in a line, which can have a menu on its left. */
+function titleIn(line: VisualLine, { columns }: Band, h: number): VisualLine | undefined {
+  const edge = columns[0]!.left;
+  const timing = columns.find((c) => timeColumn(c.kind));
+  const room = columns.find((c) => c.kind === 'room' && timing && c.left > timing.left);
+  if (timing && line.tokens.some((t) => t.left >= timing.left - 1.5 * h && t.left < (room?.left ?? Infinity) && hasClock(t.text))) return undefined;
+  const candidates = line.tokens.flatMap((t, i) => {
+    if (i && t.left - line.tokens[i - 1]!.right <= h) return [];
+    const part = i ? new VisualLine(line.tokens.slice(i)) : line;
+    if (!titleStart.test(part.text) || /^(?:LEC|LECT|DIS|DISC|LAB|SEM|STU|TUT|REC|FLD|IND|PRC|PRA|CLN|WRK|ACT|RES|INT|SUP)(?=\s?\d)/i.test(part.text)) return [];
+    return [part];
+  });
+  return candidates.sort((a, b) => Math.abs(a.left - edge) - Math.abs(b.left - edge))[0];
+}
+
 /** The title of a table. If it cannot be read, the title of the table above does not take its place. */
-function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined, h: number): VisualLine | null {
+function titleAbove(lines: VisualLine[], band: Band, previous: Band | undefined, h: number, menu = false): VisualLine | null {
+  let fallback: VisualLine | null = null;
   for (const line of [...lines].reverse()) {
     if (line.bottom > band.top + 0.2 * h) continue;
     // a title with a word like `Time` can be the last line of the headings above it
     const isAbove = previous !== undefined && line.centerY < previous.bottom && line !== previous.lines.at(-1);
-    if (band.top - line.bottom > 14 * h || isAbove) return null;
-    if (titleStart.test(line.text)) return line;
+    if (band.top - line.bottom > 14 * h || isAbove) break;
+    const title = titleIn(line, band, h);
+    if (!title) continue;
+    if (!menu) {
+      if (title.left > line.left && Math.abs(title.left - band.columns[0]!.left) > 3 * h) continue;
+      if (line === tabLine(lines, h)) return null;
+      if (line !== lines[0] && line === lines[firstAddress(lines) + 1] && parts(line, h).length >= 3 && !hasClock(line.text)) return null;
+    }
+    if (title.left >= band.columns[0]!.left - h) return title;
+    fallback ??= title;
   }
-  return null;
+  return fallback;
+}
+
+/** Takes the words of a menu on the left of a table out of its headings, such as `Browse Course Catalog` or `Enrollment Dates`. */
+function leaveMenu(lines: VisualLine[], band: Band, previous: Band | undefined, h: number): void {
+  if (previous?.columns.some((c) => c.kind === 'course')) return
+  const title = titleAbove(lines, band, previous, h, true);
+  if (title === null) return;
+  if (parts(title, h).slice(1).some((cell) => !/^\d/.test(cell[0]!.text))) return
+  const isBeside = ({ left }: { left: number }) => left < title.left - h;
+  const beside = band.columns.filter(isBeside);
+  const isCell = (l: VisualLine) => {
+    const words = l.tokens.filter(isBeside).map((t) => t.text);
+    return l.top > title.bottom && (titleStart.test(words.join(' ')) || words.some((w) => dateWord.test(w)));
+  };
+  if (!band.lines.some((l) => l.tokens.some((t) => isBeside(t) && isHeaderWord(wordOf(t)))) || !beside.every((c) => c.kind === 'course' || c.kind === 'dates') || lines.some(isCell)) return;
+  const own = band.lines.map((l) => l.tokens.filter((t) => !isBeside(t))).filter((tokens) => tokens.some((t) => isHeaderWord(wordOf(t))));
+  const kept = own.map((tokens) => new VisualLine(tokens));
+  const columns = columnsOf(own.flat(), h, lines.filter((l) => l.top > (kept.at(-1)?.bottom ?? -Infinity)));
+  if (!columns.some((c) => c.kind === 'section')) return;
+  band.lines = kept;
+  band.columns = columns;
 }
 
 const dateWord = /^[0-9OolI|]{1,2}\/[0-9OolI|]{1,2}\/[0-9OolIsB]{4}-?$/;
@@ -341,6 +419,34 @@ function typedKinds(text: string): { kinds: Set<ColumnKind>; reach: number } | n
   return null;
 }
 
+/** What a cell says about the time: a time, something else such as `TBA`, or nothing. */
+function timeIn(cell: readonly Token[] = []): 'time' | 'other' | 'nothing' {
+  if (hasClock(cell.map((t) => t.text).join(' '))) return 'time';
+  return cell.every((t) => typedKinds(t.text) !== null) ? 'nothing' : 'other';
+}
+
+/** Whether a cell says what this word of another row says: a room, days or a time. */
+function answers(cell: readonly Token[] = [], word: Token, kind: ColumnKind): boolean {
+  if (kind === 'room') return cell.length > 0;
+  const isDay = (t: Token) => typedKinds(t.text)?.kinds.has('days') === true;
+  const said = timeIn(cell);
+  return typedKinds(word.text) === null || said === 'other' || (isDay(word) ? cell.some(isDay) : said === 'time');
+}
+
+/** The lines of a cell. Lines can be so close that they look like one, but a clock above another one is the start of the time. */
+function linesOf(tokens: Token[], h: number): VisualLine[] {
+  return visualLines(tokens, h).flatMap((line) => {
+    const [first, second] = dartSort(
+      line.tokens.filter((t) => clockWord.test(t.text)),
+      (a, b) => compareNum(a.centerY, b.centerY),
+    );
+    if (first === undefined || second === undefined || second.centerY - first.centerY < 0.3 * h) return [line];
+    if (Math.min(first.right, second.right) - Math.max(first.left, second.left) < h) return [line];
+    const isFirst = (t: Token) => Math.abs(t.centerY - first.centerY) < Math.abs(t.centerY - second.centerY);
+    return [line.tokens.filter(isFirst), line.tokens.filter((t) => !isFirst(t))].filter((l) => l.length > 0).map((l) => new VisualLine(l));
+  });
+}
+
 function moveRoomNumber(row: RawRow): void {
   const room = row.cells.get('room');
   const next = row.cells.get('instructor');
@@ -351,10 +457,41 @@ function moveRoomNumber(row: RawRow): void {
   row.cells.set('instructor', m[2] ?? '');
 }
 
+/** A number alone above the name of a room is the last line of the room above, when that one has no number yet. */
+function moveRoomNumberUp(above: Token[] | undefined, cell: Map<ColumnKind, Token[]>, h: number): void {
+  const [first, ...name] = visualLines(cell.get('room') ?? [], h);
+  if (!above?.length || first === undefined || name.length === 0 || !roomNumber.test(first.text)) return;
+  if (Math.abs(first.tokens[0]!.left - name[0]!.tokens[0]!.left) > h || /[0-9]{2}/.test(visualLines(above, h).at(-1)!.tokens.at(-1)!.text)) return;
+  above.push(first.tokens[0]!);
+  cell.set(
+    'room',
+    name.flatMap((l) => l.tokens),
+  );
+}
+
+/** The end of a time alone above a whole time is the last line of the class above, when that one has only a start. */
+function moveEndUp(above: Map<ColumnKind, Token[]> | undefined, cell: Map<ColumnKind, Token[]>, h: number): void {
+  const textOf = (lines: VisualLine[]) => lines.map((l) => l.text).join(' ');
+  for (const kind of ['times', 'daysTimes'] as const) {
+    const start = linesOf(above?.get(kind) ?? [], h);
+    const [end, ...time] = linesOf(cell.get(kind) ?? [], h);
+    if (start.length === 0 || end === undefined || !endOfTime.test(end.text) || findTimeRange(textOf(time)) === null) continue;
+    if (findTimeRange(textOf(start)) !== null || findTimeRange(textOf([...start, end])) === null) continue;
+    // beyond the start, it is the end of a line that is not level
+    if (end.tokens[0]!.left > start.at(-1)!.tokens.at(-1)!.right) continue;
+    above!.get(kind)!.push(...end.tokens);
+    cell.set(
+      kind,
+      time.flatMap((l) => l.tokens),
+    );
+  }
+}
+
 const idToken = /^(?!20\d\d$)[0-9OolI|]{4,9}[A-Za-z]?$/;
 const sectionToken = /^[0-9OolI|]{2}[A-Za-z]?$/;
 const roomNumber = /^[A-Za-z]?[0-9]{1,4}[A-Za-z]?$/;
 const timeSuffix = /^[AP]\.?M\.?$/i;
+const endOfTime = new RegExp(`^(?:- ?)?${clock}(?: [AP]\\.?M\\.?)?$`, 'i');
 const endOfRoom = /^(?:[^0-9]+ [A-Za-z]?[0-9]{1,4}|[0-9] [0-9]{2,4})[A-Za-z]?$/;
 
 /** Whether a word is the number of the room before it. A section and an hour (`9 AM`) can be a number too. */
@@ -383,6 +520,8 @@ class Table {
     readonly h: number,
     /** Where the headings are that name no column, such as `Units`. */
     readonly unnamed: readonly Token[],
+    /** Where the first column after these starts, such as `Credits`. */
+    readonly end: number,
   ) {}
 
   get tolerance(): number {
@@ -424,6 +563,7 @@ class Table {
       const named = typed.kinds.has('days') && this.columns.some((c) => !typed.kinds.has(c.kind) && Math.abs(t.left - c.left) <= 0.5 * this.h);
       if (nearest !== null && away(nearest) <= (named ? (t.text.length > 1 ? 3 : 0) : typed.reach) * this.h) return nearest.kind;
     }
+    if (t.right > this.end) return null;
     let found: ColumnKind | null = null;
     for (const c of this.columns) {
       // a room beside a time can start further left than that, but most of it is under its heading
@@ -431,6 +571,66 @@ class Table {
     }
     return found;
   }
+}
+
+/**
+ * A heading in the middle of its column is right of the words under it. The column starts where most of the cells between
+ * it and the heading before start, if few start at the heading itself.
+ */
+function moveToCells(columns: Column[], headings: Token[], region: VisualLine[], h: number): Column[] {
+  const typed = (t: Token) => typedKinds(t.text) !== null || timeSuffix.test(t.text);
+  // A right-aligned room or its wrapped number can repeat just left of Instructor.
+  const numbered = new Set<Token>();
+  const starts = region.flatMap(({ tokens }) => tokens.filter((t, i) => {
+    if (i && t.left - tokens[i - 1]!.right <= 0.6 * h && typed(t) === typed(tokens[i - 1]!)) return false;
+    if (!/^[A-Z]\. /.test(t.text) && cellAround(tokens, i, h).some((w) => /\d/.test(w.text))) numbered.add(t);
+    return true;
+  }));
+  const hasDays = columns.some((c) => c.kind === 'days');
+  return columns.map((c, index) => {
+    let candidates = starts;
+    if (c.kind === 'course') {
+      let edge = c.left;
+      for (const t of headings.slice().reverse()) {
+        if (t.left < edge && edge - t.right <= 0.8 * h) edge = t.left;
+      }
+      const next = columns[index + 1]?.left ?? Infinity;
+      const below = new Set<Token>();
+      let timed = 0;
+      let matched = 0;
+      for (const line of region) {
+        const cells = parts(line, 0.6 * h).filter((cell) =>
+          cell[0]!.left < next && cell.at(-1)!.right > edge && startsCourse(cell));
+        for (const cell of cells) for (const t of cell) below.add(t);
+        if (hasClock(line.text)) {
+          timed++;
+          if (cells.length) matched++;
+        }
+      }
+      const own = matched * 2 > timed;
+      if (own) candidates = starts.filter((t) => below.has(t));
+      let left = c.left;
+      for (const line of region) {
+        const words = own ? line.tokens.filter((t) => below.has(t)) : line.tokens;
+        if (words.length < 2) continue;
+        const i = words.length > 2 && /^\d{1,3}$/.test(words[0]!.text) ? 1 : 0;
+        if (!knownCode(words.slice(i, i + 2), h)) continue;
+        const cell = parts(line, 0.6 * h).find((part) => part.includes(words[i]!))!;
+        if (cell[cell.length - 1]!.right > edge) left = Math.min(left, words[i]!.left);
+      }
+      if (left < c.left) return { ...c, left };
+    }
+    const before = Math.max(
+      ...headings.filter((t) => t.left < c.left - 0.6 * h).map((t) => t.right),
+      ...columns.filter((other) => other.left < c.left).map((other) => other.left + 1.5 * h),
+    );
+    const lefts = candidates.filter((t) => !(hasDays && !dayColumn(c.kind) && timeColumn(c.kind) && typedKinds(t.text)?.kinds.has('days')) &&
+      (c.kind !== 'course' || !/^\d+$/.test(t.text)) &&
+      (c.kind !== 'instructor' || (!numbered.has(t) && !typedKinds(t.text)?.kinds.has('days') && !/^[MTWRFS] [A-Z]\. /.test(t.text))) && t.left > before && t.left < c.left + 0.7 * h).map((t) => t.left);
+    const at = (x: number) => lefts.filter((y) => Math.abs(y - x) < 0.4 * h).length;
+    const most = Math.max(...lefts.map(at));
+    return most > Math.max(1, at(c.left)) ? { ...c, left: Math.min(...lefts.filter((x) => at(x) === most)) } : c;
+  });
 }
 
 function addClassNumbers(columns: Column[], region: VisualLine[], h: number): void {
@@ -719,11 +919,25 @@ function checkTableDays(words: Token[], cells: Map<ColumnKind, Token[]>, days: r
 
 function rowAnchors(region: VisualLine[], table: Table, byCourse: boolean): Token[] {
   const anchors: Token[] = [];
-  for (const line of region) {
+  const courseCell = (line: VisualLine) => {
+    const kinds = columnsIn(line.tokens, table);
+    return line.tokens.filter((_, i) => kinds[i] === 'course');
+  };
+  for (const [index, line] of region.entries()) {
     if (byCourse) {
-      const kinds = columnsIn(line.tokens, table);
-      const cell = line.tokens.filter((_, i) => kinds[i] === 'course');
+      const cell = courseCell(line);
       if (cell.length > 0 && findCourse(cell.map((t) => t.text).join(' ')) !== null) anchors.push(cell[0]!);
+      else if (cell.length === 1 && /^[A-Z&]{2,5}$/.test(cell[0]!.text) && isSubject(cell[0]!.text)) {
+        for (const next of region.slice(index + 1)) {
+          if (next.centerY <= line.centerY + 0.6 * table.h) continue;
+          const number = courseCell(next);
+          if (!number.length) continue;
+          if (number.length === 1 && /^\d{1,3}[A-Z]{0,2}$/.test(number[0]!.text)) {
+            anchors.push(!hasClock(line.text) && hasClock(next.text) ? number[0]! : cell[0]!);
+          }
+          break;
+        }
+      }
       continue;
     }
     for (const t of line.tokens) {
@@ -826,8 +1040,7 @@ type Match = { readonly away: number; readonly left: readonly Meeting[] };
  * The meetings that belong to no class that was read. The classes and their meetings are in the same order, and each
  * class has the nearest one.
  */
-function meetingsWithoutClass(region: VisualLine[], table: Table, classes: readonly Token[], reach: number): readonly Meeting[] {
-  const meetings = meetingsOf(region, table, classes, reach);
+function meetingsWithoutClass(region: VisualLine[], table: Table, classes: Token[], reach: number, meetings: Meeting[]): readonly Meeting[] {
   const roomColumn = table.columns.some((c) => c.kind === 'room');
   // a number alone is the end of the room above
   const namesRoom = ({ tokens }: VisualLine) => columnsIn(tokens, table).some((kind, i) => kind === 'room' && !roomNumber.test(tokens[i]!.text));
@@ -881,6 +1094,36 @@ function fridayColumn(table: Table, words: readonly Token[], i: number): ColumnK
   return null;
 }
 
+/** How far the lines of a class are from each other, by the classes that have another one below them, or 0. */
+function lineStep(region: VisualLine[], table: Table, classes: readonly Token[]): number {
+  const steps = classes.slice(1).flatMap((below, k) => {
+    const next = region.find((l) => l.centerY > classes[k]!.centerY + 0.6 * table.h && columnsIn(l.tokens, table).includes('course'));
+    return next !== undefined && next.centerY < below.centerY - 0.6 * table.h ? [next.centerY - classes[k]!.centerY] : [];
+  });
+  return dartSort(steps, compareNum)[Math.floor(steps.length / 2)] ?? 0;
+}
+
+/**
+ * Where the row of one class ends and the next one starts: at the widest empty space between them. The cells of a row have
+ * different numbers of lines, so inside a row there is less space than between two rows.
+ */
+function rowEnd(region: VisualLine[], table: Table, from: number, to: number): number | null {
+  const { h, tolerance } = table;
+  const words = region.flatMap((l) =>
+    l.tokens.filter((t) => t.centerY > from - 0.5 * h && t.centerY < to + 0.5 * h && t.left >= table.columns[0]!.left - tolerance),
+  );
+  dartSort(words, (a, b) => compareNum(a.top, b.top));
+  const spaces: { size: number; middle: number }[] = [];
+  let bottom = words[0]?.bottom ?? 0;
+  for (const t of words) {
+    if (t.top > bottom) spaces.push({ size: t.top - bottom, middle: (t.top + bottom) / 2 });
+    bottom = Math.max(bottom, t.bottom);
+  }
+  const between = spaces.filter((s) => s.middle > from && s.middle < to);
+  const [widest, second] = dartSort(between, (a, b) => compareNum(b.size, a.size));
+  return widest !== undefined && widest.size >= (second?.size ?? 0) + 0.2 * h ? widest.middle : null;
+}
+
 function readBand(
   lines: VisualLine[],
   band: Band,
@@ -889,24 +1132,27 @@ function readBand(
   h: number,
   notes: string[],
   readsFAsE: boolean,
+  headingLines = band.lines,
 ): RawRow[] {
   if (title !== null) {
     const status = courseStatus(
-      lines.filter((l) => l.top >= title.bottom - 1 && l.bottom <= band.top + 1).flatMap((l) => l.tokens.map((t) => t.text)),
+      lines.filter((l) => l.top >= title.bottom - 1 && l.bottom <= Math.min(band.lines.at(-1)?.bottom ?? limit, limit) + 1)
+      .flatMap((l) => l.tokens.filter((_, i) => !/^list$/i.test(l.tokens[i + 1]?.text ?? '')).map((t) => t.text)),
     );
     if (status !== 'enrolled') {
       notes.push(`Skipped ${findCourse(title.text)?.code ?? 'a course'} (${status}).`);
       return [];
     }
   }
-  const region = lines.filter((l) => l.top < limit && (l.centerY > (band.lines.at(-1)?.centerY ?? -Infinity) + 0.6 * h ||
-    (l.centerY > band.lines[0]!.centerY && hasClock(l.text) && findCourse(l.text))));
-
-  const columns = [...band.columns];
-  addClassNumbers(columns, region, h);
+  const region = lines.filter((l) => l.top < limit && (l.centerY > ((band.lines.at(-1) ?? title)?.centerY ?? -Infinity) + 0.6 * h ||
+    (band.lines[0] && l.centerY > band.lines[0].centerY && hasClock(l.text) && findCourse(l.text))));
+  const named = [...band.columns];
+  addClassNumbers(named, region, h);
+  const headings = headingLines.flatMap((l) => l.tokens);
+  const columns = headings.length > 0 ? moveToCells(named, headings, headingLines === band.lines ? region : lines.filter((line) => !headingLines.includes(line)), h) : named;
   // Number can belong to the course or building instead of identifying a class.
   const number = columns.find((c) => c.kind === 'nbr')
-  const probe = new Table(columns, h, [])
+  const probe = new Table(columns, h, [], Infinity)
   const numbers = number ? region.flatMap((line) => line.tokens.filter((t) => probe.kindOf(t) === 'nbr')) : []
   const hasCourse = columns.some((c) => c.kind === 'course');
   const freeNumber = hasCourse &&
@@ -915,29 +1161,31 @@ function readBand(
     region.filter((line) => parts(line, 0.6 * h).some((cell) =>
       probe.kindOf(cell[0]!) === 'course' && (startsCourse(cell) || knownCode(cell, h)))).length >=
     region.filter((line) => line.tokens.some((t) => probe.kindOf(t) === 'nbr' && idToken.test(t.text))).length);
-  if (number && freeNumber && !band.lines.some((line) => line.tokens.some((t) =>
+  if (number && freeNumber && !headingLines.some((line) => line.tokens.some((t) =>
     wordOf(t) === 'course' && number.left >= t.right && number.left - t.right < 0.8 * h))) {
     columns.splice(columns.indexOf(number), 1)
   }
-  const unnamed = band.lines
-    .flatMap((l) => l.tokens)
-    .filter(({ left }) => !columns.some((c) => left > c.left - 1.5 * h && left < (c.right ?? c.left + 1.5 * h)));
-  const table = new Table(columns, h, unnamed);
-  // the words of a cell that wraps are on lines above and below the class number, so each word goes to the nearest
-  // row, up to the height of a cell of three lines
-  const reach = 2.6 * h;
-  table.free = band.lines.flatMap((line) => line.tokens).filter((t) =>
-    !columns.some((c) => !(freeNumber && c.kind === 'nbr') && t.left >= c.left && t.left < (c.right ?? c.left + h)));
+  const unnamed = headings.filter(({ left }) => !columns.some((c) => left > c.left - 1.5 * h && left < (c.right ?? c.left + 1.5 * h)));
+  const last = Math.max(...columns.map((c) => c.left));
+  const end = Math.min(...headings.filter((t) => t.left > last && otherHeadings.has(wordOf(t))).map((t) => t.left));
+  // the course can be under a heading that the reader does not know, so the title may not be its course
+  const time = columns.find((c) => timeColumn(c.kind));
+  const uncertainTitle = title && (title.left < columns[0]!.left - h ||
+    lines.some((l) => l.bottom <= title.top && title.top - l.bottom < 2 * h && Math.abs(l.left - title.left) < h && titleIn(l, band, h)));
+  const hidesCourse = time !== undefined && columns.length > 1 && unnamed.some((x) => x.left > columns[1]!.left && x.left < time.left);
+  const table = new Table(columns, h, unnamed, end);
+  table.free = headingLines.flatMap((line) => line.tokens).filter((t) =>
+    !columns.some((c) => !(freeNumber && c.kind === 'nbr') && t.left >= c.left && t.left < (c.right ?? c.left + h)))
   // A separate cell such as Final must not extend the room. A heading over room numbers can.
   const roomColumn = columns.find((c) => c.kind === 'room')
   if (roomColumn) {
     const body = region.flatMap((line) => parts(line, 0.6 * h));
     const hasTime = columns.some((c) => c.kind === 'start') ||
-      band.lines.some((line) => line.tokens.some((t) => /time|schedule/.test(wordOf(t))));
+      headingLines.some((line) => line.tokens.some((t) => /time|schedule/.test(wordOf(t))));
     const hasDays = columns.some((c) => dayColumn(c.kind));
     const numbers = body
       .filter((cell) => cell.length === 1 && roomNumber.test(cell[0]!.text))
-    for (const cell of band.lines.flatMap((line) => parts(line, 0.6 * h))) {
+    for (const cell of headingLines.flatMap((line) => parts(line, 0.6 * h))) {
       const left = cell[0]!.left
       const right = cell.at(-1)!.right
       if (left > roomColumn.left && cell.some((t) => !isHeaderWord(wordOf(t))) &&
@@ -957,20 +1205,58 @@ function readBand(
     }
   }
   const classes = rowAnchors(region, table, byCourse);
-  const others = meetingsWithoutClass(region, table, classes, reach);
+  // the words of a cell that wraps are on lines above and below the class number, so each word goes to the nearest
+  // row, up to the height of a cell of three lines
+  const step = 1.2 * lineStep(region, table, classes);
+  const reach = Math.max(2.6 * h, step);
+  const meetings = meetingsOf(region, table, classes, reach);
+  const wrapped = new Map<VisualLine, number>();
+  const linked = new Set<Meeting>();
+  const inCourse = (cell: Token[]) => table.kindOf(cell[0]!) === 'course';
+  for (const [i, meeting] of meetings.entries()) {
+    if (meeting.hasClass) continue;
+    const anchor = classes.filter((t) => t.centerY < meeting.top).at(-1);
+    if (!anchor || (meetings[i - 1]?.bottom ?? -Infinity) >= anchor.centerY - 0.9 * h) continue;
+    const start = region.find((line) => line.tokens.includes(anchor));
+    const code = start && parts(start, 0.6 * h).find(inCourse);
+    if (!code) continue;
+    const rows = region.filter((line) => line.centerY >= meeting.top && line.centerY <= meeting.bottom);
+    if (!rows.length || !rows.every((line) => parts(line, 0.6 * h).some((cell) =>
+      inCourse(cell) && cell[0]!.left < code.at(-1)!.right && cell.at(-1)!.right > code[0]!.left &&
+      cell.some((t) => /[a-z]{2}/.test(t.text)) && !hasClock(cell.map((t) => t.text).join(' '))))) continue;
+    linked.add(meeting);
+    for (const line of rows) wrapped.set(line, anchor.centerY);
+  }
+  const alone = meetingsWithoutClass(region, table, classes, reach, meetings).filter((m) => !linked.has(m));
   const anchors = dartSort(
-    [...classes.map((t) => ({ y: t.centerY, withoutClass: false })), ...others.map((m) => ({ y: (m.top + m.bottom) / 2, withoutClass: true }))],
+    [
+      ...classes.map((t) => ({ y: t.centerY, end: t.centerY, withoutClass: false })),
+      ...alone.map((m) => ({ y: (m.top + m.bottom) / 2, end: (m.top + m.bottom) / 2, withoutClass: true })),
+    ],
     (a, b) => compareNum(a.y, b.y),
   );
   if (anchors.length === 0) return [];
+  const ends = anchors.slice(1).map((next, k) => rowEnd(region, table, anchors[k]!.y, next.y));
+  for (const [k, a] of anchors.entries()) {
+    // a class can be on more than one line of its cell
+    const limitOfRow = Math.min(ends[k] ?? Infinity, (anchors[k + 1]?.y ?? Infinity) - 0.6 * h);
+    for (const { centerY, tokens } of a.withoutClass ? [] : region) {
+      if (centerY > a.y && centerY < limitOfRow && centerY - a.end <= step && columnsIn(tokens, table).includes('course')) a.end = centerY;
+    }
+  }
   const cells = anchors.map(() => new Map<ColumnKind, Token[]>());
   const uncertain = new Set<number>();
+  const contested: { word: Token; kind: ColumnKind; row: number; closest: number }[] = [];
   const previous = new Map<Token, Token>();
   const roomLeft = columns.find((c) => c.kind === 'room')?.left;
   const unassigned: Token[] = [];
   const used = anchors.map(() => [] as Token[]);
+  let timed = 0;
   for (const line of region) {
     const kinds = columnsIn(line.tokens, table);
+    const owner = wrapped.get(line);
+    const fixed = owner === undefined ? -1 : anchors.findIndex((a) => a.y === owner && !a.withoutClass);
+    const isRoom = !line.tokens.some((t, i) => timeColumn(kinds[i]!) && typedKinds(t.text) !== null);
     for (const [i, t] of line.tokens.entries()) {
       const original = kinds[i]!;
       const friday = readsFAsE && !dayColumn(original) ? fridayColumn(table, line.tokens, i) : null;
@@ -980,14 +1266,31 @@ function readBand(
       if (kind === 'room' && roomLeft !== undefined && t.left < roomLeft && timeSuffix.test(t.text) && prev && t.left - prev.right < h) {
         previous.set(t, prev);
       }
-      const away = (k: number) => Math.abs(anchors[k]!.y - t.centerY);
+      // the last line of a class is nearer to the end of its row than the first one
+      const away = (k: number) =>
+        Math.max(anchors[k]!.y - t.centerY, Math.min(t.centerY - anchors[k]!.y, t.centerY - anchors[k]!.end + 0.45 * reach));
       let nearest = 0;
+      let closest = 0;
       for (let k = 1; k < anchors.length; k++) {
         // halfway between a class and a row without one, a word belongs to the row above
         const least = anchors[k]!.withoutClass || anchors[nearest]!.withoutClass ? 0.2 * h : 0;
-        if (away(k) < away(nearest) - least) nearest = k;
+        const end = ends[k - 1]!;
+        if (end !== null ? t.centerY > end : away(k) < away(nearest) - least) nearest = k;
+        if (Math.abs(anchors[k]!.y - t.centerY) < Math.abs(anchors[closest]!.y - t.centerY) - least) closest = k;
       }
-      if (away(nearest) > reach) {
+      if (fixed >= 0) nearest = closest = fixed;
+      if (closest !== nearest && (kind === 'room' || dayColumn(kind) || timeColumn(kind))) {
+        // the space between two rows can be wrong: a row that already says `TBA` does not take the time of the next one
+        const above = cells[nearest]!.get(kind)?.filter((w) => !line.tokens.includes(w));
+        if (kind !== 'room' && timeIn(above) === 'other') nearest = closest;
+        else contested.push({ word: t, kind, row: nearest, closest });
+      }
+      if (timeColumn(kind) && roomLeft === undefined) {
+        // without a column for it, the room is on the lines after the time
+        if (isRoom && fixed < 0) nearest = timed;
+        else timed = nearest;
+      }
+      if (fixed < 0 && away(nearest) > reach) {
         if (dayColumn(kind) || timeColumn(kind)) unassigned.push(t);
         continue;
       }
@@ -998,6 +1301,11 @@ function readBand(
       used[nearest]!.push(t);
     }
   }
+  cells.forEach((cell, k) => {
+    moveRoomNumberUp(cells[k - 1]?.get('room'), cell, h);
+    moveEndUp(cells[k - 1], cell, h);
+  });
+  const unsure = new Set(contested.filter(({ word, kind, closest }) => !answers(cells[closest]!.get(kind), word, kind)).map(({ row }) => row));
   // Each timing token is assigned once by the nearest-row loop. A missing cell or a
   // fragment outside a class makes nearby assignments from other lines uncertain.
   const check = (days: boolean) => {
@@ -1009,7 +1317,10 @@ function readBand(
       const words = [...cell].flatMap(([kind, tokens]) =>
         (days ? dayColumn(kind) : timeColumn(kind)) ? tokens.filter(matches) : [],
       );
-      if (anchor.withoutClass ? words.length > 0 : !words.length) gaps.push(anchor.y);
+      const timing = [...cell].flatMap(([kind, tokens]) => dayColumn(kind) || timeColumn(kind) ? tokens : []);
+      const complete = timing.some((t) => findDays(t.text)) && findTimeRange(timing.map((t) => t.text).join(' '));
+      const pending = timing.some((t) => /^TBA$/i.test(t.text));
+      if (anchor.withoutClass ? words.length && !complete : !words.length && !pending) gaps.push(anchor.y);
       if (days && words.some((t) => t.centerY - words[0]!.centerY > h)) gaps.push(anchor.y);
       if (words.some((t) => Math.abs(t.centerY - anchor.y) > 0.85 * h ||
         (days && table.columns.some((c) => c.kind === 'instructor' && Math.abs(c.left - t.left) < 1.5 * h)))) shifted.add(k);
@@ -1017,15 +1328,16 @@ function readBand(
     return (k: number) => shifted.has(k) && gaps.some((y) =>
       y === anchors[k - 1]?.y || y === anchors[k + 1]?.y || Math.abs(y - anchors[k]!.y) < 2 * reach);
   }
-  const headings = dayHeadings(band, h);
+  const dayLabels = dayHeadings(band, h);
   const labels = band.lines.flatMap((l) => l.tokens.map((t) => wordOf(t)));
   const otherDays = labels.some((label) => otherEvents.has(label)) || labels.filter((label) => /^days?$/.test(label)).length > 1;
   const displacedDays = check(true);
   const displacedTime = check(false);
-  let above: string | undefined;
+  let above: RawRow | undefined;
   return anchors.map(({ withoutClass }, k) => {
     const row = new RawRow('table');
     row.withoutClass = withoutClass;
+    row.unsure = unsure.has(k);
     row.tokens.push(...used[k]!);
     row.guessedDays = columns.some((c) => c.askDays) || uncertain.has(k) || displacedDays(k) || row.tokens.some((t) => table.ambiguousDays.has(t));
     // A day under an unfamiliar heading can have no cell at all.
@@ -1033,46 +1345,66 @@ function readBand(
     const assigned = new Set(row.tokens);
     const rowLines = region.filter((line) => line.tokens.some((t) => assigned.has(t)));
     const words = rowLines.flatMap((line) => line.tokens);
-    row.checkDays = (days) => misplacedDay(rowLines, days, headings, h) || checkTableDays(words, cells[k]!, days, otherDays, h);
+    row.checkDays = (days) => misplacedDay(rowLines, days, dayLabels, h) || checkTableDays(words, cells[k]!, days, otherDays, h);
     row.displacedTime = columns.some((c) => c.askTime) || displacedTime(k);
+    const textOf = (tokens: Token[]) =>
+      linesOf(tokens, h)
+        .map((l) => l.text)
+        .join(' ');
     for (const [kind, tokens] of cells[k]!) {
-      row.cells.set(
-        kind,
-        visualLines(tokens, h)
-          .map((l) => l.text)
-          .join(' '),
-      );
+      const text = textOf(tokens);
+      // days beside a time on two lines are between its two parts
+      // A comma can continue the day list below an intervening clock range.
+      // A day below both halves of a wrapped range can start the next meeting.
+      if (kind === 'daysTimes' && tokens.some((t) => findDays(t.text) &&
+        tokens.some((u) => hasClock(u.text) && Math.abs(t.left - u.left) < h && t.centerY - u.centerY > 2 * h))) row.guessedDays = true;
+      const continued = tokens.some((t) => t.text.endsWith(',') && findDays(t.text)) &&
+        tokens.some((t) => hasClock(t.text) && tokens.some((u) => u.centerY > t.centerY + h / 2 && findDays(u.text)));
+      const isBetween = kind === 'daysTimes' && (continued || !findTimeRange(text));
+      const isDay = (t: Token) => isBetween && typedKinds(t.text)?.kinds.has('days') === true;
+      row.cells.set(kind, isBetween ? `${textOf(tokens.filter(isDay))} ${textOf(tokens.filter((t) => !isDay(t)))}` : text);
     }
+    const own = row.cells.get('course');
     if (title !== null) {
       row.cells.set('course', title.text);
       // office hours under the table have days and a time too
-      row.guessedCourse = withoutClass && !row.cells.has('room');
-    } else if (withoutClass && !row.cells.has('course') && above !== undefined) {
+      row.guessedCourse = hidesCourse || !!uncertainTitle || (withoutClass && !row.cells.has('room'));
+    } else if (withoutClass && above?.cells.has('course') && (own === undefined || secondLine.test(own))) {
       // a second time of the class above has no course of its own
-      row.cells.set('course', above);
+      if (own !== undefined) above.cells.set('course', `${above.cells.get('course')} ${own}`);
+      row.cells.set('course', above.cells.get('course')!);
       row.guessedCourse = true;
     }
     const prior = cells[k - 1];
     if (prior?.size === 1 && prior.has('course') && row.cells.has('nbr') &&
       anchors[k]!.y - anchors[k - 1]!.y < 1.9 * h) row.guessedCourse = true;
-    above = row.cells.get('course');
+    above = row;
     moveTimeSuffix(row, cells[k]!, previous);
-    moveRoomNumber(row);
+    // A wrapped building can lose its number below the row, or to a separate number column.
     const room = row.cells.get('room');
+    if (room && !/\d/.test(room) && !/^(online|tba|remote|zoom)$/i.test(room) &&
+      (columns.some((c) => c.kind === 'nbr' && c.left > (roomLeft ?? Infinity)) ||
+        (new Set(cells[k]!.get('room')?.map((t) => t.line)).size > 1 &&
+          cells.some((cell) => cell.get('room')?.some((t) => /\d/.test(t.text)))))) row.unsure = true;
+    moveRoomNumber(row);
+    const finalRoom = row.cells.get('room');
     const roomWords = cells[k]!.get('room') ?? [];
-    if (room && !/\d/.test(room) && !isNoRoom(room) && roomWords.length) {
+    if (finalRoom && !/\d/.test(finalRoom) && !isNoRoom(finalRoom) && roomWords.length) {
       const low = Math.max(...roomWords.map((t) => t.centerY));
       const lastLine = roomWords.filter((t) => low - t.centerY <= 0.6 * h);
       const left = Math.min(...lastLine.map((t) => t.left));
       const right = Math.max(...lastLine.map((t) => t.right));
       if (region.some((l) => l.centerY > low + 0.6 * h && l.centerY - low < 1.6 * h &&
           !parts(l, 0.6 * h).some(startsCourse) &&
-          l.tokens.some((t) => t.left < right && t.right > left && !roomWords.includes(t)))) row.guessedRoom = true;
+          l.tokens.some((t) => t.left < right && t.right > left && !roomWords.includes(t)))) row.unsure = true;
     }
 
     return row;
   });
 }
+
+/** The second line of a class on the first page of MyUCSC, which can be beside a second time: `LEC (20795)`. */
+const secondLine = /^(?:[A-Z]{3}\s?)?[([][0-9OolI|]{4,6}[\])]?$/;
 
 const classNumber = /(?:^| )[0-9OolI|]{5}(?: |$)/;
 
@@ -1084,28 +1416,72 @@ const isClass = (row: RawRow, h: number) =>
   classNumber.test(row.cells.get('nbr') ?? '') ||
   visualLines(row.tokens, h).some((l) => findDays(l.text) !== null && findTimeRange(l.text) !== null);
 
+/** A course, a dash and its name, as in `CSE 30 - Programming Abstractions`. */
+const wholeTitle = /^[A-Z&]+\s?\d+[A-Z]*\s?[-–—]\s?[A-Za-z]/;
+
+type TitledTable = { readonly lines: VisualLine[]; readonly band: Band; readonly title: VisualLine | null };
+
+/** The tables whose headings could not be read, by their titles. Their classes have the columns of the table next to them. */
+function withoutHeadings({ lines, band, title }: TitledTable, from: number, to: number, h: number): TitledTable[] {
+  const headings = band.lines.flatMap((l) => l.tokens);
+  const isHeading = (t: Token) => headings.some((x) => x.text === t.text && Math.abs(x.left - t.left) < h);
+  const titles = lines
+    .filter((l) => l.top > from && l.bottom < to)
+    .flatMap((l) => titleIn(l, band, h) ?? [])
+    .filter((t) => title !== null && Math.abs(t.left - title.left) < h && wholeTitle.test(t.text));
+  if (titles.length === 0) return [];
+  const words = lines.map((l) => l.tokens.filter((t) => !isHeading(t))).filter((tokens) => tokens.length > 0);
+  const rest = words.map((tokens) => new VisualLine(tokens));
+  return titles.map((t) => ({ lines: rest, band: new Band([], band.columns), title: t }));
+}
+
 /** The rows of every table with a heading row in the picture, as MyUCSC and most portals show a schedule. */
 export function readTables(lines: VisualLine[], h: number, notes: string[], courseWords: Set<Token>, readsFAsE = false): RawRow[] {
   const bands = findBands(lines, h);
+  bands.forEach((band, b) => leaveMenu(lines, band, bands[b - 1], h));
   borrowColumns(bands, h);
   // Only a table's course column can supply missing classes. Other columns can list prerequisites.
   if (bands.some((b) => b.columns.some((c) => c.kind === 'course'))) {
     courseWords.clear()
     for (const [index, band] of bands.entries()) {
-      const table = new Table(band.columns, h, [])
       const next = bands[index + 1]?.lines[0]?.top ?? Infinity
-      for (const line of lines) {
-        if (line.centerY <= band.lines.at(-1)!.centerY || line.top >= next) continue
+      const below = lines.filter((line) => line.centerY > band.lines.at(-1)!.centerY && line.top < next)
+      const aligned = moveToCells(band.columns, band.lines.flatMap((line) => line.tokens), below, h)
+      const table = new Table(aligned, h, [], Infinity)
+      for (const line of below) {
         for (const token of line.tokens) if (table.kindOf(token) === 'course') courseWords.add(token)
       }
     }
   }
-  const titles = bands.map((band, b) => (band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, bands[b - 1], h)));
-  const startOf = (b: number) => (b < bands.length ? (titles[b]?.top ?? bands[b]!.top) - 0.2 * h : Infinity);
+  // without a heading for the times, they are in the cell of the days
+  for (const band of bands) {
+    if (band.columns.some((c) => timeColumn(c.kind))) continue;
+    band.columns = band.columns.map((c) => (c.kind === 'days' ? { ...c, kind: 'daysTimes' } : c));
+  }
+  const titled: TitledTable[] = bands.map((band, b) => ({
+    lines,
+    band,
+    title: band.columns.some((c) => c.kind === 'course') ? null : titleAbove(lines, band, bands[b - 1], h),
+  }));
+  const startOf = (t: TitledTable | undefined) => (t === undefined ? Infinity : (t.title?.top ?? t.band.top) - 0.2 * h);
+  const tables = titled.flatMap((t, b) => [
+    ...(b === 0 ? withoutHeadings(t, -Infinity, startOf(t), h) : []),
+    t,
+    ...withoutHeadings(t, t.band.bottom, startOf(titled[b + 1]), h),
+  ]);
+  const above = lines.filter((line) => line.centerY < (bands[0]?.lines[0]?.top ?? -Infinity));
+  const courses = above.flatMap((line) => parts(line, 1.2 * h).filter(startsCourse).map((cell) => cell[0]!));
+  if (courses.some((course) => above.some((line) => {
+    if (Math.abs(line.centerY - course.centerY) >= 1.5 * h) return false;
+    const right = line.tokens.filter((t) => t.left > course.right).map((t) => t.text).join(' ');
+    return hasClock(right) && findDays(right);
+  }))) {
+    for (const course of courses) courseWords.add(course);
+  }
   // a picture can start in the middle of a table, below its headings
-  const cut = bands.slice(0, 1).flatMap(({ columns }) => readBand(lines, new Band([], columns), null, startOf(0), h, notes, readsFAsE));
+  const cut = tables.slice(0, 1).flatMap((t) => readBand(lines, new Band([], t.band.columns), null, startOf(t), h, notes, readsFAsE, t.band.lines));
   return [
     ...cut.filter((row) => isClass(row, h)),
-    ...bands.flatMap((band, b) => readBand(lines, band, titles[b] ?? null, startOf(b + 1), h, notes, readsFAsE)),
+    ...tables.flatMap((t, i) => readBand(t.lines, t.band, t.title, startOf(tables[i + 1]), h, notes, readsFAsE)),
   ];
 }

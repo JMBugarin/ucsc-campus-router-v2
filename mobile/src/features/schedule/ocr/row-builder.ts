@@ -21,6 +21,12 @@ import { ColumnKind, RawRow, structureCertainty } from './raw-row';
 
 const unsureBelow = 0.45;
 
+/** What MyUCSC has after the code of a course: the section, the kind and the number of a class (`-01 LEC (20795)`). */
+const details = /^[\s-]*(?:[0-9OolI|]{1,3}[A-Za-z]?)?\s*([A-Z]{3})?\s*(?:[([]?[0-9OolI|]{4,6}[\])]?)?$/;
+
+/** A title with the kind of class after it: `Intro Sociology (Lecture)`. */
+const titleAndKind = /^(.*\S)\s*\(([A-Za-z]{5,})\)?$/;
+
 /** A room that has a number after this name, such as `Crown Classroom 208` or `Soc Sci 2 075`. */
 const needsNumber = /(?:\b(?:classroom|clrm|acad|engr|unit|annex)|\b(?:sci|engineering) [0-9])$/i;
 
@@ -59,16 +65,26 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   else if (course.certainty === 'guessed' || raw.guessedCourse) issues.add('guessedCourse');
   else if (course.certainty === 'repaired') issues.add('correctedText');
   if (range === null && daysMatch === null && course === null) return null;
+  const componentCell = cell('component');
   let title = cell('title');
+  let kind = componentCell;
   if (title === '' && course !== null) {
     // a table's course line has its title after the code, and the dash between them is often not read at all
     const after = courseText.substring(course.to);
-    if (raw.structure === 'table') {
+    const found = details.exec(after);
+    if (raw.structure === 'table' && found !== null && (found[1] === undefined || closestComponent(found[1]) !== null)) {
+      if (kind === '') kind = found[1] ?? '';
+    } else if (raw.structure === 'table') {
       title = dartTrim(after.replace(/^[\s-]+/, ''));
     } else {
       const m = /^\s*-\s+(\S.*)$/.exec(after);
       title = m === null ? '' : dartTrim(m[1]!);
     }
+  }
+  const titled = raw.structure === 'table' && kind === '' ? titleAndKind.exec(title) : null;
+  if (titled !== null && closestComponent(titled[2]!) !== null) {
+    title = titled[1]!;
+    kind = titled[2]!;
   }
   // a class number and its section the phone read as one word ("2918301"): the number is the first five digits
   let section = sectionOfCell(cell('section')) ?? '';
@@ -77,10 +93,9 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
     section = sectionOfCell(fused[1]!) ?? '';
     if (section !== '') issues.add('splitText');
   }
-  const componentCell = cell('component');
   let component = '';
   if (raw.structure === 'table') {
-    component = closestComponent(componentCell) ?? findComponent(componentCell) ?? '';
+    component = closestComponent(kind) ?? findComponent(kind) ?? '';
     if (section === '') section = findSection(courseText) ?? '';
   } else {
     const both = findSectionAndComponent(componentCell);
@@ -90,7 +105,9 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   if (section === '' && course !== null) {
     section = /^\s*-\s*(\d{2}[A-Z]?)(?![0-9:])/.exec(courseText.substring(course.to))?.[1] ?? '';
   }
-  const room = cleanRoom(cell('room'));
+  // a table without a column for the room has it after the time
+  const inTimes = raw.structure === 'table' && !raw.cells.has('room') && (raw.cells.has('daysTimes') || raw.cells.has('times')) && range !== null ? timeText.slice(range.to) : '';
+  const room = cleanRoom(cell('room') || inTimes);
   // a footer can have one of these too
   if (raw.withoutClass && [daysMatch !== null, range !== null, room.length > 2].filter(Boolean).length < 2) return null;
   if (room === '') issues.add('noRoom');
@@ -100,7 +117,7 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   for (const t of raw.tokens) {
     if (t.confidence < lowest) lowest = t.confidence;
   }
-  if (lowest < unsureBelow || raw.displacedTime || raw.guessedRoom || needsNumber.test(room) || (raw.structure === 'table' && isMixed(timeText, range))) issues.add('unsureText');
+  if (lowest < unsureBelow || raw.displacedTime || raw.unsure || needsNumber.test(room) || (raw.structure === 'table' && isMixed(timeText, range))) issues.add('unsureText');
   let confidence = structureCertainty[raw.structure];
   for (const issue of issues) confidence *= severityFactor[rowIssues[issue].severity];
   return {

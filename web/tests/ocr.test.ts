@@ -654,7 +654,7 @@ describe('a table', () => {
     })
 
     it.each<[string, Cells[], string[]]>([
-      ['the days between two clocks', [{}, { 300: '1:20 PM -' }, { 40: '1b', 180: 'TuTh', 560: 'Oakes 222' }, { 300: '2:25 PM' }], [' | 1,3 | null-null | Oakes 222']],
+      ['the days between two clocks', [{}, { 300: '1:20 PM -' }, { 40: '1b', 180: 'TuTh', 560: 'Oakes 222' }, { 300: '2:25 PM' }], [' | 1,3 | 13:20-14:25 | Oakes 222']],
       ['the end above the start', [{ 420: '2:25 PM', 560: 'Oakes 222' }, { 40: '1b', 180: 'TuTh', 300: '1:20 PM -' }], [' | 1,3 | null-null | Oakes 222']],
       ['a part of another row far below it', [{ 180: 'TuTh', 560: 'Oakes 222' }, {}, {}, { 300: '1:20 PM - 2:25 PM', 560: 'Science 2' }], ['CSE 30 | 1,3 | null-null | Oakes 222', 'CSE 30 |  | 13:20-14:25 | Science 2']],
     ])('finds it on more than one line, with %s', (_, lines, expected) => {
@@ -681,7 +681,7 @@ describe('a table', () => {
       const { rows } = parseSchedule(
         reading(
           { 100: 'Course', 240: 'Days', 360: 'Time', 640: 'Room' },
-          { 20: 'CSE 30', 240: 'MWF', 360: '9:20 AM - 10:25 AM', 640: 'Thimann 101' },
+          { 4: 'CSE 30', 240: 'MWF', 360: '9:20 AM - 10:25 AM', 640: 'Thimann 101' },
           { 20: 'ART 20', 240: 'TuTh', 360: '10:40 AM - | 1:45 AM', 640: 'Oakes 222' },
         ),
       )
@@ -902,6 +902,467 @@ describe('a table', () => {
   it.each(['M, W, F', 'Mon, Wed, and Fri', 'M | W | F', 'M W F'])('keeps %s whole left of its heading', (days) => {
     const { rows } = parseSchedule(reading({ 40: 'Course', 360: 'Days', 600: 'Time' }, { 40: 'CSE 30', 300: days, 600: '9:20 AM - 10:25 AM' }))
     expect(rows.map((r) => [r.title, r.days, needsReview(r)])).toEqual([['', [0, 2, 4], false]])
+  })
+})
+
+describe('the tables of MyUCSC', () => {
+  const read = (...rows: [number, Cells][]) =>
+    parseSchedule(readingAt(...rows)).rows.map((r) => [brief(r), r.section, r.component, r.title, needsReview(r)])
+
+  it('the shopping cart, with its field for a class number beside the headings', () => {
+    const rows = read(
+      [60, { 40: 'Enter Class Nbr', 400: 'Class', 620: 'Days/Times', 820: 'Room', 1000: 'Instructor', 1160: 'Units', 1260: 'Status' }],
+      [108, { 400: 'CSE 30-01', 620: 'MoWeFr', 820: 'Earth&Marine', 1000: 'Staff', 1160: '5.00' }],
+      [138, { 400: '(20001)', 620: '9:20AM -', 820: 'B206' }],
+      [168, { 620: '10:25AM' }],
+      [216, { 400: 'CSE 30-01A', 620: 'Mo 3:30PM -', 820: 'Crown Clrm', 1000: 'Staff' }],
+      [246, { 400: '(20002)', 620: '4:40PM', 820: '202' }],
+    )
+    expect(rows).toEqual([
+      ['CSE 30 | 0,2,4 | 09:20-10:25 | Earth&Marine B206', '01', '', '', false],
+      ['CSE 30 | 0 | 15:30-16:40 | Crown Clrm 202', '01A', '', '', false],
+    ])
+  })
+
+  it('a status after the room', () => {
+    const rows = read(
+      [60, { 40: 'Class', 240: 'Days/Times', 620: 'Room', 860: 'Status' }],
+      [108, { 40: 'CSE 30-01', 240: 'MoWe 5:20PM - 6:55PM', 620: 'Oakes 222', 860: 'Enrolled' }],
+    )
+    expect(rows).toEqual([['CSE 30 | 0,2 | 17:20-18:55 | Oakes 222', '01', '', '', false]])
+  })
+
+  it('the page to drop a class, with each heading in the middle of its column', () => {
+    const rows = read(
+      [60, { 70: 'Class', 262: 'Description', 484: 'Days/Times', 714: 'Room', 858: 'Instructor', 1014: 'Units' }],
+      [108, { 40: 'SOCY 1-01', 220: 'Intro Sociology', 460: 'MoWe 5:00PM -', 660: 'Media Theater', 840: 'A. Example', 1020: '5.00' }],
+      [138, { 40: '(20003)', 220: '(Lecture)', 460: '6:45PM', 660: 'M110' }],
+      [186, { 40: 'SOCY 1-01A', 220: 'Intro Sociology', 460: 'Mo 8:00AM -', 660: 'Eight Acad', 840: 'Staff' }],
+      [216, { 40: '(20004)', 220: '(Discussion)', 460: '9:10AM', 660: '242' }],
+    )
+    expect(rows).toEqual([
+      ['SOCY 1 | 0,2 | 17:00-18:45 | Media Theater M110', '01', 'Lecture', 'Intro Sociology', false],
+      ['SOCY 1 | 0 | 08:00-09:10 | Eight Acad 242', '01A', 'Discussion', 'Intro Sociology', false],
+    ])
+  })
+
+  it('the week on the first page, with the days, the time and the room in one cell', () => {
+    const rows = read(
+      [60, { 142: 'Class', 378: 'Schedule' }],
+      [108, { 100: 'CHEM 1A-01', 300: 'MoWeFr 12:00PM -' }],
+      [138, { 100: 'LEC (20005)', 300: '1:05PM' }],
+      [168, { 300: 'ClassroomUnit 002' }],
+      [216, { 100: 'CLNI 80A-04', 300: 'TuTh 3:20PM -' }],
+      [246, { 100: 'SEM (20006)', 300: '4:55PM' }],
+      [275, { 300: 'Soc Sci 2 171' }],
+      [304, { 300: 'Tu 7:10PM - 9:10PM' }],
+      [334, { 300: 'Oakes 222' }],
+    )
+    expect(rows).toEqual([
+      ['CHEM 1A | 0,2,4 | 12:00-13:05 | ClassroomUnit 002', '01', 'Lecture', '', false],
+      ['CLNI 80A | 1,3 | 15:20-16:55 | Soc Sci 2 171', '04', 'Seminar', '', false],
+      ['CLNI 80A | 1 | 19:10-21:10 | Oakes 222', '04', 'Seminar', '', true],
+    ])
+  })
+
+  it('MyScheduler, with the subject and the number of a course in two columns', () => {
+    const rows = read(
+      [60, { 40: 'Class #', 160: 'Status', 290: 'Section', 400: 'Subject', 510: 'Course', 610: 'Instructor', 830: 'Day(s) & Location(s)', 1160: 'Credits' }],
+      [108, { 40: '20007', 160: 'Enrolled', 310: '01', 420: 'CSE', 530: '30', 610: 'Example, A', 780: 'TTh 7:10pm - 8:45pm -', 1180: '5' }],
+      [138, { 780: 'J Bask Aud 101' }],
+      [186, { 40: '20008', 160: 'Enrolled', 310: '02', 420: 'ART', 530: '20', 610: 'Example, B', 780: 'MWF 9:20am - 10:25am -', 1180: '5' }],
+      [216, { 780: 'Oakes 222' }],
+    )
+    expect(rows).toEqual([
+      ['CSE 30 | 1,3 | 19:10-20:45 | J Bask Aud 101', '01', '', '', false],
+      ['ART 20 | 0,2,4 | 09:20-10:25 | Oakes 222', '02', '', '', false],
+    ])
+  })
+
+  it('a table whose last headings were read only in the table above it', () => {
+    const rows = read(
+      [40, { 40: 'SOCY 1 - Intro Sociology' }],
+      [70, { 40: 'Class Nbr', 190: 'Section', 310: 'Component', 470: 'Days & Times', 800: 'Room', 1030: 'Instructor' }],
+      [100, { 40: '20009', 190: '01', 310: 'Lecture', 470: 'TuTh 5:20PM - 6:55PM', 800: 'Thimann 101', 1030: 'Staff' }],
+      [170, { 40: 'ART 20 - Drawing' }],
+      [200, { 190: 'Section', 310: 'Component', 470: 'Days & Times' }],
+      [230, { 40: '20010', 190: '01', 310: 'Lecture', 470: 'MoWe 2:40PM - 3:45PM', 820: 'Oakes 222', 1050: 'A. Example' }],
+      [260, { 40: '20011', 190: '01A', 310: 'Discussion', 470: 'Fr 9:20AM - 10:25AM', 820: 'Crown Clrm 202', 1050: 'Staff' }],
+    )
+    expect(rows).toEqual([
+      ['SOCY 1 | 1,3 | 17:20-18:55 | Thimann 101', '01', 'Lecture', 'Intro Sociology', false],
+      ['ART 20 | 0,2 | 14:40-15:45 | Oakes 222', '01', 'Lecture', 'Drawing', false],
+      ['ART 20 | 4 | 09:20-10:25 | Crown Clrm 202', '01A', 'Discussion', 'Drawing', false],
+    ])
+  })
+
+  it('rows with lines far apart and each cell in the middle', () => {
+    const rows = read(
+      [60, { 400: 'Class', 620: 'Days/Times', 820: 'Room', 1000: 'Instructor', 1160: 'Units' }],
+      [120, { 620: 'MoWe', 820: 'Media' }],
+      [144, { 400: 'ART 20-01' }],
+      [168, { 620: '5:20PM -', 820: 'Theater', 1000: 'A. Example' }],
+      [192, { 400: '(20012)' }],
+      [216, { 620: '6:55PM', 820: 'M110' }],
+      [276, { 620: 'TuTh', 820: 'Physical' }],
+      [300, { 400: 'CSE 30-02' }],
+      [324, { 620: '1:20PM -', 820: 'Sciences', 1000: 'Staff' }],
+      [348, { 400: '(20013)' }],
+      [372, { 620: '2:55PM', 820: '110' }],
+    )
+    expect(rows).toEqual([
+      ['ART 20 | 0,2 | 17:20-18:55 | Media Theater M110', '01', '', '', false],
+      ['CSE 30 | 1,3 | 13:20-14:55 | Physical Sciences 110', '02', '', '', false],
+    ])
+  })
+
+  it('a second time beside the second line of its class', () => {
+    const rows = read(
+      [60, { 142: 'Class', 378: 'Schedule' }],
+      [108, { 300: 'TuTh 3:20PM - 4:55PM' }],
+      [138, { 100: 'CLNI 80A-04', 300: 'Soc Sci 2 171' }],
+      [168, { 100: 'SEM (20014)', 300: 'Tu 7:10PM - 9:10PM' }],
+      [198, { 300: 'Oakes 222' }],
+    )
+    expect(rows).toEqual([
+      ['CLNI 80A | 1,3 | 15:20-16:55 | Soc Sci 2 171', '04', 'Seminar', '', false],
+      ['CLNI 80A | 1 | 19:10-21:10 | Oakes 222', '04', 'Seminar', '', true],
+    ])
+  })
+
+  it('times under a heading that was read without its last words', () => {
+    const rows = read(
+      [60, { 40: 'Class #', 160: 'Status', 290: 'Section', 400: 'Subject', 510: 'Course', 830: 'Day(s)' }],
+      [108, { 40: '20015', 160: 'Enrolled', 310: '01', 420: 'CSE', 530: '30', 780: 'TTh 7:10pm - 8:45pm -' }],
+      [138, { 780: 'J Bask Aud 101' }],
+    )
+    expect(rows).toEqual([['CSE 30 | 1,3 | 19:10-20:45 | J Bask Aud 101', '01', '', '', false]])
+  })
+
+  it('a page with its second heading misread', () => {
+    const rows = read(
+      [60, { 142: 'Class', 378: 'chedule' }],
+      [108, { 100: 'CHEM 1A-01', 300: 'MoWeFr 12:00PM -' }],
+      [138, { 100: 'LEC (20016)', 300: '1:05PM' }],
+      [168, { 300: 'ClassroomUnit 002' }],
+    )
+    expect(rows).toEqual([['CHEM 1A | 0,2,4 | 12:00-13:05 | ClassroomUnit 002', '01', 'Lecture', '', false]])
+  })
+
+  it('titles that end like a class', () => {
+    const rows = read(
+      [60, { 40: 'Class', 400: 'Days/Times', 760: 'Room' }],
+      [108, { 40: 'BIOL 20 DNA', 400: 'MoWe 5:20PM - 6:55PM', 760: 'Thimann 101' }],
+      [156, { 40: 'MUSC 80 Choir (Honors)', 400: 'TuTh 1:20PM - 2:55PM', 760: 'Oakes 222' }],
+    )
+    expect(rows.map((r) => [r[3], r[2]])).toEqual([
+      ['DNA', ''],
+      ['Choir (Honors)', ''],
+    ])
+  })
+
+  it('asks for the course when its headings were not read and a title is above them', () => {
+    const page = (subject: string, course: string) =>
+      read(
+        [20, { 40: 'ECE 101 Intro Electronics' }],
+        [60, { 40: 'Class #', 160: 'Status', 290: 'Section', 400: subject, 510: course, 610: 'Instructor', 830: 'Day(s) & Location(s)' }],
+        [108, { 40: '20017', 160: 'Enrolled', 310: '01', 420: 'CSE', 530: '30', 610: 'Example, A', 780: 'TTh 7:10pm - 8:45pm - Oakes 222' }],
+      )
+    expect(page('Subject', 'Course').map((r) => [r[0], r[4]])).toEqual([['CSE 30 | 1,3 | 19:10-20:45 | Oakes 222', false]])
+    expect(page('Sul', 'Cou').map((r) => r[4])).toEqual([true])
+    const list = read(
+      [20, { 40: 'ECE 101 Intro Electronics' }],
+      [60, { 40: 'Class Nbr', 190: 'Section', 310: 'Component', 470: 'Days & Times', 800: 'Room', 1030: 'Notes' }],
+      [108, { 40: '20018', 190: '01', 310: 'Lecture', 470: 'TuTh 5:20PM - 6:55PM', 800: 'Oakes 222' }],
+    )
+    expect(list.map((r) => [r[0], r[4]])).toEqual([['ECE 101 | 1,3 | 17:20-18:55 | Oakes 222', false]])
+  })
+
+  it('a list with the menu of the page on its left', () => {
+    const list = (above: Cells) =>
+      read(
+        [60, above],
+        [120, { 20: 'Drop Classes', 400: 'Class Nbr', 550: 'Section', 670: 'Days & Times', 1000: 'Room' }],
+        [170, { 400: '20019', 550: '01', 670: 'TuTh 9:50AM - 11:25AM', 1000: 'Oakes 222' }],
+      )
+    expect(list({ 20: 'Class Schedule', 280: '>', 400: 'CSE 30 - Prog Abs: Python' })).toEqual([
+      ['CSE 30 | 1,3 | 09:50-11:25 | Oakes 222', '01', '', 'Prog Abs: Python', false],
+    ])
+    const sentence = list({ 40: 'Two of the next classes from CSE 101 moved to another room' })
+    expect(sentence.map((r) => [r[0], r[4]])).toEqual([[' | 1,3 | 09:50-11:25 | Oakes 222', true]])
+  })
+
+  describe('a list with a table whose headings were not read', () => {
+    const headings = { 40: 'Class Nbr', 190: 'Section', 310: 'Component', 470: 'Days & Times', 800: 'Room' }
+    const unread = { 40: 'Cass Nor', 190: 'Section', 310: 'Certponent', 470: 'Dover', 800: 'Room' }
+    const table = (y: number, title: string, heads: Cells, row: Cells, status: Cells = { 40: 'Enrolled' }): [number, Cells][] => [
+      [y, { 40: title }],
+      [y + 40, status],
+      [y + 80, heads],
+      [y + 110, row],
+    ]
+    const cse = { 40: '20021', 190: '01', 310: 'Lecture', 470: 'MoWe 5:20PM - 6:55PM', 800: 'Oakes 222' }
+    const econ = { 40: '20022', 190: '01', 310: 'Lecture', 470: 'TuTh 9:50AM - 11:25AM', 800: 'Thimann 101' }
+    const art = { 40: '20023', 190: '01', 310: 'Lecture', 470: 'Fr 8:00AM - 9:05AM', 800: 'Oakes 105' }
+    const rows = [
+      ['CSE 30 | 0,2 | 17:20-18:55 | Oakes 222', false],
+      ['ECON 113 | 1,3 | 09:50-11:25 | Thimann 101', false],
+      ['ART 20 | 4 | 08:00-09:05 | Oakes 105', false],
+    ]
+    const brief4 = (...page: [number, Cells][]) => read(...page).map((r) => [r[0], r[4]])
+
+    it.each([0, 1, 2])('table %i', (i) => {
+      const heads = (k: number) => (k === i ? unread : headings)
+      const result = brief4(
+        ...table(60, 'CSE 30 - Prog Abs: Python', heads(0), cse),
+        ...table(260, 'ECON 113 - Econometrics', heads(1), econ),
+        ...table(460, 'ART 20 - Drawing', heads(2), art),
+      )
+      expect(result).toEqual(rows)
+    })
+
+    it('beside its first class', () => {
+      const result = brief4(
+        ...table(60, 'CSE 30 - Prog Abs: Python', headings, cse),
+        ...table(260, 'ECON 113 - Econometrics', {}, { ...econ, 800: 'Class Unit 2' }),
+        [358, { 800: 'Room' }],
+      )
+      expect(result).toEqual([rows[0], ['ECON 113 | 1,3 | 09:50-11:25 | Class Unit 2', false]])
+    })
+
+    it('and what is known about its status', () => {
+      const page: [number, Cells][] = [
+        ...table(60, 'CSE 30 - Prog Abs: Python', headings, cse),
+        ...table(260, 'ECON 113 - Econometrics', unread, econ, { 40: 'Waitlisted' }),
+        ...table(460, 'ART 20 - Drawing', unread, art, {}),
+        ...table(660, 'HIS 10 - History', headings, econ, { 40: 'Dropped' }),
+      ]
+      expect(brief4(...page)).toEqual([rows[0], rows[2]])
+      expect(parseSchedule(readingAt(...page)).notes).toEqual(['Skipped ECON 113 (waitlisted).', 'Skipped HIS 10 (dropped).'])
+    })
+
+    it('but no row is a title', () => {
+      const sections = read(
+        [60, { 40: 'CSE 30 - Prog Abs: Python' }],
+        [140, { 40: 'Section', 310: 'Days & Times', 640: 'Room' }],
+        [180, { 40: 'LEC 01', 310: 'MoWe 5:20PM - 6:55PM', 640: 'Oakes 222' }],
+        [220, { 40: 'DIS 01A', 310: 'Fr 8:00AM - 9:05AM', 640: 'Oakes 105' }],
+        [260, { 40: 'CSE 30-01B', 310: 'Tu 8:00AM - 9:05AM', 640: 'Thimann 101' }],
+      )
+      expect(sections.map((r) => r[0])).toEqual([
+        'CSE 30 | 0,2 | 17:20-18:55 | Oakes 222',
+        'CSE 30 | 4 | 08:00-09:05 | Oakes 105',
+        'CSE 30 | 1 | 08:00-09:05 | Thimann 101',
+      ])
+      const beside = brief4(
+        [60, { 20: 'My courses', 400: 'CSE 30 - Prog Abs: Python' }],
+        [140, { 20: 'ART 20 - Drawing', 400: 'Class Nbr', 550: 'Section', 670: 'Days & Times', 1000: 'Room' }],
+        [180, { 20: 'HIS 10 - History', 400: '20021', 550: '01', 670: 'MoWe 5:20PM - 6:55PM', 1000: 'Oakes 222' }],
+        [220, { 20: 'BME 160 - Python', 400: '20022', 550: '01A', 670: 'Fr 8:00AM - 9:05AM', 1000: 'Oakes 105' }],
+      )
+      expect(beside).toEqual([
+        ['CSE 30 | 0,2 | 17:20-18:55 | Oakes 222', false],
+        ['CSE 30 | 4 | 08:00-09:05 | Oakes 105', false],
+      ])
+    })
+  })
+
+  it('a time on two lines beside the days', () => {
+    const rows = read(
+      [60, { 40: 'Course', 240: 'Days', 340: 'Time', 560: 'Room' }],
+      [105, { 340: '9:20 AM -', 560: 'Crown Clrm' }],
+      [120, { 40: 'CSE 30', 240: 'MWF' }],
+      [135, { 340: '10:25 AM', 560: '202' }],
+      [195, { 340: '5:20 PM -', 560: 'Oakes 222' }],
+      [210, { 40: 'ART 20', 240: 'TuTh' }],
+      [225, { 340: '6:55 PM' }],
+    )
+    expect(rows.map((r) => [r[0], r[4]])).toEqual([
+      ['CSE 30 | 0,2,4 | 09:20-10:25 | Crown Clrm 202', false],
+      ['ART 20 | 1,3 | 17:20-18:55 | Oakes 222', false],
+    ])
+  })
+
+  it('a time on two lines that are close together', () => {
+    const rows = read(
+      [60, { 40: 'Course', 240: 'Days', 340: 'Time', 560: 'Room' }],
+      [105, { 342: '9:20 AM -', 560: 'Crown Clrm 202' }],
+      [111, { 40: 'CSE 30', 240: 'MWF' }],
+      [116, { 340: '10:25 AM' }],
+    )
+    expect(rows.map((r) => [r[0], r[4]])).toEqual([['CSE 30 | 0,2,4 | 09:20-10:25 | Crown Clrm 202', false]])
+  })
+
+  it('a time whose first clock has a box over all of it', () => {
+    const page = readingAt(
+      [60, { 40: 'Course', 240: 'Days', 340: 'Time', 640: 'Room' }],
+      [108, { 40: 'CSE 30', 240: 'MWF', 340: '9:20 AM - 10:25 AM', 640: 'Oakes 222' }],
+    )
+    const readWith = (low: number, right: number) => {
+      const words = page.lines[1].words.map(({ text, box: b }) => {
+        const down = ['AM', '-', '10:25'].includes(text) && b.left < 500 ? low : 0
+        return { text, box: new Box(b.left, b.top + down, text === '9:20' ? right : b.right, b.bottom + down) }
+      })
+      return parseSchedule({ ...page, lines: [page.lines[0], { ...page.lines[1], words }] }).rows.map((r) => [brief(r), needsReview(r)])
+    }
+    const whole = [['CSE 30 | 0,2,4 | 09:20-10:25 | Oakes 222', false]]
+    expect(readWith(4, 556)).toEqual(whole)
+    // the end can be higher than the start on a line that is not level
+    expect(readWith(-8, 388)).toEqual(whole)
+  })
+
+  it.each([
+    ['of their own', { time: 360, days: 620 }],
+    ['that is one', { days: 360, time: 460 }],
+  ])('days, a time or a room a little nearer to a class that has `TBA` or none (columns %s)', (_, { days, time }) => {
+    const page = (first: Cells, between: Cells, second: Cells) =>
+      read(
+        [60, { 40: 'Course', 160: 'Title', [days]: 'Days', [time]: 'Time', 760: 'Room' }],
+        [108, { 40: 'CSE 30', 160: 'Programming', ...first }],
+        [138, { 160: 'Abstractions' }],
+        [170, between],
+        [228, { 40: 'HIS 10', 160: 'History', ...second }],
+        [258, { 160: 'of Art' }],
+        [288, { 160: 'in Europe' }],
+      ).map((r) => [r[0], r[4]])
+    const first: Cells = { [days]: 'MoWe', [time]: '9:20AM - 10:25AM', 760: 'Oakes 222' }
+    const second: Cells = { [days]: 'TuTh', [time]: '1:20PM - 2:25PM', 760: 'Thimann 101' }
+    const only = (cells: Cells, ...places: number[]): Cells => Object.fromEntries(places.map((x) => [x, cells[x]]))
+    const next = ['HIS 10 | 1,3 | 13:20-14:25 | Thimann 101', false]
+    expect(page({ ...first, [time]: 'TBA' }, only(second, time), only(second, days, 760))).toEqual([
+      ['CSE 30 | 0,2 | null-null | Oakes 222', true],
+      next,
+    ])
+    expect(page({ ...first, [days]: 'TBA', [time]: 'TBA' }, only(second, days, time), only(second, 760))).toEqual([
+      ['CSE 30 |  | null-null | Oakes 222', true],
+      next,
+    ])
+    // with nothing where it was, it can belong to either class
+    expect(page(only(first, days, 760), only(second, time), only(second, days, 760))[0][1]).toBe(true)
+    expect(page(only(first, time, 760), only(second, days), only(second, time, 760))[0][1]).toBe(true)
+    expect(page(only(first, days, time), only(second, 760), only(second, days, time))[0][1]).toBe(true)
+    // not if the nearer class has its own or says that it has none, or the word says nothing
+    const mine = ['CSE 30 | 0,2 | 09:20-10:25 | Oakes 222', false]
+    expect(page(only(first, days, time), only(first, 760), second)[0]).toEqual(mine)
+    expect(page(only(first, days, 760), only(first, time), second)[0]).toEqual(mine)
+    expect(page(only(first, time, 760), only(first, days), second)[0]).toEqual(mine)
+    const later: Cells = { ...second, [days]: 'TBA', [time]: 'TBA' }
+    expect(page(only(first, days, 760), only(first, time), later)[0]).toEqual(mine)
+    expect(page(only(first, time, 760), only(first, days), later)[0]).toEqual(mine)
+    expect(page(first, { [time]: 'TBA' }, only(second, days, 760))[0]).toEqual(mine)
+    // a room can be on two lines
+    expect(page({ ...first, 760: 'Nat Sci 2' }, { 760: 'Annex 101' }, second)[0]).toEqual(['CSE 30 | 0,2 | 09:20-10:25 | Nat Sci 2 Annex 101', false])
+  })
+
+  it('the end of a time a little nearer to the next class', () => {
+    const rowsOf = (...lines: [number, Cells][]) => read(...lines).map((r) => [r[0], r[4]])
+    const page = (start: string, end: string, next: string, left = 240) =>
+      rowsOf(
+        [60, { 40: 'Class', 240: 'Days/Times', 560: 'Room' }],
+        [103, { 240: 'MoWeFr' }],
+        [115, { 40: 'LIT 1-01' }],
+        [127, { 240: start, 560: 'Oakes 222' }],
+        [139, { 40: '(36871)' }],
+        [151, { [left]: end }],
+        [177, { 40: 'LIT 1-01C', 240: next, 560: 'Thimann 101' }],
+        [201, { 40: '(21415)', 240: '3:20PM' }],
+      )
+    const both = [
+      ['LIT 1 | 0,2,4 | 14:40-15:45 | Oakes 222', false],
+      ['LIT 1 | 4 | 13:20-15:20 | Thimann 101', false],
+    ]
+    expect(page('2:40PM -', '3:45PM', 'Fr 1:20PM -')).toEqual(both)
+    expect(page('2:40 PM -', '3:45 PM', 'Fr 1:20 PM -')).toEqual(both)
+    const apart = rowsOf(
+      [60, { 40: 'Class', 240: 'Time', 420: 'Days', 560: 'Room' }],
+      [115, { 40: 'LIT 1-01', 420: 'MoWeFr' }],
+      [127, { 240: '2:40PM -', 560: 'Oakes 222' }],
+      [139, { 40: '(36871)' }],
+      [151, { 240: '3:45PM' }],
+      [177, { 40: 'LIT 1-01C', 240: '1:20PM -', 420: 'Fr', 560: 'Thimann 101' }],
+      [201, { 40: '(21415)', 240: '3:20PM' }],
+    )
+    expect(apart).toEqual(both)
+    // it stays where it is if the class above has a whole time or no start, the class below has no whole time without it,
+    // or it is after the start, as in a line that is not level
+    const asked = (...cells: Parameters<typeof page>) => page(...cells).map((r) => r[1])
+    expect(asked('2:40PM - 3:45PM', '4:45PM', 'Fr 1:20PM -')).toEqual([false, true])
+    expect(asked('TBA', '3:45PM', 'Fr 1:20PM -')).toEqual([true, true])
+    expect(asked('2:40PM -', '3:45PM', 'Fr')).toEqual([true, true])
+    expect(asked('2:40PM -', 'Mo 3:45PM', 'Fr 1:20PM -')).toEqual([true, true])
+    expect(asked('2:40PM -', '3:45PM', 'Fr 1:20PM -', 348)).toEqual([true, true])
+  })
+
+  const HEADINGS = { 400: 'Class Nbr', 550: 'Section', 670: 'Days & Times', 1000: 'Room' }
+  const twoTables = (above: Cells, first: Cells, second: Cells) =>
+    read(
+      [10, { 20: '09/25/2027' }],
+      [60, { 400: 'CSE 30 - Prog Abs: Python' }],
+      [100, { 400: 'Enrolled 5.00', 722: 'Graded', ...above }],
+      [135, first],
+      [180, { 400: '20019', 550: '01', 670: 'TuTh 9:50AM - 11:25AM', 1000: 'Oakes 222' }],
+      [300, { 400: 'ART 20 - Intro Drawing' }],
+      [360, second],
+      [405, { 400: '20020', 550: '01', 670: 'MWF 1:20PM - 2:25PM', 1000: 'Oakes 105' }],
+    )
+  const TWO_CLASSES = [
+    ['CSE 30 | 1,3 | 09:50-11:25 | Oakes 222', '01', '', 'Prog Abs: Python', false],
+    ['ART 20 | 0,2,4 | 13:20-14:25 | Oakes 105', '01', '', 'Intro Drawing', false],
+  ]
+
+  it('a menu on the left whose words are headings too', () => {
+    expect(twoTables({ 20: 'Enrollment Dates' }, HEADINGS, HEADINGS)).toEqual(TWO_CLASSES)
+    expect(twoTables({ 20: 'Enrollment Dates', 400: 'Dropped 5.00' }, HEADINGS, HEADINGS)).toEqual(TWO_CLASSES.slice(1))
+    expect(twoTables({ 20: 'Class Search', 400: 'Dropped 5.00' }, HEADINGS, HEADINGS)).toEqual(TWO_CLASSES.slice(1))
+    expect(twoTables({}, HEADINGS, { 20: 'Browse Course Catalog', ...HEADINGS })).toEqual(TWO_CLASSES)
+  })
+
+  it('one heading of the days and times that is read as two, or as one of them', () => {
+    for (const text of ['Days 8 Times', 'Davs & Times', 'Days & Tirnes']) {
+      expect(twoTables({}, { ...HEADINGS, 670: text }, HEADINGS)).toEqual(TWO_CLASSES)
+      expect(twoTables({}, HEADINGS, { ...HEADINGS, 670: text })).toEqual(TWO_CLASSES)
+    }
+  })
+
+  it('a line about another course above a table, which is not its title', () => {
+    const line = { 200: 'CSE 101 students meet in Oakes 222' }
+    const days = read(
+      [60, line],
+      [120, { 40: 'Days', 240: 'Time', 560: 'Section', 760: 'Room' }],
+      [170, { 40: 'TuTh', 240: '9:50 AM - 11:25 AM', 560: '01', 760: 'Oakes 105' }],
+    )
+    expect(days.map((r) => [r[0], r[1]])).toEqual([['CSE 101 | 1,3 | 09:50-11:25 | Oakes 105', '01']])
+    const course = read(
+      [60, line],
+      [120, { 20: 'Course', 240: 'Days', 340: 'Time', 660: 'Room' }],
+      [170, { 20: 'ART 20', 240: 'TuTh', 340: '9:50 AM - 11:25 AM', 660: 'Oakes 105' }],
+    )
+    expect(course.map((r) => r[0])).toEqual(['ART 20 | 1,3 | 09:50-11:25 | Oakes 105'])
+    const dates = parseSchedule(
+      readingAt(
+        [60, { 340: 'CSE 30 - Prog Abs: Python' }],
+        [120, { 20: 'Dates', 340: 'Section', 460: 'Days & Times', 900: 'Room' }],
+        [170, { 20: '09/25/2027 - 12/04/2027', 340: '01', 460: 'TuTh 9:50AM - 11:25AM', 900: 'Oakes 105' }],
+      ),
+    )
+    expect(dates.rows.map((r) => `${r.startDate} ${r.endDate}`)).toEqual(['2027-09-25 2027-12-04'])
+  })
+
+  it('a room number halfway to the next row', () => {
+    const roomsOf = (first: Cells, number: Cells, second: Cells = { 600: 'Oakes 105' }) =>
+      read(
+        [60, { 40: 'CSE 30 - Prog Abs: Python' }],
+        [120, { 40: 'Section', 180: 'Days & Times', 600: 'Room' }],
+        [160, { 40: '01', 180: 'TuTh 9:50AM - 11:25AM', ...first }],
+        [185, number],
+        [208, { 40: '01A', 180: 'Mo 3:30PM - 4:40PM', ...second }],
+      ).map((r) => String(r[0]).split(' | ')[3])
+    expect(roomsOf({ 600: 'Crown Clrm' }, { 600: '202' })).toEqual(['Crown Clrm 202', 'Oakes 105'])
+    expect(roomsOf({ 600: 'Humanities 1' }, { 600: '202' })).toEqual(['Humanities 1 202', 'Oakes 105'])
+    // the room above has its number, the number is not where a line of the cell starts, or there is no name
+    expect(roomsOf({ 600: 'Crown Clrm 208' }, { 600: '202' })[0]).toBe('Crown Clrm 208')
+    expect(roomsOf({ 600: 'Crown Clrm' }, { 720: '202' })[0]).toBe('Crown Clrm')
+    expect(roomsOf({ 600: 'Crown Clrm' }, { 600: '202' }, {})).toEqual(['Crown Clrm', '202'])
   })
 })
 
@@ -1160,15 +1621,83 @@ describe('ownership of days and clocks', () => {
   })
   it('checks both shifted rows when the last days are left over', () => {
     const rows = positioned([
-      [30, 20, 'Course'], [341, 20, 'Days'], [635, 20, 'Time'], [849, 20, 'Location'],
-      [30, 114, 'ECON 113'], [341, 166, 'Wed'], [635, 114, '1:00PM - 2:00PM'], [849, 140, 'Oakes 222'],
-      [30, 196, 'LIT 1'], [341, 248, 'Mon Wed Fri'], [635, 196, '1:20PM - 2:25PM'], [849, 222, 'Soc Sci 2 075'],
-      [30, 277, 'MATH 19A'], [341, 304, 'Wed'], [635, 277, '1:00PM - 2:00PM'], [849, 290, 'Kresge Acad 3201'],
-    ])
+      [30.00, 20.00, 'Course'],
+      [162.77, 20.00, 'Description'],
+      [340.83, 20.00, 'Days'],
+      [472.74, 20.00, 'Instructor'],
+      [634.84, 20.00, 'Time'],
+      [849.31, 20.00, 'Location'],
+      [30.00, 55.48, 'SOCY 1'],
+      [162.77, 55.48, 'World Music'],
+      [340.83, 55.48, 'Mon Wed Fri'],
+      [483.15, 55.48, 'A Friday'],
+      [634.84, 55.48, '8:00AM - 9:05AM'],
+      [849.31, 55.48, 'Merrill Acad 102'],
+      [30.00, 84.85, 'PHIL 11'],
+      [162.77, 84.85, 'Statistics'],
+      [340.83, 84.85, 'Mon Wed'],
+      [483.15, 84.85, 'S. Moore'],
+      [634.84, 84.85, '1:30PM - 3:05PM'],
+      [849.31, 84.85, 'Nat Sci 2 Annex 101'],
+      [30.00, 114.23, 'ECON 113'],
+      [162.77, 114.23, 'Modern'],
+      [498.78, 114.23, 'Staff'],
+      [634.84, 114.23, '1:00PM - 2:00PM'],
+      [162.77, 140.34, 'Physics for'],
+      [849.31, 140.34, 'Oakes 222'],
+      [162.77, 166.44, 'Engineers'],
+      [340.83, 166.44, 'Wed'],
+      [30.00, 195.82, 'LIT 1'],
+      [162.77, 195.82, 'History of'],
+      [483.15, 195.82, 'Mo Salah'],
+      [634.84, 195.82, '1:20PM - 2:25PM'],
+      [162.77, 221.92, 'Art in'],
+      [849.31, 221.92, 'Soc Sci 2 075'],
+      [162.77, 248.03, 'Europe'],
+      [340.83, 248.03, 'Mon Wed Fri'],
+      [30.00, 277.41, 'MATH 19A'],
+      [162.77, 277.41, 'Introduction'],
+      [483.15, 277.41, 'L Nguyen'],
+      [634.84, 277.41, '1:00PM - 2:00PM'],
+      [849.31, 290.46, 'Kresge Acad 3201'],
+      [162.77, 303.51, 'to Economics'],
+      [340.83, 303.51, 'Wed'],
+    ], 10.416423738375308)
     expect(rows.filter((r) => r.issues.has('guessedDays')).map((r) => r.course)).toEqual(['LIT 1', 'MATH 19A'])
   })
 })
 
+describe('titles beside meetings and menus', () => {
+  it.each(['DIS', 'LAB', 'LEC', 'SEM', 'STU', 'XYZ'])('keeps a timed %s section inside its table', (code) => {
+    const rows = positioned([
+      [40, 60, 'CSE 30 - Programming'], [40, 140, 'Section'], [310, 140, 'Days & Times'], [640, 140, 'Room'],
+      [40, 180, 'LEC 01'], [310, 180, 'MoWe 5:20PM - 6:55PM'], [640, 180, 'Cowell Acad 113'],
+      [40, 220, code + ' 01A - Discussion'], [310, 220, 'Fr 8:00AM - 9:05AM'], [640, 220, 'Merrill Acad 102'],
+      [40, 260, 'LAB 01B - Laboratory'], [310, 285, 'Tu 8:00AM - 9:05AM'], [640, 285, 'Cowell Acad 113'],
+    ])
+    expect(rows.map((r) => [r.course, r.days, r.start])).toEqual([['CSE 30', [0, 2], '17:20'], ['CSE 30', [4], '08:00'], ['CSE 30', [1], '08:00']])
+  })
+  it.each([100, 60])('chooses aligned courses with a menu at y=%s', (y) => {
+    const rows = positioned([
+      [20, y, 'ART 20 - Drawing'], [400, 60, 'CSE 30 - Programming'], [400, 100, 'Enrolled'],
+      [400, 140, 'Class Nbr'], [550, 140, 'Section'], [670, 140, 'Days & Times'], [1000, 140, 'Room'],
+      [400, 170, '20021'], [550, 170, '01'], [670, 170, 'MoWe 5:20PM - 6:55PM'], [1000, 170, 'Cowell Acad 113'],
+      [20, y + 200, 'HIS 10 - History'], [400, 260, 'ECON 113 - Econometrics'], [400, 300, 'Enrolled'],
+      [400, 340, 'Cass Nor'], [550, 340, 'Section'], [670, 340, 'Dover'], [1000, 340, 'Room'],
+      [400, 370, '20022'], [550, 370, '01'], [670, 370, 'TuTh 9:50AM - 11:25AM'], [1000, 370, 'Merrill Acad 102'],
+    ])
+    expect(rows.map((r) => [r.course, r.days])).toEqual([['CSE 30', [0, 2]], ['ECON 113', [1, 3]]])
+  })
+})
+
+it('asks for the course when two titles align with the same table', () => {
+  const rows = positioned([
+    [40, 35, 'ART 20 - Drawing'], [40, 60, 'CSE 30 - Programming'],
+    [40, 110, 'Section'], [310, 110, 'Days & Times'], [640, 110, 'Room'],
+    [40, 160, 'LEC 01'], [310, 160, 'MoWe 5:20PM - 6:55PM'], [640, 160, 'Cowell Acad 113'],
+  ])
+  expect(rows[0].issues.has('guessedCourse')).toBe(true)
+})
 it('keeps a separate final day next to another initial', () => {
   const rows = positioned([
     [30, 20, 'Course'], [180, 20, 'Days'], [245, 20, 'Instructor'], [490, 20, 'Time'], [750, 20, 'Room'],
@@ -1177,6 +1706,14 @@ it('keeps a separate final day next to another initial', () => {
   expect(rows[0].days).toEqual([0, 2, 4])
 })
 
+it('does not move the instructor heading onto repeated day letters', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [180, 20, 'Days'], [300, 20, 'Instructor'], [490, 20, 'Time'], [750, 20, 'Room'],
+    [30, 80, 'CSE 30'], [180, 80, 'M'], [220, 80, 'W'], [280, 80, 'F M Lee'], [490, 80, '8:00AM - 9:00AM'], [750, 80, 'Cowell Acad 113'],
+    [30, 140, 'ECON 113'], [180, 140, 'T'], [220, 140, 'R'], [300, 140, 'T Smith'], [490, 140, '2:00PM - 3:00PM'], [750, 140, 'Oakes 222'],
+  ])
+  expect(rows.map((r) => r.days)).toEqual([[0, 2], [1, 3]])
+})
 it('checks a displaced time beside an empty time cell', () => {
   const rows = positioned([
     [30, 20, 'Course'], [180, 20, 'Days'], [510, 20, 'Time'], [810, 20, 'Room'],
@@ -1216,6 +1753,15 @@ it('keeps a right-aligned course together after a description', () => {
   expect(rows.map((r) => r.course)).toEqual(['ANTH 2', 'ECON 113'])
 })
 
+it('does not move the teacher column onto repeated room numbers', () => {
+  const rows = positioned([
+    [30, 20, 'Time'], [184, 20, 'Course'], [288, 20, 'Room'], [406, 20, 'Instructor'], [510, 20, 'Days'],
+    [30, 73, '11:40AM - 1:15PM'], [184, 73, 'ART 20'], [288, 73, 'Porter Acad'], [406, 73, 'Th. Mann'], [529, 73, 'Fri'], [349, 101, '144'],
+    [34, 145, '1:20PM - 2:25PM'], [184, 145, 'CHEM 1B'], [334, 145, 'Crown'], [406, 145, 'Mo Salah'], [510, 145, 'Tue, Thu'],
+    [303, 174, 'Classroom'], [349, 203, '208'],
+  ])
+  expect(rows[0].location).toBe('Porter Acad 144')
+})
 it('keeps the second day before a grouped name', () => {
   const rows = positioned([
     [30, 20, 'Course'], [180, 20, 'Days'], [245, 20, 'Instructor'], [510, 20, 'Time'], [810, 20, 'Room'],
@@ -1224,6 +1770,14 @@ it('keeps the second day before a grouped name', () => {
   expect(rows[0].days).toEqual([0, 2])
 })
 
+it('keeps a numeric section note with its course when the clock wraps', () => {
+  const rows = positioned([
+    [40, 60, 'CSE 30 - Programming'], [40, 140, 'Section'], [310, 140, 'Days & Times'], [640, 140, 'Room'],
+    [40, 180, 'LEC 01'], [310, 180, 'MoWe 5:20PM - 6:55PM'], [640, 180, 'Cowell Acad 113'],
+    [40, 220, 'XYZ 01A - 123'], [310, 245, 'Fr 8:00AM - 9:05AM'], [640, 245, 'Merrill Acad 102'],
+  ])
+  expect(rows.map((r) => r.course)).toEqual(['CSE 30', 'CSE 30'])
+})
 it('checks a shifted time when the next class is several lines away and has none', () => {
   const rows = positioned([
     [30, 20, 'Course'], [104, 20, 'Name'], [200, 20, 'Time'], [329, 20, 'Instructor'], [434, 20, 'Days'], [494, 20, 'Room'],
@@ -1298,6 +1852,56 @@ it('reads subject and number in two columns', () => {
   expect(rows.some((r) => r.course === 'EART 5' && r.start === '19:10' && r.days.join('') === '2')).toBe(true)
 })
 
+it('reads row number becomes a course number', () => {
+  const rows = positioned([
+    [130, 20, 'Class'], [180, 20, 'Name'], [330, 20, 'Days'],
+    [375, 20, '&'], [395, 20, 'Times'], [545, 20, 'Room'],
+    [20, 50, '2'], [90, 50, 'OCEA'], [150, 50, '1'],
+    [165, 50, 'The'], [200, 50, 'Oceans'], [360, 50, 'Online'],
+    [300, 85, 'Mon'], [340, 85, '2:40PM-3:45PM'], [485, 85, 'Media'],
+    [540, 85, 'Theater'], [605, 85, 'M110'], [20, 115, '4'],
+  ], 10.5, 21, 856, 281)
+  expect(rows.some((r) => r.course === 'OCEA 1' && r.start === '14:40' && r.days.join('') === '0')).toBe(true)
+})
+
+it('reads teacher Thu Le under Lecturer', () => {
+  const rows = positioned([
+    [20, 20, 'Class'], [140, 20, 'Lecturer'], [250, 20, 'Day/Time'],
+    [620, 20, 'Room'], [20, 60, 'CSE 30'], [140, 60, 'Thu Le'],
+    [250, 60, 'MWF 9:20 AM - 10:25 AM'], [620, 60, 'Thimann Lecture 003'], [20, 95, 'MATH 19A'],
+    [140, 95, 'Mo Salah'], [250, 95, 'Tu 11:40 AM - 1:15 PM'], [620, 95, 'Cowell Acad 113'],
+  ], 10.5, 21, 1000, 260)
+  expect(rows.some((r) => r.course === 'CSE 30' && r.start === '09:20' && r.days.join('') === '024')).toBe(true)
+  expect(rows.some((r) => r.course === 'MATH 19A' && r.start === '11:40' && r.days.join('') === '1')).toBe(true)
+})
+
+it('reads class name and class nbr', () => {
+  const rows = positioned([
+    [20, 20, 'Class Name'], [170, 20, 'Class Nbr'], [330, 20, 'Day/Time'],
+    [520, 20, 'Location'], [510, 90, 'R Carson'], [30, 100, 'BME 160'],
+    [190, 100, '57231'], [310, 100, 'Tu 08:00-09:35'], [510, 110, 'Acad 240'],
+  ], 11, 22, 887, 696)
+  expect(rows.some((r) => r.course === 'BME 160' && r.start === '08:00' && r.days.join('') === '1')).toBe(true)
+})
+
+it('reads days in two lines', () => {
+  const rows = positioned([
+    [20, 20, 'Class Name'], [456, 20, 'Day'], [842, 20, 'Where'],
+    [456, 80, 'Monday, Wednesday, '], [20, 92, 'HAVC 10: Art of Africa'], [698, 92, '12:00 - 13:05'],
+    [842, 92, 'Media Theater M110'], [456, 104, 'Friday'],
+  ], 9.5, 20, 1149, 380)
+  expect(rows.some((r) => r.course === 'HAVC 10' && r.start === '12:00' && r.days.join('') === '024')).toBe(true)
+})
+
+it('keeps repeated rooms close to their heading out of the days column', () => {
+  const rows = positioned([
+    [20, 20, 'Course'], [160, 20, 'Room'], [410, 20, 'Days'], [660, 20, 'Time'],
+    [20, 65, 'CSE 30'], [189, 65, 'Merrill 102'], [450, 65, 'Tu'], [660, 65, '9:00AM - 10:00AM'],
+    [20, 100, 'HIS 10'], [189, 100, 'Merrill 102'], [450, 100, 'Tu'], [660, 100, '9:00AM - 10:00AM'],
+  ], 7)
+  expect(rows.map((r) => r.location)).toEqual(['Merrill 102', 'Merrill 102'])
+})
+
 it('keeps a section suffix with the course beside spreadsheet row numbers', () => {
   const rows = positioned([
     [70, 55, 'Class'], [125, 55, 'Title'], [176, 55, 'Days of Week'], [306, 55, 'Time'], [443, 55, 'Location'],
@@ -1326,6 +1930,46 @@ it('keeps classes with a wrapped Schedule column', () => {
   expect(rows.map((r) => r.course)).toContain('ASTR 3')
 })
 
+it('checks a day below both lines of a clock range', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [170, 20, 'Description'], [358, 20, 'Instructor'], [531, 20, 'Days/Times'], [830, 20, 'Location'],
+    [531, 57, 'MW'], [531, 83, '09:50 -'], [30, 110, 'BIOL 20A'], [358, 110, 'R Kim'], [531, 110, '11:25'], [818, 110, 'Oakes 222'],
+    [531, 140, 'MW'], [531, 167, '11:40 -'], [30, 194, 'ART 20'], [358, 194, 'T. Wu'], [531, 194, '13:15'], [716, 194, 'Classroom Unit 002'],
+    [531, 224, 'F'], [531, 250, '08:00 -'], [30, 277, 'BME 160'], [358, 277, 'Pat Day'], [531, 277, '09:00'], [796, 277, 'Thimann 101'],
+  ])
+  expect(rows.find((r) => r.course === 'ART 20')?.issues.has('guessedDays')).toBe(true)
+})
+
+it('checks a wrapped building without a number beside numbered rooms', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [200, 20, 'Days/Times'], [540, 20, 'Location'],
+    [30, 60, 'CHEM 1B'], [200, 60, 'MWF 11:40AM-1:15PM'], [540, 60, 'Baskin'], [540, 85, 'Auditorium'],
+    [30, 150, 'CSE 30'], [200, 150, 'Tu 09:20AM-10:25AM'], [540, 150, 'ISB 221'],
+  ])
+  expect(rows[0].issues.has('unsureText')).toBe(true)
+})
+
+it('keeps all three wrapped meetings when the right edge clips Room', () => {
+  const rows = positioned([
+    [225, 394, 'Class'], [427, 394, 'Description'], [675, 394, 'Days/Times'], [945, 394, 'Roo'],
+    [383, 734, 'Intro Data'], [154, 752, 'CSE 101-01'], [643, 752, 'MoWeFr 4:00PM'], [888, 752, 'Media The'],
+    [383, 772, 'Struct&Alg'], [154, 787, '(10763)'], [643, 787, '- 5:05PM'], [887, 787, 'M110'], [383, 808, '(Lecture)'],
+    [643, 845, 'Th 5:20PM -'], [888, 845, 'Classroom'], [643, 880, '6:55PM'], [888, 880, '001'],
+    [643, 921, 'Fr 2:40PM -'], [887, 921, 'Classroo'], [643, 956, '4:40PM'], [887, 956, 'Unit 002'],
+  ], 12, 20, 1011, 1315)
+  expect(rows.map((r) => [r.course, r.start])).toEqual([['CSE 101', '16:00'], ['CSE 101', '17:20'], ['CSE 101', '14:40']])
+  expect(rows[2].issues.has('guessedCourse')).toBe(true)
+})
+
+it('keeps a day joined to a dotted initial from shifting Instructor', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [180, 20, 'Days'], [250, 20, 'Instructor'], [510, 20, 'Time'], [810, 20, 'Room'],
+    [30, 80, 'CSE 30'], [180, 80, 'M'], [212, 80, 'W'], [230, 80, 'F. Jones'], [510, 80, '08:00 - 09:00'], [810, 80, 'Cowell Acad 113'],
+    [30, 140, 'HIS 10'], [180, 140, 'M'], [212, 140, 'W'], [230, 140, 'F. Smith'], [510, 140, '10:00 - 11:00'], [810, 140, 'Merrill Acad 102'],
+    [30, 260, 'ECON 113'], [180, 260, 'M'], [212, 260, 'W'], [258, 260, 'T Lee'], [510, 260, '14:00 - 15:00'], [810, 260, 'Cowell Acad 113'],
+  ])
+  expect(rows[2].days).toEqual([0, 2])
+})
 it('checks a final day grouped with a dotted initial', () => {
   const rows = positioned([
     [30, 20, 'Course'], [180, 20, 'Days'], [250, 20, 'Instructor'], [510, 20, 'Time'], [810, 20, 'Room'],
@@ -1342,6 +1986,14 @@ it('keeps a room number before a complete course code', () => {
   expect(rows.map((r) => r.location)).toEqual(['Engineering 2192'])
 })
 
+it('lets a dotted name align Instructor beside a room number', () => {
+  const rows = positioned([
+    [34, 20, 'Course'], [442, 20, 'Days/Times'], [719, 20, 'Room'], [892, 20, 'Instructor'], [975, 20, 'Units'],
+    [34, 80, 'BIOL 20A'], [442, 80, 'Fr 1:20PM - 3:20PM'], [662, 80, 'Merrill Acad 102'], [845, 80, 'J. Smith'], [975, 80, '5.00'],
+    [34, 150, 'CHEM 1A'], [442, 150, 'MoWe 5:20PM - 6:55PM'], [662, 150, 'Porter Acad 148'], [845, 150, 'D. Lee'], [975, 150, '5.00'],
+  ], 10)
+  expect(rows.map((r) => r.location)).toEqual(['Merrill Acad 102', 'Porter Acad 148'])
+})
 it('checks two numbered rooms that landed on one class', () => {
   const rows = positioned([
     [30, 20, 'Course'], [220, 20, 'Days'], [350, 20, 'Time'], [610, 20, 'Room'],
@@ -1390,6 +2042,25 @@ it('asks about a day separated from another by a different column', () => {
     [20, 80, 'ART 20'], [160, 80, 'Drawing'], [298, 80, 'M'], [340, 80, '+'], [410, 80, 'W'], [600, 80, '08:00 - 09:05'], [870, 80, 'Oakes 222'],
   ])
   expect(rows[0].issues.has('guessedDays')).toBe(true)
+})
+
+it('asks when a wrapped clock is followed by days from the next meeting', () => {
+  const rows = positioned([
+    [30, 20, 'Course'], [170, 20, 'Description'], [358, 20, 'Instructor'], [531, 20, 'Days/Times'], [830, 20, 'Location'],
+    [30, 110, 'BIOL 20A'], [531, 140, 'MW'], [531, 167, '11:40 -'], [30, 194, 'ART 20'], [531, 194, '13:15'],
+    [531, 224, 'F'], [531, 250, '08:00 -'], [531, 277, '09:00'], [531, 307, 'T'],
+  ], 11.36)
+  expect(rows.find((r) => r.course === 'ART 20')?.issues.has('guessedDays')).toBe(true)
+})
+
+it('keeps repeated weekday chips out of the Start column', () => {
+  const rows = positioned([
+    [40, 38, 'Course Code'], [196, 38, 'Days'], [544, 38, 'Start'], [627, 38, 'End'], [747, 38, 'Units'], [965, 38, 'Where'],
+    [40, 75, 'STAT 7'], [196, 75, 'Tuesday'], [296, 75, 'Thursday'], [522, 75, '8:00am'], [627, 75, '9:05am'], [965, 75, 'Cowell Acad 113'],
+    [40, 110, 'CSE 101'], [196, 110, 'Monday'], [289, 110, 'Wednesday'], [511, 110, '10:00am'], [627, 110, '11:05am'], [965, 110, 'Oakes 222'],
+    [40, 145, 'HIS 10'], [196, 145, 'Tuesday'], [296, 145, 'Thursday'], [502, 145, '12:00pm'], [627, 145, '1:05pm'], [965, 145, 'Oakes 222'],
+  ], 10)
+  expect(rows.map((r) => r.days)).toEqual([[1, 3], [0, 2], [1, 3]])
 })
 
 it('checks a weekday discarded beside an unrecognized teacher heading', () => {
@@ -1517,6 +2188,18 @@ it('ignores Enroll in the menu before a dropped status', () => {
   expect(courseStatus(['Enroll', 'Dropped'])).toBe('dropped')
 })
 
+it('reads a room behind a time with separate days', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [210, 20, 'Days'],
+    [420, 20, 'Time'],
+    [20, 80, 'ART 20'],
+    [210, 80, 'Wednesday'],
+    [420, 80, '08:00 - 09:05 Oakes 222'],
+  ])
+  expect(rows[0].location).toBe('Oakes 222')
+})
+
 it('checks a missing day beside a title ending in M', () => {
   const rows = positioned([
     [30, 30, 'Course Name'],
@@ -1627,6 +2310,18 @@ it('asks about a room cut by a two-line exam column', () => {
     [426, 154, 'Acad 102'],
   ], 9, 20, 556, 250)
   expect(rows[0].issues.has('unsureText')).toBe(true)
+})
+
+it('takes the room from Time before Days', () => {
+  const rows = positioned([
+    [20, 20, 'Course'],
+    [210, 20, 'Time'],
+    [620, 20, 'Days'],
+    [20, 80, 'ART 20'],
+    [210, 80, '08:00 - 09:05 Oakes 222'],
+    [620, 80, 'Wednesday'],
+  ])
+  expect(rows[0].location === 'Oakes 222').toBe(true)
 })
 
 type FullPhoto = {
@@ -2092,6 +2787,23 @@ it.each<PhotoCase>([
       [620, 40, '09:05'],
     ],
     expected: { course: 'ART 20', days: [0, 2], start: '08:00', end: '09:05', room: '', issues: ['noRoom'] },
+  },
+])('$name', checkPhoto)
+
+it.each<PhotoCase>([
+  {
+    name: 'a course code beneath Class Days beside Class Search',
+    cells: [
+      [300, 20, 'ART 20 - Drawing'],
+      [20, 95, 'Class Search'],
+      [300, 95, 'Class Days'],
+      [560, 95, 'Subject'],
+      [780, 95, 'Time'],
+      [300, 150, 'ART 20'],
+      [560, 150, 'CSE 30'],
+      [780, 150, '08:00 - 09:05'],
+    ],
+    expected: { course: 'ART 20', days: [], start: '08:00', end: '09:05', room: '', issues: ['noDays', 'noRoom'] },
   },
 ])('$name', checkPhoto)
 
@@ -2738,6 +3450,478 @@ it.each<FullPhoto>([
       'CHEM 1A|||||noDays,noRoom,noTime',
       'HIS 10|13|17:20|18:55|Kresge Acad 3201|',
     ],
+    notes: [],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'a subject under Course and its number far away under Number',
+    cells: [
+      [106.6, 33.5, 'Course'],
+      [321.3, 33.5, 'Number'],
+      [552.6, 33.5, 'Time'],
+      [770.1, 33.5, 'Days'],
+      [984.2, 33.5, 'Room'],
+      [43.8, 81.5, 'HAVC'],
+      [261.8, 81.5, '10'],
+      [479.8, 81.5, 'TBA'],
+      [697.8, 81.5, 'TBA'],
+      [915.8, 81.5, 'Online'],
+      [43.8, 129.5, 'CSE'],
+      [261.8, 129.5, '30'],
+      [479.8, 129.5, '9:20 AM - 10:25 AM'],
+      [697.8, 129.5, 'MWF'],
+      [915.8, 129.5, 'Kresge Clrm 327'],
+      [43.8, 177.5, 'MATH'],
+      [261.8, 177.5, '19A'],
+      [479.8, 177.5, '8:00 AM - 9:05 AM'],
+      [697.8, 177.5, 'F'],
+      [915.8, 177.5, 'Thim Lecture 003'],
+    ],
+    width: 11,
+    height: 21,
+    page: [1131, 258],
+    rows: ['HAVC 10||||Online|noDays,noTime', 'CSE 30|024|09:20|10:25|Kresge Clrm 327|', 'MATH 19A|4|08:00|09:05|Thim Lecture 003|'],
+    notes: [],
+  },
+  {
+    name: 'a class whose room column stands left of the days',
+    cells: [
+      [10.4, 23.5, 'Edit a Class'],
+      [1082, 45.3, 'Room'],
+      [675.5, 45.5, 'Delete'],
+      [896.2, 45.7, 'Days/Times'],
+      [751.1, 46.1, 'Class'],
+      [751.8, 100, 'SOCY 1-01'],
+      [1082.7, 124.7, 'TBA'],
+    ],
+    width: 11.35,
+    height: 24,
+    page: [1580, 1065],
+    rows: ['SOCY 1||||TBA|noDays,noTime'],
+    notes: [],
+  },
+  {
+    name: 'times on two lines around the course',
+    cells: [
+      [30, 20, 'Course'],
+      [170.4, 20, 'Instructor'],
+      [291.1, 20, 'Days/Times'],
+      [487.9, 20, 'Room'],
+      [291.1, 57.5, 'TuTh'],
+      [482.8, 57.5, 'Crown'],
+      [30, 81.5, 'POLI 20'],
+      [170.4, 81.5, 'Staff'],
+      [291.1, 81.5, '9:20 AM -'],
+      [462.6, 81.5, 'Classroom'],
+      [291.1, 105.6, '10:25 AM'],
+      [493, 105.6, '208'],
+      [291.1, 139.1, 'MoWe'],
+      [447.4, 139.1, 'Merrill Acad'],
+      [30, 151.1, 'MATH 19A'],
+      [170.4, 151.1, 'Staff'],
+      [291.1, 163.1, 'TBA'],
+      [493, 163.1, '102'],
+    ],
+    width: 10.13,
+    height: 20,
+    page: [628, 243],
+    rows: ['POLI 20|13|09:20|10:25|Crown Classroom 208|', 'MATH 19A|02|||Merrill Acad 102|noTime'],
+    notes: [],
+  },
+  {
+    name: 'the row numbers of a spreadsheet before the courses',
+    cells: [
+      [20, 40, '1'],
+      [50.3, 40, 'Class'],
+      [128.1, 40, 'Days'],
+      [274.6, 40, 'Time'],
+      [496.1, 40, 'Room'],
+      [20, 67, '2'],
+      [44.1, 67, 'WRIT 2'],
+      [128.1, 67, 'MWF'],
+      [187.1, 67, '9:20 AM - 10:25 AM'],
+      [421.1, 67, 'ISB 221'],
+      [20, 94, '3'],
+      [44.1, 94, 'CSE 30'],
+      [20, 121, '4'],
+      [44.1, 121, 'ECON 1'],
+      [128.1, 121, 'TuTh'],
+      [187.1, 121, '11:40 AM - 1:15 PM'],
+      [421.1, 121, 'Kresge Acad 3201'],
+      [20, 148, '5'],
+      [44.1, 148, 'PSYC 1'],
+      [128.1, 148, 'MW'],
+      [187.1, 148, '3:20 PM - 4:55 PM'],
+      [421.1, 148, 'Phys Sci 114'],
+    ],
+    width: 12.5,
+    height: 20,
+    page: [1000, 400],
+    rows: [
+      'WRIT 2|024|09:20|10:25|ISB 221|',
+      'CSE 30|||||noDays,noRoom,noTime',
+      'ECON 1|13|11:40|13:15|Kresge Acad 3201|',
+      'PSYC 1|02|15:20|16:55|Phys Sci 114|',
+    ],
+    notes: [],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'the rows of a table above the headings of the next one',
+    cells: [
+      [70.5, 121, 'STAT 5'],
+      [197.5, 121, 'TBA'],
+      [270.5, 121, 'TBA'],
+      [349, 121, 'Online'],
+      [28.8, 171, 'Winter 2027'],
+      [42.8, 224, 'Course Name'],
+      [195.2, 224, 'Days'],
+      [336.6, 224, 'Time'],
+      [513, 224, 'Location'],
+      [75.5, 272, 'AM 10'],
+      [200.2, 272, 'MW'],
+      [275.4, 272, '1:30 PM - 3:05 PM'],
+      [475.7, 272, 'Kresge Clrm 327'],
+      [70.6, 320, 'WRIT 2'],
+      [194.1, 320, 'MWF'],
+      [269.9, 320, '9:20 AM - 10:25 AM'],
+      [478.5, 320, 'Porter Acad 144'],
+      [67.8, 368, 'SOCY 1'],
+      [200.2, 368, 'MW'],
+      [275.4, 368, '1:30 PM - 3:05 PM'],
+      [475.7, 368, 'Kresge Clrm 327'],
+    ],
+    width: 10.88,
+    height: 22,
+    page: [688, 450],
+    rows: ['AM 10|02|13:30|15:05|Kresge Clrm 327|', 'WRIT 2|024|09:20|10:25|Porter Acad 144|', 'SOCY 1|02|13:30|15:05|Kresge Clrm 327|'],
+    notes: [],
+  },
+  {
+    name: 'a list with a padded title beside a menu',
+    cells: [
+      [430, 27, '2027 Winter Quarter | Undergraduate | UC Santa Cruz'],
+      [56, 71, 'Class Schedule'],
+      [440, 107, 'SOCY'],
+      [504, 107, '1 - Intro to Sociology'],
+      [56, 139, 'Class Search'],
+      [436, 157, 'Status'],
+      [667, 157, 'Units'],
+      [899, 157, 'Grading'],
+      [1130, 157, 'Grade'],
+      [1361, 157, 'General Education'],
+      [1593, 157, 'Deadlines'],
+      [436, 196, 'Enrolled'],
+      [667, 196, '5.00'],
+      [899, 196, 'Graded'],
+      [1361, 196, 'IH'],
+      [56, 207, 'Browse Course Catalog'],
+      [449, 234, 'Class'],
+      [552, 250, 'Section'],
+      [664, 250, 'Component'],
+      [844, 250, 'Days & Times'],
+      [1104, 250, 'Room'],
+      [1364, 250, 'Instructor'],
+      [1584, 250, 'Start/End Date'],
+      [461, 266, 'Nbr'],
+      [56, 275, 'Enrollment: Add Classes'],
+      [436, 305, '20263'],
+      [540, 305, '01'],
+      [664, 305, 'Lecture'],
+      [844, 305, 'MoWe 5:00PM -'],
+      [1104, 305, 'Media Theater M110'],
+      [1364, 305, 'Staff'],
+      [1584, 305, '01/04/2027 -'],
+      [844, 337, '6:45PM'],
+      [1584, 337, '03/12/2027'],
+      [56, 343, 'Enrollment: Swap Classes'],
+      [436, 376, '20264'],
+      [540, 376, '01A'],
+      [664, 376, 'Discussion'],
+      [844, 376, 'Mo 8:00AM - 9:10AM'],
+      [1104, 376, 'Oakes Acad 105'],
+      [1364, 376, 'Staff'],
+      [1584, 376, '01/04/2027 -'],
+      [1584, 408, '03/12/2027'],
+      [56, 411, 'Enrollment: Drop Classes'],
+      [440, 472, 'WRIT'],
+      [504, 472, '2 - Rhetoric & Inquiry'],
+      [56, 479, 'Enrollment: Edit a Class'],
+      [436, 522, 'Status'],
+      [667, 522, 'Units'],
+      [899, 522, 'Grading'],
+      [1130, 522, 'Grade'],
+      [1361, 522, 'General Education'],
+      [1593, 522, 'Deadlines'],
+      [56, 547, 'Enrollment Dates'],
+      [436, 561, 'Enrolled'],
+      [667, 561, '5.00'],
+      [899, 561, 'Graded'],
+      [1361, 561, 'IH'],
+      [449, 599, 'Class'],
+      [56, 615, 'Enrollment Shopping Cart'],
+      [552, 615, 'Section'],
+      [664, 615, 'Component'],
+      [844, 615, 'Days & Times'],
+      [1104, 615, 'Room'],
+      [1364, 615, 'Instructor'],
+      [1584, 615, 'Start/End Date'],
+      [461, 632, 'Nbr'],
+      [436, 670, '30263'],
+      [540, 670, '01'],
+      [664, 670, 'Seminar'],
+      [844, 670, 'TuTh 9:50AM -'],
+      [1104, 670, 'Soc Sci 2 075'],
+      [1364, 670, 'Staff'],
+      [1584, 670, '01/04/2027 -'],
+      [56, 683, 'Weekly Schedule'],
+      [844, 702, '11:25AM'],
+      [1584, 702, '03/12/2027'],
+      [440, 767, 'CRWN'],
+      [504, 767, '1 - Ethics & Technology'],
+      [436, 817, 'Status'],
+      [667, 817, 'Units'],
+      [899, 817, 'Grading'],
+      [1130, 817, 'Grade'],
+      [1361, 817, 'General Education'],
+      [1593, 817, 'Deadlines'],
+      [436, 855, 'Enrolled'],
+      [667, 855, '5.00'],
+      [899, 855, 'Graded'],
+      [1361, 855, 'IH'],
+      [449, 894, 'Class'],
+      [552, 910, 'Section'],
+      [664, 910, 'Component'],
+      [844, 910, 'Days & Times'],
+      [1104, 910, 'Room'],
+      [1364, 910, 'Instructor'],
+      [1584, 910, 'Start/End Date'],
+      [461, 926, 'Nbr'],
+      [436, 964, '40263'],
+      [540, 964, '01'],
+      [664, 964, 'Lecture'],
+      [844, 964, 'MoWeFr 1:20PM -'],
+      [1104, 964, 'Crown Clrm 208'],
+      [1364, 964, 'Staff'],
+      [1584, 964, '01/04/2027 -'],
+      [844, 997, '2:25PM'],
+      [1584, 997, '03/12/2027'],
+    ],
+    width: 9.5,
+    height: 21,
+    page: [1796, 1066],
+    rows: [
+      'SOCY 1|02|17:00|18:45|Media Theater M110|',
+      'SOCY 1|0|08:00|09:10|Oakes Acad 105|',
+      'WRIT 2|13|09:50|11:25|Soc Sci 2 075|',
+      'CRWN 1|024|13:20|14:25|Crown Clrm 208|',
+    ],
+    notes: [],
+  },
+  {
+    name: 'two tables below each other, with an online class in the first',
+    cells: [
+      [28.8, 20, 'Fall 2026'],
+      [61.5, 65, 'Course Name'],
+      [289.2, 65, 'Days'],
+      [478.5, 65, 'Time'],
+      [651.8, 65, 'Location'],
+      [94.3, 96, 'AM 10'],
+      [28.8, 146, 'Winter 2027'],
+      [61.5, 191, 'Course Name'],
+      [289.2, 191, 'Days'],
+      [478.5, 191, 'Time'],
+      [651.8, 191, 'Location'],
+      [80.9, 223, 'PHYS 5A'],
+      [294.2, 223, 'MW'],
+      [417.4, 223, '8:00 AM - 9:05 AM'],
+      [617.3, 223, 'Porter Acad 144'],
+      [78.7, 254, 'CHEM 1B'],
+      [288.1, 254, 'MWF'],
+      [417.4, 254, '1:30 PM - 3:05 PM'],
+      [654, 254, 'ISB 221'],
+    ],
+    width: 6.5,
+    height: 22,
+    page: [826, 322],
+    rows: ['AM 10|||||noDays,noRoom,noTime', 'PHYS 5A|02|08:00|09:05|Porter Acad 144|', 'CHEM 1B|024|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'a swap page that starts at a class, with other columns',
+    cells: [
+      [327, 3, 'Classroom Unit'],
+      [24, 3, 'CSE 16-01'],
+      [221, 3, 'MoWe 5:20PM -'],
+      [119, 3, 'Applied Discrete'],
+      [418, 11, 'Staff'],
+      [529, 11, '5.00'],
+      [327, 18, '002'],
+      [221, 18, '6:55PM'],
+      [25, 18, '(46736)'],
+      [119, 18, 'Math (Lecture)'],
+      [43, 58, 'With this class'],
+      [452, 88, 'Closed'],
+      [353, 88, 'Open'],
+      [138, 117, 'Description'],
+      [240, 118, 'Days/Times'],
+      [55, 118, 'Class'],
+      [355, 118, 'Room'],
+      [441, 118, 'Instructor'],
+      [556, 118, 'Status'],
+      [521, 118, 'Units'],
+      [120, 135, 'Intro Physics Lab I'],
+      [25, 135, 'PHYS 5L-01'],
+      [222, 136, 'MoWe 5:20PM -'],
+      [418, 136, 'A. Smith,'],
+      [328, 143, 'Merrill Acad 102'],
+      [529, 143, '5.00'],
+      [120, 150, '(Lecture)'],
+      [418, 150, 'Staff'],
+      [222, 151, '6:55PM'],
+      [25, 151, '(59411)'],
+      [402, 179, 'CANCEL PREVIOUS FINISH'],
+    ],
+    width: 4.5,
+    height: 8,
+    page: [615, 215],
+    rows: ['CSE 16|02|17:20|18:55|Classroom Unit 002|', 'PHYS 5L|02|17:20|18:55|Merrill Acad 102|'],
+    notes: [],
+  },
+  {
+    name: 'a swap page that starts at the first class',
+    cells: [
+      [204, 3, 'Intro Prob Theory'],
+      [388, 3, 'MoWeFr 8:00AM -'],
+      [36, 4, 'STAT 131-01'],
+      [750, 16, 'Staff'],
+      [931, 17, '5.00'],
+      [589, 17, 'TBA'],
+      [205, 29, '(Lecture)'],
+      [36, 29, '(28649)'],
+      [388, 30, '9:05AM'],
+      [60, 94, 'With this class'],
+      [526, 142, 'Open'],
+      [675, 142, 'Closed'],
+      [428, 191, 'Days/Times'],
+      [238, 191, 'Description'],
+      [981, 191, 'Status'],
+      [918, 191, 'Units'],
+      [784, 192, 'Instructor'],
+      [89, 192, 'Class'],
+      [636, 192, 'Room'],
+      [205, 222, 'Intro'],
+      [388, 235, 'MoWeFr 9:20AM -'],
+      [589, 235, 'Classroom Unit'],
+      [36, 235, 'ECON 1-01'],
+      [751, 248, 'Staff'],
+      [931, 249, '5.00'],
+      [204, 249, 'Microeconomics'],
+      [35, 261, '(64777)'],
+      [388, 261, '10:25AM'],
+      [589, 262, '002'],
+      [205, 274, '(Lecture)'],
+      [204, 306, 'Intro'],
+      [589, 318, 'Baskin Paint'],
+      [36, 319, 'ECON 1-01A'],
+      [205, 332, 'Microeconomics'],
+      [750, 332, 'Staff'],
+      [388, 332, 'Th 1:20PM - 2:25PM'],
+      [36, 344, '(24562)'],
+      [589, 345, 'E102'],
+      [204, 358, '(Discussion)'],
+      [601, 406, 'CANCEL PREVIOUS FINISH'],
+    ],
+    width: 8,
+    height: 21,
+    page: [1078, 466],
+    rows: ['STAT 131|024|08:00|09:05|TBA|', 'ECON 1|024|09:20|10:25|Classroom Unit 002|', 'ECON 1|3|13:20|14:25|Baskin Paint E102|'],
+    notes: [],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'a dropped course with a heading on two lines',
+    cells: [
+      [20, 20, 'CSE 30 - Programming Abstractions'],
+      [640, 60, 'Dropped'],
+      [20, 60, 'Class'],
+      [20, 80, 'Nbr'],
+      [140, 80, 'Section'],
+      [260, 80, 'Days & Times'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: [],
+    notes: ['Skipped CSE 30 (dropped).'],
+  },
+  {
+    name: 'the heading Wait List Total beside the other headings',
+    cells: [
+      [20, 20, 'ECE 101 - Circuits'],
+      [20, 50, 'Class Nbr'],
+      [140, 50, 'Section'],
+      [260, 50, 'Days & Times'],
+      [500, 50, 'Room'],
+      [700, 50, 'Wait List Total'],
+      [20, 78, '34270'],
+      [140, 78, '01'],
+      [260, 78, 'MoWe 5:20PM - 6:55PM'],
+      [500, 78, 'Media Theater M110'],
+      [700, 78, '0'],
+    ],
+    width: 8,
+    height: 20,
+    page: [1100, 130],
+    rows: ['ECE 101|02|17:20|18:55|Media Theater M110|'],
+    notes: [],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'headings that start with the course',
+    cells: [
+      [20, 20, 'CSE 30'],
+      [140, 20, 'Section'],
+      [240, 20, 'Days'],
+      [340, 20, 'Time'],
+      [540, 20, 'Room'],
+      [20, 60, 'LEC'],
+      [140, 60, '01'],
+      [240, 60, 'MWF'],
+      [340, 60, '9:20 AM - 10:25 AM'],
+      [540, 60, 'Oakes 105'],
+    ],
+    width: 8,
+    height: 20,
+    page: [900, 200],
+    rows: ['|024|09:20|10:25|Oakes 105|noCourse'],
+    notes: ["Couldn't read everything about CSE 30."],
+  },
+  {
+    name: 'a class with the words Section, Days and Room',
+    cells: [
+      [20, 60, 'ART 20'],
+      [140, 60, 'Section 1'],
+      [240, 60, 'Days TBA'],
+      [340, 60, '9:20 AM - 10:25 AM'],
+      [560, 60, 'Room 105'],
+      [140, 100, '02'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['ART 20||09:20|10:25|Room 105|noDays'],
     notes: [],
   },
 ])('$name', checkPhoto)
@@ -3641,6 +4825,917 @@ it.each<FullPhoto>([
       'LIT 1|02|15:20|16:55|Soc Sci 1 110|',
       'HAVC 10|4|08:00|09:05|Porter Acad 144|',
     ],
+    notes: [],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'start and end times under the headings Begins and Ends',
+    cells: [
+      [20, 20, 'Course'],
+      [140, 20, 'Location'],
+      [320, 20, 'Days'],
+      [400, 20, 'Begins'],
+      [510, 20, 'Ends'],
+      [20, 60, 'CSE 30'],
+      [140, 60, 'Oakes 105'],
+      [320, 60, 'MWF'],
+      [400, 60, '9:20 AM'],
+      [510, 60, '10:25 AM'],
+      [20, 100, 'HIS 10'],
+      [140, 100, 'ISB 221'],
+      [320, 100, 'TuTh'],
+      [400, 100, '1:30 PM'],
+      [510, 100, '3:05 PM'],
+      [20, 140, 'ART 20'],
+      [140, 140, 'Soc Sci 1 110'],
+      [320, 140, 'MW'],
+      [400, 140, '3:20 PM'],
+      [510, 140, '4:55 PM'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|Oakes 105|', 'HIS 10|13|13:30|15:05|ISB 221|', 'ART 20|02|15:20|16:55|Soc Sci 1 110|'],
+    notes: [],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'days, time and room in one cell, on lines above and below the line of the class',
+    cells: [
+      [20, 20, 'Class'],
+      [140, 20, 'Section'],
+      [240, 20, 'Day(s) & Location(s)'],
+      [480, 20, 'Instructor'],
+      [20, 74, 'CSE 30'],
+      [140, 74, '01'],
+      [240, 62, 'MWF 9:20 AM - 10:25 AM'],
+      [240, 86, 'Oakes 105'],
+      [480, 74, 'Staff'],
+      [20, 144, 'HIS 10'],
+      [140, 144, '01'],
+      [240, 120, 'TuTh 1:30 PM - 3:05 PM'],
+      [240, 144, 'ISB'],
+      [240, 168, '221'],
+      [480, 144, 'Staff'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|Oakes 105|', 'HIS 10|13|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+  {
+    name: 'a second meeting near the next class, in a table with the heading Room',
+    cells: [
+      [454, 77.9, 'Days/Times'],
+      [282, 78.5, 'Class'],
+      [704, 78.5, 'Room'],
+      [282, 132.9, 'MATH 11A-01'],
+      [454, 132.9, 'MoWeFr 9:20AM -'],
+      [454, 235.7, 'We 1:20PM - 2:25PM'],
+      [704, 235.7, 'Oakes 105'],
+      [282, 290.1, 'ART 125-02'],
+    ],
+    width: 12.9,
+    height: 23,
+    page: [1245, 422],
+    rows: ['MATH 11A|024|09:20|||noRoom,noTime', 'MATH 11A|2|13:20|14:25|Oakes 105|guessedCourse', 'ART 125|||||noDays,noRoom,noTime'],
+    notes: [],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'courses under the heading Dept / Course',
+    cells: [
+      [20, 20, 'Dept / Course'],
+      [200, 20, 'Days'],
+      [300, 20, 'Time'],
+      [500, 20, 'Location'],
+      [20, 60, 'HIS 10'],
+      [20, 100, 'LIT 1'],
+      [200, 100, 'MWF'],
+      [300, 100, '9:20 AM - 10:25 AM'],
+      [500, 100, 'Oakes 105'],
+      [20, 140, 'MATH 19A'],
+      [200, 140, 'TuTh'],
+      [300, 140, '1:30 PM - 3:05 PM'],
+      [500, 140, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['HIS 10|||||noDays,noRoom,noTime', 'LIT 1|024|09:20|10:25|Oakes 105|', 'MATH 19A|13|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+  {
+    name: 'a course far left of the table that does not reach the heading Course',
+    cells: [
+      [356, 90, 'Course'],
+      [544, 90, 'Days'],
+      [914, 90, 'Room'],
+      [260, 120, 'CSE 30'],
+      [520, 120, 'MWF'],
+      [620, 120, '9:20 AM - 10:25 AM'],
+      [840, 120, 'Oakes 105'],
+      [260, 150, 'WRIT 2'],
+      [16, 116, 'MATH 19A'],
+    ],
+    width: 8,
+    height: 18,
+    page: [1028, 258],
+    rows: ['CSE 30|024|09:20|10:25|Oakes 105|', 'WRIT 2|||||noDays,noRoom,noTime'],
+    notes: [],
+  },
+  {
+    name: 'courses that start left of the heading My Class',
+    cells: [
+      [68, 20, 'My Class'],
+      [224, 20, 'Days'],
+      [374, 20, 'Time'],
+      [548, 20, 'Location'],
+      [20, 60, 'HIS 10'],
+      [20, 100, 'LIT 1'],
+      [200, 100, 'MWF'],
+      [300, 100, '9:20 AM - 10:25 AM'],
+      [500, 100, 'Oakes 105'],
+      [20, 140, 'MATH 19A'],
+      [200, 140, 'TuTh'],
+      [300, 140, '1:30 PM - 3:05 PM'],
+      [500, 140, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['HIS 10|||||noDays,noRoom,noTime', 'LIT 1|024|09:20|10:25|Oakes 105|', 'MATH 19A|13|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+  {
+    name: 'old courses under the heading Replaces, left of the heading Course',
+    cells: [
+      [38, 20, 'Replaces'],
+      [181, 20, 'Course'],
+      [324, 20, 'Days'],
+      [474, 20, 'Time'],
+      [648, 20, 'Location'],
+      [46, 60, 'CSE 12'],
+      [181, 60, 'CSE 30'],
+      [328, 60, 'MWF'],
+      [418, 60, '9:20 AM - 10:25 AM'],
+      [644, 60, 'Oakes 105'],
+      [50, 100, 'HIS 2'],
+      [181, 100, 'HIS 10'],
+      [324, 100, 'TuTh'],
+      [422, 100, '1:30 PM - 3:05 PM'],
+      [652, 100, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|Oakes 105|', 'HIS 10|13|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'a title in capitals on three lines, with the word ART',
+    cells: [
+      [20, 20, 'Course'],
+      [200, 20, 'Days'],
+      [300, 20, 'Time'],
+      [500, 20, 'Location'],
+      [20, 60, 'HAVC 10'],
+      [200, 60, 'MWF'],
+      [300, 60, '9:20 AM - 10:25 AM'],
+      [500, 60, 'Oakes 105'],
+      [20, 86, 'INTRO TO'],
+      [20, 112, 'ART'],
+      [20, 138, 'HISTORY'],
+      [20, 190, 'CSE 30'],
+      [200, 190, 'TuTh'],
+      [300, 190, '1:30 PM - 3:05 PM'],
+      [500, 190, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['HAVC 10|024|09:20|10:25|Oakes 105|', 'CSE 30|13|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+  {
+    name: 'LEC above 01 below each course',
+    cells: [
+      [20, 20, 'Course'],
+      [200, 20, 'Days'],
+      [300, 20, 'Time'],
+      [500, 20, 'Location'],
+      [20, 60, 'CSE 30'],
+      [200, 60, 'MWF'],
+      [300, 60, '9:20 AM - 10:25 AM'],
+      [500, 60, 'Oakes 105'],
+      [20, 86, 'LEC'],
+      [20, 112, '01'],
+      [20, 160, 'HIS 10'],
+      [20, 186, 'LEC'],
+      [20, 212, '02'],
+      [200, 160, 'TuTh'],
+      [300, 160, '1:30 PM - 3:05 PM'],
+      [500, 160, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|Oakes 105|', 'HIS 10|13|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+  {
+    name: 'course codes on two lines of a narrow column, with the number on the line of the time',
+    cells: [
+      [20, 20, 'Course'],
+      [120, 20, 'Days'],
+      [220, 20, 'Time'],
+      [420, 20, 'Location'],
+      [20, 60, 'MATH'],
+      [20, 86, '19A'],
+      [120, 86, 'MWF'],
+      [220, 86, '9:20 AM - 10:25 AM'],
+      [420, 86, 'Oakes 105'],
+      [20, 130, 'CHEM'],
+      [20, 156, '1B'],
+      [120, 156, 'TuTh'],
+      [220, 156, '1:30 PM - 3:05 PM'],
+      [420, 156, 'ISB 221'],
+      [20, 200, 'LIT 1'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['MATH 19A|024|09:20|10:25|Oakes 105|', 'CHEM 1B|13|13:30|15:05|ISB 221|', 'LIT 1|||||noDays,noRoom,noTime'],
+    notes: [],
+  },
+  {
+    name: 'the word ART on the line of a meeting, below its course and above a row number',
+    cells: [
+      [44, 20, 'Course'],
+      [240, 20, 'Days'],
+      [340, 20, 'Time'],
+      [540, 20, 'Location'],
+      [20, 60, '1'],
+      [44, 60, 'HAVC 10'],
+      [44, 86, 'ART'],
+      [240, 86, 'MWF'],
+      [340, 86, '9:20 AM - 10:25 AM'],
+      [540, 86, 'Oakes 105'],
+      [20, 122, '2'],
+      [44, 122, 'CSE 30'],
+      [240, 122, 'TuTh'],
+      [340, 122, '1:30 PM - 3:05 PM'],
+      [540, 122, 'ISB 221'],
+      [20, 158, '3'],
+      [44, 158, 'HIS 10'],
+      [240, 158, 'MW'],
+      [340, 158, '3:20 PM - 4:55 PM'],
+      [540, 158, 'Soc Sci 1 110'],
+    ],
+    width: 8,
+    height: 20,
+    page: [900, 300],
+    rows: ['HAVC 10|024|09:20|10:25|Oakes 105|', 'CSE 30|13|13:30|15:05|ISB 221|', 'HIS 10|02|15:20|16:55|Soc Sci 1 110|'],
+    notes: [],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'a bookmark with a course below the address of the browser',
+    cells: [
+      [60, 12, 'MyUCSC'],
+      [400, 12, 'Inbox'],
+      [120, 48, 'my.ucsc.edu/psc/csprd'],
+      [40, 80, 'CSE 101 Notes'],
+      [260, 80, 'Canvas'],
+      [400, 80, 'Gmail'],
+      [40, 130, 'Class Nbr'],
+      [150, 130, 'Section'],
+      [250, 130, 'Component'],
+      [370, 130, 'Days & Times'],
+      [600, 130, 'Room'],
+      [40, 162, '12345'],
+      [150, 162, '01'],
+      [250, 162, 'Lecture'],
+      [370, 162, 'MoWeFr 9:20AM - 10:25AM'],
+      [600, 162, 'Oakes Acad 105'],
+      [40, 220, 'HIS 10 - World History'],
+      [40, 260, 'Class Nbr'],
+      [150, 260, 'Section'],
+      [250, 260, 'Component'],
+      [370, 260, 'Days & Times'],
+      [600, 260, 'Room'],
+      [40, 292, '23456'],
+      [150, 292, '02'],
+      [250, 292, 'Lecture'],
+      [370, 292, 'TuTh 1:30PM - 3:05PM'],
+      [600, 292, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [1200, 700],
+    rows: ['|024|09:20|10:25|Oakes Acad 105|noCourse', 'HIS 10|13|13:30|15:05|ISB 221|'],
+    notes: ["Couldn't read everything about CSE 101."],
+  },
+  {
+    name: 'titles in the centre above each table, alone on their lines',
+    cells: [
+      [420, 60, 'CSE 30 - Programming'],
+      [100, 100, 'Class Nbr'],
+      [210, 100, 'Section'],
+      [310, 100, 'Component'],
+      [430, 100, 'Days & Times'],
+      [660, 100, 'Room'],
+      [100, 132, '12345'],
+      [210, 132, '01'],
+      [310, 132, 'Lecture'],
+      [430, 132, 'MoWeFr 9:20AM - 10:25AM'],
+      [660, 132, 'Oakes Acad 105'],
+      [420, 200, 'HIS 10 - World History'],
+      [100, 240, 'Class Nbr'],
+      [210, 240, 'Section'],
+      [310, 240, 'Component'],
+      [430, 240, 'Days & Times'],
+      [660, 240, 'Room'],
+      [100, 272, '23456'],
+      [210, 272, '02'],
+      [310, 272, 'Lecture'],
+      [430, 272, 'TuTh 1:30PM - 3:05PM'],
+      [660, 272, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [1200, 700],
+    rows: ['CSE 30|024|09:20|10:25|Oakes Acad 105|', 'HIS 10|13|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+  {
+    name: 'a title far right of the table, on a line with other words',
+    cells: [
+      [60, 60, 'MyUCSC'],
+      [480, 60, 'CSE 101 - Google Docs'],
+      [200, 120, 'Class Nbr'],
+      [310, 120, 'Section'],
+      [410, 120, 'Component'],
+      [530, 120, 'Days & Times'],
+      [760, 120, 'Room'],
+      [200, 152, '12345'],
+      [310, 152, '01'],
+      [410, 152, 'Lecture'],
+      [530, 152, 'MoWeFr 9:20AM - 10:25AM'],
+      [760, 152, 'Oakes Acad 105'],
+      [200, 220, 'HIS 10 - World History'],
+      [200, 260, 'Class Nbr'],
+      [310, 260, 'Section'],
+      [410, 260, 'Component'],
+      [530, 260, 'Days & Times'],
+      [760, 260, 'Room'],
+      [200, 292, '23456'],
+      [310, 292, '02'],
+      [410, 292, 'Lecture'],
+      [530, 292, 'TuTh 1:30PM - 3:05PM'],
+      [760, 292, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [1200, 700],
+    rows: ['|024|09:20|10:25|Oakes Acad 105|noCourse', 'HIS 10|13|13:30|15:05|ISB 221|'],
+    notes: ["Couldn't read everything about CSE 101."],
+  },
+  {
+    name: 'a list with the menu of the enrollment page beside it',
+    cells: [
+      [440, 162.8, 'CSE 30 - Prog Abs: Python'],
+      [556, 212.8, 'Days & Times'],
+      [436, 213.5, 'Section'],
+      [876, 213.5, 'Room'],
+      [1136, 213.5, 'Instructor'],
+      [876, 251.2, 'J Baskin Engr 152'],
+      [556, 251.9, 'MoWeFr 9:20AM - 10:25AM'],
+      [1136, 251.9, 'Staff'],
+      [56, 314.8, 'Enrollment: Drop Classes'],
+      [440, 324.3, 'MATH 19A - Calculus'],
+      [556, 373.6, 'Days & Times'],
+      [436, 374.3, 'Section'],
+      [876, 374.3, 'Room'],
+      [56, 383.5, 'Enrollment: Edit a Class'],
+    ],
+    width: 12.2,
+    height: 25,
+    page: [1305, 673],
+    rows: ['CSE 30|024|09:20|10:25|J Baskin Engr 152|', 'CSE 30|||||noDays,noRoom,noTime'],
+    notes: ["Couldn't read everything about MATH 19A."],
+  },
+  {
+    name: 'a browser tab with a course directly above the first column',
+    cells: [
+      [200, 12, 'CSE 101 - Google Docs'],
+      [460, 12, 'MyUCSC'],
+      [120, 48, 'my.ucsc.edu/psc/csprd/EMPLOYEE/SA/c/SSR_STUDENT'],
+      [200, 120, 'Class Nbr'],
+      [310, 120, 'Section'],
+      [410, 120, 'Component'],
+      [530, 120, 'Days & Times'],
+      [760, 120, 'Room'],
+      [200, 152, '12345'],
+      [310, 152, '01'],
+      [410, 152, 'Lecture'],
+      [530, 152, 'MoWeFr 9:20AM - 10:25AM'],
+      [760, 152, 'Oakes Acad 105'],
+      [200, 220, 'HIS 10 - World History'],
+      [200, 260, 'Class Nbr'],
+      [310, 260, 'Section'],
+      [410, 260, 'Component'],
+      [530, 260, 'Days & Times'],
+      [760, 260, 'Room'],
+      [200, 292, '23456'],
+      [310, 292, '02'],
+      [410, 292, 'Lecture'],
+      [530, 292, 'TuTh 1:30PM - 3:05PM'],
+      [760, 292, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [1200, 700],
+    rows: ['|024|09:20|10:25|Oakes Acad 105|noCourse', 'HIS 10|13|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+  {
+    name: 'a title behind a word of the menu, at the left edge of the table',
+    cells: [
+      [20, 60, 'Enroll'],
+      [20, 100, 'Class Schedule'],
+      [20, 140, 'Academics'],
+      [260, 60, 'CSE 30 - Programming'],
+      [260, 100, 'Class Nbr'],
+      [370, 100, 'Component'],
+      [490, 100, 'Days & Times'],
+      [720, 100, 'Room'],
+      [260, 132, '12345'],
+      [370, 132, 'Lecture'],
+      [490, 132, 'MoWeFr 9:20AM - 10:25AM'],
+      [720, 132, 'Oakes Acad 105'],
+    ],
+    width: 8,
+    height: 20,
+    page: [1200, 700],
+    rows: ['CSE 30|024|09:20|10:25|Oakes Acad 105|'],
+    notes: [],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'a list with no section column beside the menu of the enrollment page',
+    cells: [
+      [440, 336.3, 'MATH 19A - Calculus'],
+      [436, 386.3, 'Days & Times'],
+      [756, 386.3, 'Room'],
+      [56, 387.1, 'Enrollment: Edit a Class'],
+      [56, 523.1, 'Enrollment Shopping Cart'],
+      [440, 529.5, 'HIS 10 - US History'],
+      [436, 617.9, 'TuTh 3:20PM - 4:55PM'],
+      [756, 617.9, 'Humanities 1 202'],
+    ],
+    width: 12.2,
+    height: 23,
+    page: [1504, 732],
+    rows: ['HIS 10|13|15:20|16:55|Humanities 1 202|'],
+    notes: ["Couldn't read everything about MATH 19A."],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'a class with its meeting above the first headings',
+    cells: [
+      [22, 16, 'LIT 1-01'],
+      [222, 16, 'TuTh 9:50AM'],
+      [222, 160.7, 'Description'],
+      [462, 160.7, 'Days/Times'],
+      [22, 161.4, 'Class'],
+      [22, 211.9, 'BIOL 20A-01'],
+    ],
+    width: 11.2,
+    height: 23,
+    page: [1172, 518],
+    rows: ['BIOL 20A|||||noDays,noRoom,noTime'],
+    notes: ["Couldn't read everything about LIT 1."],
+  },
+  {
+    name: 'a day and a clock left of a course above the headings',
+    cells: [
+      [20, 20, 'Mon 9:00 AM'],
+      [200, 20, 'LIT 1 quiz'],
+      [20, 70, 'Course'],
+      [200, 70, 'Days'],
+      [300, 70, 'Time'],
+      [500, 70, 'Location'],
+      [20, 110, 'CSE 30'],
+      [200, 110, 'MWF'],
+      [300, 110, '9:20 AM - 10:25 AM'],
+      [500, 110, 'Oakes 105'],
+      [20, 150, 'HIS 10'],
+      [200, 150, 'TuTh'],
+      [300, 150, '1:30 PM - 3:05 PM'],
+      [500, 150, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|Oakes 105|', 'HIS 10|13|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+  {
+    name: 'courses and a clock with no days above the headings',
+    cells: [
+      [24, 23.8, 'CSE 30'],
+      [240, 23.8, '9:20 AM'],
+      [600, 23.8, 'HIS 10'],
+      [226, 147, 'Days'],
+      [26, 147.8, 'Course'],
+      [696, 147.8, 'Location'],
+      [26, 200.9, 'CSE 30'],
+    ],
+    width: 13.5,
+    height: 28,
+    page: [1174, 341],
+    rows: ['CSE 30|||||noDays,noRoom,noTime'],
+    notes: [],
+  },
+  {
+    name: 'a course above the headings and a meeting on a line further down',
+    cells: [
+      [20, 20, 'CSE 101 study group'],
+      [300, 110, 'Office hours: Mon 2:00 PM'],
+      [20, 170, 'Course'],
+      [200, 170, 'Days'],
+      [300, 170, 'Time'],
+      [500, 170, 'Location'],
+      [20, 210, 'CSE 30'],
+      [200, 210, 'MWF'],
+      [300, 210, '9:20 AM - 10:25 AM'],
+      [500, 210, 'Oakes 105'],
+      [20, 250, 'HIS 10'],
+      [200, 250, 'TuTh'],
+      [300, 250, '1:30 PM - 3:05 PM'],
+      [500, 250, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|Oakes 105|', 'HIS 10|13|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+  {
+    name: 'a sentence with a course and a day above the headings',
+    cells: [
+      [20, 20, 'LIT 1 is not offered on Friday'],
+      [20, 70, 'Course'],
+      [200, 70, 'Days'],
+      [300, 70, 'Time'],
+      [500, 70, 'Location'],
+      [20, 110, 'CSE 30'],
+      [200, 110, 'MWF'],
+      [300, 110, '9:20 AM - 10:25 AM'],
+      [500, 110, 'Oakes 105'],
+      [20, 150, 'HIS 10'],
+      [200, 150, 'TuTh'],
+      [300, 150, '1:30 PM - 3:05 PM'],
+      [500, 150, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|Oakes 105|', 'HIS 10|13|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+  {
+    name: 'two classes above the first headings, one of them with a meeting',
+    cells: [
+      [22, 7.7, 'CSE 30-01'],
+      [22, 88, 'LIT 1-01'],
+      [222, 88, 'TuTh 9:50AM'],
+      [222, 232.7, 'Description'],
+      [462, 232.7, 'Days/Times'],
+      [22, 233.4, 'Class'],
+      [22, 283.9, 'BIOL 20A-01'],
+    ],
+    width: 11.1,
+    height: 23,
+    page: [1172, 590],
+    rows: ['BIOL 20A|||||noDays,noRoom,noTime'],
+    notes: ["Couldn't read everything about CSE 30, LIT 1."],
+  },
+  {
+    name: 'a class above the headings with a wide gap in its code',
+    cells: [
+      [20, 20, 'LIT'],
+      [58, 20, '1-01'],
+      [160, 20, 'TuTh 9:50AM'],
+      [160, 46, '- 11:25AM'],
+      [340, 20, 'Humanities 1 202'],
+      [20, 100, 'Class'],
+      [160, 100, 'Description'],
+      [340, 100, 'Days/Times'],
+      [580, 100, 'Room'],
+      [20, 140, 'HIS 10-01'],
+      [160, 140, 'World History'],
+      [340, 140, 'MoWe 1:20PM - 2:55PM'],
+      [580, 140, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [900, 300],
+    rows: ['HIS 10|02|13:20|14:55|ISB 221|'],
+    notes: ["Couldn't read everything about LIT 1."],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'the word LAB in capitals on the line of a meeting, below a class',
+    cells: [
+      [20, 20, 'Course'],
+      [200, 20, 'Days'],
+      [300, 20, 'Time'],
+      [500, 20, 'Location'],
+      [20, 60, 'CSE 30'],
+      [200, 60, 'MWF'],
+      [300, 60, '9:20 AM - 10:25 AM'],
+      [500, 60, 'Oakes 105'],
+      [20, 100, 'CHEM 1A'],
+      [20, 156, 'LAB'],
+      [200, 156, 'TuTh'],
+      [300, 156, '1:30 PM - 3:05 PM'],
+      [500, 156, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|Oakes 105|', 'CHEM 1A|||||noDays,noRoom,noTime', '|13|13:30|15:05|ISB 221|noCourse'],
+    notes: [],
+  },
+  {
+    name: 'the time of a class far below its code, on the last line of its name',
+    cells: [
+      [33.7, 26.3, 'Course'],
+      [259.7, 26.3, 'Section'],
+      [365.7, 26.3, 'Days'],
+      [33.7, 107.9, 'ECON 1: Introductory'],
+      [365.7, 135.1, 'MWF'],
+      [491.7, 135.1, '10:40 AM - 11:45 AM'],
+      [33.7, 162.3, 'WRIT 2: Rhetoric and'],
+      [365.7, 189.5, 'TuTh'],
+      [491.7, 189.5, '5:20 PM - 6:55 PM'],
+      [717.7, 189.5, 'Oakes 105'],
+      [33.7, 216.7, 'MATH 19A: Calculus for'],
+      [33.7, 271.1, 'and Mathematics'],
+      [365.7, 271.1, 'TuTh'],
+      [491.7, 271.1, '11:40 AM - 1:15 PM'],
+    ],
+    width: 9.7,
+    height: 15,
+    page: [951, 404],
+    rows: ['ECON 1|024|10:40|11:45||noRoom', 'WRIT 2|13|17:20|18:55|Oakes 105|', 'MATH 19A|13|11:40|13:15||noRoom'],
+    notes: [],
+  },
+  {
+    name: 'a line with a word and days below a class that has its meeting',
+    cells: [
+      [40.2, 32.6, 'Course'],
+      [213, 32.6, 'Days'],
+      [385.8, 32.6, 'Time'],
+      [558.6, 32.6, 'Location'],
+      [40.2, 311.4, 'HAVC 10'],
+      [213, 311.4, 'F'],
+      [385.8, 311.4, '8:00 AM - 9:05'],
+      [558.6, 311.4, 'Porter Acad 144'],
+      [40.2, 388.6, 'Work'],
+      [213, 388.6, 'MWF'],
+    ],
+    width: 11,
+    height: 22,
+    page: [765, 500],
+    rows: ['HAVC 10|4|08:00|09:05|Porter Acad 144|'],
+    notes: ['Couldn\'t read a row starting "Work MWF".'],
+  },
+  {
+    name: 'long course names on two and three lines, with the time on the last line',
+    cells: [
+      [20, 20, 'Course'],
+      [260, 20, 'Days'],
+      [340, 20, 'Time'],
+      [540, 20, 'Location'],
+      [20, 48, 'CSE 30 Programming'],
+      [20, 76, 'Abstractions: Python'],
+      [260, 76, 'MWF'],
+      [340, 76, '9:20 AM - 10:25 AM'],
+      [540, 76, 'ISB 221'],
+      [20, 104, 'MATH 19A Calculus for'],
+      [20, 132, 'Science, Engineering,'],
+      [20, 160, 'and Mathematics'],
+      [260, 160, 'TuTh'],
+      [340, 160, '11:40 AM - 1:15 PM'],
+      [540, 160, 'Kresge Acad 3201'],
+      [20, 188, 'LIT 1 Literary'],
+      [20, 216, 'Interpretation'],
+      [260, 216, 'MW'],
+      [340, 216, '3:20 PM - 4:55 PM'],
+      [540, 216, 'Soc Sci 1 110'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|ISB 221|', 'MATH 19A|13|11:40|13:15|Kresge Acad 3201|', 'LIT 1|02|15:20|16:55|Soc Sci 1 110|'],
+    notes: [],
+  },
+  {
+    name: 'a line of office hours with a clock below a class with no meeting',
+    cells: [
+      [20, 20, 'Course'],
+      [200, 20, 'Days'],
+      [300, 20, 'Time'],
+      [500, 20, 'Location'],
+      [20, 60, 'CSE 30'],
+      [200, 60, 'MWF'],
+      [300, 60, '9:20 AM - 10:25 AM'],
+      [500, 60, 'Oakes 105'],
+      [20, 100, 'HIS 10'],
+      [20, 156, 'Office hours: Mon 2:00 PM - 3:00 PM'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|Oakes 105|', 'HIS 10|||||noDays,noRoom,noTime', '|0|14:00|15:00||noCourse,noRoom'],
+    notes: [],
+  },
+  {
+    name: 'a word below another heading on the line of a meeting, below a class',
+    cells: [
+      [20, 20, 'Course'],
+      [140, 20, 'Grading'],
+      [240, 20, 'Days & Times'],
+      [440, 20, 'Room'],
+      [20, 60, 'HAVC 10'],
+      [140, 60, 'Letter'],
+      [240, 60, 'N/A'],
+      [440, 60, 'TBA'],
+      [20, 88, 'ECON'],
+      [20, 116, '113'],
+      [140, 116, 'Letter'],
+      [240, 116, 'M 8:00AM-9:00AM'],
+      [440, 116, 'Cowell 131'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['HAVC 10||||TBA|noDays,noTime', '|0|08:00|09:00|Cowell 131|noCourse'],
+    notes: [],
+  },
+  {
+    name: 'a class with no meeting above a class with its meeting on its own line',
+    cells: [
+      [136, 20, 'Course'],
+      [344, 20, 'Days'],
+      [494, 20, 'Time'],
+      [668, 20, 'Location'],
+      [80, 60, 'CSE 30 - Programming'],
+      [348, 60, 'MWF'],
+      [438, 60, '9:20 AM - 10:25 AM'],
+      [664, 60, 'Oakes 105'],
+      [72, 100, 'HIS 10 - World History'],
+      [88, 140, 'LIT 1 - Literature'],
+      [344, 140, 'TuTh'],
+      [442, 140, '1:30 PM - 3:05 PM'],
+      [672, 140, 'ISB 221'],
+    ],
+    width: 8,
+    height: 20,
+    page: [2048, 1400],
+    rows: ['CSE 30|024|09:20|10:25|Oakes 105|', 'HIS 10|||||noDays,noRoom,noTime', 'LIT 1|13|13:30|15:05|ISB 221|'],
+    notes: [],
+  },
+  {
+    name: 'a name on three lines above a name on two lines, each with the time on its last line',
+    cells: [
+      [20, 20, 'Course'],
+      [260, 20, 'Days'],
+      [340, 20, 'Time'],
+      [540, 20, 'Location'],
+      [20, 43, 'CSE 30 Programming'],
+      [20, 61, 'Abstractions: Python'],
+      [20, 79, 'for Engineers'],
+      [260, 79, 'MWF'],
+      [340, 79, '9:20 AM - 10:25 AM'],
+      [540, 79, 'ISB 221'],
+      [20, 102, 'MATH 19A Calculus for'],
+      [20, 120, 'Science, Engineering,'],
+      [260, 120, 'TuTh'],
+      [340, 120, '11:40 AM - 1:15 PM'],
+      [540, 120, 'Kresge Acad 3201'],
+    ],
+    width: 8,
+    height: 20,
+    page: [900, 163],
+    rows: ['CSE 30|024|09:20|10:25|ISB 221|', 'MATH 19A|13|11:40|13:15|Kresge Acad 3201|'],
+    notes: [],
+  },
+  {
+    name: 'a time alone on a line between two classes',
+    cells: [
+      [92.8, 33, 'Class'],
+      [270.8, 33, 'Email'],
+      [451, 33, 'Days'],
+      [792, 33, 'Location'],
+      [87.2, 81, 'HIS 10'],
+      [83.3, 143, 'CSE 30'],
+      [216.1, 143, 'sslug@ucsc.edu'],
+      [449.9, 143, 'MWF'],
+      [580.6, 129, '9:20 AM - 10:25'],
+      [794.2, 143, 'ISB 221'],
+    ],
+    width: 10.9,
+    height: 22,
+    page: [954, 391],
+    rows: ['HIS 10|||||noDays,noRoom,noTime', 'CSE 30|024|09:20|10:25|ISB 221|'],
+    notes: [],
+  },
+])('$name', checkPhoto)
+
+it.each<FullPhoto>([
+  {
+    name: 'a list of courses left of a table with one class',
+    cells: [
+      [276, 60, 'Course Name'],
+      [424, 60, 'Days'],
+      [794, 60, 'Room'],
+      [288, 132, 'MATH 19A'],
+      [424, 132, 'TuTh'],
+      [528, 132, '11:40 AM - 1:15 PM'],
+      [746, 132, 'Kresge Acad 3201'],
+      [16, 90, 'CSE 30'],
+      [16, 138, 'WRIT 2'],
+    ],
+    width: 8,
+    height: 18,
+    page: [934, 246],
+    rows: ['MATH 19A|13|11:40|13:15|Kresge Acad 3201|'],
+    notes: [],
+  },
+  {
+    name: 'a course left of a table whose lines with a time start with a course',
+    cells: [
+      [280, 60, 'Class'],
+      [424, 60, 'Days'],
+      [584, 60, 'Time'],
+      [778, 60, 'Location'],
+      [220, 96, 'MATH 19A'],
+      [500, 96, '11:40 AM - 1:15 PM'],
+      [220, 132, 'CSE 30'],
+      [400, 132, 'MWF'],
+      [500, 132, '9:20 AM - 10:25 AM'],
+      [720, 132, 'Oakes 105'],
+      [16, 92, 'MATH 19A'],
+    ],
+    width: 8,
+    height: 18,
+    page: [908, 298],
+    rows: ['MATH 19A||11:40|13:15||noDays,noRoom', 'CSE 30|024|09:20|10:25|Oakes 105|'],
+    notes: [],
+  },
+  {
+    name: 'a course left of a table with a second meeting of a class',
+    cells: [
+      [280, 60, 'Class'],
+      [424, 60, 'Days'],
+      [584, 60, 'Time'],
+      [778, 60, 'Location'],
+      [220, 96, 'MATH 19A'],
+      [500, 96, '11:40 AM - 1:15 PM'],
+      [220, 132, 'CSE 30'],
+      [400, 132, 'MWF'],
+      [500, 132, '9:20 AM - 10:25 AM'],
+      [720, 132, 'Oakes 105'],
+      [500, 168, '5:20 PM - 6:55 PM'],
+      [720, 168, 'ISB 221'],
+      [16, 92, 'MATH 19A'],
+    ],
+    width: 8,
+    height: 18,
+    page: [908, 298],
+    rows: ['MATH 19A||11:40|13:15||noDays,noRoom', 'CSE 30|024|09:20|10:25|Oakes 105|', 'CSE 30||17:20|18:55|ISB 221|guessedCourse,noDays'],
     notes: [],
   },
 ])('$name', checkPhoto)
