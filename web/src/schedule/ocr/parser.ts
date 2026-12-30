@@ -1,13 +1,26 @@
-import { closestComponent, cleanRoom, findComponent, findCourse, findDates, findDays, findLoneTime, findSection, findSectionAndComponent, findTimeRange, sectionOfCell } from './fields'
+import { closestComponent, cleanRoom, findComponent, findCourse, findDates, findDays, findLoneTime, findSection, findSectionAndComponent, findTimeRange, hasClock, isSubject, sectionOfCell } from './fields'
 import { CELL_BREAK, straighten, tokensOf, typicalHeight, visualLines, type Token } from './layout'
 import type { RecognizedText } from './recognized'
 import { readLines } from './blockReader'
 import { withSeparators } from './separators'
-import { readTables } from './tableReader'
+import { readTables, tabLine } from './tableReader'
 import { STRUCTURE_CERTAINTY, issueFactor, needsReview, type ColumnKind, type ParsedRow, type ParsedSchedule, type RawRow, type RowIssue } from './rows'
 
 /** A recognition confidence below this is the reader saying it wasn't sure of the words. */
 const UNSURE_BELOW = 0.45
+
+/** A room that has a number after this name, such as `Crown Classroom 208` or `Soc Sci 2 075`. */
+const NEEDS_NUMBER = /(?:\b(?:classroom|clrm|acad|engr|unit|annex)|\b(?:sci|engineering) [0-9])$/i
+
+/** Whether the time of a row has words of another row: a clock is left over, or a dash that is not between the two clocks. */
+function isMixed(text: string, range: { from: number; to: number } | null): boolean {
+  if (!range) return false
+  const rest = `${text.slice(0, range.from)} ${text.slice(range.to)}`
+  return hasClock(rest) || (/[-‐-―−]/.test(rest) && /^[0-9\s:.apm]+$/i.test(text.slice(range.from, range.to)))
+}
+
+/** Whether the days of a table go on with a word that is no day, such as `Mo,wWe`. An `AM,` can be before them. */
+const isCut = (text: string, days: { from: number; to: number }) => /[a-ln-z]\s?[,/&]\s?$/i.test(text.slice(0, days.from)) || /^\s?[,/&]\s?[a-z]/i.test(text.slice(days.to))
 
 /** Reads the fields of one class from the text of its cells, or null if nothing in it looks like a class. */
 export function buildRow(raw: RawRow): ParsedRow | null {
@@ -20,7 +33,7 @@ export function buildRow(raw: RawRow): ParsedRow | null {
 
   let timeText = raw.cells.get('daysTimes') ?? ''
   if (!timeText) timeText = raw.cells.get('times') ?? ''
-  if (!timeText && (cell('start') || cell('end'))) timeText = `${cell('start')} - ${cell('end')}`
+  if (!timeText) timeText = [cell('start'), cell('end')].filter(Boolean).join(' - ')
   const range = findTimeRange(timeText)
   const loneStart = range ? null : (findLoneTime(timeText)?.time ?? null)
   if (!range) issues.add('noTime')
@@ -30,7 +43,7 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   const daysCell = cell('days')
   const daysMatch = daysCell ? findDays(daysCell) : findDays(timeText, range?.from ?? null)
   if (!daysMatch) issues.add('noDays')
-  else if (daysMatch.certainty === 'guessed') issues.add('guessedDays')
+  else if (raw.guessedDays || raw.checkDays?.(daysMatch.days) || daysMatch.certainty === 'guessed' || (raw.structure === 'table' && isCut(daysCell || timeText, daysMatch))) issues.add('guessedDays')
   else if (daysMatch.certainty === 'repaired') issues.add('correctedText')
 
   const courseText = cell('course')
@@ -68,13 +81,15 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   if (!section && course) section = /^\s*-\s*(\d{2}[A-Z]?)(?![0-9:])/.exec(courseText.slice(course.to))?.[1] ?? ''
 
   const room = cleanRoom(cell('room'))
+  // a footer can have one of these too
+  if (raw.withoutClass && [daysMatch, range, room.length > 2].filter(Boolean).length < 2) return null
   if (!room) issues.add('noRoom')
 
   const dates = findDates(cell('dates'))
   if (dates.length < 2) issues.add('noDates')
 
   const lowest = raw.tokens.reduce((m, t) => Math.min(m, t.confidence), 1)
-  if (lowest < UNSURE_BELOW || raw.guessedRoom) issues.add('unsureText')
+  if (lowest < UNSURE_BELOW || raw.displacedTime || raw.guessedRoom || NEEDS_NUMBER.test(room) || (raw.structure === 'table' && isMixed(timeText, range))) issues.add('unsureText')
 
   let confidence = STRUCTURE_CERTAINTY[raw.structure]
   for (const issue of issues) confidence *= issueFactor(issue)
@@ -95,7 +110,8 @@ export function buildRow(raw: RawRow): ParsedRow | null {
 }
 
 const loose = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
-// A row whose days were not read is not known to repeat one that has days, so both stay.
+// A row whose days were not read is not known to repeat one that has days, so both stay. Without a course, rows on
+// different days can be two classes.
 const sameClass = (r: ParsedRow) => [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate, r.days.length > 0].join('|')
 
 /** A class read twice is kept once, and a class listed with one row for each day is one class on several days. */
@@ -110,7 +126,7 @@ function mergeRepeats(rows: ParsedRow[], notes: string[]): ParsedRow[] {
     }
     const other = merged[i]
     if (row.days.every((d) => other.days.includes(d))) repeats++
-    else if (row.days.every((d) => !other.days.includes(d))) {
+    else if (row.course && row.days.every((d) => !other.days.includes(d))) {
       merged[i] = { ...other, days: [...other.days, ...row.days].sort((a, b) => a - b), confidence: Math.min(other.confidence, row.confidence), issues: new Set([...other.issues, ...row.issues]) }
     } else merged.push(row)
   }
@@ -130,6 +146,9 @@ const shared = (r: ParsedRow, was: ParsedRow) =>
     was.startDate === null || (r.startDate === was.startDate && r.endDate === was.endDate),
   ].filter(Boolean).length
 
+/** How many rows have days or a time. In a tilted photo a class can lose them to a row of its own. */
+const timed = ({ rows }: ParsedSchedule) => rows.filter((r) => r.days.length > 0 || r.start !== null).length
+
 /**
  * Uses the reading of the level words if it finds as many classes. No class of the other reading disappears, and one that is
  * complete there does not change without a mark. If the lines do not clearly show the slope, a class that only leveling
@@ -137,7 +156,7 @@ const shared = (r: ParsedRow, was: ParsedRow) =>
  */
 function settle(plain: ParsedSchedule, level: ParsedSchedule, clear: boolean): ParsedSchedule {
   const complete = plain.rows.filter((r) => !needsReview(r))
-  if (level.rows.length < plain.rows.length || level.rows.filter((r) => !needsReview(r)).length < complete.length) return plain
+  if (timed(level) < timed(plain) || level.rows.filter((r) => !needsReview(r)).length < complete.length) return plain
 
   const rows = [...level.rows]
   const open = new Set(rows.keys())
@@ -161,22 +180,67 @@ function settle(plain: ParsedSchedule, level: ParsedSchedule, clear: boolean): P
   return { ...level, rows: [...rows, ...plain.rows.filter((was) => !found(was))] }
 }
 
+const courses = (rows: RawRow[]) => rows.filter((row) => buildRow(row)?.course).length
+
 /** Turns text recognized in a picture of a class schedule into the classes it shows, each with how sure the reading is. */
 export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   const words = tokensOf(reading)
   if (!words.length) return { rows: [], notes: [], problem: 'noText' }
   const plain = readClasses(words)
   const level = straighten(words)
-  return level ? settle(plain, readClasses(level.words), level.clear) : plain
+  const result = level ? settle(plain, readClasses(level.words), level.clear) : plain
+  // Check the final room after leveling so the two readings still compare independently.
+  const joinedRooms = /\b[A-Z]?\d{3,4}\s+[A-Za-z].*\b[A-Z]?\d{3,4}$/i
+  return { ...result, rows: result.rows.map((r) => joinedRooms.test(r.location ?? '') ? ask(r) : r) }
+}
+
+function noteMissing(lines: ReturnType<typeof visualLines>, h: number, rows: ParsedRow[], notes: string[], allowed?: Set<Token>) {
+  if (!rows.length) return
+  const missing = new Set<string>()
+  const tabs = tabLine(lines, h)
+  for (const line of lines) {
+    if (line === tabs) continue
+    const { tokens } = line
+    for (const [i, t] of tokens.entries()) {
+      if (allowed && !allowed.has(t)) continue
+      const before = tokens[i - 1]
+      if (before && t.left - before.right <= 1.2 * h && /[a-z]{2}/i.test(before.text)) continue
+      const text = [t.text, tokens[i + 1]?.text].join(' ')
+      const course = findCourse(text)
+      if (!course || course.from !== 0 || course.certainty !== 'exact' || !isSubject(course.code)) continue
+      if (/ 0/.test(course.code) || hasClock(text) || (t.text === 'AM' && /\d$/.test(before?.text ?? ''))) continue
+      if (!rows.some((row) => row.course === course.code) && !notes.some((note) => note.includes(course.code))) missing.add(course.code)
+    }
+  }
+  if (missing.size) notes.push(`Couldn't read everything about ${[...missing].join(', ')}.`)
 }
 
 function readClasses(tokens: Token[]): ParsedSchedule {
   const h = typicalHeight(tokens)
   const lines = withSeparators(visualLines(tokens, h))
   const notes: string[] = []
-  let raw = readTables(lines, h, notes)
-  if (!raw.length) raw = readLines(lines, h, notes)
+  const courseWords = new Set(lines.flatMap((line) => line.tokens))
+  let raw = readTables(lines, h, notes, courseWords)
+  if (raw.every((row) => row.withoutClass)) {
+    const read = readLines(lines, h, notes)
+    if (courses(read) > courses(raw) || !raw.some(buildRow)) {
+      for (const line of lines) for (const token of line.tokens) courseWords.add(token)
+      const seen = new Set(read.flatMap((row) => row.tokens))
+      raw = [...read, ...raw.filter((row) => !row.tokens.some((t) => seen.has(t)))]
+    }
+  }
+  for (const [i, row] of raw.entries()) {
+    const next = raw[i + 1]
+    if (!next || buildRow(row) || hasClock(row.tokens.map((t) => t.text).join(' '))) continue
+    const parsed = buildRow(next)
+    if (parsed && !parsed.issues.has('noDays')) next.guessedDays = true
+  }
   const rows = raw.map(buildRow).filter((r): r is ParsedRow => r !== null)
+  for (const row of raw.filter((r) => !buildRow(r))) {
+    const text = row.tokens.map((t) => t.text).join(' ')
+    if (row.withoutClass || hasClock(text)) notes.push(`Couldn't read a row starting "${text.slice(0, 50)}".`)
+  }
   const merged = mergeRepeats(rows, notes)
+  noteMissing(lines, h, merged, notes, courseWords)
   return { rows: merged, notes, problem: merged.length ? null : 'noClasses' }
 }

@@ -393,6 +393,17 @@ const COURSE_CODE = /(?<![A-Za-z0-9])([A-Z][A-Z&]{1,4})\s?([0-9]{1,3}[A-Z]{0,2})
 const NUMBER_ENDING_IN_O = /^([0-9]{1,2})(O{1,2})$/
 const COURSE_CODE_MISREAD = /^\s*(?!FRI\b)([A-Z]{2,5}?)\s?([OIl]{1,3})(?![A-Za-z0-9])/
 
+// the subjects in UCSC's catalog and in the class search of 2025 to 2027
+const SUBJECTS = new Set(
+  (
+    'AM ANCS ANTH APLX ARBC ART ARTG ASTR BIOC BIOE BIOL BME CHEM CHIN CLNI CMMU CMPM COWL CRES CRSN CRWN CSE CSP CT DANM EART ECE ECON EDUC ENVS ESCI FIL FILM FMST FREN GAME GCH GERM GIST GRAD GREE HAVC HCI HEBR HIS HISC HTEC HUMN ITAL' +
+    ' JAPN JRLC JWST KRSG LAAD LALS LATN LGST LING LIT MATH MERR METX MSE MUSC NLP OAKS OCEA PBS PERS PHIL PHYE PHYS POLI PRTR PSYC PUNJ SCIC SOCD SOCY SPAN SPHS STAT STEV THEA TIM UCDC VAST WRIT YIDD'
+  ).split(' '),
+)
+
+/** Whether UCSC has the subject of a course code. */
+export const isSubject = (code: string) => SUBJECTS.has(code.split(' ')[0])
+
 /** The first course code in `text` (`CSE 101`, `MATH 19A`, `BME 160L`). */
 export function findCourse(text: string): CourseMatch | null {
   const m = COURSE_CODE.exec(text)
@@ -475,7 +486,7 @@ export function courseStatus(words: Iterable<string>): string {
     if (w.length < 4) continue
     if (w === 'wait' || w === 'waiting' || (w.length >= 8 && editDistance(w, 'waitlisted') <= 1)) return 'waitlisted'
     if (w.length >= 6 && editDistance(w, 'dropped') <= 1) return 'dropped'
-    if (w.length >= 6 && editDistance(w, 'enrolled') <= 2) return 'enrolled'
+    if (w !== 'enroll' && w.length >= 6 && editDistance(w, 'enrolled') <= 2) return 'enrolled'
   }
   return 'enrolled'
 }

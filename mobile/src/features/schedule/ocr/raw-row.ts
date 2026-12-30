@@ -23,9 +23,12 @@ export const structureCertainty: Record<Structure, number> = { table: 1.0, lines
 export class RawRow {
   readonly cells = new Map<ColumnKind, string>();
   readonly tokens: Token[] = [];
+  checkDays?: (days: readonly number[]) => boolean;
   guessedDays = false;
+  displacedTime = false;
   guessedCourse = false;
   guessedRoom = false;
+  withoutClass = false;
 
   constructor(readonly structure: Structure) {}
 }

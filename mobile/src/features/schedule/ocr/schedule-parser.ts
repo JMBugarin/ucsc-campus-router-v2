@@ -2,13 +2,16 @@ import { compareNum, dartSort } from '@/lib/dart/sort';
 import { dartToLowerCase } from '@/lib/dart/string';
 
 import { readLines } from './block-reader';
-import { findDays, findDaysWithLostF, type ReadDays } from './fields';
+import { findDays, findDaysWithLostF, hasClock, isSubject, findCourse, type ReadDays } from './fields';
 import { straighten, tokensOf, typicalHeight, visualLines, type Token } from './layout';
 import { needsReview, ParsedRow, ParsedSchedule, rowIssues, severityFactor } from './parsed-row';
+import { RawRow } from './raw-row';
 import { RecognizedText } from './recognized-text';
 import { buildRow } from './row-builder';
 import { withSeparators } from './separators';
-import { readTables } from './table-reader';
+import { readTables, tabLine } from './table-reader';
+
+const courses = (rows: RawRow[]) => rows.filter((row) => (buildRow(row)?.course ?? '') !== '').length;
 
 /** The classes in a picture of a schedule, from what the phone's text recognition read in it. */
 export function parseSchedule(reading: RecognizedText): ParsedSchedule {
@@ -16,18 +19,62 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   if (words.length === 0) return { rows: [], notes: [], problem: 'noText' };
   const plain = readClasses(words, reading.readsFAsE);
   const level = straighten(words);
-  return level === null ? plain : settle(plain, readClasses(level.words, reading.readsFAsE), level.clear);
+  const result = level === null ? plain : settle(plain, readClasses(level.words, reading.readsFAsE), level.clear);
+  // Check the final room after leveling so the two readings still compare independently.
+  const joinedRooms = /\b[A-Z]?\d{3,4}\s+[A-Za-z].*\b[A-Z]?\d{3,4}$/i;
+  return { ...result, rows: result.rows.map((r) => joinedRooms.test(r.location ?? '') ? ask(r) : r) };
+}
+
+function noteMissing(lines: ReturnType<typeof visualLines>, h: number, rows: ParsedRow[], notes: string[], allowed?: Set<Token>) {
+  if (!rows.length) return
+  const missing = new Set<string>()
+  const tabs = tabLine(lines, h);
+  for (const line of lines) {
+    if (line === tabs) continue;
+    const { tokens } = line;
+    for (const [i, t] of tokens.entries()) {
+      if (allowed && !allowed.has(t)) continue
+      const before = tokens[i - 1]
+      if (before && t.left - before.right <= 1.2 * h && /[a-z]{2}/i.test(before.text)) continue
+      const text = [t.text, tokens[i + 1]?.text].join(' ')
+      const course = findCourse(text)
+      if (!course || course.from !== 0 || course.certainty !== 'exact' || !isSubject(course.code)) continue
+      if (/ 0/.test(course.code) || hasClock(text) || (t.text === 'AM' && /\d$/.test(before?.text ?? ''))) continue
+      if (!rows.some((row) => row.course === course.code) && !notes.some((note) => note.includes(course.code))) missing.add(course.code)
+    }
+  }
+  if (missing.size) notes.push(`Couldn't read everything about ${[...missing].join(', ')}.`)
 }
 
 function readClasses(tokens: readonly Token[], readsFAsE: boolean): ParsedSchedule {
   const h = typicalHeight(tokens);
   const lines = withSeparators(visualLines(tokens, h));
   const notes: string[] = [];
-  let raw = readTables(lines, h, notes, readsFAsE);
-  if (raw.length === 0) raw = readLines(lines, h, notes, readsFAsE);
+  const courseWords = new Set(lines.flatMap((line) => line.tokens))
+  let raw = readTables(lines, h, notes, courseWords, readsFAsE);
+  if (raw.every((row) => row.withoutClass)) {
+    const read = readLines(lines, h, notes, readsFAsE);
+    if (courses(read) > courses(raw) || raw.every((row) => buildRow(row) === null)) {
+      for (const line of lines) for (const token of line.tokens) courseWords.add(token)
+      const seen = new Set(read.flatMap((row) => row.tokens));
+      raw = [...read, ...raw.filter((row) => !row.tokens.some((t) => seen.has(t)))];
+    }
+  }
+  for (const [i, row] of raw.entries()) {
+    const next = raw[i + 1];
+    if (!next || buildRow(row) || hasClock(row.tokens.map((t) => t.text).join(' '))) continue;
+    const parsed = buildRow(next);
+    if (parsed && !parsed.issues.has('noDays')) next.guessedDays = true;
+  }
   const rowsWith = (readDays: ReadDays) => raw.map((r) => buildRow(r, readDays)).filter((r): r is ParsedRow => r !== null);
-  const rows = rowsWith(readsFAsE ? withLostF(rowsWith) : findDays);
+  const readDays = readsFAsE ? withLostF(rowsWith) : findDays;
+  const rows = rowsWith(readDays);
+  for (const row of raw.filter((r) => buildRow(r, readDays) === null)) {
+    const text = row.tokens.map((t) => t.text).join(' ');
+    if (row.withoutClass || hasClock(text)) notes.push(`Couldn't read a row starting "${text.substring(0, 50)}".`);
+  }
   const merged = mergeRepeats(rows, notes, readsFAsE);
+  noteMissing(lines, h, merged, notes, courseWords)
   return { rows: merged, notes, problem: merged.length === 0 ? 'noClasses' : null };
 }
 
@@ -47,7 +94,8 @@ const loose = (text: string) => dartToLowerCase(text).replace(/[^a-z0-9]/g, '');
 
 const dartString = (v: string | null) => (v === null ? 'null' : v);
 
-// A row whose days were not read is not known to repeat one that has days, so both stay.
+// A row whose days were not read is not known to repeat one that has days, so both stay. Without a course, rows on
+// different days can be two classes.
 const sameClass = (r: ParsedRow) =>
   [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate, `${r.days.length > 0}`].map(dartString).join('|');
 
@@ -66,7 +114,7 @@ function mergeRepeats(rows: ParsedRow[], notes: string[], readsFAsE: boolean): P
         merged[i] = { ...other, confidence: Math.min(other.confidence, row.confidence), issues: new Set([...other.issues, 'guessedDays']) };
       }
       repeats++;
-    } else if (row.days.every((d) => !other.days.includes(d))) {
+    } else if (row.course !== '' && row.days.every((d) => !other.days.includes(d))) {
       merged[i] = {
         ...other,
         days: dartSort([...other.days, ...row.days], compareNum),
@@ -96,6 +144,9 @@ const shared = (r: ParsedRow, was: ParsedRow) =>
     was.startDate === null || (r.startDate === was.startDate && r.endDate === was.endDate),
   ].filter(Boolean).length;
 
+/** How many rows have days or a time. In a tilted photo a class can lose them to a row of its own. */
+const timed = ({ rows }: ParsedSchedule) => rows.filter((r) => r.days.length > 0 || r.start !== null).length;
+
 /**
  * Uses the reading of the level words if it finds as many classes. No class of the other reading disappears, and one that is
  * complete there does not change without a mark. If the lines do not clearly show the slope, a class that only leveling
@@ -103,7 +154,7 @@ const shared = (r: ParsedRow, was: ParsedRow) =>
  */
 function settle(plain: ParsedSchedule, level: ParsedSchedule, clear: boolean): ParsedSchedule {
   const complete = plain.rows.filter((r) => !needsReview(r));
-  if (level.rows.length < plain.rows.length || level.rows.filter((r) => !needsReview(r)).length < complete.length) return plain;
+  if (timed(level) < timed(plain) || level.rows.filter((r) => !needsReview(r)).length < complete.length) return plain;
 
   const rows = [...level.rows];
   const open = new Set(rows.keys());

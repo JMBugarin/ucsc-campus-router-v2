@@ -43,6 +43,8 @@ If `- TBA` follows a time, it can refer to the instructor. The app looks on the 
 
 Day words beside each other are one list if they are in week order and written the same way, such as `M, W, F`, `Tu/Th` or `Mon • Wed`. The app also reads a list written in mixed ways, such as `Tues Th`, but asks you to check the days. For a range such as `M - F` it fills in the days between and asks too.
 
+In a table, the app checks the instructor heading and the gap to the surname before extending a list of days. It keeps the Friday in `M W F` but reads `M W` followed by `F Smith` under Instructor as Monday and Wednesday. If the initial could belong to either column, check the days.
+
 A name or a room that looks like days is left out of them, such as `SU, T.`, `E&MS B206`, `WE 120` or `R Carson Acad 240`. If leaving it out changes the days, as in `SU, T. M`, the app asks you to check.
 
 An F at the end of a day code often comes back as an E. `MWE` can only be `MWF`, so the app fills in Monday, Wednesday and Friday and asks you to check. ML Kit makes this mistake the most, so on Android the app also tries an F for the E in other day codes.
@@ -90,6 +92,61 @@ I also tried a rotated JPEG made from a card, both system pickers, cancel, save,
 
 [ML Kit collects usage data](https://developers.google.com/ml-kit/android-data-disclosure). I found no ML Kit switch to disable collection. The Android manifest removes Google DataTransport's backend discovery service and both upload schedulers across the app. On the emulator, recognition worked with Wi-Fi and mobile data off. DataTransport logged that the CCT backend was unregistered and its database held zero events. ML Kit still stored a local instance ID and attempted to log metrics. Android's own counters showed that a release build sent and received 0 bytes during two readings. I didn't capture the traffic or check other SDK versions.
 
+## Tables with narrow columns
+
+When the columns of a table are close together, text recognition often reads neighboring cells as one line. The app estimates where each word of that line starts, so a word can land under the next heading. That used to lose classes. The `113` of `ECON 113` went to the next column, the row had no course, and the app didn't say so.
+
+Now the end of a cell stays with the word before it. A course number stays with its subject, and a room number with its building. The first word of a cell can be far left of a centered heading. The app moves it to its column if the cell before it is complete and the gap after that cell is wide. A cell that stands under only one heading goes to that column as a whole, so the `F` of `F Smith` under `Instructor` is not a Friday.
+
+Some misread cells still look fine. The app asks about a class if its room ends where a number should follow, as in `Crown Classroom`, if a clock or a dash is left over beside its time, or if its days go on with a word that is no day, as in `Mo,wWe`.
+
+After assigning the words to rows, the app checks for unused days and times and for rows missing either field. When a nearby class gets its days or time from a different line, the app can ask you to check that class too.
+
+A row with days or a time whose course can't be read becomes a class to check. If only one of its days, time and room can be read, a note shows how the row starts. Its words no longer join the class above or below. A row without a course can also be a second meeting of the class above. The app fills in that course and asks you to check.
+
+A picture can start in the middle of a table. The app reads the rows above the first headings with the columns of the table below them and asks you to check the course.
+
+A table can have `Class` on the left and `Section` far to its right, with a title between them. The app took such a `Class` for a word of the menu beside a MyUCSC page, so you had to type every course. It now does that only if another heading names the courses.
+
+A sentence above a list can name columns too. `Room and time of each class can change before the start of the quarter` used to count as headings, and the classes below it were lost. It no longer does.
+
+These counts come from tables that I drew, not from photos. macOS Vision and Tesseract.js read them, and I didn't run them on either phone. The first set has 240 tables in six fonts. Eight more sets of 320 tables showed me other faults, and I fixed what I could. I drew the last set after I had finished the rules of that day. The rows marked `now` are from December 28. I added rules after that and haven't read these sets again. It has 16 fonts that no other set has, random column orders, and mostly new day and time formats.
+
+| Tables | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |
+| --- | --- | --- | --- | --- | --- | --- |
+| First set, 240 with 1,200 classes | Vision | before | 1,143 | 36 | 1 | 20 |
+| | | now | 1,184 | 15 | 1 | 0 |
+| | Tesseract | before | 1,137 | 60 | 3 | 0 |
+| | | now | 1,141 | 56 | 3 | 0 |
+| Last set, 320 with 1,629 classes | Vision | before | 686 | 704 | 62 | 177 |
+| | | now | 923 | 678 | 28 | 0 |
+| | Tesseract | before | 660 | 787 | 52 | 130 |
+| | | now | 771 | 811 | 44 | 3 |
+
+A class is right if its course, days, times and room match the drawing. A room that the campus data doesn't know counts as a warning, because the review screen marks it. A class without a room counts as no warning. Its card only says `No room`.
+
+What still goes wrong in the last set:
+
+- The app doesn't know two of its six day formats, `M-W-F` and `Mondays & Wednesdays`. With Vision's text, all 496 classes with them have a warning.
+- 47 of the 320 tables have centered headings. With Vision, none of their 236 classes was right before and 69 are now. In half of the others the room loses its first word, and the review screen says that it doesn't know the room.
+- 5 tables have `Class`, `Section` and `Type`. The app takes `Class` for the class numbers there, as on a MyUCSC page, so you have to type all 27 courses.
+- 17 of the 28 wrong classes that Vision's text gives without a warning have a misread course, such as `HAUC 10D` for `HAVC 10D`. 3 have a misread time.
+- The other 8 have a word behind the room that belongs to a column the app doesn't know, such as `Main` under `Campus`.
+- Tesseract misread the heading, the days and the time of one row, and the app still skips that row without a word. The other 2 missing classes are on the review screen with a warning. So much of them is misread that I couldn't match them to the drawing.
+
+The other layouts read as before. I drew the 12 pictures from [draw.py](../mobile/scripts/test-pictures/draw.py) in 16 fonts, and all 384 classes came out the same with both versions.
+
+## Checks without pictures
+
+I added more rules after December 28, for unusual headings, wrapped cells, menus and browser tabs. To check them I generated pages as words with positions, so text recognition had no part in these counts. They are from the web reader.
+
+| Pages | Classes | Before, wrong without a warning or missing | Now |
+| --- | --- | --- | --- |
+| 600 new pages | 2,360 | 450 | 355 |
+| 5,000 pages that I wrote the rules with | 17,847 | 3,759 | 648 |
+
+In the new pages no class got worse without a warning. In the other 5,000, 94 classes did. They were right, or had a warning, before.
+
 ## Earlier measurements on the iPhone
 
 These come from October 2026. The app was the Flutter app that this one replaced, and its reader ran on a Python server. The rules were ported twice since then, to Dart and to TypeScript, and give the same answers on the recorded readings.
@@ -118,7 +175,7 @@ A straight page can look sloped too, for example a week whose classes start late
 
 When the reader levels a page, it reads the page two times, without leveling and with it. No meeting of the first reading disappears. If a meeting is complete without leveling and leveling changes it, the app asks the student to check it. A meeting that only leveling finds needs a check too, unless the words inside the lines show at least 15% of the slope and too much of it to be chance.
 
-Nobody photographed the pages in these checks. They are invented MyUCSC pages, drawn digitally. The counts are meetings with the correct course, days, times, room and dates that needed no review. The last column has meetings that are also correct, but that the app asks the student to check. The mobile and web readers gave the same counts.
+Nobody photographed the pages in these checks. They are invented MyUCSC pages, drawn digitally. The counts are meetings with the correct course, days, times, room and dates that needed no review. The last column has meetings that are also correct, but that the app asks the student to check. The mobile and web readers gave the same counts. The counts after correction include the rules for tables with narrow columns. They are from December 28 and don't include later rules.
 
 First, macOS Vision read pages rotated in both directions:
 
@@ -127,10 +184,10 @@ First, macOS Vision read pages rotated in both directions:
 | 0° | 567 | 543 | 543 | 14 |
 | 0.5° | 1,134 | 1,101 | 1,102 | 22 |
 | 0.75° | 1,134 | 1,036 | 1,073 | 33 |
-| 1° | 1,134 | 625 | 942 | 162 |
-| 1.5° | 1,134 | 239 | 742 | 357 |
+| 1° | 1,134 | 625 | 943 | 161 |
+| 1.5° | 1,134 | 239 | 752 | 347 |
 
-On a separate set at 2°, the count rose from 1 to 138 of 488 meetings, and 310 more are correct but need a check.
+On a separate set at 2°, the count rose from 1 to 143 of 488 meetings, and 314 more are correct but need a check.
 
 Then a modelled camera, not a real one, viewed the drawn pages from the side. macOS Vision read these 960 pictures:
 
@@ -139,13 +196,13 @@ Then a modelled camera, not a real one, viewed the drawn pages from the side. ma
 | 0° | 382 | 367 | 367 | 8 |
 | 2° | 764 | 738 | 738 | 15 |
 | 3° | 764 | 742 | 743 | 6 |
-| 4° | 2,292 | 1,263 | 1,788 | 343 |
-| 6° | 764 | 392 | 624 | 106 |
-| 8° | 1,146 | 387 | 870 | 228 |
+| 4° | 2,292 | 1,263 | 1,796 | 337 |
+| 6° | 764 | 392 | 628 | 103 |
+| 8° | 1,146 | 387 | 907 | 192 |
 
-In some of the 4° and 8° pictures the camera is also tipped by 10° or rotated by 0.5°. Another 960 pictures have irregular camera positions, up to 11° to the side, 20° up or down and 2.3° rotated. Their count rose from 3,424 to 5,007 of 6,048 meetings, and 790 more need a check. Tesseract also read 160 of them. Its count rose from 609 to 787 of 1,008, and 171 more need a check. The modelled camera adds no blur, shadow or lens distortion, so a real photo can read worse. macOS Vision often gives level words on a page with a small tilt. The reader does not level such a page.
+In some of the 4° and 8° pictures the camera is also tipped by 10° or rotated by 0.5°. Another 960 pictures have irregular camera positions, up to 11° to the side, 20° up or down and 2.3° rotated. Their count rose from 3,424 to 5,074 of 6,048 meetings, and 728 more need a check. Tesseract also read 160 of them. Its count rose from 609 to 814 of 1,008, and 142 more need a check. The modelled camera adds no blur, shadow or lens distortion, so a real photo can read worse. macOS Vision often gives level words on a page with a small tilt. The reader does not level such a page.
 
-The correction also has a cost. In all these checks together, three meetings that were right before are not right now. Two lost their dates and one has a wrong room. The app asks the student to check all three. Other meetings can still be wrong or missing without a mark, so compare the list with your schedule.
+The correction also has a cost. In all these checks together, three meetings that were right before are not right now. Two lost their dates and one has a wrong room. The app asks the student to check all three. It also asks about three more that are still right. Other meetings can still be wrong or missing without a mark, so compare the list with your schedule.
 
 ## Repeating the six-class check
 

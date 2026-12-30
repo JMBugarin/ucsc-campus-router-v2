@@ -161,7 +161,7 @@ function wordsOver(text: string, tokens: Token[], unsure: boolean): Token[] {
       const [first, i] = own[0]
       const [last, j] = own[own.length - 1]
       const box = new Box(edge(first, i), Math.min(first.top, last.top), edge(last, j + 1), Math.max(first.bottom, last.bottom))
-      return new Token(word.replaceAll(IN_NAME, ' '), box, unsure ? 0 : Math.min(...own.map(([t]) => t.confidence)))
+      return new Token(word.replaceAll(IN_NAME, ' '), box, unsure ? 0 : Math.min(...own.map(([t]) => t.confidence)), first.line)
     })
 }
 

@@ -11,6 +11,7 @@ import {
   findSection,
   findSectionAndComponent,
   findTimeRange,
+  hasClock,
   type ReadDays,
   sectionOfCell,
 } from './fields';
@@ -20,13 +21,27 @@ import { ColumnKind, RawRow, structureCertainty } from './raw-row';
 
 const unsureBelow = 0.45;
 
+/** A room that has a number after this name, such as `Crown Classroom 208` or `Soc Sci 2 075`. */
+const needsNumber = /(?:\b(?:classroom|clrm|acad|engr|unit|annex)|\b(?:sci|engineering) [0-9])$/i;
+
+/** Whether the time of a row has words of another row: a clock is left over, or a dash that is not between the two clocks. */
+function isMixed(text: string, range: { from: number; to: number } | null): boolean {
+  if (range === null) return false;
+  const rest = `${text.slice(0, range.from)} ${text.slice(range.to)}`;
+  return hasClock(rest) || (/[-‐-―−]/.test(rest) && /^[0-9\s:.apm]+$/i.test(text.slice(range.from, range.to)));
+}
+
+/** Whether the days of a table go on with a word that is no day, such as `Mo,wWe`. An `AM,` can be before them. */
+const isCut = (text: string, days: { from: number; to: number }) =>
+  /[a-ln-z]\s?[,/&]\s?$/i.test(text.slice(0, days.from)) || /^\s?[,/&]\s?[a-z]/i.test(text.slice(days.to));
+
 /** A class from the cells of one row, with how sure the reading is, or null when the row has nothing of a class. */
 export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow | null {
   const cell = (kind: ColumnKind) => dartTrim((raw.cells.get(kind) ?? '').replaceAll(cellBreak, ' ').replace(/\s+/g, ' '));
   const issues = new Set<RowIssue>();
   let timeText = raw.cells.get('daysTimes') ?? '';
   if (timeText === '') timeText = raw.cells.get('times') ?? '';
-  if (timeText === '' && (cell('start') !== '' || cell('end') !== '')) timeText = `${cell('start')} - ${cell('end')}`;
+  if (timeText === '') timeText = [cell('start'), cell('end')].filter((clock) => clock !== '').join(' - ');
   const range = findTimeRange(timeText);
   const loneStart = range === null ? (findLoneTime(timeText)?.time ?? null) : null;
   if (range === null) issues.add('noTime');
@@ -34,9 +49,9 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   else if (range.certainty === 'repaired') issues.add('correctedText');
   const daysCell = cell('days');
   const daysMatch = daysCell !== '' ? readDays(daysCell) : readDays(timeText, range?.from ?? null);
-  if (raw.guessedDays) issues.add('guessedDays');
+  if (raw.guessedDays || (daysMatch && raw.checkDays?.(daysMatch.days))) issues.add('guessedDays');
   if (daysMatch === null) issues.add('noDays');
-  else if (daysMatch.certainty === 'guessed') issues.add('guessedDays');
+  else if (daysMatch.certainty === 'guessed' || (raw.structure === 'table' && isCut(daysCell || timeText, daysMatch))) issues.add('guessedDays');
   else if (daysMatch.certainty === 'repaired') issues.add('correctedText');
   const courseText = cell('course');
   const course = findCourse(courseText);
@@ -76,6 +91,8 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
     section = /^\s*-\s*(\d{2}[A-Z]?)(?![0-9:])/.exec(courseText.substring(course.to))?.[1] ?? '';
   }
   const room = cleanRoom(cell('room'));
+  // a footer can have one of these too
+  if (raw.withoutClass && [daysMatch !== null, range !== null, room.length > 2].filter(Boolean).length < 2) return null;
   if (room === '') issues.add('noRoom');
   const dates = findDates(cell('dates'));
   if (dates.length < 2) issues.add('noDates');
@@ -83,7 +100,7 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   for (const t of raw.tokens) {
     if (t.confidence < lowest) lowest = t.confidence;
   }
-  if (lowest < unsureBelow || raw.guessedRoom) issues.add('unsureText');
+  if (lowest < unsureBelow || raw.displacedTime || raw.guessedRoom || needsNumber.test(room) || (raw.structure === 'table' && isMixed(timeText, range))) issues.add('unsureText');
   let confidence = structureCertainty[raw.structure];
   for (const issue of issues) confidence *= severityFactor[rowIssues[issue].severity];
   return {

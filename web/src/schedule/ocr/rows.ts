@@ -12,9 +12,14 @@ export class RawRow {
   readonly cells = new Map<ColumnKind, string>()
   readonly tokens: Token[] = []
   /** the course was taken from the class before, because this one has none of its own */
+  displacedTime = false
+  checkDays?: (days: readonly number[]) => boolean
+  guessedDays = false
   guessedCourse = false
   /** the room can be the course line of the class below, which has none */
   guessedRoom = false
+  /** a row of a table that has days or a time, but no course or class number that could be read */
+  withoutClass = false
   constructor(readonly structure: Structure) {}
 }
 
