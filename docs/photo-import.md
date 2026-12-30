@@ -218,7 +218,8 @@ If a page gives no complete class, the app now looks for the names of days with 
 - Two events at the same time stand beside each other in one column. The app keeps their lines apart.
 - A block that the phone doesn't read leaves a day out. A class of about an hour is usually on three days, and one of an hour and a half on two. With fewer days the app asks you to check them.
 - The app also asks if the name of a day was not read, or if two blocks differ in one thing.
-- If the picture is cut inside its first or last day and only parts of the times are left there, the app asks about the days of every class.
+- If the picture ends inside Monday or Friday, the app asks about the days of every class.
+- If a class has a block on one more day but its time was not read, the app asks about its days.
 - If it can read the hours at the left but not the names of the days, you get the classes without days and add them yourself.
 
 On the website, Tesseract misses light text in dark boxes. If the first reading has no complete class, the website reads the picture again and decides for each part of it what is light and what is dark. It inverts a dark picture first, because Tesseract loses the light text otherwise.
@@ -257,9 +258,9 @@ I added more rules after December 28, for unusual headings, wrapped cells, menus
 | Pages | Classes | Before, wrong without a warning or missing | Now |
 | --- | --- | --- | --- |
 | 600 new pages | 2,360 | 450 | 39 |
-| 5,000 pages that I wrote the rules with | 17,847 | 3,759 | 434 |
+| 5,000 pages that I wrote the rules with | 17,847 | 3,759 | 413 |
 
-In the new pages no class got worse without a warning. In the other 5,000, 36 classes did, 24 of them in week views. They were right, or had a warning, before.
+In the new pages no class got worse without a warning. In the other 5,000, 21 classes did, 9 of them in week views. They were right, or had a warning, before.
 
 ## Earlier measurements on the iPhone
 
