@@ -7,6 +7,7 @@ import { withSeparators } from './separators';
 
 const dayCodes = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const hourOnly = /^\d{1,2}(?::00)? ?[ap]m$/i;
+const homework = /\b(?:hw|homework|due|quiz|exam|midterm|final|project|essay|paper|assignment|pset|problem set|study|reading)\s?\d*\b/i;
 const roomNumber = /^[A-Z]?\d{1,4}[A-Z]?$/;
 
 type Week = {
@@ -435,10 +436,10 @@ function singleWeek(tokens: readonly Token[], h: number, notes: string[], hasHou
     }
   }
   for (const row of rows) if (row.cells.has('days') && lost.has(codeOf(row))) row.guessedDays = true;
-  // a block of the class on one more day without its time, but not an all-day event above the hours
+  // a block of the class on one more day without its time, but not an all-day event above the hours or homework
   const timed = rows.filter(hasTime);
   const first = Math.min(...timed.flatMap((row) => row.tokens.map((t) => t.top))) - h;
-  for (const row of rows.filter((r) => !hasTime(r) && r.tokens[0]!.top > first)) {
+  for (const row of rows.filter((r) => !hasTime(r) && !homework.test(r.cells.get('course') ?? '') && r.tokens[0]!.top > first)) {
     const same = timed.filter((r) => codeOf(r) === codeOf(row));
     if (same.some((r) => r.cells.get('days') === row.cells.get('days'))) continue;
     for (const r of same) if (r.cells.has('days')) r.guessedDays = true;
