@@ -327,9 +327,12 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
     }
     const part = content.filter((t) => {
       if (t.top <= line.bottom) return false
-      if (!stacked) return t.box.centerY < bottom
       const index = Math.floor((t.box.centerX - left) / width)
       const here = (n: Name) => column(n[key]) === index
+      if (!stacked) {
+        const next = bands[i + 1]
+        return !next || t.box.centerY < bottom || (t.top <= next.line.bottom && !next.names.some(here))
+      }
       if (i && !labels.some(here)) return false
       return !bands.slice(i + 1).some((b) => b.line.top <= t.box.centerY && b.names.some(here))
     })
