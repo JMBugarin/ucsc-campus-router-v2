@@ -916,13 +916,29 @@ function readBand(
   // A separate cell such as Final must not extend the room. A heading over room numbers can.
   const roomColumn = columns.find((c) => c.kind === 'room')
   if (roomColumn) {
-    const numbers = region.flatMap((line) => parts(line, 0.6 * h))
+    const body = region.flatMap((line) => parts(line, 0.6 * h));
+    const hasTime = columns.some((c) => c.kind === 'start') ||
+      band.lines.some((line) => line.tokens.some((t) => /time|schedule/.test(wordOf(t))));
+    const hasDays = columns.some((c) => c.kind === 'days');
+    const numbers = body
       .filter((cell) => cell.length === 1 && roomNumber.test(cell[0]!.text))
     for (const cell of band.lines.flatMap((line) => parts(line, 0.6 * h))) {
       const left = cell[0]!.left
       const right = cell.at(-1)!.right
       if (left > roomColumn.left && cell.some((t) => !isHeaderWord(wordOf(t))) &&
-        !numbers.some((n) => n[0]!.left < right && n[0]!.right > left)) table.unknown.push({ left, right })
+        !numbers.some((n) => n[0]!.left < right && n[0]!.right > left)) {
+        const below = body.filter((part) => part[0]!.left < right && part.at(-1)!.right > left);
+        const meetings = below.filter((part) => {
+          if (!hasTime && hasClock(part[0]!.text)) return true;
+          if (hasDays) return false;
+          const text = part.map((t) => t.text).join(' ');
+          const days = findDays(text);
+          return days?.from === 0 && days.to === text.length;
+        });
+        if (below.length >= 2 && meetings.length * 2 >= below.length &&
+          !cell.some((t) => otherEvents.has(wordOf(t)) || wordOf(t) === 'oh')) continue;
+        table.unknown.push({ left, right });
+      }
     }
   }
   const classes = rowAnchors(region, table, byCourse);
