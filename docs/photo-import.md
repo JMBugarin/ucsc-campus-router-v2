@@ -1,6 +1,6 @@
 # Reading a schedule from a picture
 
-**Read a photo** on the Schedule tab takes a screenshot or photo of your schedule (a class page of MyUCSC, or a phone calendar or timetable app). The phone reads it itself, with Apple's Vision text recognition on an iPhone and ML Kit's bundled Latin text model on Android. The app then turns the text into classes. It is free and needs no account or key, and the reading itself works offline. The picture never leaves the phone, and neither does anything it read: the rooms are checked against the campus data bundled with the app.
+**Read a picture** on the Schedule tab takes a screenshot or photo of your schedule (a class page of MyUCSC, or a phone calendar or timetable app). The phone reads it itself, with Apple's Vision text recognition on an iPhone and ML Kit's bundled Latin text model on Android. The app then turns the text into classes. It is free and needs no account or key, and the reading itself works offline. The picture never leaves the phone, and neither does anything it read: the rooms are checked against the campus data bundled with the app.
 
 | Check your classes | Editing a class |
 |---|---|
@@ -158,7 +158,7 @@ MyUCSC repeats the headings for each course. If `Days & Times` is misread in one
 
 Text recognition can also misread most of a heading row if the first class stands close below it. The classes of that table then got the name of the course above, without a warning. The app now finds such a table by its title and uses the columns of the table next to it. I misread the headings of one table in each of the same 80 lists. Before, 321 of the 432 classes were right and 69 were wrong without a warning. Now 424 are right and 6 are wrong without a warning, the same as with all headings.
 
-I wrote the first rules with ten pictures from the guides, which show 30 classes, each at four sizes. Then I drew 400 new pages of these five kinds in random fonts, sizes and column widths. macOS Vision read all of them and Tesseract.js the first 100. The room check of the review screen counts as a warning here.
+I wrote the first rules with ten pictures from the guides, which show 30 classes, each at four sizes. The rows marked `now` below are from December 28, before later rules. After the guides I drew 400 new pages of these five kinds in random fonts, sizes and column widths. macOS Vision read all of them and Tesseract.js the first 100. The room check of the review screen counts as a warning here.
 
 | Pages | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -208,10 +208,10 @@ I added more rules after December 28, for unusual headings, wrapped cells, menus
 
 | Pages | Classes | Before, wrong without a warning or missing | Now |
 | --- | --- | --- | --- |
-| 600 new pages | 2,360 | 450 | 355 |
-| 5,000 pages that I wrote the rules with | 17,847 | 3,759 | 648 |
+| 600 new pages | 2,360 | 450 | 75 |
+| 5,000 pages that I wrote the rules with | 17,847 | 3,759 | 499 |
 
-In the new pages no class got worse without a warning. In the other 5,000, 94 classes did. They were right, or had a warning, before.
+In the new pages no class got worse without a warning. In the other 5,000, 12 classes did. They were right, or had a warning, before.
 
 ## Earlier measurements on the iPhone
 
