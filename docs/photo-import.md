@@ -53,6 +53,12 @@ If the days stay the same and include Friday, the app skips the extra check. Oth
 
 For `WE` the app on Android fills in Wednesday and Friday, or just Wednesday if the picture has days printed like `MO`, `FR` or `WED`. In a table it keeps a possible Friday with the preceding day in Days or Days & Times when the gap is less than one and a half line heights. A time after the word can also place it under the right heading. The app asks you to check any class where it moved a word into the day column. A room starting with a separate `E` can lose that letter if the columns are close together. If the preceding day code already includes Friday, as in `MWF E Baskin Woodshop 120`, the room keeps its `E`.
 
+## Subjects and early hours
+
+The app knows the 89 subjects in UCSC's [catalog](https://catalog.ucsc.edu) and in the [class search](https://pisa.ucsc.edu/class_search/) from fall 2025 to winter 2027. A course with any other subject is usually a misread one, such as `HAUC 10D` for `HAVC 10D`, so the app says `The course may be wrong`. You can still save it. A subject that UCSC adds later gets this question until it is in the list. So does one that UCSC dropped, such as `AMST`, which its how-to guides still show.
+
+A class that starts before 7 AM gets a question too. The start is usually misread, as in `3:00 AM` for `8:00 AM`.
+
 ## Larger sets
 
 I also read larger sets of invented screenshots with six classes each, at 30 to 48 pixels in Arial, Helvetica, San Francisco, Helvetica Neue, Verdana and Roboto (the capitals set has four of these fonts). About a third have a dark background.
@@ -62,7 +68,7 @@ I also read larger sets of invented screenshots with six classes each, at 30 to 
 - 24 pictures have day codes in capitals, such as `TUTH`.
 - 72 pictures have bars, bullets and slashes around and between the days, and teachers and rooms with names that look like days.
 
-Each cell counts wrong classes, how many of those were marked for review, and missing classes. The web column is the web map's reader. It has the same rules and gets its text from Tesseract.js, which I ran in Node with the model and settings the site uses.
+I counted these before I added the rules in the sections below. Each cell counts wrong classes, how many of those were marked for review, and missing classes. The web column is the web map's reader. It has the same rules and gets its text from Tesseract.js, which I ran in Node with the model and settings the site uses.
 
 | Set | Classes | iOS | Android | Web |
 | --- | --- | --- | --- | --- |
@@ -119,9 +125,9 @@ These counts come from tables that I drew, not from photos. macOS Vision and Tes
 | | Tesseract | before | 1,137 | 60 | 3 | 0 |
 | | | now | 1,141 | 56 | 3 | 0 |
 | Last set, 320 with 1,629 classes | Vision | before | 686 | 704 | 62 | 177 |
-| | | now | 984 | 616 | 29 | 0 |
+| | | now | 984 | 633 | 12 | 0 |
 | | Tesseract | before | 660 | 787 | 52 | 130 |
-| | | now | 794 | 786 | 46 | 3 |
+| | | now | 794 | 798 | 34 | 3 |
 
 A class is right if its course, days, times and room match the drawing. A room that the campus data doesn't know counts as a warning, because the review screen marks it. A class without a room counts as no warning. Its card only says `No room`.
 
@@ -130,8 +136,7 @@ What still goes wrong in the last set:
 - The app doesn't know two of its six day formats, `M-W-F` and `Mondays & Wednesdays`. With Vision's text, all 496 classes with them have a warning.
 - 47 of the 320 tables have centered headings. With Vision, none of their 236 classes was right before and 131 are now. Most of the others have one of those two day formats.
 - 5 tables have `Class`, `Section` and `Type`. The app takes `Class` for the class numbers there, as on a MyUCSC page, so you have to type all 27 courses.
-- 17 of the 29 wrong classes that Vision's text gives without a warning have a misread course, such as `HAUC 10D` for `HAVC 10D`. 3 have a misread time.
-- Another 8 have a word behind the room that belongs to a column the app doesn't know, such as `Main` under `Campus`. The last one has a room without its number.
+- 8 of the 12 wrong classes that Vision's text gives without a warning have a word behind the room that belongs to a column the app doesn't know, such as `Main` under `Campus`. 3 have a misread time, and one has a room without its number. Another 17 have a misread subject, which the app asks about.
 - Tesseract misread the heading, the days and the time of one row, and the app still skips that row without a word. The other 2 missing classes are on the review screen with a warning. So much of them is misread that I couldn't match them to the drawing.
 
 The other layouts read as before. I drew the 12 pictures from [draw.py](../mobile/scripts/test-pictures/draw.py) in 16 fonts, and all 384 classes came out the same with both versions.
@@ -167,9 +172,9 @@ I wrote the first rules with ten pictures from the guides, which show 30 classes
 | | Tesseract | before | 8 | 64 | 0 | 48 |
 | | | now | 29 | 67 | 1 | 23 |
 | Drawn, 400 pages with 2,127 classes | Vision | before | 438 | 1,506 | 13 | 170 |
-| | | now | 2,032 | 78 | 16 | 1 |
+| | | now | 2,032 | 82 | 12 | 1 |
 | Drawn, 100 pages with 549 classes | Tesseract | before | 108 | 391 | 1 | 49 |
-| | | now | 479 | 65 | 1 | 4 |
+| | | now | 479 | 66 | 0 | 4 |
 
 The drawn classes that are right now, by page:
 
@@ -196,11 +201,56 @@ The rules for the menu and for a time on two lines came after that, from other p
 
 What still goes wrong:
 
-- In the 400 pages, 16 classes from Vision's text are wrong without a warning. 9 have `J Baskin Engr 152` with a misread or missing `J`, which still leads to the right room. 3 have a room without its number, and 4 have a misread course, such as `STATI 131`.
+- In the 400 pages, 12 classes from Vision's text are wrong without a warning. 9 have `J Baskin Engr 152` with a misread or missing `J`, which still leads to the right room. 3 have a room without its number.
 - On a very narrow page a teacher's name can join the room. The review screen says that it doesn't know the room.
 - Tesseract, which the web map uses, reads only a quarter of the classes in the small, compressed pictures of the guides. It is weak on MyScheduler too.
 
 I drew the pages after the guides and haven't tried a student's own page.
+
+## Week views
+
+A week view has a column for each day and a block for each class. MyUCSC's `Weekly Calendar View` and most calendar apps look like this. The app used to read the blocks as a list, so the classes had no days and it asked for each of them.
+
+If a page gives no complete class, the app now looks for the names of days with the same distance between them. It reads each block under a name by itself, and equal blocks become one class on several days.
+
+- Weekday names can sit anywhere in their columns. The app measures the spacing of their left edges, centers and right edges and uses the most consistent spacing. It compares grids that keep every name in its column and cut the fewest words. If a block changes days between those grids, check its days. If more than one word in twenty crosses a divider, the app skips that grid.
+- In a narrow column a time or a room can go on in the next lines. The app joins them.
+- Two events at the same time stand beside each other in one column. The app keeps their lines apart.
+- A block that the phone doesn't read leaves a day out. A class of about an hour is usually on three days, and one of an hour and a half on two. With fewer days the app asks you to check them.
+- The app also asks if the name of a day was not read, or if two blocks differ in one thing.
+- If the picture ends inside Monday or Friday, the app asks about the days of every class.
+- A photo with empty space beside a calendar that is itself cut inside Friday can still lose a class there without a question. It happens when another class fills the visible half of that day.
+- If a class has a block on one more day but its time was not read, the app asks about its days.
+- If it can read the hours at the left but not the names of the days, you get the classes without days and add them yourself.
+
+On the website, Tesseract misses light text in dark boxes. If the first reading has no complete class, the website reads the picture again and decides for each part of it what is light and what is dark. It inverts a dark picture first, because Tesseract loses the light text otherwise.
+
+The first reading finds no complete class on 292 of the dark pages that I drew, 279 of them calendars. They have 1,248 classes. Without inverting, the second reading got none of them right. Now 975 are right, 191 have a warning, 3 are wrong without one and 79 are missing. The app also asks about 205 of the right ones.
+
+The counts in this section are from December 28. I drew 260 week views with 1,102 classes: a table like MyUCSC's, a calendar app, columns so narrow that the text wraps, and a calendar with other events beside the classes. I drew them after I had finished these rules. Only the inverting of dark pictures came later, and the counts include it. The room check of the review screen counts as a warning.
+
+| Pages | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |
+| --- | --- | --- | --- | --- | --- | --- |
+| Table, 256 classes | Vision | before | 0 | 235 | 0 | 21 |
+| | | now | 217 | 39 | 0 | 0 |
+| Calendar app, 255 classes | Vision | before | 0 | 152 | 0 | 103 |
+| | | now | 234 | 20 | 0 | 1 |
+| Narrow columns, 263 classes | Vision | before | 0 | 221 | 0 | 42 |
+| | | now | 201 | 38 | 1 | 23 |
+| With other events, 328 classes | Vision | before | 0 | 212 | 0 | 116 |
+| | | now | 223 | 85 | 1 | 19 |
+| Table, 256 classes | Tesseract | before | 0 | 0 | 0 | 256 |
+| | | now | 203 | 32 | 4 | 17 |
+| Calendar app, 255 classes | Tesseract | before | 0 | 0 | 0 | 255 |
+| | | now | 197 | 38 | 1 | 19 |
+| Narrow columns, 263 classes | Tesseract | before | 0 | 112 | 0 | 151 |
+| | | now | 237 | 26 | 0 | 0 |
+| With other events, 328 classes | Tesseract | before | 0 | 28 | 0 | 300 |
+| | | now | 246 | 52 | 0 | 30 |
+
+The app asks about 131 of the 875 classes that are right with Vision's text, and about 207 of the 883 with Tesseract's. Most are on the pages with other events.
+
+Nearly all the missing classes are blocks that Vision or Tesseract skipped. The app can't tell that a class is missing if it has only one block. Other events with a time show up as classes without a course, and you delete them. A calendar that shows only the course in its blocks, without a time, still isn't read.
 
 ## Checks without pictures
 
@@ -208,10 +258,10 @@ I added more rules after December 28, for unusual headings, wrapped cells, menus
 
 | Pages | Classes | Before, wrong without a warning or missing | Now |
 | --- | --- | --- | --- |
-| 600 new pages | 2,360 | 450 | 75 |
-| 5,000 pages that I wrote the rules with | 17,847 | 3,759 | 499 |
+| 600 new pages | 2,360 | 450 | 39 |
+| 5,000 pages that I wrote the rules with | 17,847 | 3,759 | 413 |
 
-In the new pages no class got worse without a warning. In the other 5,000, 12 classes did. They were right, or had a warning, before.
+In the new pages no class got worse without a warning. In the other 5,000, 21 classes did, 9 of them in week views. They were right, or had a warning, before.
 
 ## Earlier measurements on the iPhone
 

@@ -12,6 +12,7 @@ import {
   findSectionAndComponent,
   findTimeRange,
   hasClock,
+  isSubject,
   type ReadDays,
   sectionOfCell,
 } from './fields';
@@ -62,7 +63,7 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   const courseText = cell('course');
   const course = findCourse(courseText);
   if (course === null) issues.add('noCourse');
-  else if (course.certainty === 'guessed' || raw.guessedCourse) issues.add('guessedCourse');
+  else if (course.certainty === 'guessed' || raw.guessedCourse || !isSubject(course.code)) issues.add('guessedCourse');
   else if (course.certainty === 'repaired') issues.add('correctedText');
   if (range === null && daysMatch === null && course === null) return null;
   const componentCell = cell('component');
@@ -117,7 +118,9 @@ export function buildRow(raw: RawRow, readDays: ReadDays = findDays): ParsedRow 
   for (const t of raw.tokens) {
     if (t.confidence < lowest) lowest = t.confidence;
   }
-  if (lowest < unsureBelow || raw.displacedTime || raw.unsure || needsNumber.test(room) || (raw.structure === 'table' && isMixed(timeText, range))) issues.add('unsureText');
+  const isCutShort = needsNumber.test(room) || (raw.structure === 'table' && isMixed(timeText, range));
+  // no class starts before seven in the morning
+  if (lowest < unsureBelow || raw.displacedTime || raw.unsure || isCutShort || (range !== null && range.start < '07:00')) issues.add('unsureText');
   let confidence = structureCertainty[raw.structure];
   for (const issue of issues) confidence *= severityFactor[rowIssues[issue].severity];
   return {

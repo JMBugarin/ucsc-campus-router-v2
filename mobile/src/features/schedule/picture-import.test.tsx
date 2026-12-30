@@ -157,7 +157,7 @@ it('shows the classes without saving and releases the temporary image', async ()
   await read();
   shows('Found 4 classes.');
   shows(/Read on this phone/);
-  shows('XYZ 10 Lecture');
+  shows('MATH 10 Lecture');
   shows('MoWeFr · 2:40 PM–\u200B3:45 PM');
   shows('Kresge Acad 3201');
   shows('On the map: Kresge College Academic Building 3201');
@@ -176,7 +176,7 @@ it('saves the checked rows and reports the result', async () => {
   expect(rig.schedule.stored).toHaveLength(4);
   expect(rig.schedule.stored[1]).toMatchObject({
     days: [0, 2, 4], start: '14:40', end: '15:45', location: 'Kresge Acad 3201',
-    startDate: '2026-09-24', endDate: '2026-12-04', course: 'XYZ 10', component: 'Lecture',
+    startDate: '2026-09-24', endDate: '2026-12-04', course: 'MATH 10', component: 'Lecture',
   });
 });
 
@@ -208,7 +208,7 @@ it('cannot cancel an in-flight save', async () => {
 it('does not add an already saved lecture twice', async () => {
   const { read, rig } = setup();
   rig.schedule.stored = [new Meeting({
-    course: 'XYZ 10', title: 'Sample Calculus', section: '01', component: 'Lecture', days: [0, 2, 4],
+    course: 'MATH 10', title: 'Sample Calculus', section: '01', component: 'Lecture', days: [0, 2, 4],
     start: '14:40', end: '15:45', location: 'Kresge Acad 3201', startDate: '2026-09-24', endDate: '2026-12-04',
   })];
   await read();
@@ -242,7 +242,7 @@ it.each(['Cancel', 'Cancel import', 'back'])('asks before discarding with %s', a
 
 it('opens one form and one question after a double tap', async () => {
   await setup().read();
-  for (const [button, title, back] of [[/^XYZ 10 Lecture/, 'Edit class', 'Cancel'], ['Cancel import', 'Discard this import?', 'Keep checking']] as const) {
+  for (const [button, title, back] of [[/^MATH 10 Lecture/, 'Edit class', 'Cancel'], ['Cancel import', 'Discard this import?', 'Keep checking']] as const) {
     await doubleTap(screen.getByRole('button', { name: button }));
     expect(screen.getAllByText(title)).toHaveLength(1);
     await tap(screen.getAllByRole('button', { name: back }).at(-1)!);
@@ -300,14 +300,14 @@ it('blocks saving a missing time until the class is removed', async () => {
 
 it('can undo a removal', async () => {
   await setup().read();
-  await tapLabel('Remove XYZ 10 Lecture');
+  await tapLabel('Remove MATH 10 Lecture');
   shows('Found 3 classes.');
-  expect(announced()).toBe('Removed XYZ 10 Lecture.');
-  absent('XYZ 10 Lecture');
+  expect(announced()).toBe('Removed MATH 10 Lecture.');
+  absent('MATH 10 Lecture');
   await tapText('Undo');
   shows('Found 4 classes.');
   expect(announced()).toBe('Found 4 classes.');
-  shows('XYZ 10 Lecture');
+  shows('MATH 10 Lecture');
 });
 
 it('leaves an empty review without asking', async () => {
@@ -407,7 +407,7 @@ it('checks each distinct room once and checks edits', async () => {
   const { read, search } = setup();
   await read();
   expect(new Set(search.resolve.mock.calls.flat()).size).toBe(4);
-  await tapText('XYZ 10 Lecture');
+  await tapText('MATH 10 Lecture');
   await fireEvent.changeText(screen.getByDisplayValue('Kresge Acad 3201'), 'Kresge Acad 3105');
   await tapText('Done');
   expect(search.resolve).toHaveBeenCalledTimes(5);
@@ -532,12 +532,12 @@ it('keeps what the student corrected when a note under the review is sent', asyn
   await tapText('Send');
   reading.resolve(page);
   await settle();
-  await tapLabel('Remove XYZ 10 Lecture');
+  await tapLabel('Remove MATH 10 Lecture');
   shows('Save 3 classes');
   sent.resolve();
   await settle();
   shows('Save 3 classes');
-  absent('XYZ 10 Lecture');
+  absent('MATH 10 Lecture');
   shows('Undo');
 
   await tapText('Save 3 classes');

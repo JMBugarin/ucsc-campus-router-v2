@@ -4,6 +4,7 @@ import type { RecognizedText } from './recognized'
 import { readLines } from './blockReader'
 import { withSeparators } from './separators'
 import { readTables, tabLine } from './tableReader'
+import { readWeek } from './weekReader'
 import { STRUCTURE_CERTAINTY, issueFactor, needsReview, type ColumnKind, type ParsedRow, type ParsedSchedule, type RawRow, type RowIssue } from './rows'
 
 /** A recognition confidence below this is the reader saying it wasn't sure of the words. */
@@ -54,7 +55,7 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   const courseText = cell('course')
   const course = findCourse(courseText)
   if (!course) issues.add('noCourse')
-  else if (course.certainty === 'guessed' || raw.guessedCourse) issues.add('guessedCourse')
+  else if (course.certainty === 'guessed' || raw.guessedCourse || !isSubject(course.code)) issues.add('guessedCourse')
   else if (course.certainty === 'repaired') issues.add('correctedText')
   if (!range && !daysMatch && !course) return null
 
@@ -101,7 +102,9 @@ export function buildRow(raw: RawRow): ParsedRow | null {
   if (dates.length < 2) issues.add('noDates')
 
   const lowest = raw.tokens.reduce((m, t) => Math.min(m, t.confidence), 1)
-  if (lowest < UNSURE_BELOW || raw.displacedTime || raw.unsure || NEEDS_NUMBER.test(room) || (raw.structure === 'table' && isMixed(timeText, range))) issues.add('unsureText')
+  const isCutShort = NEEDS_NUMBER.test(room) || (raw.structure === 'table' && isMixed(timeText, range))
+  // no class starts before seven in the morning
+  if (lowest < UNSURE_BELOW || raw.displacedTime || raw.unsure || isCutShort || (range && range.start < '07:00')) issues.add('unsureText')
 
   let confidence = STRUCTURE_CERTAINTY[raw.structure]
   for (const issue of issues) confidence *= issueFactor(issue)
@@ -127,26 +130,32 @@ const loose = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
 const sameClass = (r: ParsedRow) => [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate, r.days.length > 0].join('|')
 
 /** A class read twice is kept once, and a class listed with one row for each day is one class on several days. */
-function mergeRepeats(rows: ParsedRow[], notes: string[]): ParsedRow[] {
+function mergeRepeats(rows: ParsedRow[], notes: string[], isSame = (a: ParsedRow, b: ParsedRow) => sameClass(a) === sameClass(b)): ParsedRow[] {
   const merged: ParsedRow[] = []
   let repeats = 0
   for (const row of rows) {
-    const i = merged.findIndex((m) => sameClass(m) === sameClass(row))
+    const i = merged.findIndex((m) => isSame(m, row))
     if (i < 0) {
       merged.push(row)
       continue
     }
     const other = merged[i]
+    if (row.days.length !== other.days.length && (!row.days.length || !other.days.length)) {
+      const known = row.days.length ? row : other
+      merged[i] = { ...known, confidence: Math.min(other.confidence, row.confidence), issues: new Set([...known.issues, 'guessedDays']) }
+      continue
+    }
     if (row.days.every((d) => other.days.includes(d))) repeats++
     else if (row.course && row.days.every((d) => !other.days.includes(d))) {
-      merged[i] = { ...other, days: [...other.days, ...row.days].sort((a, b) => a - b), confidence: Math.min(other.confidence, row.confidence), issues: new Set([...other.issues, ...row.issues]) }
+      const [section, component] = [other.section || row.section, other.component || row.component]
+      merged[i] = { ...other, section, component, days: [...other.days, ...row.days].sort((a, b) => a - b), confidence: Math.min(other.confidence, row.confidence), issues: new Set([...other.issues, ...row.issues]) }
     } else merged.push(row)
   }
   if (repeats > 0) notes.push(`Skipped ${repeats === 1 ? 'a class' : `${repeats} classes`} that appeared more than once.`)
   return merged
 }
 
-const ask = (r: ParsedRow): ParsedRow => (needsReview(r) ? r : { ...r, confidence: r.confidence * issueFactor('unsureText'), issues: new Set([...r.issues, 'unsureText']) })
+const ask = (r: ParsedRow, issue: RowIssue = 'unsureText'): ParsedRow => (needsReview(r) ? r : { ...r, confidence: r.confidence * issueFactor(issue), issues: new Set([...r.issues, issue]) })
 
 /** How many of the days, the start, the end, the room and the dates of `was` are the same in `r`. */
 const shared = (r: ParsedRow, was: ParsedRow) =>
@@ -198,9 +207,9 @@ const courses = (rows: RawRow[]) => rows.filter((row) => buildRow(row)?.course).
 export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   const words = tokensOf(reading)
   if (!words.length) return { rows: [], notes: [], problem: 'noText' }
-  const plain = readClasses(words)
+  const plain = readClasses(words, reading.width)
   const level = straighten(words)
-  const result = level ? settle(plain, readClasses(level.words), level.clear) : plain
+  const result = level ? settle(plain, readClasses(level.words, reading.width), level.clear) : plain
   // Check the final room after leveling so the two readings still compare independently.
   const joinedRooms = /\b[A-Z]?\d{3,4}\s+[A-Za-z].*\b[A-Z]?\d{3,4}$/i
   return { ...result, rows: result.rows.map((r) => joinedRooms.test(r.location ?? '') ? ask(r) : r) }
@@ -227,7 +236,7 @@ function noteMissing(lines: ReturnType<typeof visualLines>, h: number, rows: Par
   if (missing.size) notes.push(`Couldn't read everything about ${[...missing].join(', ')}.`)
 }
 
-function readClasses(tokens: Token[]): ParsedSchedule {
+function readClasses(tokens: Token[], pageWidth: number): ParsedSchedule {
   const h = typicalHeight(tokens)
   const lines = withSeparators(visualLines(tokens, h))
   const notes: string[] = []
@@ -254,5 +263,43 @@ function readClasses(tokens: Token[]): ParsedSchedule {
   }
   const merged = mergeRepeats(rows, notes)
   noteMissing(lines, h, merged, notes, courseWords)
-  return { rows: merged, notes, problem: merged.length ? null : 'noClasses' }
+  if (merged.some((r) => !needsReview(r))) return { rows: merged, notes, problem: null }
+  const week = readWeekClasses(tokens, h, pageWidth)
+  const list: ParsedSchedule = { rows: merged, notes, problem: merged.length ? null : 'noClasses' }
+  const more = fullRows(week) - fullRows(list) || timedRows(week) - timedRows(list)
+  if (more <= 0) return list
+  // a course outside the blocks stays
+  const combined = [...week.rows, ...merged.filter((r) => r.course && !week.rows.some((w) => w.course === r.course))]
+  const weekNotes = [...week.notes]
+  noteMissing(lines, h, combined, weekNotes)
+  return { ...week, rows: combined, notes: weekNotes }
+}
+
+const timedRows = ({ rows }: Pick<ParsedSchedule, 'rows'>) => rows.filter((r) => r.course && r.start !== null && r.end !== null).length
+
+/** How many rows have a course, days and a time. */
+export const fullRows = ({ rows }: ParsedSchedule) => timedRows({ rows: rows.filter((r) => r.days.length > 0) })
+
+const minutes = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3))
+
+/**
+ * A week view has a class once for each of its days, so a block that was not read leaves a day out. A class of an hour is
+ * usually on three days and one of an hour and a half on two. With fewer days the student has to check them.
+ */
+function daysCanBeMissing({ days, start, end }: ParsedRow): boolean {
+  if (!start || !end) return false
+  const length = minutes(end) - minutes(start)
+  return days.length < (length > 100 ? 1 : length > 70 ? 2 : 3)
+}
+
+/** Reads the classes of a week view. Two blocks with one difference can be one class with a misread word. */
+function readWeekClasses(tokens: Token[], h: number, pageWidth: number): ParsedSchedule {
+  const notes: string[] = []
+  const parts = (r: ParsedRow) => [r.course, r.start, r.end, loose(r.location)]
+  const common = (a: ParsedRow, b: ParsedRow) => parts(a).filter((p, i) => p === parts(b)[i]).length
+  const differ = (a: string, b: string) => a !== '' && b !== '' && a !== b
+  const read = readWeek(tokens, h, notes, pageWidth).map(buildRow).filter((r): r is ParsedRow => r !== null)
+  const rows = mergeRepeats(read, notes, (a, b) => common(a, b) === 4 && !differ(a.section, b.section) && !differ(a.component, b.component))
+  const checked = (r: ParsedRow) => (daysCanBeMissing(r) ? ask(r, 'guessedDays') : rows.some((o) => common(o, r) === 3) ? ask(r) : r)
+  return { rows: rows.map(checked), notes, problem: null }
 }

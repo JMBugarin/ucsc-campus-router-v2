@@ -4,12 +4,13 @@ import { dartToLowerCase } from '@/lib/dart/string';
 import { readLines } from './block-reader';
 import { findDays, findDaysWithLostF, hasClock, isSubject, findCourse, type ReadDays } from './fields';
 import { straighten, tokensOf, typicalHeight, visualLines, type Token } from './layout';
-import { needsReview, ParsedRow, ParsedSchedule, rowIssues, severityFactor } from './parsed-row';
+import { needsReview, ParsedRow, ParsedSchedule, rowIssues, severityFactor, type RowIssue } from './parsed-row';
 import { RawRow } from './raw-row';
 import { RecognizedText } from './recognized-text';
 import { buildRow } from './row-builder';
 import { withSeparators } from './separators';
 import { readTables, tabLine } from './table-reader';
+import { readWeek } from './week-reader';
 
 const courses = (rows: RawRow[]) => rows.filter((row) => (buildRow(row)?.course ?? '') !== '').length;
 
@@ -17,9 +18,9 @@ const courses = (rows: RawRow[]) => rows.filter((row) => (buildRow(row)?.course 
 export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   const words = tokensOf(reading);
   if (words.length === 0) return { rows: [], notes: [], problem: 'noText' };
-  const plain = readClasses(words, reading.readsFAsE);
+  const plain = readClasses(words, reading.width, reading.readsFAsE);
   const level = straighten(words);
-  const result = level === null ? plain : settle(plain, readClasses(level.words, reading.readsFAsE), level.clear);
+  const result = level === null ? plain : settle(plain, readClasses(level.words, reading.width, reading.readsFAsE), level.clear);
   // Check the final room after leveling so the two readings still compare independently.
   const joinedRooms = /\b[A-Z]?\d{3,4}\s+[A-Za-z].*\b[A-Z]?\d{3,4}$/i;
   return { ...result, rows: result.rows.map((r) => joinedRooms.test(r.location ?? '') ? ask(r) : r) };
@@ -46,7 +47,7 @@ function noteMissing(lines: ReturnType<typeof visualLines>, h: number, rows: Par
   if (missing.size) notes.push(`Couldn't read everything about ${[...missing].join(', ')}.`)
 }
 
-function readClasses(tokens: readonly Token[], readsFAsE: boolean): ParsedSchedule {
+function readClasses(tokens: readonly Token[], pageWidth: number, readsFAsE: boolean): ParsedSchedule {
   const h = typicalHeight(tokens);
   const lines = withSeparators(visualLines(tokens, h));
   const notes: string[] = [];
@@ -75,7 +76,47 @@ function readClasses(tokens: readonly Token[], readsFAsE: boolean): ParsedSchedu
   }
   const merged = mergeRepeats(rows, notes, readsFAsE);
   noteMissing(lines, h, merged, notes, courseWords)
-  return { rows: merged, notes, problem: merged.length === 0 ? 'noClasses' : null };
+  if (merged.some((r) => !needsReview(r))) return { rows: merged, notes, problem: null };
+  const week = readWeekClasses(tokens, h, pageWidth, readsFAsE);
+  const list: ParsedSchedule = { rows: merged, notes, problem: merged.length === 0 ? 'noClasses' : null };
+  const more = fullRows(week) - fullRows(list) || timedRows(week) - timedRows(list);
+  if (more <= 0) return list;
+  // a course outside the blocks stays
+  const combined = [...week.rows, ...merged.filter((r) => r.course !== '' && !week.rows.some((w) => w.course === r.course))]
+  const weekNotes = [...week.notes]
+  noteMissing(lines, h, combined, weekNotes)
+  return { ...week, rows: combined, notes: weekNotes }
+}
+
+const timedRows = ({ rows }: Pick<ParsedSchedule, 'rows'>) => rows.filter((r) => r.course !== '' && r.start !== null && r.end !== null).length;
+
+/** How many rows have a course, days and a time. */
+const fullRows = ({ rows }: ParsedSchedule) => timedRows({ rows: rows.filter((r) => r.days.length > 0) });
+
+const minutes = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
+
+/**
+ * A week view has a class once for each of its days, so a block that was not read leaves a day out. A class of an hour is
+ * usually on three days and one of an hour and a half on two. With fewer days the student has to check them.
+ */
+function daysCanBeMissing({ days, start, end }: ParsedRow): boolean {
+  if (start === null || end === null) return false;
+  const length = minutes(end) - minutes(start);
+  return days.length < (length > 100 ? 1 : length > 70 ? 2 : 3);
+}
+
+/** Reads the classes of a week view. Two blocks with one difference can be one class with a misread word. */
+function readWeekClasses(tokens: readonly Token[], h: number, pageWidth: number, readsFAsE: boolean): ParsedSchedule {
+  const notes: string[] = [];
+  const parts = (r: ParsedRow) => [r.course, r.start, r.end, loose(r.location)];
+  const common = (a: ParsedRow, b: ParsedRow) => parts(a).filter((p, i) => p === parts(b)[i]).length;
+  const differ = (a: string, b: string) => a !== '' && b !== '' && a !== b;
+  const read = readWeek(tokens, h, notes, pageWidth, readsFAsE)
+    .map((r) => buildRow(r))
+    .filter((r): r is ParsedRow => r !== null);
+  const rows = mergeRepeats(read, notes, readsFAsE, (a, b) => common(a, b) === 4 && !differ(a.section, b.section) && !differ(a.component, b.component));
+  const checked = (r: ParsedRow) => (daysCanBeMissing(r) ? ask(r, 'guessedDays') : rows.some((o) => common(o, r) === 3) ? ask(r) : r);
+  return { rows: rows.map(checked), notes, problem: null };
 }
 
 // Reads the rows once to see how the page prints days, then again with that.
@@ -99,16 +140,26 @@ const dartString = (v: string | null) => (v === null ? 'null' : v);
 const sameClass = (r: ParsedRow) =>
   [r.course, r.section, r.component, r.start, r.end, loose(r.location), r.startDate, r.endDate, `${r.days.length > 0}`].map(dartString).join('|');
 
-function mergeRepeats(rows: ParsedRow[], notes: string[], readsFAsE: boolean): ParsedRow[] {
+function mergeRepeats(
+  rows: ParsedRow[],
+  notes: string[],
+  readsFAsE: boolean,
+  isSame = (a: ParsedRow, b: ParsedRow) => sameClass(a) === sameClass(b),
+): ParsedRow[] {
   const merged: ParsedRow[] = [];
   let repeats = 0;
   for (const row of rows) {
-    const i = merged.findIndex((m) => sameClass(m) === sameClass(row));
+    const i = merged.findIndex((m) => isSame(m, row));
     if (i < 0) {
       merged.push(row);
       continue;
     }
     const other = merged[i]!;
+    if (row.days.length !== other.days.length && (!row.days.length || !other.days.length)) {
+      const known = row.days.length ? row : other;
+      merged[i] = { ...known, confidence: Math.min(other.confidence, row.confidence), issues: new Set([...known.issues, 'guessedDays']) };
+      continue;
+    }
     if (row.days.every((d) => other.days.includes(d))) {
       if (readsFAsE && row.issues.has('guessedDays') && !other.issues.has('guessedDays')) {
         merged[i] = { ...other, confidence: Math.min(other.confidence, row.confidence), issues: new Set([...other.issues, 'guessedDays']) };
@@ -117,6 +168,8 @@ function mergeRepeats(rows: ParsedRow[], notes: string[], readsFAsE: boolean): P
     } else if (row.course !== '' && row.days.every((d) => !other.days.includes(d))) {
       merged[i] = {
         ...other,
+        section: other.section || row.section,
+        component: other.component || row.component,
         days: dartSort([...other.days, ...row.days], compareNum),
         confidence: other.confidence < row.confidence ? other.confidence : row.confidence,
         issues: new Set([...other.issues, ...row.issues]),
@@ -129,10 +182,8 @@ function mergeRepeats(rows: ParsedRow[], notes: string[], readsFAsE: boolean): P
   return merged;
 }
 
-const ask = (r: ParsedRow): ParsedRow =>
-  needsReview(r)
-    ? r
-    : { ...r, confidence: r.confidence * severityFactor[rowIssues.unsureText.severity], issues: new Set([...r.issues, 'unsureText']) };
+const ask = (r: ParsedRow, issue: RowIssue = 'unsureText'): ParsedRow =>
+  needsReview(r) ? r : { ...r, confidence: r.confidence * severityFactor[rowIssues[issue].severity], issues: new Set([...r.issues, issue]) };
 
 /** How many of the days, the start, the end, the room and the dates of `was` are the same in `r`. */
 const shared = (r: ParsedRow, was: ParsedRow) =>
