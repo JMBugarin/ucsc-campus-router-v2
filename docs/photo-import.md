@@ -1,6 +1,6 @@
 # Reading a schedule from a picture
 
-**Read a photo** on the Schedule tab takes a screenshot or photo of your schedule (a class page of MyUCSC, or a phone calendar or timetable app). The phone reads it itself, with Apple's Vision text recognition on an iPhone and ML Kit's bundled Latin text model on Android. The app then turns the text into classes. It is free and needs no account or key, and the reading itself works offline. The picture never leaves the phone, and neither does anything it read: the rooms are checked against the campus data bundled with the app.
+**Read a picture** on the Schedule tab takes a screenshot or photo of your schedule (a class page of MyUCSC, or a phone calendar or timetable app). The phone reads it itself, with Apple's Vision text recognition on an iPhone and ML Kit's bundled Latin text model on Android. The app then turns the text into classes. It is free and needs no account or key, and the reading itself works offline. The picture never leaves the phone, and neither does anything it read: the rooms are checked against the campus data bundled with the app.
 
 | Check your classes | Editing a class |
 |---|---|
@@ -116,7 +116,7 @@ A table can have `Class` on the left and `Section` far to its right, with a titl
 
 A sentence above a list can name columns too. `Room and time of each class can change before the start of the quarter` used to count as headings, and the classes below it were lost. It no longer does.
 
-These counts come from tables that I drew, not from photos. macOS Vision and Tesseract.js read them, and I didn't run them on either phone. The first set has 240 tables in six fonts. Eight more sets of 320 tables showed me other faults, and I fixed what I could. I drew the last set after I had finished these rules. It has 16 fonts that no other set has, random column orders, and mostly new day and time formats.
+These counts come from tables that I drew, not from photos. macOS Vision and Tesseract.js read them, and I didn't run them on either phone. The first set has 240 tables in six fonts. Eight more sets of 320 tables showed me other faults, and I fixed what I could. I drew the last set after I had finished the rules of that day. It has 16 fonts that no other set has, random column orders, and mostly new day and time formats. The rows marked `now` are from December 28. I added rules after that and haven't read these sets again.
 
 | Tables | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -163,7 +163,7 @@ MyUCSC repeats the headings for each course. If `Days & Times` is misread in one
 
 Text recognition can also misread most of a heading row if the first class stands close below it. The classes of that table then got the name of the course above, without a warning. The app now finds such a table by its title and uses the columns of the table next to it. I misread the headings of one table in each of the same 80 lists. Before, 321 of the 432 classes were right and 69 were wrong without a warning. Now 424 are right and 6 are wrong without a warning, the same as with all headings.
 
-I wrote the first rules with ten pictures from the guides, which show 30 classes, each at four sizes. Then I drew 400 new pages of these five kinds in random fonts, sizes and column widths. macOS Vision read all of them and Tesseract.js the first 100. The room check of the review screen counts as a warning here.
+I wrote the first rules with ten pictures from the guides, which show 30 classes, each at four sizes. The rows marked `now` below are from December 28, before later rules. After the guides I drew 400 new pages of these five kinds in random fonts, sizes and column widths. macOS Vision read all of them and Tesseract.js the first 100. The room check of the review screen counts as a warning here.
 
 | Pages | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -218,13 +218,14 @@ If a page gives no complete class, the app now looks for the names of days with 
 - Two events at the same time stand beside each other in one column. The app keeps their lines apart.
 - A block that the phone doesn't read leaves a day out. A class of about an hour is usually on three days, and one of an hour and a half on two. With fewer days the app asks you to check them.
 - The app also asks if the name of a day was not read, or if two blocks differ in one thing.
+- If the picture is cut inside its first or last day and only parts of the times are left there, the app asks about the days of every class.
 - If it can read the hours at the left but not the names of the days, you get the classes without days and add them yourself.
 
 On the website, Tesseract misses light text in dark boxes. If the first reading has no complete class, the website reads the picture again and decides for each part of it what is light and what is dark. It inverts a dark picture first, because Tesseract loses the light text otherwise.
 
 The first reading finds no complete class on 292 of the dark pages that I drew, 279 of them calendars. They have 1,248 classes. Without inverting, the second reading got none of them right. Now 975 are right, 191 have a warning, 3 are wrong without one and 79 are missing. The app also asks about 205 of the right ones.
 
-I drew 260 week views with 1,102 classes: a table like MyUCSC's, a calendar app, columns so narrow that the text wraps, and a calendar with other events beside the classes. I drew them after I had finished these rules. Only the inverting of dark pictures came later, and the counts include it. The room check of the review screen counts as a warning.
+The counts in this section are from December 28. I drew 260 week views with 1,102 classes: a table like MyUCSC's, a calendar app, columns so narrow that the text wraps, and a calendar with other events beside the classes. I drew them after I had finished these rules. Only the inverting of dark pictures came later, and the counts include it. The room check of the review screen counts as a warning.
 
 | Pages | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -248,6 +249,17 @@ I drew 260 week views with 1,102 classes: a table like MyUCSC's, a calendar app,
 The app asks about 131 of the 875 classes that are right with Vision's text, and about 207 of the 883 with Tesseract's. Most are on the pages with other events.
 
 Nearly all the missing classes are blocks that Vision or Tesseract skipped. The app can't tell that a class is missing if it has only one block. Other events with a time show up as classes without a course, and you delete them. A calendar that shows only the course in its blocks, without a time, still isn't read.
+
+## Checks without pictures
+
+I added more rules after December 28, for unusual headings, wrapped cells, menus and browser tabs. To check them I generated pages as words with positions, so text recognition had no part in these counts. They are from the web reader.
+
+| Pages | Classes | Before, wrong without a warning or missing | Now |
+| --- | --- | --- | --- |
+| 600 new pages | 2,360 | 450 | 39 |
+| 5,000 pages that I wrote the rules with | 17,847 | 3,759 | 434 |
+
+In the new pages no class got worse without a warning. In the other 5,000, 36 classes did, 24 of them in week views. They were right, or had a warning, before.
 
 ## Earlier measurements on the iPhone
 
@@ -277,7 +289,7 @@ A straight page can look sloped too, for example a week whose classes start late
 
 When the reader levels a page, it reads the page two times, without leveling and with it. No meeting of the first reading disappears. If a meeting is complete without leveling and leveling changes it, the app asks the student to check it. A meeting that only leveling finds needs a check too, unless the words inside the lines show at least 15% of the slope and too much of it to be chance.
 
-Nobody photographed the pages in these checks. They are invented MyUCSC pages, drawn digitally. The counts are meetings with the correct course, days, times, room and dates that needed no review. The last column has meetings that are also correct, but that the app asks the student to check. The mobile and web readers gave the same counts. The counts after correction include the rules for tables with narrow columns and for the pages of MyUCSC.
+Nobody photographed the pages in these checks. They are invented MyUCSC pages, drawn digitally. The counts are meetings with the correct course, days, times, room and dates that needed no review. The last column has meetings that are also correct, but that the app asks the student to check. The mobile and web readers gave the same counts. The counts after correction include the rules for tables with narrow columns and for the pages of MyUCSC. They are from December 28 and don't include later rules.
 
 First, macOS Vision read pages rotated in both directions:
 
