@@ -1362,6 +1362,15 @@ export function readTables(lines: VisualLine[], h: number, notes: string[], cour
     t,
     ...withoutHeadings(t, Math.max(...t.band.lines.map((l) => l.bottom)), startOf(titled[b + 1]), h),
   ])
+  const above = lines.filter((line) => line.centerY < (bands[0]?.lines[0]?.top ?? -Infinity))
+  const courses = above.flatMap((line) => parts(line, 1.2 * h).filter(startsCourse).map((cell) => cell[0]!))
+  if (courses.some((course) => above.some((line) => {
+    if (Math.abs(line.centerY - course.centerY) >= 1.5 * h) return false
+    const right = line.tokens.filter((t) => t.left > course.right).map((t) => t.text).join(' ')
+    return hasClock(right) && findDays(right)
+  }))) {
+    for (const course of courses) courseWords.add(course)
+  }
   // a picture can start in the middle of a table, below its headings
   const cut = tables.slice(0, 1).flatMap((t) => readBand(lines, { lines: [], columns: t.band.columns }, null, startOf(t), h, notes, t.band.lines))
   return [
