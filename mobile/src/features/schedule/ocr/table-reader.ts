@@ -828,6 +828,7 @@ type Match = { readonly away: number; readonly left: readonly Meeting[] };
  */
 function meetingsWithoutClass(region: VisualLine[], table: Table, classes: readonly Token[], reach: number): readonly Meeting[] {
   const meetings = meetingsOf(region, table, classes, reach);
+  const roomColumn = table.columns.some((c) => c.kind === 'room');
   // a number alone is the end of the room above
   const namesRoom = ({ tokens }: VisualLine) => columnsIn(tokens, table).some((kind, i) => kind === 'room' && !roomNumber.test(tokens[i]!.text));
   const rooms = region.filter(namesRoom).map((l) => l.centerY);
@@ -843,7 +844,9 @@ function meetingsWithoutClass(region: VisualLine[], table: Table, classes: reado
     for (const [i, m] of meetings.entries()) {
       const away = Math.max(m.top - centerY, centerY - m.bottom, 0);
       const options = [best[i + 1]!, without(next[i]!, m)];
-      const between = covered && m.top > previous.centerY && m.bottom < centerY - zone
+      const middle = (m.top + m.bottom) / 2;
+      const between = covered && m.top > previous.centerY && m.bottom < centerY - zone &&
+        (roomColumn || middle - previous.centerY <= centerY - middle + 0.6 * table.h);
       if (!between && away <= (hasRoom(centerY) && hasRoom(m.top, m.bottom) ? 1.2 * table.h : reach)) options.push({ away: best[i]!.away + away, left: best[i]!.left });
       next.push(options.reduce((a, b) => (b.away < a.away ? b : a)));
     }
