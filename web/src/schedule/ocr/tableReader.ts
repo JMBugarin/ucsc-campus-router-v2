@@ -43,6 +43,13 @@ const isHeaderWord = (w: string) => w === 'class' || w === 'end' || w.startsWith
 const meetingWords = new Set(['class', 'meeting', 'meet', 'meets', 'lecture', 'lec', 'weekly', 'regular', 'scheduled'])
 const otherEvents = new Set(['discussion', 'disc', 'dis', 'lab', 'exam', 'final', 'midterm', 'office', 'due', 'study', 'test', 'quiz', 'deadline', 'tutoring', 'review'])
 
+export function tabLine(lines: VisualLine[], h: number): VisualLine | undefined {
+  const address = lines.findIndex((line) => line.tokens.some((t) =>
+    !t.text.includes('@') && /[a-z0-9]\.(?:edu|com|org)(?![a-z0-9])/i.test(t.text)))
+  const above = lines[address - 1]
+  return above && parts(above, h).length >= 2 && !hasClock(above.text) ? above : undefined
+}
+
 function parts(line: VisualLine, gap: number): Token[][] {
   const cells: Token[][] = []
   for (const t of line.tokens) {

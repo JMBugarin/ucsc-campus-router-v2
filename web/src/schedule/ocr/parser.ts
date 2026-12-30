@@ -3,7 +3,7 @@ import { CELL_BREAK, straighten, tokensOf, typicalHeight, visualLines, type Toke
 import type { RecognizedText } from './recognized'
 import { readLines } from './blockReader'
 import { withSeparators } from './separators'
-import { readTables } from './tableReader'
+import { readTables, tabLine } from './tableReader'
 import { STRUCTURE_CERTAINTY, issueFactor, needsReview, type ColumnKind, type ParsedRow, type ParsedSchedule, type RawRow, type RowIssue } from './rows'
 
 /** A recognition confidence below this is the reader saying it wasn't sure of the words. */
@@ -194,10 +194,13 @@ export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   return { ...result, rows: result.rows.map((r) => joinedRooms.test(r.location ?? '') ? ask(r) : r) }
 }
 
-function noteMissing(lines: { tokens: readonly Token[] }[], h: number, rows: ParsedRow[], notes: string[], allowed?: Set<Token>) {
+function noteMissing(lines: ReturnType<typeof visualLines>, h: number, rows: ParsedRow[], notes: string[], allowed?: Set<Token>) {
   if (!rows.length) return
   const missing = new Set<string>()
-  for (const { tokens } of lines) {
+  const tabs = tabLine(lines, h)
+  for (const line of lines) {
+    if (line === tabs) continue
+    const { tokens } = line
     for (const [i, t] of tokens.entries()) {
       if (allowed && !allowed.has(t)) continue
       const before = tokens[i - 1]
