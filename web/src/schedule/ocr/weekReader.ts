@@ -127,6 +127,10 @@ function unwrap(lines: VisualLine[], h: number): VisualLine[] {
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i]
     const after = lines[i + 1]?.text ?? ''
+    if (/^[A-Z&]{2,5}$/.test(line.text) && isSubject(line.text) && /^\d{1,3}[A-Z]{0,2}$/.test(after)) {
+      out.push(joined(line, lines[++i], h))
+      continue
+    }
     // the edge of the block is read as a character after the dash
     if (/[-–] ?[1Il|]$/.test(line.text) && hasClock(after)) line = withoutEnd(line)
     const goesOn = /^[ap]m$/i.test(after) || (!findTimeRange(line.text) && findTimeRange(`${line.text} ${after}`))
