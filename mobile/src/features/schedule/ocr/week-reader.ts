@@ -391,13 +391,30 @@ function singleWeek(tokens: readonly Token[], h: number, notes: string[], hasHou
   if (week === null) return hasHours ? readBlocks(tokens, h, notes, readsFAsE) : [];
   const rows: RawRow[] = [];
   const days = new Set<number>();
+  const lost = new Set<string>();
+  const codeOf = (row: RawRow) => findCourse(row.cells.get('course') ?? '')?.code ?? '';
   for (let day = -2; day < 7; day++) {
     // a weekday whose name was not read has a column too
     if (!week.named.has(day) && (day < 0 || day > 4)) continue;
     const left = week.left + day * week.width;
     const words = tokens.filter((t) => t.box.centerY > week.bottom && t.box.centerX >= left && t.box.centerX < left + week.width);
     const until = week.named.size < 5 ? changedDay(words, h, (day + 7) % 7) : Infinity
-    for (const row of readBlocks(words, h, notes, readsFAsE)) {
+    const blocks = readBlocks(words, h, notes, readsFAsE);
+    const read = new Set(blocks.map(codeOf));
+    const lines = visualLines(words, h);
+    for (const [i, line] of lines.entries()) {
+      for (const [j, subject] of line.tokens.entries()) {
+        if (!/^[A-Z&]{2,5}$/.test(subject.text) || subject.text === 'AM') continue;
+        const next = line.tokens[j + 1];
+        const number = next && next.left - subject.right < 0.7 * h ? next :
+          lines.slice(i + 1).flatMap((l) => l.tokens).find((t) => t.left < subject.right && t.right > subject.left);
+        const match = number?.text.match(/^\d{1,3}[A-Z]{0,2}/);
+        if (!match) continue;
+        const code = `${subject.text} ${match[0]}`;
+        if (!read.has(code)) lost.add(code);
+      }
+    }
+    for (const row of blocks) {
       if (row.tokens[0]!.top >= until) row.cells.delete('days')
       else row.cells.set('days', dayCodes[(day + 7) % 7]!);
       if (!week.named.has(day)) row.unsure = true;
@@ -406,6 +423,7 @@ function singleWeek(tokens: readonly Token[], h: number, notes: string[], hasHou
       rows.push(row);
     }
   }
+  for (const row of rows) if (row.cells.has('days') && lost.has(codeOf(row))) row.guessedDays = true;
   const consecutive = Math.max(...week.named) - Math.min(...week.named) + 1 === week.named.size
   if (consecutive && [0, 4].some((d) => !week.named.has(d) && !days.has(d))) {
     for (const row of rows) if (row.cells.has('days')) row.guessedDays = true
