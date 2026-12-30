@@ -7,6 +7,7 @@ import { withSeparators } from './separators';
 
 const dayCodes = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const hourOnly = /^\d{1,2}(?::00)? ?[ap]m$/i;
+const timePart = /\d:\d|\d ?[ap]m\b/i;
 const roomNumber = /^[A-Z]?\d{1,4}[A-Z]?$/;
 
 type Week = {
@@ -401,6 +402,9 @@ function singleWeek(tokens: readonly Token[], h: number, notes: string[], hasHou
   const days = new Set<number>();
   const lost = new Set<string>();
   const codeOf = (row: RawRow) => findCourse(row.cells.get('course') ?? '')?.code ?? '';
+  const isWhole = (row: RawRow) => isSubject(codeOf(row)) && findTimeRange(row.cells.get('daysTimes') ?? '') !== null;
+  const complete = new Set<number>();
+  const cut = new Set<number>();
   for (let day = -2; day < 7; day++) {
     // a weekday whose name was not read has a column too
     if (!week.named.has(day) && (day < 0 || day > 4)) continue;
@@ -422,18 +426,24 @@ function singleWeek(tokens: readonly Token[], h: number, notes: string[], hasHou
         if (!read.has(code)) lost.add(code);
       }
     }
+    const untimed = !blocks.length || blocks.some((row) => !findTimeRange(row.cells.get('daysTimes') ?? ''));
+    if (untimed && lines.some((l) => timePart.test(l.text) && !findTimeRange(l.text))) cut.add(day);
     for (const row of blocks) {
       if (row.tokens[0]!.top >= until) row.cells.delete('days')
       else row.cells.set('days', dayCodes[(day + 7) % 7]!);
       if (!week.named.has(day)) row.unsure = true;
       row.guessedDays = row.tokens[0]!.top < until && week.places.some((edge) => Math.floor((row.tokens[0]!.box.centerX - edge) / week.width) !== day);
       days.add(day);
+      if (isWhole(row)) complete.add(day);
       rows.push(row);
     }
   }
   for (const row of rows) if (row.cells.has('days') && lost.has(codeOf(row))) row.guessedDays = true;
   const consecutive = Math.max(...week.named) - Math.min(...week.named) + 1 === week.named.size
-  if (consecutive && [0, 4].some((d) => !week.named.has(d) && !days.has(d))) {
+  // a picture cut inside a day leaves parts of its classes
+  const shown = [...week.named, ...days];
+  const cutDay = cut.has(Math.min(...shown)) || cut.has(Math.max(...shown));
+  if (cutDay || (consecutive && [0, 4].some((d) => !week.named.has(d) && !complete.has(d)))) {
     for (const row of rows) if (row.cells.has('days')) row.guessedDays = true
   }
   return days.size > 1 ? rows : [];
