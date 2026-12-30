@@ -1,5 +1,5 @@
 import { readLines } from './blockReader'
-import { findCourse, findDays, findTimeRange, hasClock, isNoRoom } from './fields'
+import { findCourse, findDays, findTimeRange, hasClock, isNoRoom, isSubject } from './fields'
 import { Token, VisualLine, visualLines } from './layout'
 import { Box } from './recognized'
 import { RawRow } from './rows'
@@ -26,6 +26,15 @@ function withoutHours(tokens: Token[], h: number): Token[] {
   const edge = Math.min(...tokens.map((t) => t.left))
   const hours = [...text.values()].filter((line) => line[0].left < edge + 3 * h && HOUR_ONLY.test(line.map((t) => t.text).join(' ')))
   const right = hours.length < 3 ? edge : Math.max(...hours.flat().map((t) => t.right))
+  for (const line of text.values()) {
+    if (line.length < 2 || line[0].box.centerX >= right) continue
+    const code = line.slice(0, 2).map((t) => t.text).join(' ')
+    const course = findCourse(code)
+    if (course?.certainty !== 'exact' || course.from !== 0 || course.to !== code.length || !isSubject(course.code)) continue
+    const top = Math.min(...line.map((t) => t.top))
+    const bottom = Math.max(...line.map((t) => t.bottom))
+    if (hours.some(([hour]) => hour.top > top && hour.top <= bottom + 6 * h)) return tokens
+  }
   return tokens.filter((t) => t.box.centerX > right)
 }
 
