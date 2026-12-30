@@ -18,9 +18,9 @@ const courses = (rows: RawRow[]) => rows.filter((row) => (buildRow(row)?.course 
 export function parseSchedule(reading: RecognizedText): ParsedSchedule {
   const words = tokensOf(reading);
   if (words.length === 0) return { rows: [], notes: [], problem: 'noText' };
-  const plain = readClasses(words, reading.readsFAsE);
+  const plain = readClasses(words, reading.width, reading.readsFAsE);
   const level = straighten(words);
-  const result = level === null ? plain : settle(plain, readClasses(level.words, reading.readsFAsE), level.clear);
+  const result = level === null ? plain : settle(plain, readClasses(level.words, reading.width, reading.readsFAsE), level.clear);
   // Check the final room after leveling so the two readings still compare independently.
   const joinedRooms = /\b[A-Z]?\d{3,4}\s+[A-Za-z].*\b[A-Z]?\d{3,4}$/i;
   return { ...result, rows: result.rows.map((r) => joinedRooms.test(r.location ?? '') ? ask(r) : r) };
@@ -47,7 +47,7 @@ function noteMissing(lines: ReturnType<typeof visualLines>, h: number, rows: Par
   if (missing.size) notes.push(`Couldn't read everything about ${[...missing].join(', ')}.`)
 }
 
-function readClasses(tokens: readonly Token[], readsFAsE: boolean): ParsedSchedule {
+function readClasses(tokens: readonly Token[], pageWidth: number, readsFAsE: boolean): ParsedSchedule {
   const h = typicalHeight(tokens);
   const lines = withSeparators(visualLines(tokens, h));
   const notes: string[] = [];
@@ -77,7 +77,7 @@ function readClasses(tokens: readonly Token[], readsFAsE: boolean): ParsedSchedu
   const merged = mergeRepeats(rows, notes, readsFAsE);
   noteMissing(lines, h, merged, notes, courseWords)
   if (merged.some((r) => !needsReview(r))) return { rows: merged, notes, problem: null };
-  const week = readWeekClasses(tokens, h, readsFAsE);
+  const week = readWeekClasses(tokens, h, pageWidth, readsFAsE);
   const list: ParsedSchedule = { rows: merged, notes, problem: merged.length === 0 ? 'noClasses' : null };
   const more = fullRows(week) - fullRows(list) || timedRows(week) - timedRows(list);
   if (more <= 0) return list;
@@ -106,12 +106,12 @@ function daysCanBeMissing({ days, start, end }: ParsedRow): boolean {
 }
 
 /** Reads the classes of a week view. Two blocks with one difference can be one class with a misread word. */
-function readWeekClasses(tokens: readonly Token[], h: number, readsFAsE: boolean): ParsedSchedule {
+function readWeekClasses(tokens: readonly Token[], h: number, pageWidth: number, readsFAsE: boolean): ParsedSchedule {
   const notes: string[] = [];
   const parts = (r: ParsedRow) => [r.course, r.start, r.end, loose(r.location)];
   const common = (a: ParsedRow, b: ParsedRow) => parts(a).filter((p, i) => p === parts(b)[i]).length;
   const differ = (a: string, b: string) => a !== '' && b !== '' && a !== b;
-  const read = readWeek(tokens, h, notes, readsFAsE)
+  const read = readWeek(tokens, h, notes, pageWidth, readsFAsE)
     .map((r) => buildRow(r))
     .filter((r): r is ParsedRow => r !== null);
   const rows = mergeRepeats(read, notes, readsFAsE, (a, b) => common(a, b) === 4 && !differ(a.section, b.section) && !differ(a.component, b.component));

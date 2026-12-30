@@ -7,7 +7,6 @@ import { withSeparators } from './separators'
 
 const DAY_CODES = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
 const HOUR_ONLY = /^\d{1,2}(?::00)? ?[ap]m$/i
-const TIME_PART = /\d:\d|\d ?[ap]m\b/i
 const ROOM_NUMBER = /^[A-Z]?\d{1,4}[A-Z]?$/
 
 interface Week {
@@ -232,7 +231,7 @@ function headingParts(line: VisualLine, h: number) {
 }
 
 /** Reads a week view: a column for each day, with a block for each class. With only the hours at the left, the classes have no days. */
-export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
+export function readWeek(all: Token[], h: number, notes: string[], pageWidth: number): RawRow[] {
   const tokens = withoutHours(all, h)
   const lines = visualLines(tokens, h)
   const candidates = lines.flatMap((line) => {
@@ -270,7 +269,9 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
     return names.length ? [{ line, names, optional: note && names.length === 1 && names[0]!.name.length === 1 }] : []
   })
   const fullWeek = candidates.some((b) => b.names.length >= 5)
-  let bands = candidates.filter((b) => !fullWeek || !b.names.every((n) => n.weekend)).filter(({ names }, i) => names.length > 1 || /^[TS]$/.test(names[0].name) ||
+  // the last letter of a cut time is no name
+  const spelled = candidates.some((b) => b.names.length > 3 && b.names.every((n) => n.name.length > 1))
+  let bands = candidates.filter((b) => !fullWeek || !b.names.every((n) => n.weekend)).filter((b) => !spelled || b.names.length > 1 || b.names[0].name.length > 1).filter(({ names }, i) => names.length > 1 || /^[TS]$/.test(names[0].name) ||
     !candidates.some((b, j) => (j < i || b.names.length > 1) && b.names.some((n) => n.day === names[0].day)))
   type Name = (typeof bands)[number]['names'][number]
   const resolve = (labels: Name[]) => {
@@ -301,7 +302,7 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
   }
   const names = bands.flatMap((b) => b.names)
   if (bands.length < 2 || names.length < 3) {
-    return singleWeek(tokens, h, notes, tokens.length < all.length)
+    return singleWeek(tokens, h, notes, tokens.length < all.length, pageWidth)
   }
 
   // Estimate the common columns without assuming the days run across the page.
@@ -322,7 +323,7 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
   const known = names.filter((n) => n.day >= 0)
   if (new Set(known.map((n) => n.day)).size !== known.length) {
     if (known.every((n) => known.every((other) => column(n[key]) !== column(other[key]) || n.day === other.day))) {
-      return singleWeek(tokens, h, notes, tokens.length < all.length)
+      return singleWeek(tokens, h, notes, tokens.length < all.length, pageWidth)
     }
     for (const n of names) n.day = -1
   }
@@ -349,7 +350,7 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
     const bottom = bands[i + 1]?.line.top ?? Infinity
     if (left === undefined || !Number.isFinite(width) || cut(left) > content.length / 20) {
       const part = tokens.filter((t) => t.box.centerY >= line.top && t.box.centerY < bottom)
-      const rows = singleWeek(part, h, notes, true)
+      const rows = singleWeek(part, h, notes, true, pageWidth)
       return rows.length ? rows : readBlocks(part.filter((t) => t.top > line.bottom), h, notes)
     }
     const part = content.filter((t) => {
@@ -385,16 +386,14 @@ export function readWeek(all: Token[], h: number, notes: string[]): RawRow[] {
   return [...early, ...scheduled]
 }
 
-function singleWeek(tokens: Token[], h: number, notes: string[], hasHours: boolean): RawRow[] {
+function singleWeek(tokens: Token[], h: number, notes: string[], hasHours: boolean, pageWidth: number): RawRow[] {
   const week = findWeek(visualLines(tokens, h), tokens, h)
   if (!week) return hasHours ? readBlocks(tokens, h, notes) : []
   const rows: RawRow[] = []
   const days = new Set<number>()
   const lost = new Set<string>()
   const codeOf = (row: RawRow) => findCourse(row.cells.get('course') ?? '')?.code ?? ''
-  const isWhole = (row: RawRow) => isSubject(codeOf(row)) && findTimeRange(row.cells.get('daysTimes') ?? '') !== null
-  const complete = new Set<number>()
-  const cut = new Set<number>()
+  const hasTime = (row: RawRow) => findTimeRange(row.cells.get('daysTimes') ?? '') !== null
   for (let day = -2; day < 7; day++) {
     // a weekday whose name was not read has a column too
     if (!week.named.has(day) && (day < 0 || day > 4)) continue
@@ -416,24 +415,31 @@ function singleWeek(tokens: Token[], h: number, notes: string[], hasHours: boole
         if (!read.has(code)) lost.add(code)
       }
     }
-    const untimed = !blocks.length || blocks.some((row) => !findTimeRange(row.cells.get('daysTimes') ?? ''))
-    if (untimed && lines.some((l) => TIME_PART.test(l.text) && !findTimeRange(l.text))) cut.add(day)
     for (const row of blocks) {
       if (row.tokens[0]!.top >= until) row.cells.delete('days')
       else row.cells.set('days', DAY_CODES[(day + 7) % 7])
       if (!week.named.has(day)) row.unsure = true
       row.guessedDays = row.tokens[0]!.top < until && week.places.some((edge) => Math.floor((row.tokens[0].box.centerX - edge) / week.width) !== day)
       days.add(day)
-      if (isWhole(row)) complete.add(day)
       rows.push(row)
     }
   }
   for (const row of rows) if (row.cells.has('days') && lost.has(codeOf(row))) row.guessedDays = true
+  // a block of the class on one more day without its time, but not an all-day event above the hours
+  const timed = rows.filter(hasTime)
+  const first = Math.min(...timed.flatMap((row) => row.tokens.map((t) => t.top))) - h
+  for (const row of rows.filter((r) => !hasTime(r) && r.tokens[0].top > first)) {
+    const same = timed.filter((r) => codeOf(r) === codeOf(row))
+    if (same.some((r) => r.cells.get('days') === row.cells.get('days'))) continue
+    for (const r of same) if (r.cells.has('days')) r.guessedDays = true
+  }
   const consecutive = Math.max(...week.named) - Math.min(...week.named) + 1 === week.named.size
-  // a picture cut inside a day leaves parts of its classes
-  const shown = [...week.named, ...days]
-  const cutDay = cut.has(Math.min(...shown)) || cut.has(Math.max(...shown))
-  if (cutDay || (consecutive && [0, 4].some((d) => !week.named.has(d) && !complete.has(d)))) {
+  // The picture can end inside Monday or Friday. On the left, compare with where the text of the other days starts.
+  const others = tokens.filter((t) => t.top > week.bottom && t.box.centerX >= week.left + week.width)
+  const starts = visualLines(others, h).flatMap((line) => lineParts(line, h)).map((part) => (part.left - week.left) % week.width)
+  const isCut = (hidden: number, least: number) => hidden > least && hidden < 0.92 * week.width
+  const cut = isCut(-week.left, Math.min(...starts)) || isCut(week.left + 5 * week.width - pageWidth, 0.08 * week.width)
+  if (cut || (consecutive && [0, 4].some((d) => !week.named.has(d) && !days.has(d)))) {
     for (const row of rows) if (row.cells.has('days')) row.guessedDays = true
   }
   return days.size > 1 ? rows : []
