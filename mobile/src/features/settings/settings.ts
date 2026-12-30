@@ -32,40 +32,56 @@ function readable<T>(read: () => T | null): T | null {
   }
 }
 
+const read = {
+  remindersOn: (prefs: Prefs) => prefs.getBool(kRemindersOn) ?? false,
+  remindLeadMinutes: (prefs: Prefs) => prefs.getInt(kRemindLead) ?? 10,
+  appearance: (prefs: Prefs) => {
+    const appearance = readable(() => prefs.getString(kAppearance));
+    return modes.find((m) => m === appearance) ?? 'auto';
+  },
+  opaquePanels: (prefs: Prefs) => readable(() => prefs.getBool(kOpaquePanels)) ?? false,
+  reduceMotion: (prefs: Prefs) => readable(() => prefs.getBool(kReduceMotion)) ?? false,
+};
+
 export class SettingsController extends Store<Settings> {
   constructor(private readonly prefs: Prefs) {
-    const appearance = readable(() => prefs.getString(kAppearance));
     super({
-      remindersOn: prefs.getBool(kRemindersOn) ?? false,
-      remindLeadMinutes: prefs.getInt(kRemindLead) ?? 10,
-      appearance: modes.find((m) => m === appearance) ?? 'auto',
-      opaquePanels: readable(() => prefs.getBool(kOpaquePanels)) ?? false,
-      reduceMotion: readable(() => prefs.getBool(kReduceMotion)) ?? false,
+      remindersOn: read.remindersOn(prefs),
+      remindLeadMinutes: read.remindLeadMinutes(prefs),
+      appearance: read.appearance(prefs),
+      opaquePanels: read.opaquePanels(prefs),
+      reduceMotion: read.reduceMotion(prefs),
     });
   }
 
-  async setRemindersOn(value: boolean): Promise<void> {
-    this.state = { ...this.state, remindersOn: value };
-    await this.prefs.setBool(kRemindersOn, value);
+  private async save<K extends keyof Settings>(field: K, value: Settings[K], write: () => Promise<void>): Promise<void> {
+    this.state = { ...this.state, [field]: value };
+    try {
+      await write();
+    } catch (error) {
+      // Prefs has restored the stored value or retained a more recent choice.
+      this.state = { ...this.state, [field]: read[field](this.prefs) };
+      throw error;
+    }
   }
 
-  async setRemindLead(minutes: number): Promise<void> {
-    this.state = { ...this.state, remindLeadMinutes: minutes };
-    await this.prefs.setInt(kRemindLead, minutes);
+  setRemindersOn(value: boolean): Promise<void> {
+    return this.save('remindersOn', value, () => this.prefs.setBool(kRemindersOn, value));
   }
 
-  async setAppearance(mode: AppearanceMode): Promise<void> {
-    this.state = { ...this.state, appearance: mode };
-    await this.prefs.setString(kAppearance, mode);
+  setRemindLead(minutes: number): Promise<void> {
+    return this.save('remindLeadMinutes', minutes, () => this.prefs.setInt(kRemindLead, minutes));
   }
 
-  async setOpaquePanels(on: boolean): Promise<void> {
-    this.state = { ...this.state, opaquePanels: on };
-    await this.prefs.setBool(kOpaquePanels, on);
+  setAppearance(mode: AppearanceMode): Promise<void> {
+    return this.save('appearance', mode, () => this.prefs.setString(kAppearance, mode));
   }
 
-  async setReduceMotion(on: boolean): Promise<void> {
-    this.state = { ...this.state, reduceMotion: on };
-    await this.prefs.setBool(kReduceMotion, on);
+  setOpaquePanels(on: boolean): Promise<void> {
+    return this.save('opaquePanels', on, () => this.prefs.setBool(kOpaquePanels, on));
+  }
+
+  setReduceMotion(on: boolean): Promise<void> {
+    return this.save('reduceMotion', on, () => this.prefs.setBool(kReduceMotion, on));
   }
 }

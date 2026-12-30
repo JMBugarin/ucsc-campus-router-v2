@@ -20,6 +20,7 @@ import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 
 import type { AppearanceMode } from './settings';
+import { useSaveSetting } from './use-save-setting';
 
 const leadOptions = [
   { value: 0, label: 'At the start' },
@@ -39,6 +40,7 @@ const phoneDecides = "Your phone's settings turn this on.";
 
 export function SettingsScreen() {
   const s = useServices();
+  const save = useSaveSetting();
   const chooseHome = useChooseHome();
   const phone = usePhoneLook();
   const settings = useStore(s.settings);
@@ -59,7 +61,7 @@ export function SettingsScreen() {
   const setReminders = async (on: boolean) => {
     if (on && !(await allowed())) return;
     setReminderMessage(null);
-    await s.settings.setRemindersOn(on);
+    save(s.settings.setRemindersOn(on));
   };
 
   const sendTest = async () => {
@@ -79,7 +81,7 @@ export function SettingsScreen() {
     <PanelPage title="Settings">
       <Setting title="Appearance" controlWidth={188}>
         <View style={styles.segments}>
-          <SegmentedControl options={appearances} selected={settings.appearance} onSelected={(mode) => void s.settings.setAppearance(mode)} />
+          <SegmentedControl options={appearances} selected={settings.appearance} onSelected={(mode) => save(s.settings.setAppearance(mode))} />
         </View>
       </Setting>
       <Setting
@@ -93,20 +95,20 @@ export function SettingsScreen() {
         {home === null ? (
           <OutlinedButton label="Choose" icon="home" onPress={chooseHome} />
         ) : (
-          <OutlinedButton label="Remove" icon="close" onPress={() => void s.home.set(null)} />
+          <OutlinedButton label="Remove" icon="close" onPress={() => save(s.home.set(null))} />
         )}
       </Setting>
       <SwitchRow
         title="Reduce motion"
         subtitle={phone.still ? phoneDecides : undefined}
         value={phone.still || settings.reduceMotion}
-        onValueChange={phone.still ? null : (on) => void s.settings.setReduceMotion(on)}
+        onValueChange={phone.still ? null : (on) => save(s.settings.setReduceMotion(on))}
       />
       <SwitchRow
         title="Opaque panels"
         subtitle={phone.glass ? 'More readable in bright sunlight' : phone.supported ? phoneDecides : 'This phone has no glass panels.'}
         value={!phone.glass || settings.opaquePanels}
-        onValueChange={phone.glass ? (on) => void s.settings.setOpaquePanels(on) : null}
+        onValueChange={phone.glass ? (on) => save(s.settings.setOpaquePanels(on)) : null}
       />
       <Divider style={styles.divider} />
       <SwitchRow
@@ -130,7 +132,7 @@ export function SettingsScreen() {
         label="Remind me before class"
         value={settings.remindLeadMinutes}
         options={leadOptions}
-        onChange={(minutes) => void s.settings.setRemindLead(minutes)}
+        onChange={(minutes) => save(s.settings.setRemindLead(minutes))}
       />
       <Text variant="bodySmall" style={styles.line}>How long before a class starts the reminder comes.</Text>
       <Divider style={styles.divider} />
@@ -144,7 +146,7 @@ export function SettingsScreen() {
               'Turning it off deletes what was sent.'
             }
             value={activityOn(activity)}
-            onValueChange={(on) => void s.activity.setOn(on)}
+            onValueChange={(on) => save(s.activity.setOn(on))}
           />
           {code !== null ? <Line>Participant code: {code}</Line> : null}
           <Divider style={styles.divider} />

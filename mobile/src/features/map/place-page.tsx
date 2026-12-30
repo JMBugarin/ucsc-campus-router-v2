@@ -13,6 +13,7 @@ import { roomPlaceId } from '@/features/feedback/easy-rooms';
 import { RoomFeedback } from '@/features/feedback/room-feedback';
 import { tabPaths } from '@/features/navigation/tabs';
 import { isRoom, type Place } from '@/features/search/place';
+import { useSaveSetting } from '@/features/settings/use-save-setting';
 import { NextBuses } from '@/features/transit/next-buses';
 import type { RoomGuide } from '@/lib/campus/campus';
 import type { GeoPoint } from '@/lib/campus/geo';
@@ -76,6 +77,7 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
   const { layout } = usePanel();
   const large = useWindowDimensions().fontScale > 1.5;
   const shown = usePathname() === tabPaths.map;
+  const save = useSaveSetting();
   const home = useStore(s.home);
   const campus = s.campus();
   const whole = !campus.buildings.has(place.buildingId);
@@ -107,7 +109,7 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
         <OutlinedButton
           label={isHome ? 'Remove home' : 'Set as home'}
           icon={isHome ? 'close' : 'home'}
-          onPress={() => void s.home.set(isHome ? null : place.buildingId)}
+          onPress={() => save(s.home.set(isHome ? null : place.buildingId))}
         />
       ) : null}
       {/* Unmounted on another tab, so it stops asking there and never shows old times on the way back. */}
