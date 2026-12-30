@@ -110,7 +110,7 @@ A table can have `Class` on the left and `Section` far to its right, with a titl
 
 A sentence above a list can name columns too. `Room and time of each class can change before the start of the quarter` used to count as headings, and the classes below it were lost. It no longer does.
 
-These counts come from tables that I drew, not from photos. macOS Vision and Tesseract.js read them, and I didn't run them on either phone. The first set has 240 tables in six fonts. Eight more sets of 320 tables showed me other faults, and I fixed what I could. I drew the last set after I had finished these rules. It has 16 fonts that no other set has, random column orders, and mostly new day and time formats.
+These counts come from tables that I drew, not from photos. macOS Vision and Tesseract.js read them, and I didn't run them on either phone. The first set has 240 tables in six fonts. Eight more sets of 320 tables showed me other faults, and I fixed what I could. I drew the last set after I had finished the rules of that day. The rows marked `now` are from December 28. I added rules after that and haven't read these sets again. It has 16 fonts that no other set has, random column orders, and mostly new day and time formats.
 
 | Tables | Text from | Version | Right | Wrong, with a warning | Wrong, no warning | Missing |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -135,6 +135,17 @@ What still goes wrong in the last set:
 - Tesseract misread the heading, the days and the time of one row, and the app still skips that row without a word. The other 2 missing classes are on the review screen with a warning. So much of them is misread that I couldn't match them to the drawing.
 
 The other layouts read as before. I drew the 12 pictures from [draw.py](../mobile/scripts/test-pictures/draw.py) in 16 fonts, and all 384 classes came out the same with both versions.
+
+## Checks without pictures
+
+I added more rules after December 28, for unusual headings, wrapped cells, menus and browser tabs. To check them I generated pages as words with positions, so text recognition had no part in these counts. They are from the web reader.
+
+| Pages | Classes | Before, wrong without a warning or missing | Now |
+| --- | --- | --- | --- |
+| 600 new pages | 2,360 | 450 | 355 |
+| 5,000 pages that I wrote the rules with | 17,847 | 3,759 | 648 |
+
+In the new pages no class got worse without a warning. In the other 5,000, 94 classes did. They were right, or had a warning, before.
 
 ## Earlier measurements on the iPhone
 
@@ -164,7 +175,7 @@ A straight page can look sloped too, for example a week whose classes start late
 
 When the reader levels a page, it reads the page two times, without leveling and with it. No meeting of the first reading disappears. If a meeting is complete without leveling and leveling changes it, the app asks the student to check it. A meeting that only leveling finds needs a check too, unless the words inside the lines show at least 15% of the slope and too much of it to be chance.
 
-Nobody photographed the pages in these checks. They are invented MyUCSC pages, drawn digitally. The counts are meetings with the correct course, days, times, room and dates that needed no review. The last column has meetings that are also correct, but that the app asks the student to check. The mobile and web readers gave the same counts. The counts after correction include the rules for tables with narrow columns.
+Nobody photographed the pages in these checks. They are invented MyUCSC pages, drawn digitally. The counts are meetings with the correct course, days, times, room and dates that needed no review. The last column has meetings that are also correct, but that the app asks the student to check. The mobile and web readers gave the same counts. The counts after correction include the rules for tables with narrow columns. They are from December 28 and don't include later rules.
 
 First, macOS Vision read pages rotated in both directions:
 
