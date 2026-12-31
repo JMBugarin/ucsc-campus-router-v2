@@ -12,8 +12,9 @@ Streets are split at junctions into segments. `frame.bin` has the roads between 
 area and every junction that two files share. Each `<row><column>.bin` has the other streets of one
 square, so the phone loads the square where a drive starts and the one around campus.
 
-Access: a road that cars may not use is left out. A private road is kept for a drive that starts on
-it (flag 16), and one for visitors only (flag 32) is for its own places, never a way through.
+Access: a road that cars may not use is left out. A private road, or one for permit holders, is kept
+for a drive that starts on it (flag 16). One for visitors only (flag 32) is for its own places, never a
+way through. A street that only visitor roads lead to counts as one of them.
 
 File layout, all little endian: 8 x uint32 (magic, nodes, segments, bends, ban numbers, name bytes,
 first node, first segment), then
@@ -23,7 +24,11 @@ first node, first segment), then
     uint8 km/h, flags, bearing at a, bearing at b (each 256ths of a turn, driving a to b); uint8 signal of each node;
     names as an ASCII JSON list.
 Coordinates are in 1e-5 degrees. A ban is a count and then directed segments (2 * segment, plus 1
-from b to a) that a car may not drive in that order.
+from b to a) that a car may not drive in that order. The count has the number of its hours above the
+lowest byte: 0 is always, n is entry n - 1 of `hours` in the index, a list of [days, from, to] with a
+bit for each day from Monday and minutes that go past 1440 into the next day.
+
+The index has for each file its bytes, first node, nodes, first segment and segments, and its MD5.
 """
 
 import argparse
@@ -60,7 +65,9 @@ CLASSES = {
 FRAME = {"motorway", "trunk", "primary", "secondary", "tertiary",
          "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"}
 SHUT = {"no", "emergency", "forestry", "agricultural", "delivery", "psv", "bus", "official", "designated", "military"}
-VISIT = {"destination", "customers", "permit", "residents"}
+VISIT = {"destination", "customers"}
+OWN = {"private", "permit", "residents"}
+DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
 OPEN_BARRIERS = {"gate", "lift_gate", "swing_gate", "cattle_grid", "toll_booth", "entrance", "kerb", "height_restrictor",
                  "no", "border_control", "sally_port", "arch", "bump_gate", "sliding_gate"}
 WAY_TAGS = {"highway", "name", "ref", "oneway", "junction", "maxspeed", "access", "motor_vehicle", "motorcar", "vehicle",
@@ -129,7 +136,7 @@ def rule(tags):
             continue
         if value in SHUT:
             return "shut"
-        return "private" if value == "private" else "visit" if value in VISIT else "open"
+        return "private" if value in OWN else "visit" if value in VISIT else "open"
     return "open"
 
 
@@ -298,6 +305,15 @@ def connected(segments):
     return keep
 
 
+def enclose(segments):
+    """Marks the streets that only visitor roads lead to as visitor roads."""
+    public = [s for s in segments if not s.flags & (LOCAL | PRIVATE)]
+    open_ = {id(s) for s in connected(public)}
+    for s in public:
+        if id(s) not in open_:
+            s.flags |= LOCAL
+
+
 def tile_of(s, coords):
     a, b = coords[s.nodes[0]], coords[s.nodes[-1]]
     west, south, size = GRID
@@ -306,66 +322,98 @@ def tile_of(s, coords):
     return f"{chr(97 + row)}{col}"
 
 
+def hours_of(text):
+    """When a sign applies, as (days, from, to), or () for always. What is not understood makes it longer, never shorter."""
+    found = []
+    for part in re.split(r"[;,]", text.strip().strip("()")):
+        part = re.sub(r"^\s*[A-Z][a-z]{2} ?\d+ ?- ?[A-Z][a-z]{2} ?\d+:?", "", part).strip()
+        if not part or re.fullmatch(r"(PH|SH)( off)?", part):
+            continue
+        m = re.fullmatch(r"(?:([A-Z][a-z])(?: ?- ?([A-Z][a-z]))?)? ?(?:(\d\d?):(\d\d) ?- ?(\d\d?):(\d\d))?", part)
+        if not m or any(d and d not in DAYS for d in m.group(1, 2)):
+            return ()
+        if m[1]:
+            first, last = DAYS.index(m[1]), DAYS.index(m[2] or m[1])
+            days = sum(1 << (first + i) % 7 for i in range((last - first) % 7 + 1))
+        else:
+            days = found[-1][0] if found else 127
+        begin, end = (int(m[3]) * 60 + int(m[4]), int(m[5]) * 60 + int(m[6])) if m[3] else (0, 1440)
+        found.append((days, begin, end if end > begin else end + 1440))
+    return tuple(found)
+
+
+def kinds_of(tags):
+    """What a restriction forbids or demands for cars, each with its hours."""
+    always = tags.get("restriction") or tags.get("restriction:motorcar")
+    if always:
+        yield always, ()
+    for kind, when in re.findall(r"((?:no|only)_\w+)\s*@\s*(\([^)]*\)|[^;]+)", tags.get("restriction:conditional", "")):
+        yield kind, hours_of(when)
+
+
 def bans_of(osm, segments):
-    """Turns that signs forbid, as lists of directed segments."""
+    """Turns that signs forbid, as (directed segments, hours)."""
     by_way, leaving, arriving = defaultdict(list), defaultdict(list), defaultdict(list)
     for s in segments:
         by_way[s.way].append(s)
-        for d, (a, b) in ((2 * s.id + (0 if x == s.nodes[0] and s.flags & FORWARD else 1), (x, y)) for x, y in ends(s)):
-            leaving[a].append(d)
-            arriving[b].append(d)
-    for s in segments:
-        # Both ways round a loop leave and reach the same junction.
-        if s.nodes[0] == s.nodes[-1]:
-            for table in (leaving, arriving):
-                table[s.nodes[0]] = [d for d in table[s.nodes[0]] if d // 2 != s.id]
-                table[s.nodes[0]] += [2 * s.id + k for k, f in ((0, FORWARD), (1, BACK)) if s.flags & f]
-    bans, skipped = set(), Counter()
+        for k, flag in ((0, FORWARD), (1, BACK)):
+            if s.flags & flag:
+                leaving[s.nodes[-k]].append(2 * s.id + k)
+                arriving[s.nodes[k - 1]].append(2 * s.id + k)
+    bans, only, skipped = set(), defaultdict(lambda: defaultdict(set)), Counter()
+
+    def demand(path, hours):
+        """Each junction on the path has one way on."""
+        for i in range(1, len(path)):
+            only[path[:i]][hours].add(path[i])
+
     for r in osm["elements"]:
         if r["type"] != "relation":
             continue
         tags = r["tags"]
-        kind = tags.get("restriction") or tags.get("restriction:motorcar") or tags.get("restriction:conditional", "").split("@")[0].strip()
-        if not kind or "motorcar" in tags.get("except", "") or "motor_vehicle" in tags.get("except", ""):
+        kinds = list(kinds_of(tags))
+        if not kinds or "motorcar" in tags.get("except", "") or "motor_vehicle" in tags.get("except", ""):
             continue
         part = lambda role, sort: [m["ref"] for m in r["members"] if m["role"] == role and m["type"] == sort]  # noqa: E731
         first, last, node, middle = part("from", "way"), part("to", "way"), part("via", "node"), part("via", "way")
         mine = lambda table, n, ways: [d for d in table.get(n, ()) if any(s.id == d // 2 for w in ways for s in by_way.get(w, ()))]  # noqa: E731
+        paths = []
         if len(node) == 1 and not middle:
             come, go = mine(arriving, node[0], first), mine(leaving, node[0], last)
-            if kind.startswith("only_") and len(come) == 1 and go:
-                for d in leaving[node[0]]:
-                    if d not in go and d != come[0] ^ 1:
-                        bans.add((come[0], d))
-            elif kind.startswith("no_"):
-                bans.update((c, g) for c in come for g in go if len(come) == 1 or first != last)
-            else:
-                skipped["unclear"] += 1
-        elif middle and not node and kind.startswith("no_"):
-            inside = {d for w in middle for s in by_way.get(w, ()) for k, f in ((0, FORWARD), (1, BACK)) if s.flags & f for d in (2 * s.id + k,)}
-            touch = {n for w in middle for s in by_way.get(w, ()) for n in (s.nodes[0], s.nodes[-1])}
-            found = False
-            for n in touch:
-                for c in mine(arriving, n, first):
-                    paths = [(c,)]
-                    while paths:
-                        path = paths.pop()
-                        s = segments[path[-1] // 2]
-                        at = s.nodes[0] if path[-1] & 1 else s.nodes[-1]
-                        if len(path) > 1:
-                            for g in mine(leaving, at, last):
-                                bans.add(path + (g,))
-                                found = True
-                        if len(path) < 8:
-                            paths += [path + (d,) for d in leaving[at] if d in inside and d not in path and d ^ 1 not in path]
-            if not found:
-                skipped["via way"] += 1
-        else:
-            skipped["other"] += 1
+            if len(come) == 1 or first != last:
+                paths = [(c, g) for c in come for g in go]
+            if len(come) != 1 and any(kind.startswith("only_") for kind, _ in kinds):
+                paths = []
+        elif middle and not node:
+            inside = {2 * s.id + k for w in middle for s in by_way.get(w, ()) for k, f in ((0, FORWARD), (1, BACK)) if s.flags & f}
+            for n in {n for w in middle for s in by_way.get(w, ()) for n in (s.nodes[0], s.nodes[-1])}:
+                stack = [(c,) for c in mine(arriving, n, first)]
+                while stack:
+                    path = stack.pop()
+                    s = segments[path[-1] // 2]
+                    at = s.nodes[0] if path[-1] & 1 else s.nodes[-1]
+                    if len(path) > 1:
+                        paths += [path + (g,) for g in mine(leaving, at, last)]
+                    if len(path) < 8:
+                        stack += [path + (d,) for d in leaving[at] if d in inside and d not in path and d ^ 1 not in path]
+        if not paths:
+            skipped["via way" if middle else "unclear"] += 1
+        for kind, hours in kinds:
+            for path in paths:
+                if kind.startswith("only_"):
+                    demand(path, hours)
+                elif kind.startswith("no_"):
+                    bans.add((path, hours))
+    for path, demands in only.items():
+        s = segments[path[-1] // 2]
+        allowed = set().union(*demands.values())
+        for hours in demands:
+            bans.update((path + (d,), hours) for d in leaving[s.nodes[0] if path[-1] & 1 else s.nodes[-1]]
+                        if d not in allowed and d != path[-1] ^ 1)
     return bans, skipped
 
 
-def pack(segments, own, names_of, node_id, coords, signal, bans, first_node, first_segment):
+def pack(segments, own, node_id, coords, signal, bans, first_node, first_segment):
     names, index = [""], {"": 0}
 
     def text(t):
@@ -399,7 +447,7 @@ def pack(segments, own, names_of, node_id, coords, signal, bans, first_node, fir
         flags.append(s.flags)
         start.append(bearing(pts[0], ahead(pts, 20)))
         end.append(bearing(ahead(pts[::-1], 20), pts[-1]))
-    ban = array("I", (x for seq in bans for x in (len(seq), *seq)))
+    ban = array("I", (x for seq, hours in bans for x in (len(seq) | hours << 8, *seq)))
     blob = json.dumps(names, separators=(",", ":")).encode("ascii")
     head = struct.pack("<8I", MAGIC, len(own), len(segments), len(bends) // 2, len(ban), len(blob), first_node, first_segment)
     body = b"".join(x.tobytes() for x in (lat, lon, a, b, length, first, ban, bends, name, ref, kmh, flags, start, end))
@@ -423,6 +471,7 @@ def build(osm, source, date):
     segments = connected(segments)
     if not segments:
         sys.exit("no roads in the input")
+    enclose(segments)
     groups = defaultdict(list)
     for s in segments:
         groups["frame" if s.frame else tile_of(s, coords)].append(s)
@@ -448,21 +497,23 @@ def build(osm, source, date):
     bans, skipped = bans_of(osm, ordered)
     file_of = {s.id: g for g in order for s in groups[g]}
     ban_of = defaultdict(list)
-    for seq in sorted(bans):
+    times = sorted({hours for _, hours in bans if hours})
+    for seq, hours in sorted(bans):
         # With its last segment's file: without that file the turn is not on the phone either.
         places = [file_of[d // 2] for d in seq]
-        ban_of[next((p for p in places if p != "frame"), "frame")].append(seq)
-    files, tiles, node, segment = {}, [], 0, 0
+        ban_of[next((p for p in places if p != "frame"), "frame")].append((seq, times.index(hours) + 1 if hours else 0))
+    files, tiles, sizes, node, segment = {}, [], {}, 0, 0
     for g in order:
-        files[g] = pack(groups[g], own[g], None, node_id, coords, signal, ban_of[g], node, segment)
+        files[g] = pack(groups[g], own[g], node_id, coords, signal, ban_of[g], node, segment)
         if g != "frame":
             west, south, size = GRID
             row, col = ord(g[0]) - 97, int(g[1:])
             tiles.append({"id": g, "box": [round(west + col * size, 4), round(south + row * size, 4),
                                            round(west + (col + 1) * size, 4), round(south + (row + 1) * size, 4)]})
+        sizes[g] = [len(files[g]), node, len(own[g]), segment, len(groups[g])]
         node += len(own[g])
         segment += len(groups[g])
-    index = {"source": source, "date": date, "area": AREA, "nodes": node, "segments": segment, "tiles": tiles,
+    index = {"source": source, "date": date, "area": AREA, "nodes": node, "segments": segment, "tiles": tiles, "files": sizes, "hours": times,
              "md5": {g: hashlib.md5(files[g]).hexdigest() for g in order}}
     return index, files, {"bans": len(bans), "skipped": dict(skipped), "signals": len(signal), "sizes": {g: (len(groups[g]), len(files[g])) for g in order}}
 

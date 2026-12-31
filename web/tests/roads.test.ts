@@ -8,7 +8,7 @@ type Way = [from: number, to: number, name: string, o?: { flags?: number; kmh?: 
 const both = FORWARD | BACK
 
 /** A file as data-pipeline/build_road_graph.py writes it, for nodes on a grid of about 100 m. */
-function town(nodes: [x: number, y: number][], ways: Way[], bans: number[][] = []) {
+function town(nodes: [x: number, y: number][], ways: Way[], bans: number[][] = [], hours?: [number, number, number][][]) {
   const names = [...new Set(['', ...ways.flatMap(([, , name, o]) => [name, o?.ref ?? ''])])]
   const text = new TextEncoder().encode(JSON.stringify(names))
   const at = ([x, y]: [number, number]) => [3700000 + y * 90, -12200000 + x * 112]
@@ -16,7 +16,7 @@ function town(nodes: [x: number, y: number][], ways: Way[], bans: number[][] = [
     const [dy, dx] = [nodes[b][1] - nodes[a][1], nodes[b][0] - nodes[a][0]]
     return Math.round((Math.atan2(dx, dy) / (2 * Math.PI)) * 256) & 255
   }
-  const ban = bans.flatMap((b) => [b.length, ...b])
+  const ban = bans.flatMap((b) => [b.length | (hours ? 256 : 0), ...b])
   const n = ways.length
   const parts: ArrayBufferView[] = [
     new Uint32Array([0x31445257, nodes.length, n, 0, ban.length, text.length, 0, 0]),
@@ -35,7 +35,7 @@ function town(nodes: [x: number, y: number][], ways: Way[], bans: number[][] = [
     file.set(new Uint8Array(p.buffer, p.byteOffset, p.byteLength), o)
     o += p.byteLength
   }
-  const r = emptyRoads({ source: '', date: '', area: [-123, 36, -121, 38], nodes: nodes.length, segments: n, tiles: [] })
+  const r = emptyRoads({ source: '', date: '', area: [-123, 36, -121, 38], nodes: nodes.length, segments: n, tiles: [], hours })
   finish(addRoads(r, 'frame', file.buffer))
   finish(linkRoads(r))
   const segment = (name: string) => ways.findIndex((w) => w[2] === name)
@@ -44,7 +44,7 @@ function town(nodes: [x: number, y: number][], ways: Way[], bans: number[][] = [
     return finish(drives(r, start, [[{ segment: segment(to), t: o.end ?? 0.5, metres: 0 }]], { leave: o.leave ?? 0, speedFactor: o.speedFactor }))[0]
   }
   const names2 = (d: Drive | null) => d?.segments.map((s) => nameOf(r, s >> 1).name)
-  return { r, go, names: names2 }
+  return { r, go, names: names2, file: file.buffer }
 }
 function finish<T>(work: Generator<unknown, T>): T {
   for (;;) {
@@ -105,6 +105,56 @@ it('goes into a visitor road only for a place on it', () => {
   expect(there.seconds).toBeLessThan(60)
 })
 
+it('never goes through a visitor road, also when there is no other way', () => {
+  const line: [number, number][] = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]
+  const ways = (o: NonNullable<Way[3]>): Way[] => [[0, 1, 'A'], [1, 2, 'B', { flags: both | LOCAL }], [2, 3, 'C', o], [3, 4, 'D']]
+  const t = town(line, ways({}))
+  expect(t.go('A', 'C')).toBeNull()
+  expect(t.names(t.go('B', 'C'))).toEqual(['B', 'C'])
+  expect(t.names(t.go('A', 'B'))).toEqual(['A', 'B'])
+  const area = town(line, ways({ flags: both | LOCAL }))
+  expect(area.names(area.go('A', 'C'))).toEqual(['A', 'B', 'C'])
+  expect(area.go('A', 'D')).toBeNull()
+  const home = town(line, [['Home', PRIVATE], ['B', LOCAL], ['C', 0], ['D', 0]].map(([name, f], i): Way => [i, i + 1, name as string, { flags: both | (f as number) }]))
+  expect(home.names(home.go('Home', 'D'))).toEqual(['Home', 'B', 'C', 'D'])
+})
+
+it('a goal in one visitor area opens no way through it to another goal', () => {
+  const { r } = town([[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 1, 'A'], [1, 2, 'B', { flags: both | LOCAL }], [2, 3, 'C']])
+  const spot = (segment: number) => [{ segment, t: 0.5, metres: 0 }]
+  const found = finish(drives(r, { spots: spot(0) }, [spot(1), spot(2)], { leave: 0 }))
+  expect(found.map((d) => d?.segments.length)).toEqual([2, undefined])
+})
+
+it('keeps a legal way that shares its middle road with a ban', () => {
+  // The ban is for cars from Low West, which come to Mid first. A car from Low East may go on.
+  const { r } = town(grid, streets, [[0, 10, 6]])
+  const spots = [{ segment: 0, t: 0.95, metres: 0 }, { segment: 1, t: 0.4, metres: 0 }]
+  const [d] = finish(drives(r, { spots }, [[{ segment: 3, t: 0.5, metres: 0 }]], { leave: 0 }))
+  expect(d!.segments).toEqual([3, 10, 6])
+})
+
+it('a ban counts at its hours, and ten minutes around them', () => {
+  // Monday to Friday, 7 to 9, and Saturday from 22:00 to 2:00.
+  const t = town(grid, streets, [[0, 10]], [[[31, 420, 540], [32, 1320, 1560]]])
+  const at = (when: string) => t.names(t.go('Low West', 'Mid', { heading: 90, leave: Date.parse(when) }))!.length === 2
+  expect(['2027-01-11T08:00:00-08:00', '2027-01-11T06:52:00-08:00', '2027-01-17T01:30:00-08:00', '2027-07-12T08:00:00-07:00'].map(at)).toEqual([false, false, false, false])
+  expect(['2027-01-11T06:30:00-08:00', '2027-01-11T09:20:00-08:00', '2027-01-10T08:00:00-08:00', '2027-01-16T01:30:00-08:00'].map(at)).toEqual([true, true, true, true])
+})
+
+it('a car just before a junction does not start behind a forbidden turn', () => {
+  const t = town(grid, streets, [[0, 10]])
+  const go = (lon: number, heading?: number, lat = 37) => {
+    const spots = snap(t.r, finish(roadsNear(t.r, [lat, lon, lat, lon], 200, 0)), lat, lon, 200)
+    return finish(drives(t.r, { spots, heading }, [[{ segment: 5, t: 0.8, metres: 0 }]], { leave: 0 }))[0]!.segments
+  }
+  expect(go(-121.9989472, 90)[0]).toBe(0)
+  expect(go(-121.9989472, 90)).not.toContain(10)
+  // Half way through the turn both roads fit, and the ban still holds.
+  expect(go(-121.9989472, 45)).not.toEqual([10])
+  expect(go(-121.99888, 0, 37.0003)).toEqual([10])
+})
+
 it('asks for traffic on numbered roads, at the time the car is there, and slows down for it', () => {
   const ways: Way[] = [[0, 1, 'Low West'], [1, 2, 'Low East', { ref: 'CA 17' }], [2, 5, 'East']]
   const t = town(grid, ways)
@@ -130,7 +180,7 @@ it('finds the road beside a place', () => {
 
 it('names turns, and says nothing where the road just goes on', () => {
   const t = town(grid, streets)
-  const steps = driveSteps(t.r, t.go('Low West', 'East', { heading: 90 })!, 'Lot 1')
+  const steps = driveSteps(t.r, t.go('Low West', 'East', { heading: 90 })!, 'Park at Lot 1')
   expect(steps.map((s) => s.text)).toEqual(['Start on Low West', 'Turn left onto East', 'Park at Lot 1'])
   expect(steps[0].metres).toBeCloseTo(150)
   expect(steps.reduce((sum, s) => sum + s.metres, 0)).toBeCloseTo(200)
@@ -140,7 +190,7 @@ it('counts the exits of a roundabout', () => {
   // a ring 0-1-2-3, driven against the clock, with a road at each corner
   const ring: Way[] = [[0, 1, 'Ring', { flags: FORWARD | ROUNDABOUT }], [1, 2, 'Ring', { flags: FORWARD | ROUNDABOUT }], [2, 3, 'Ring', { flags: FORWARD | ROUNDABOUT }], [3, 0, 'Ring', { flags: FORWARD | ROUNDABOUT }]]
   const t = town([[0, 0], [1, 0], [1, 1], [0, 1], [0, -1], [2, 0], [1, 2], [-1, 1]], [...ring, [4, 0, 'South'], [1, 5, 'East'], [2, 6, 'North'], [3, 7, 'West']])
-  const steps = driveSteps(t.r, t.go('South', 'North')!, 'Lot 1')
+  const steps = driveSteps(t.r, t.go('South', 'North')!, 'Park at Lot 1')
   expect(steps.map((s) => s.text)).toEqual(['Start on South', 'At the roundabout, take the 2nd exit onto North', 'Park at Lot 1'])
 })
 
@@ -157,4 +207,20 @@ it('gives distances as road signs do', () => {
 it('refuses a damaged file', () => {
   const r = emptyRoads({ source: '', date: '', area: [], nodes: 1, segments: 1, tiles: [] })
   expect(() => finish(addRoads(r, 'frame', new ArrayBuffer(64)))).toThrow('Bad road file')
+  expect(() => finish(addRoads(r, 'frame', new ArrayBuffer(8)))).toThrow('Bad road file')
+})
+
+it('refuses a file that is not the one of the index, and takes the right one after it', () => {
+  const { file } = town(grid, streets)
+  const index = { source: '', date: '', area: [], nodes: 7, segments: 8, tiles: [], files: { frame: [file.byteLength, 0, 7, 0, 8] } }
+  const r = emptyRoads(index)
+  const empty = new Uint8Array(38)
+  new Uint32Array(empty.buffer, 0, 8).set([0x31445257, 0, 0, 0, 0, 2, 0, 0])
+  empty.set(new TextEncoder().encode('[]'), 36)
+  for (const bad of [empty.buffer, file.slice(0, -1), town(grid, streets.slice(1)).file]) {
+    expect(() => finish(addRoads(r, 'frame', bad))).toThrow('Bad road file')
+    expect([r.loaded.size, r.parts.length, r.a.some(Boolean)]).toEqual([0, 0, false])
+  }
+  finish(addRoads(r, 'frame', file))
+  expect(r.loaded.has('frame')).toBe(true)
 })

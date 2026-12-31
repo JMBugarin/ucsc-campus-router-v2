@@ -17,6 +17,9 @@ export const parkingText = ({ parking }: DriveRoute) => [parking.label, parking.
 
 const minutes = (ms: number) => Math.max(1, Math.round(ms / 60_000));
 
+/** Whether to drive there: this person may park, or only the sign knows. */
+export const canDriveTo = ({ allowed, parking }: DriveRoute) => allowed || parking.kind === 'unknown';
+
 /** What a drive takes: "Drive 12 min · Park 4 min · Walk 6 min". */
 function partsText({ leave, parked, arrive, walkSeconds }: DriveRoute) {
   const walk = walkSeconds * 1000;
@@ -27,11 +30,11 @@ function partsText({ leave, parked, arrive, walkSeconds }: DriveRoute) {
 export function LotOptions({ plan, chosen }: { plan: DrivePlan; chosen?: DriveRoute }) {
   const s = useServices();
   const { drive } = useOpenDirections();
-  if (plan.kind === 'none') return <Text color="labelSecondary">No parking lot is close enough to walk from</Text>;
+  if (plan.kind === 'none') return <Text color="labelSecondary">{plan.near ? 'Every parking lot near here is closed then' : 'No parking lot is close enough to walk from'}</Text>;
   if (plan.kind === 'outside') {
     return (
       <View>
-        <Text>Your start is outside the roads of this app. Your maps app can take you to {plan.lot.name}.</Text>
+        <Text>Your start is outside the roads of this app. Your maps app can take you to {plan.lot.name}. Read the sign there before you park.</Text>
         <OutlinedButton label={Platform.OS === 'android' ? 'Drive with Google Maps' : 'Drive with Apple Maps'} icon="car" onPress={() => void drive(lotTarget(plan.lot))} />
       </View>
     );
