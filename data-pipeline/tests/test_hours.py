@@ -112,6 +112,11 @@ class HoursTest(unittest.TestCase):
         data, failed = self.run_refresh(Site(index=Site().page(DINING)[1] + dated))
         self.assertEqual(failed, [])
         self.assertEqual(data['places']['oakes-caf-n2187585342']['notice']['name'], 'winter break')
+        banner = ('<h2><strong>Winter Break special hours</strong></h2><p>Dining locations will operate special hours during '
+                  'Winter Break, January 10, 2027 – January 15, 2027.</p>')
+        self.assertEqual(announcement(banner + dated, TODAY)['end'], '2027-01-15')
+        with self.assertRaises(ValueError):
+            announcement(banner, TODAY)
         expired = '<h2>Fall Break special hours</h2> (November 25, 2026 – November 29, 2026)'
         for undated in ['<h2>Storm special hours</h2>', '<h4>Special hours for the storm</h4>',
                         '<h3>Upcoming special hours</h3>', '<H2>Fall Break special hours</H2>']:

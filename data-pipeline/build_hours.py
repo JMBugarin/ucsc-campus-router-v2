@@ -174,8 +174,9 @@ def announcement(index, today):
         text = plain(section)
         dated = re.match(r'(.{1,60}?) special hours \(([A-Za-z]+ \d+(?:, \d{4})?)(?: [–-] ([A-Za-z]+ \d+, \d{4}))?\)', text, re.I)
         if not dated:
-            banner = re.fullmatch(r'(.+?) special hours(?: see below\.?)?', text, re.I)
-            if not banner:
+            # The banner on top says the dates in its own sentence. A notice below repeats them.
+            banner = re.fullmatch(r'(.+?) special hours', heading, re.I)
+            if not banner or text[len(heading):].lstrip().startswith('('):
                 raise ValueError('unreadable special hours notice')
             banners.add(banner[1].lower())
             continue
