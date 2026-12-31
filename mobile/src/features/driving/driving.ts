@@ -41,6 +41,8 @@ export type DrivingState = {
   lost: boolean;
 };
 
+const small = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
 function storedMuted(prefs: Prefs): boolean {
   try {
     return prefs.getBool(mutedKey) ?? false;
@@ -71,8 +73,8 @@ export class Driving extends Store<DrivingState | null> {
   private triedAt = -Infinity;
   /** Goes up with each drive and each end, so that a late plan counts for nothing. */
   private turn = 0;
-  /** What the voice has said of the next step. */
-  private told: { step: number; early: boolean; now: boolean } = { step: -1, early: false, now: false };
+  /** What the voice has said of the next step, and whether it said the one after it too. */
+  private told = { step: -1, early: false, now: false, both: false };
 
   constructor(prefs: Prefs, private readonly plan: PlanDrive, private readonly voice: Voice) {
     super(null);
@@ -83,7 +85,7 @@ export class Driving extends Store<DrivingState | null> {
     this.turn++;
     this.triedAt = -Infinity;
     this.take(to, route);
-    this.say(route.drive[0]!.text + '.');
+    this.say(this.first());
   }
 
   end() {
@@ -119,8 +121,8 @@ export class Driving extends Store<DrivingState | null> {
     const { track } = this;
     const seconds = s.fix ? Math.max(1, (fix.at - s.fix.at) / 1000) : 1;
     const speed = Math.max(0, fix.speed ?? (s.fix ? metres(s.fix, fix) / seconds : 0));
-    const spot = moveOn(track, fix, this.along, s.fix ? 300 + 60 * seconds : Infinity);
     const heading = fix.heading !== null && fix.heading >= 0 && speed > 4 ? fix.heading : null;
+    const spot = moveOn(track, fix, this.along, s.fix ? speed * seconds : 0, heading);
     const off = spot === null || spot.off > Math.max(offMetres, Math.min(80, fix.accuracy)) || (heading !== null && angleBetween(heading, spot.bearing) > 120);
     if (off) {
       this.offSince ??= fix.at;
@@ -131,11 +133,13 @@ export class Driving extends Store<DrivingState | null> {
       return;
     }
     this.offSince = undefined;
-    this.along = spot.along;
-    const step = nextStep(track, spot.along);
-    const toNext = Math.max(0, track.starts[step]! - spot.along);
-    const left = Math.max(0, track.length - spot.along);
-    const parked = fix.at + secondsLeft(track, spot.along) * 1000;
+    // A position jumps back and forth by some metres, and no turn comes twice for that.
+    const back = this.along - spot.along;
+    const along = (this.along = back > 0 && back < 40 ? this.along : spot.along);
+    const step = nextStep(track, along);
+    const toNext = Math.max(0, track.starts[step]! - along);
+    const left = Math.max(0, track.length - along);
+    const parked = fix.at + secondsLeft(track, along) * 1000;
     const near = left <= nearMetres;
     this.state = {
       ...s, fix, near, left, toNext, parked, lost: false, next: track.steps[step]!,
@@ -149,12 +153,21 @@ export class Driving extends Store<DrivingState | null> {
     this.track = trackOf(route);
     this.along = 0;
     this.offSince = undefined;
-    this.told = { step: -1, early: false, now: false };
+    this.told = { step: -1, early: false, now: false, both: false };
     const next = nextStep(this.track, 0);
     this.state = {
       to, route, next: route.drive[next]!, toNext: this.track.starts[next]!, left: this.track.length,
       parked: route.parked, arrive: route.arrive, near: false, busy: false, lost: false,
     };
+  }
+
+  /** What the voice says first, with a turn that comes at once. */
+  private first(): string {
+    const { steps, starts } = this.track;
+    const [start, then] = steps;
+    const both = then !== undefined && starts[1]! <= 50;
+    if (both) this.told = { step: 1, early: true, now: true, both: false };
+    return both ? `${start!.text}, then ${small(then.text)}.` : `${start!.text}.`;
   }
 
   /** A new way to the same lot from where the car is. */
@@ -184,20 +197,25 @@ export class Driving extends Store<DrivingState | null> {
     const { fix: last, car } = this.state;
     this.take(to, found);
     this.state = { ...this.state, fix: last, car };
-    this.say('New route.');
+    this.say('New route. ' + this.first());
   }
 
   private tell(step: number, toNext: number, speed: number) {
-    if (this.told.step !== step) this.told = { step, early: false, now: false };
+    if (step === this.told.step + 1 && this.told.both) this.told = { step, early: true, now: true, both: false };
+    if (this.told.step !== step) this.told = { step, early: false, now: false, both: false };
     const { early, now } = callsAt(speed);
-    const { text, turn } = this.track.steps[step]!;
-    const last = turn === 'arrive';
+    const { steps, starts } = this.track;
+    const { text } = steps[step]!;
+    const then = steps[step + 1];
+    const last = then === undefined;
     if (!this.told.now && toNext <= now) {
-      this.told.now = this.told.early = true;
-      this.say(last ? `${text}. Tap I parked when you stop.` : `${text}.`);
+      // There is no time to say a turn that comes right after this one.
+      const both = !last && starts[step + 1]! - starts[step]! <= Math.max(50, speed * 4);
+      this.told = { step, early: true, now: true, both };
+      this.say(last ? `${text}. Tap I parked when you stop.` : both ? `${text}, then ${small(then.text)}.` : `${text}.`);
     } else if (!this.told.early && toNext <= early) {
       this.told.early = true;
-      this.say(`In ${spokenDistance(toNext)}, ${text.charAt(0).toLowerCase()}${text.slice(1)}.`);
+      this.say(`In ${spokenDistance(toNext)}, ${small(text)}.`);
     }
   }
 

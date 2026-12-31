@@ -110,9 +110,13 @@ export class Directions extends Store<Session | null> {
   /** [at] is when a drive would leave that has no plan yet. */
   async choose(mode: Mode, at?: number) {
     if (this.state) {
-      const { options, from, busy } = this.state;
+      const { options, position, busy } = this.state;
+      const from = position ? { label: 'My location', point: new GeoPoint(position.lat, position.lon) } : this.state.from;
       this.state = { ...this.state, mode, picked: mode, step: 0, awaySince: undefined, route: options?.[mode] };
-      if (mode === 'drive' && at !== undefined && options && from && !busy && !options.drives) this.run(this.withDrive(options, from, at));
+      if (mode === 'drive' && at !== undefined && options && from && !busy && !options.drives) {
+        this.state = { ...this.state, from };
+        this.run(this.withDrive(options, from, at));
+      }
     }
     await this.prefs.setString(key, mode);
   }
