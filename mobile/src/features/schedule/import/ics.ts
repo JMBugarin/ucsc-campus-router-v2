@@ -8,7 +8,7 @@ import { pacific, YearMonthDay } from '@/lib/time/pacific';
 import { TZDateTime } from '@/lib/time/tz-date-time';
 import { getLocation, Location, UTC } from '@/lib/time/zone';
 
-import { Meeting } from '../meeting';
+import { eventType, Meeting } from '../meeting';
 import { cleanMeetingJson, maxMeetings, ScheduleError } from './clean';
 
 export const maxIcsChars = 1000000;
@@ -24,8 +24,9 @@ const zoneAliases: Record<string, string> = {
   PST8PDT: 'America/Los_Angeles',
 };
 const icsDayCodes: Record<string, number> = { MO: 0, TU: 1, WE: 2, TH: 3, FR: 4, SA: 5, SU: 6 };
+const coursePattern = /\b[A-Z][A-Z&]{1,4}\s?\d{1,3}[A-Z]{0,2}\b/;
 const componentPattern =
-  /^(?<course>.*?)[\s:\-\u2013\u2014]+(?<component>Lecture|Discussion|Laboratory|Lab|Seminar|Section|Studio)\b/i;
+  /^(?:(?<course>.*?)[\s:\-\u2013\u2014]+)?(?<component>Lecture|Discussion|Laboratory|Lab|Seminar|Section|Studio)\b/i;
 const durationPattern = /^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/;
 
 type Prop = { readonly name: string; readonly params: Map<string, string>; readonly value: string };
@@ -280,8 +281,8 @@ function eventToMeeting(props: readonly Prop[], termOn: TermOn, reader: Reader):
   );
   if (/^https?:\/\//i.test(location)) location = 'Online';
   const match = componentPattern.exec(name);
-  const course = match !== null ? dartTrim(match.groups!.course!) : name;
-  const component = match !== null ? title(match.groups!.component!) : '';
+  const course = dartTrim(match?.groups?.course ?? name);
+  const component = match?.groups?.course ? title(match.groups.component!) : match || coursePattern.test(name) ? '' : eventType;
   try {
     const label = course === '' ? name : course;
     return cleanMeetingJson({

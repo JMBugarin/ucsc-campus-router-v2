@@ -380,7 +380,24 @@ describe('Schedule', () => {
     rig.pickedCalendarText = 'BEGIN:VCALENDAR\nEND:VCALENDAR';
     await addBy('Calendar file');
     expect(rig.schedule.calls).toContain('ics:BEGIN:VCALENDAR\nEND:VCALENDAR');
+    expect(rig.schedule.stored).toEqual([]);
+    await tapText('Save');
     expect(screen.getAllByText(/Added 1 class/)).toHaveLength(1);
+  });
+
+  it('lets the student change the calendar type before saving or cancel', async () => {
+    const rig = new TestRig();
+    rig.pickedCalendarText = 'BEGIN:VCALENDAR';
+    rig.schedule.nextImport = { meetings: [meeting()], notes: [], locations: [] };
+    await openApp(rig, 'week');
+    await addBy('Calendar file');
+    await tapText('Event');
+    await tapText('Cancel');
+    expect(rig.schedule.stored).toEqual([]);
+    await paste(rig.pickedCalendarText);
+    await tapText('Event');
+    await tapText('Save');
+    expect(rig.schedule.stored).toEqual([meeting({ course: 'XYZ 10 Lecture', component: 'Event' })]);
   });
 
   it('a double tap opens the calendar file picker once', async () => {
@@ -410,7 +427,7 @@ describe('Schedule', () => {
         await tapText('Save');
       }, 'Saved XYZ 10 Lecture.', [changed]],
       ['a paste', () => paste('my schedule text'), 'Added 1 class.', [meeting(), meeting({ course: 'ABC 20' })]],
-      ['a calendar file', () => addBy('Calendar file'), 'Added 1 class.', [meeting(), meeting({ course: 'ABC 20' })]],
+      ['a calendar file', async () => { await addBy('Calendar file'); await tapText('Save'); }, 'Added 1 class.', [meeting(), meeting({ course: 'ABC 20' })]],
       ['a new class', async () => {
         await tapText('Add to Fall 2026');
         await tapText('Add a class');

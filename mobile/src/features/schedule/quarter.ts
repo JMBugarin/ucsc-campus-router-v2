@@ -94,7 +94,7 @@ export function schedulesOf(meetings: readonly Meeting[], today: string): Schedu
 export function onlyIn(s: Schedule, schedules: readonly Schedule[]): Meeting[] {
   const elsewhere = (m: Meeting) =>
     schedules.some((other) => other.name !== s.name && other.meetings.includes(m)) ||
-    (m.isEvent && ((m.startDate < s.start && meetsBetween(m, m.startDate, dayBefore(s.start))) || meetsBetween(m, dayAfter(s.end), m.endDate)));
+    ((m.isEvent || m.component === '') && ((m.startDate < s.start && meetsBetween(m, m.startDate, dayBefore(s.start))) || meetsBetween(m, dayAfter(s.end), m.endDate)));
   return s.meetings.filter((m) => !elsewhere(m));
 }
 

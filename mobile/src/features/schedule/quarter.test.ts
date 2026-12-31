@@ -64,6 +64,7 @@ it('removes with a quarter only what meets in no other one', () => {
     return onlyIn(schedules.find((q) => q.name === name)!, schedules);
   };
   const over = club('2026-12-07', '2027-01-11');
+  expect(gone('Fall 2026', [over.copyWith({ component: '' })])).toEqual([]);
   const done = club('2026-10-05', '2026-11-30');
   expect(gone('Fall 2026', [fall, over, done, winter])).toEqual([fall, done]);
   expect(gone('Winter 2027', [fall, over, winter])).toEqual([winter]);

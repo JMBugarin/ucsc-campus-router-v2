@@ -80,7 +80,7 @@ describe('the cards of the quarters', () => {
     const rig = new TestRig({ stored: [fall, club, winter], now: mondayNoon });
     await openApp(rig, 'week');
     await tapLabel('Remove Fall 2026');
-    expect(screen.getByText(/Events that go on in another quarter stay/)).toBeOnTheScreen();
+    expect(screen.getByText(/Entries that go on in another quarter stay/)).toBeOnTheScreen();
     await tap(screen.getAllByText('Remove').at(-1)!);
     expect(rig.schedule.stored.map((m) => m.course)).toEqual(['Chess club', 'CSE 101']);
   });

@@ -17,7 +17,9 @@ export class ImportSummary {
 
   get title(): string {
     const already = this.alreadyThere > 0 ? ` (${this.alreadyThere} already there)` : '';
-    return `Added ${this.added} ${this.added === 1 ? 'class' : 'classes'}${already}`;
+    const events = this.meetings.filter((m) => m.isEvent).length;
+    const noun = events === 0 ? (this.added === 1 ? 'class' : 'classes') : events < this.added ? 'entries' : this.added === 1 ? 'event' : 'events';
+    return `Added ${this.added} ${noun}${already}`;
   }
 
   get message(): string {

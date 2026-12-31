@@ -132,6 +132,7 @@ export function ScheduleScreen() {
   const paste = async (term: Dates): Promise<Added> => {
     const text = await alone(() => open<string>((close) => <PasteDialog close={close} />));
     if (text === undefined || text.trim() === '') return;
+    if (/BEGIN:VCALENDAR/i.test(text)) return reviewCalendar(text, term);
     return run('Reading your schedule…', () => s.schedule.importText(text, term));
   };
 
@@ -144,8 +145,22 @@ export function ScheduleScreen() {
       return;
     }
     if (text === null) return;
-    const picked = text;
-    return run('Reading your schedule…', () => s.schedule.importCalendar(picked, term));
+    return reviewCalendar(text, term);
+  };
+
+  const reviewCalendar = async (text: string, term: Dates): Promise<Added> => {
+    setBusy('Reading your schedule…');
+    try {
+      const { meetings, notes } = await s.repository.importCalendar(text, term);
+      setBusy(null);
+      const checked = meetings.length === 0 ? meetings : await open<readonly Meeting[]>((close) => (
+        <CalendarReview meetings={meetings} close={close} />
+      ));
+      if (checked) return run('Saving your schedule…', () => s.schedule.addChecked(checked, notes));
+    } catch (error) {
+      setBusy(null);
+      say(error instanceof ScheduleError ? `${error.message.charAt(0).toUpperCase()}${error.message.slice(1)}.` : "Couldn't read that calendar. Try again.");
+    }
   };
 
   const byHand = async (way: 'class' | 'event', chosen: Quarter, suggested: boolean): Promise<Added> => {
@@ -194,7 +209,7 @@ export function ScheduleScreen() {
           </>
         }>
         <DialogText>
-          {`This deletes its classes and events from this phone.${stay ? ' Events that go on in another quarter stay. Delete those one by one.' : ''}`}
+          {`This deletes its classes and events from this phone.${stay ? ' Entries that go on in another quarter stay. Delete those one by one.' : ''}`}
         </DialogText>
       </Dialog>
     ));
@@ -351,6 +366,31 @@ function Working({ label, note }: { label: string; note?: string }) {
 function DialogText({ children }: { children: string }) {
   const { colors: c } = useTheme();
   return <Text style={[dialogTextStyle, { color: c.labelPrimary }]}>{children}</Text>;
+}
+
+function CalendarReview({ meetings, close }: { meetings: readonly Meeting[]; close: (checked?: readonly Meeting[]) => void }) {
+  const [checked, setChecked] = useState(meetings);
+  return (
+    <Dialog title="Check your calendar" onDismiss={() => close()} actions={<>
+      <TextButton label="Cancel" onPress={() => close()} />
+      <FilledButton label="Save" onPress={() => close(checked)} />
+    </>}>
+      {meetings.map((m, i) => (
+        <View key={i}>
+          <DialogText>{`${m.label} · ${m.whenLabel} · ${m.timeLabel}`}</DialogText>
+          <SegmentedControl
+            options={[{ label: 'Class', value: false }, { label: 'Event', value: true }]}
+            selected={checked[i]!.isEvent}
+            onSelected={(event) => setChecked((all) => all.map((entry, index) => {
+              if (index !== i) return entry;
+              if (event === m.isEvent) return m;
+              return m.copyWith({ course: m.label.slice(0, 40), component: event ? eventType : '' });
+            }))}
+          />
+        </View>
+      ))}
+    </Dialog>
+  );
 }
 
 const pasteSteps = [
