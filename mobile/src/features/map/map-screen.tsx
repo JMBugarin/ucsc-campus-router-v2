@@ -1,3 +1,4 @@
+import { useSaveSetting } from '@/features/settings/use-save-setting';
 import { MyLocation } from '@/features/directions/location';
 import { walkTarget, type WalkTarget } from '@/features/directions/directions';
 import type { Directions } from '@/features/directions/planner';
@@ -306,6 +307,7 @@ function DirectionsPage({ session }: { session: NonNullable<Directions['state']>
   const { show } = usePanel();
   const [query, setQuery] = useState('');
   const home = s.housing().byId(useStore(s.home));
+  const save = useSaveSetting();
   const { route, from, to, mode, busy } = session;
   const start = (target: WalkTarget) => {
     Keyboard.dismiss();
@@ -322,9 +324,9 @@ function DirectionsPage({ session }: { session: NonNullable<Directions['state']>
     <PanelPage title="Directions" onBack={() => s.directions.close()}>
       <Text variant="labelLarge">To {to.label}</Text>
       {from ? <>
-        <TextButton label={'From ' + from.label + ' · Change'} onPress={() => s.directions.open(to, mode)} />
-        <SideBySide primary={<OutlinedButton label={mode === 'walk' ? '✓ Walk' : 'Walk'} onPress={() => s.directions.choose('walk')} />}
-          secondary={<OutlinedButton label={mode === 'bus' ? '✓ Bus' : 'Bus'} onPress={() => s.directions.choose('bus')} />} />
+        <TextButton label={'From ' + from.label + ' · Change'} onPress={() => s.directions.open(to)} />
+        <SideBySide primary={<OutlinedButton label={mode === 'walk' ? '✓ Walk' : 'Walk'} onPress={session.options?.walk ? () => save(s.directions.choose('walk')) : null} />}
+          secondary={<OutlinedButton label={mode === 'bus' ? '✓ Bus' : 'Bus'} onPress={session.options?.bus ? () => save(s.directions.choose('bus')) : null} />} />
         {route ? <>
           <Text accessibilityLiveRegion="polite">{Math.max(1, Math.round((route.arrive - route.leave) / 60000))} min · Leave {time(route.leave)} · Arrive {time(route.arrive)}</Text>
           {route.steps.map((step, i) => <Text key={i}>{i + 1}. {step.departs ? time(step.departs) + ' · ' : ''}{step.text}</Text>)}

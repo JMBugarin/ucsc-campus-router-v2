@@ -33,7 +33,7 @@ export function createAppServices(
     ...services,
     pictures: o.pictures ?? null,
     mapSearch,
-    directions: new Directions(),
+    directions: new Directions(o.prefs),
     focusedPlace: new FocusedPlace(mapSearch, (place) => {
       // The weekly count is of students who found a room or opened a class, as Settings says.
       if (place.isHousing || services.campus().buildings.has(place.buildingId)) void services.activity.meaningfulAction();

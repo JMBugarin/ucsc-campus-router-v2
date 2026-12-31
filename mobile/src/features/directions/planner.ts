@@ -1,3 +1,4 @@
+import type { Prefs } from '@/lib/storage/prefs';
 import type { Planner, Options, Route } from '../../../../web/src/routing/itinerary';
 import { Store } from '@/lib/store';
 import type { WalkTarget } from './directions';
@@ -13,7 +14,15 @@ export function loadPlanner(): Planner {
 
 let plan: Planner | undefined;
 const endpoint = ({ label, point }: WalkTarget) => ({ name: label, lat: point.lat, lon: point.lon });
-export type Mode = 'walk' | 'bus';
+export type Mode = keyof Pick<Options, 'walk' | 'bus'>;
+const key = 'directions_mode';
+
+export function initialMode(preferred: Mode, options: Options): Mode {
+  const { walk } = options;
+  if (walk && walk.arrive - walk.leave < 300_000) return 'walk';
+  if (options[preferred]) return preferred;
+  return walk || !options.bus ? 'walk' : 'bus';
+}
 type Session = {
   to: WalkTarget;
   from?: WalkTarget;
@@ -26,7 +35,7 @@ type Session = {
 export class Directions extends Store<Session | null> {
   private timer?: ReturnType<typeof setTimeout>;
 
-  constructor() {
+  constructor(private readonly prefs: Prefs) {
     super(null);
   }
 
@@ -35,13 +44,14 @@ export class Directions extends Store<Session | null> {
     this.state = null;
   }
 
-  open(to: WalkTarget, mode: Mode = 'walk') {
+  open(to: WalkTarget) {
     this.close();
-    this.state = { to, mode };
+    this.state = { to, mode: this.prefs.getString(key) === 'bus' ? 'bus' : 'walk' };
   }
 
-  choose(mode: Mode) {
+  async choose(mode: Mode) {
     if (this.state) this.state = { ...this.state, mode, route: this.state.options?.[mode] };
+    await this.prefs.setString(key, mode);
   }
 
   start(from: WalkTarget, at: number) {
@@ -54,7 +64,7 @@ export class Directions extends Store<Session | null> {
       while (this.state) {
         const { value: options, done } = work.next();
         if (options) {
-          const mode = this.state.mode;
+          const mode = done ? initialMode(this.state.mode, options) : this.state.mode;
           this.state = { ...this.state, options, busy: !done, route: options[mode] };
         }
         if (done) return;
