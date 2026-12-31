@@ -35,17 +35,24 @@ function useClassPins(page: string): ClassPin[] {
   const meetings = opened?.meetings ?? presentMeetings(schedules, today);
   const byDay = opened !== undefined && view === 'day';
   const plan = planDay({ meetings, now, holidays: holidaysOf(s.terms), viewDay: byDay ? viewDay : null });
+  const occurrences = new Map(plan.classes.map((o) => [o.meeting, o]));
   const stops = byDay
-    ? plan.classes.map((o) => ({ meeting: o.meeting, label: `${clock12(o.start.hour, o.start.minute)} ${o.label}`, next: plan.next === o, until: o.end.millisecondsSinceEpoch }))
-    : meetings.filter((m) => m.endDate >= today || opened !== undefined).map((m) => ({ meeting: m, label: m.label, next: plan.next?.meeting === m, until: plan.next?.meeting === m ? plan.next.end.millisecondsSinceEpoch : undefined }));
+    ? plan.classes.map((o) => o.meeting)
+    : meetings.filter((m) => m.endDate >= today || opened !== undefined);
   const pins = new Map<string, ClassPin>();
-  for (const { meeting, label, next, until } of stops) {
+  for (const meeting of stops) {
+    const occurrence = occurrences.get(meeting);
+    const label = byDay && occurrence ? `${clock12(occurrence.start.hour, occurrence.start.minute)} ${meeting.label}` : meeting.label;
+    const next = plan.next?.meeting === meeting;
+    const until = occurrence?.end.millisecondsSinceEpoch;
     const place = placeFor(s.campus(), meeting.location);
     if (place === null) continue;
     const before = pins.get(place.label);
     const labels = before === undefined ? [] : before.label.split('\n');
-    // One pin can stand for more than one class. The next one counts, else the first.
-    const ends = next || before === undefined ? until : before.place.until;
+    // The next meeting may be on another day. Only a class on the displayed day can supply an end.
+    const previousEnd = before?.place.until;
+    const prefer = occurrence === plan.next || previousEnd === undefined || (previousEnd <= now && until !== undefined && until > now);
+    const ends = prefer ? until : previousEnd;
     pins.set(place.label, { place: { ...place, until: ends }, label: [...new Set([...labels, label])].join('\n'), next: before?.next === true || next });
   }
   return [...pins.values()];

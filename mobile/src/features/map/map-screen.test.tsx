@@ -202,6 +202,37 @@ describe('Map tab', () => {
     expect(screen.queryByText('Directions')).toBeNull();
   });
 
+  describe('class pin destinations', () => {
+    const cowell = meeting({ course: 'ABC 20', location: 'Cowell Acad 113', start: '12:30', end: '13:20' });
+    const later = meeting();
+    const ended = meeting({ course: 'DEF 30', start: '09:00', end: '09:50' });
+
+    async function directionsToKresge(stored: typeof later[], view: 'map' | 'day' | 'week') {
+      const services = await openApp(new TestRig({ stored, now: mondayNoon }), view);
+      await tapMarker(pins('classes').find((pin) => pin.properties!.label.includes('XYZ 10'))!);
+      expect(opened('Kresge College Academic Building 3201')).toBeOnTheScreen();
+      await tapText('Directions');
+      return services.directions.state!.to.until;
+    }
+
+    it('passes the later room’s exact end from Map when another room is next', async () => {
+      expect(await directionsToKresge([cowell, later], 'map')).toBe(utcMs(2026, 10, 12, 22, 45));
+    });
+
+    it.each(['map', 'day', 'week'] as const)('prefers a later class over an ended one on a shared %s pin', async (view) => {
+      expect(await directionsToKresge([ended, cowell, later], view)).toBe(utcMs(2026, 10, 12, 22, 45));
+    });
+
+    it.each(['map', 'day', 'week'] as const)('prefers the next class over one in progress on a shared %s pin', async (view) => {
+      const current = meeting({ course: 'DEF 30', start: '11:30', end: '12:20' });
+      expect(await directionsToKresge([current, later], view)).toBe(utcMs(2026, 10, 12, 22, 45));
+    });
+
+    it.each(['map', 'week'] as const)('leaves the end unset on %s when the next meeting is tomorrow', async (view) => {
+      expect(await directionsToKresge([meeting({ days: [1] })], view)).toBeUndefined();
+    });
+  });
+
   describe("the classes of a day, on the map behind it", () => {
     const openDay = () =>
       openApp(
