@@ -44,12 +44,12 @@ export function checkedText(g: RoomGuide): string {
   return g.source === 'student-tip' ? `From a student tip, checked ${when}.` : `Checked on foot ${when}.`;
 }
 
-/** Where the room is from the door Walk there ends at. */
+/** Where the room is from the door where directions end. */
 export function fromDoor(door: GeoPoint, room: GeoPoint): string {
   const m = door.metresTo(room);
-  if (m < 6) return 'Walk there ends at the door nearest the room.';
+  if (m < 6) return 'Directions end at the door nearest the room.';
   const about = Math.max(5, dartRound(m / 5) * 5);
-  return `Walk there ends at the door nearest the room; the room is about ${about} m ${door.compassTo(room)} of it.`;
+  return `Directions end at the door nearest the room; the room is about ${about} m ${door.compassTo(room)} of it.`;
 }
 
 const sources: Record<string, string> = {

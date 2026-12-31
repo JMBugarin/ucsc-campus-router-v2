@@ -138,7 +138,7 @@ describe('Map tab', () => {
     // No published plan confirms Kresge's floors yet, so none is shown rather than one guessed.
     expect(screen.queryByText(/Floor/)).toBeNull();
     expect(screen.getByText('Not checked on foot yet.')).toBeOnTheScreen();
-    expect(screen.getByText(/Walk there ends at the door nearest the room/)).toBeOnTheScreen();
+    expect(screen.getByText(/Directions end at the door nearest the room/)).toBeOnTheScreen();
     expect(pins('selected')).toHaveLength(1);
     expect(cameraCalls.at(-1)).toMatchObject({ method: 'flyTo', options: { zoom: 17.2 } });
 
@@ -638,12 +638,12 @@ describe('the text of a place', () => {
 
   it('rounds the distance from the door to 5 m and gives a direction', () => {
     const door = new GeoPoint(36.99, -122.06);
-    expect(fromDoor(door, door)).toBe('Walk there ends at the door nearest the room.');
+    expect(fromDoor(door, door)).toBe('Directions end at the door nearest the room.');
     expect(fromDoor(door, new GeoPoint(36.99006, -122.06))).toBe(
-      'Walk there ends at the door nearest the room; the room is about 5 m north of it.',
+      'Directions end at the door nearest the room; the room is about 5 m north of it.',
     );
     expect(fromDoor(door, new GeoPoint(36.9898, -122.06))).toBe(
-      'Walk there ends at the door nearest the room; the room is about 20 m south of it.',
+      'Directions end at the door nearest the room; the room is about 20 m south of it.',
     );
   });
 });
