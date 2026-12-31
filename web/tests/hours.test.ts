@@ -111,3 +111,11 @@ it('takes each place from the snapshot that read it last', () => {
   expect(merged.places.b!.closed).toBeUndefined()
   expect(isSnapshot(merged)).toBe(true)
 })
+
+it('follows overlapping hours in either order, including multiple overnight periods', () => {
+  const h: Hours = { ...place, week: [[[1200, 1560]], [[240, 480], [60, 300]], [], [], [], [], []] }
+  expect(at('2026-12-08T08:30Z', h)).toBe('Open until 8 AM')
+  expect(at('2026-12-08T08:30Z', { ...h, exceptions: { '2026-12-08': [[60, 300], [240, 480]] } })).toBe('Open until 8 AM')
+  expect(at('2026-12-08T08:30Z', { ...h, exceptions: { '2026-12-07': [[1200, 1560], [1260, 1980]] } })).toBe('Open until 9 AM')
+  expect(at('2026-12-08T08:30Z', { ...h, exceptions: { '2026-12-07': [] } })).toBe('Closed, opens 1 AM')
+})

@@ -90,13 +90,13 @@ export function hoursAt(data: Snapshot, id: string, at: Date) {
     if (d < lastRead && !h.exceptions[d] && d !== shift(date, -1)) return null
     if (expired(d)) return null
     if (h.closed) return []
-    if (Object.hasOwn(h.exceptions, d)) return h.exceptions[d] ?? null
-    return special(d) ? null : h.week[weekday(d)] ?? null
+    const times = Object.hasOwn(h.exceptions, d) ? h.exceptions[d] : special(d) ? null : h.week[weekday(d)]
+    return times?.slice().sort(([a], [b]) => a - b) ?? null
   }
   const today = get(date)
   const prior = shift(date, -1)
-  const carry = (expired(date) ? [] : get(prior) ?? [])
-    .filter(pair => pair[1] > 1440).map(([, end]): [number, number] => [0, end - 1440])
+  const overnight = expired(date) ? 0 : (get(prior) ?? []).reduce((end, pair) => Math.max(end, pair[1] - 1440), 0)
+  const carry: Periods = overnight ? [[0, overnight]] : []
   const displayed = today && [...carry, ...today]
   const week = Array.from({ length: 7 }, (_, n) => {
     const d = shift(date, n)
