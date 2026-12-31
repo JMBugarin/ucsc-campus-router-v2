@@ -1,3 +1,4 @@
+import { MyLocation } from '@/features/directions/location';
 import { walkTarget, type WalkTarget } from '@/features/directions/directions';
 import type { Directions } from '@/features/directions/planner';
 import { clock12 } from '@/lib/format';
@@ -330,6 +331,7 @@ function DirectionsPage({ session }: { session: NonNullable<Directions['state']>
         </> : <Text>{busy ? 'Planning…' : 'No route found'}</Text>}
       </> : <>
         <Text>Start from</Text>
+        <MyLocation onStart={start} />
         {home && <OutlinedButton label="Home" onPress={() => start({ label: home.name, point: home.point })} />}
         <GlassSearchField value={query} onChangeText={setQuery} onClear={() => setQuery('')} onFocus={() => show('full')} />
         {query.trim() && <SearchResults query={query.trim()} onChoose={choose} />}
