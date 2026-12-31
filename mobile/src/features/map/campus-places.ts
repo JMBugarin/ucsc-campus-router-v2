@@ -80,8 +80,8 @@ export const popularPlaces = (s: Data) =>
   placesOf(s, ['mchenry-library', 'quarry-plaza', 'science-hill', 'baskin-engineering', 'science-engineering-library', 'kresge-college']);
 
 const onlyOnTheMap: readonly Category[] = ['college', 'library', 'dining', 'landmark', 'parking'];
-/** The search drops a letter with an accent, so a café would answer to "caf" only. */
-const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** The search drops a letter with an accent, so a café would answer to "caf" only. Nobody types the apostrophe of Owl’s Nest. */
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f'’]/g, '');
 const mapNames = new NameIndex(
   campusPlaces
     .filter((p) => onlyOnTheMap.includes(p.kind))
