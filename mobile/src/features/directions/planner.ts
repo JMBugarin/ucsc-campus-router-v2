@@ -19,6 +19,9 @@ const endpoint = ({ label, point }: WalkTarget) => ({ name: label, lat: point.la
 export type Mode = keyof Pick<Options, 'walk' | 'bus'>;
 export const modes: readonly Mode[] = ['walk', 'bus'];
 const key = 'directions_mode';
+/** A bus takes other roads for a while. A new plan would start from the road and lose the ride. */
+const rideOffMetres = 150;
+const rideOffMs = 20_000;
 
 export function initialMode(preferred: Mode, options: Options): Mode {
   const { walk } = options;
@@ -43,6 +46,10 @@ type Session = {
   following?: boolean;
   position?: Fix;
   step?: number;
+  /** Since when the bus has been off its line. */
+  awaySince?: number;
+  /** The phone knows its position too roughly to follow the route. */
+  rough?: boolean;
   arrived?: boolean;
   lost?: boolean;
 };
@@ -83,39 +90,54 @@ export class Directions extends Store<Session | null> {
   }
 
   async choose(mode: Mode) {
-    if (this.state) this.state = { ...this.state, mode, picked: mode, step: 0, route: this.state.options?.[mode] };
+    if (this.state) this.state = { ...this.state, mode, picked: mode, step: 0, awaySince: undefined, route: this.state.options?.[mode] };
     await this.prefs.setString(key, mode);
   }
 
   follow(following: boolean, lost = false) {
-    if (this.state?.live && this.state.route) this.state = { ...this.state, following, lost, position: undefined, step: 0 };
+    if (this.state?.live && this.state.route) this.state = { ...this.state, following, lost, position: undefined, step: 0, awaySince: undefined, rough: false };
   }
 
   update(fix: Fix) {
     const s = this.state;
-    if (!s?.following || !s.route || !s.from || !worthKeeping(s.position ?? null, fix)) return;
-    if (fix.accuracy <= 50 && metres(fix, s.to.point) <= Math.max(20, Math.min(40, fix.accuracy))) {
-      clearTimeout(this.timer);
-      this.state = { to: s.to, mode: s.mode, arrived: true };
+    if (!s?.following || !s.route || !s.from) return;
+    // Too rough to tell the line from the next road.
+    if (fix.accuracy > 100) {
+      if (!s.rough) this.state = { ...s, rough: true };
       return;
     }
+    if (!s.rough && !worthKeeping(s.position ?? null, fix)) return;
     const steps = s.route.steps;
-    const line = steps.flatMap(part => part.line);
-    const last = { lat: s.from.point.lat, lon: s.from.point.lon, at: s.route.leave };
-    if (!s.busy && replan(last, fix, line).offRoute) {
-      this.start({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon) }, fix.at, true, fix);
-      return;
-    }
     let step = s.step ?? 0;
     let nearest = distanceToLine(fix, steps[step]!.line);
     for (let i = step + 1; i < steps.length; i++) {
+      // Nobody is on a bus that has not come yet, though the walk to it can be along its road.
+      if (steps[i]!.departs !== undefined && fix.at < steps[i]!.departs! - 60_000) break;
       const distance = distanceToLine(fix, steps[i]!.line);
       if (distance + 3 < nearest) {
         nearest = distance;
         step = i;
       }
     }
-    this.state = { ...s, position: fix, step };
+    const { color, line } = steps[step]!;
+    const riding = color !== undefined;
+    const [lon, lat] = line[line.length - 1]!;
+    // A bus can pass the door before it stops.
+    const passing = riding && step < steps.length - 1 && metres(fix, { lat, lon }) > 40;
+    if (!passing && fix.accuracy <= 50 && metres(fix, s.to.point) <= Math.max(20, Math.min(40, fix.accuracy))) {
+      clearTimeout(this.timer);
+      this.state = { to: s.to, mode: s.mode, arrived: true };
+      return;
+    }
+    const whole = steps.flatMap((part) => part.line);
+    const last = { lat: s.from.point.lat, lon: s.from.point.lon, at: s.route.leave };
+    const away = riding ? distanceToLine(fix, whole) > rideOffMetres : replan(last, fix, whole).offRoute;
+    const awaySince = away ? (s.awaySince ?? fix.at) : undefined;
+    if (!s.busy && away && (!riding || fix.at - awaySince! >= rideOffMs)) {
+      this.start({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon) }, fix.at, true, fix);
+      return;
+    }
+    this.state = { ...s, position: fix, step, awaySince, rough: false };
   }
 
   start(from: Start, at: number, live = false, reroute?: Fix) {
@@ -130,7 +152,7 @@ export class Directions extends Store<Session | null> {
         const { value: options, done } = work.next();
         if (options && (done || !reroute)) {
           const mode = done ? this.modeFor(options, !!reroute) : this.state.mode;
-          this.state = { ...this.state, options, mode, busy: !done, route: options[mode], step: 0,
+          this.state = { ...this.state, options, mode, busy: !done, route: options[mode], step: 0, awaySince: undefined,
             following: !!this.state.following && !!options[mode] };
         }
         if (done) return;

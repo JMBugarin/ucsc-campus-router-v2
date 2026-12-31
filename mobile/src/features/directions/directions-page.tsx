@@ -67,10 +67,10 @@ export function DirectionsPage({ session, results }: {
           {busy ? 'Updating route…' : 'Now · ' + route.steps[session.step ?? 0]?.text}
         </Text>}
         {session.lost && <Text accessibilityRole="alert">Location unavailable. Following stopped.</Text>}
-        {session.live && route && !busy && <OutlinedButton label={following ? 'Stop following' : 'Follow route'}
+        {session.live && (following || (route && !busy)) && <OutlinedButton label={following ? 'Stop following' : 'Follow route'}
           onPress={() => s.directions.follow(!following)} />}
         <TextButton label={'From ' + from.label + ' · Change'} onPress={() => s.directions.changeStart()} />
-        {from.rough && <Text>Your location is rough</Text>}
+        {(following ? session.rough : from.rough) && <Text>Your location is rough</Text>}
         <View key={fontScale} style={styles.modes}>
           {modes.map((way) => (
             <OutlinedButton key={way} style={styles.mode} label={labels[way].label} selected={mode === way} icon={mode === way ? 'check' : labels[way].icon}

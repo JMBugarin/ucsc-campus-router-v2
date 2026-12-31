@@ -65,3 +65,99 @@ test('follows the line, replans off it and ends at the door', () => {
     jest.useRealTimers();
   }
 });
+
+describe('following a bus trip', () => {
+  const place = ({ name, lat, lon }: typeof oakes) => ({ label: name, point: new GeoPoint(lat, lon) });
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  function ride() {
+    const d = new Directions(new MapPrefs({ directions_mode: 'bus' }));
+    d.open(place(crown));
+    d.start(place(oakes), noon, true);
+    jest.runAllTimers();
+    d.follow(true);
+    const { steps } = d.state!.route!;
+    const at = steps.findIndex((step) => step.color);
+    const { line, departs } = steps[at]!;
+    const go = ([lon, lat]: readonly [number, number], seconds: number, north = 0, accuracy = 5) =>
+      d.update({ lat: lat + north / 111_195, lon, accuracy, heading: null, at: departs! + seconds * 1000 });
+    return { d, at, line, go };
+  }
+  /** The point of the line that is the furthest west, with nothing of the trip beyond it. */
+  const west = (line: readonly [number, number][]) => line.reduce((a, b) => (a[0] < b[0] ? a : b));
+  const beyond = ([lon, lat]: readonly [number, number], metres: number): [number, number] =>
+    [lon - metres / (111_195 * Math.cos((lat * Math.PI) / 180)), lat];
+
+  test('does not call the walk to the stop a ride before the bus comes', () => {
+    const { d, at, line, go } = ride();
+    go(line[Math.floor(line.length / 2)]!, -300);
+    expect(d.state?.step ?? 0).toBeLessThan(at);
+  });
+
+  test('keeps the ride until the bus is 150 m off for 20 seconds', () => {
+    const { d, at, line, go } = ride();
+    go(line[Math.floor(line.length / 2)]!, 60);
+    expect(d.state?.step).toBe(at);
+    const { route } = d.state!;
+    go(beyond(west(line), 100), 90);
+    go(beyond(west(line), 100), 190);
+    expect(d.state).toMatchObject({ route, step: at });
+    expect(d.state?.busy).toBeFalsy();
+    go(beyond(west(line), 200), 200);
+    go(beyond(west(line), 200), 219);
+    go(beyond(west(line), 100), 220);
+    go(beyond(west(line), 200), 221);
+    go(beyond(west(line), 200), 240);
+    expect(d.state?.busy).toBeFalsy();
+    expect(d.state?.route).toBe(route);
+    go(beyond(west(line), 200), 241);
+    expect(d.state?.busy).toBe(true);
+  });
+
+  test('does not end while the bus passes the door', () => {
+    const { d, line, go } = ride();
+    const middle = line[Math.floor(line.length / 2)]!;
+    go(middle, 60);
+    const before = d.state!;
+    Object.assign(before.to, { point: new GeoPoint(middle[1], middle[0]) });
+    go(middle, 62);
+    expect(d.state?.arrived).toBeFalsy();
+    Object.assign(before.to, { point: new GeoPoint(line.at(-1)![1], line.at(-1)![0]) });
+    go(line.at(-1)!, 300);
+    expect(d.state?.arrived).toBe(true);
+  });
+
+  test('a rough position changes nothing but says so', () => {
+    const { d, line, go } = ride();
+    go(line[0]!, 60);
+    const { route, position } = d.state!;
+    go(beyond(west(line), 900), 62, 0, 900);
+    expect(d.state).toMatchObject({ route, position, rough: true });
+    expect(d.state?.busy).toBeFalsy();
+    go(line[0]!, 64);
+    expect(d.state?.rough).toBe(false);
+  });
+});
+
+test('a new plan begins at its first step, whatever step came in while it was made', () => {
+  jest.useFakeTimers();
+  try {
+    const d = new Directions(new MapPrefs());
+    d.open({ label: crown.name, point: new GeoPoint(crown.lat, crown.lon) });
+    d.start({ label: oakes.name, point: new GeoPoint(oakes.lat, oakes.lon) }, noon, true);
+    jest.runAllTimers();
+    d.follow(true);
+    const old = d.state!.route!;
+    d.update({ lat: 37.000381, lon: -122.063202, accuracy: 5, heading: null, at: noon + 1000 });
+    expect(d.state?.busy).toBe(true);
+    const [lon, lat] = old.steps.at(-1)!.line.at(-2)!;
+    d.update({ lat: lat - 0.0004, lon, accuracy: 5, heading: null, at: noon + 2000 });
+    expect(d.state?.step).toBeGreaterThan(0);
+    jest.runAllTimers();
+    expect(d.state?.route).not.toBe(old);
+    expect(d.state?.step).toBe(0);
+  } finally {
+    jest.useRealTimers();
+  }
+});
