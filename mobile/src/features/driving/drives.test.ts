@@ -167,3 +167,15 @@ test('the walk from the car keeps the saved Drive', async () => {
   expect(d.state?.route).toBe(d.state?.options?.walk);
   expect(prefs.getString('directions_mode')).toBe('drive');
 });
+
+test('Highway 1 from Watsonville takes longer in the morning rush', async () => {
+  const minutes = async (leave: string) => {
+    const { d } = directions('drive');
+    d.open(science);
+    d.start(at('Watsonville', 36.9102, -121.7569), Date.parse(leave));
+    await done();
+    const { leave: from, parked } = d.state!.options!.drive!;
+    return (parked - from) / 60_000;
+  };
+  expect(await minutes('2027-01-14T08:00:00-08:00')).toBeGreaterThan((await minutes('2027-01-14T12:00:00-08:00')) + 4);
+});

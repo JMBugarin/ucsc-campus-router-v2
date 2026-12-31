@@ -9,7 +9,7 @@ export function drivesWith(parking: ParkingSource, permit: () => string | null):
   let latest = 0;
   return function* (request) {
     const mine = ++latest;
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- the router uses the web project’s compiler settings
+    /* eslint-disable @typescript-eslint/no-require-imports -- the router uses the web project’s compiler settings */
     planner ??= require('../../../../web/src/routing/drive').createDrivePlanner(
       {
         index: roadIndex,
@@ -18,7 +18,9 @@ export function drivesWith(parking: ParkingSource, permit: () => string | null):
         town: () => require('../../../../web/public/data/town.json'),
       },
       parking,
+      require('../../../../web/src/routing/traffic').speedFactorFrom(require('../../../../web/public/data/traffic.json')),
     ) as DrivePlanner;
+    /* eslint-enable @typescript-eslint/no-require-imports */
     const work = planner({ ...request, permit: permit() });
     for (;;) {
       // Both would write on the same roads.
