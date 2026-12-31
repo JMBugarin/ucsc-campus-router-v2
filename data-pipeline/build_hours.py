@@ -200,6 +200,47 @@ def athletics(get, today):
                 if today <= day <= today + timedelta(days=13):
                     days[str(day)] = sport_hours(change)
         yield key, dict(week=week, exceptions=days, provider='UCSC Athletics', source=SPORT)
+    closures = {}
+    for label, facility, change in tables['adjusted'][1:]:
+        if facility == 'ALL' and change.startswith('Closed'):
+            for day in date_span(label):
+                closures[str(day)] = []
+    for key in ('east-gym', 'athletics-and-recreation-fitness-center'):
+        yield key, dict(week=[None]*7, exceptions=closures, provider='UCSC Athletics', source=SPORT)
+
+
+BASIC = 'https://basicneeds.ucsc.edu/food-security/on-campus/'
+
+
+def basic_needs(get, today):
+    page = get(BASIC)
+    weekday = [[540, 780], [840, 1020]]
+    for anchor, key, start, description, week in [
+        ('cowell-coffee-shop', 'cowell-coffee-shop-n821295759', '2027-01-07',
+         'Beginning Thursday, January 7 Monday-Friday: 10 a.m. – 3:30 p.m.',
+         [[[600, 930]]]*5 + [[], []]),
+        ('redwood-free-market', 'redwood-free-market-n1951380222', '2027-01-11',
+         'Beginning Monday, January 11 Monday – Thursday: 9 a.m. – 1 p.m. and 2 p.m. – 5 p.m. '
+         'Wednesday afternoons are graduate student hours Friday : 9 a.m. – noon',
+         [weekday, weekday, None, weekday, [[540, 720]], [], []]),
+    ]:
+        if today > date(2027, 3, 12):
+            yield key, dict(source=BASIC+'#'+anchor, provider='UCSC Basic Needs', week=[None]*7, exceptions={})
+            continue
+        section = plain(page.split(f'id="{anchor}"')[1].split('<h3')[0])
+        if description not in section or 'Winter Quarter hours' not in section:
+            raise ValueError(f'review {anchor} quarter hours')
+        if str(today) < start and 'closed for winter break' not in section.lower():
+            raise ValueError(f'review {anchor} winter closure')
+        end = date.fromisoformat(start) - timedelta(days=1)
+        days = {str(today + timedelta(days=n)): [] for n in range((end - today).days + 1)}
+        # Do not advertise regular hours on campus holidays or restricted Wednesdays.
+        for holiday in ['2027-01-18', '2027-02-15']:
+            if today <= date.fromisoformat(holiday) <= today + timedelta(days=13):
+                days[holiday] = None
+        yield key, dict(source=BASIC+'#'+anchor, provider='UCSC Basic Needs', week=week,
+                        through='2027-03-12', exceptions=days,
+                        notice=dict(name='winter break', start='2026-12-24', end=str(end)))
 
 
 def build(get, today):
@@ -233,6 +274,7 @@ def build(get, today):
         week=[[[480, 1140]]]*5 + [[[540, 900]], None], notice=notice)
     places.update(libraries(get, today))
     places.update(athletics(get, today))
+    places.update(basic_needs(get, today))
     return dict(read=str(today), through=str(today + timedelta(days=13)), places=places)
 
 

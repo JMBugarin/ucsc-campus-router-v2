@@ -48,3 +48,7 @@ it('warns only when an open place is closed at arrival', async () => {
     delete initialHours.places[id]
   }
 })
+
+it('does not substitute regular hours for an explicitly unknown date', () => {
+  expect(at('2026-12-15T18:00Z', { ...place, exceptions: { '2026-12-15': null } })).toBe('Check hours')
+})

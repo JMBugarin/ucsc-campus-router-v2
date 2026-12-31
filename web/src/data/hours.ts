@@ -5,7 +5,7 @@ export interface Hours {
   menu?: string
   closed?: boolean
   week: (Periods | null)[]
-  exceptions: Record<string, Periods>
+  exceptions: Record<string, Periods | null>
   notice?: { start: string; end: string; name: string } | null
   through?: string
 }
@@ -20,7 +20,7 @@ const validDate = (d: string) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.te
 const periods = (p: unknown) => Array.isArray(p) && p.every(pair => Array.isArray(pair) && pair.length === 2 &&
   pair.every(Number.isInteger) && pair[0] >= 0 && pair[0] < 1440 && pair[1] > pair[0] && pair[1] <= pair[0] + 1440)
 const official = (url: string) => typeof url === 'string' &&
-  /^https:\/\/(dining\.ucsc\.edu|library\.ucsc\.edu|goslugs\.com|iveta\.com|nutrition\.sa\.ucsc\.edu)\//.test(url)
+  /^https:\/\/(basicneeds\.ucsc\.edu|dining\.ucsc\.edu|library\.ucsc\.edu|goslugs\.com|iveta\.com|nutrition\.sa\.ucsc\.edu)\//.test(url)
 
 export function isSnapshot(value: unknown): value is Snapshot {
   const data = value as Snapshot
@@ -31,7 +31,7 @@ export function isSnapshot(value: unknown): value is Snapshot {
       (h.closed === undefined || typeof h.closed === 'boolean') && (!h.through || validDate(h.through)) &&
       Array.isArray(h.week) && h.week.length === 7 && h.week.every(day => day === null || periods(day)) &&
       !!h.exceptions && typeof h.exceptions === 'object' && !Array.isArray(h.exceptions) &&
-      Object.entries(h.exceptions).every(([d, p]) => validDate(d) && periods(p)) &&
+      Object.entries(h.exceptions).every(([d, p]) => validDate(d) && (p === null || periods(p))) &&
       (h.notice == null || (validDate(h.notice.start) && validDate(h.notice.end) &&
         h.notice.start <= h.notice.end && typeof h.notice.name === 'string')))
 }
@@ -65,7 +65,8 @@ export function hoursAt(data: Snapshot, id: string, at: Date) {
     if (d < data.read && !h.exceptions[d] && d !== shift(data.read, -1)) return null
     if (d > data.through || (h.through && d > h.through)) return null
     if (h.closed) return []
-    return h.exceptions[d] ?? (special(d) ? null : h.week[weekday(d)] ?? null)
+    if (Object.hasOwn(h.exceptions, d)) return h.exceptions[d] ?? null
+    return special(d) ? null : h.week[weekday(d)] ?? null
   }
   const today = date < data.read && !h.exceptions[date] ? null : get(date)
   const week = Array.from({ length: 7 }, (_, n) => {
