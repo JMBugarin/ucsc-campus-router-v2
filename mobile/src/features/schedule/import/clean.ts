@@ -16,7 +16,10 @@ export class ScheduleError extends Error {
 }
 
 
+/** Of one import. */
 export const maxMeetings = 60;
+/** Of all quarters together. */
+const maxSaved = 600;
 export const maxSkipDates = 60;
 export const maxPastedChars = 100000;
 
@@ -100,6 +103,6 @@ export function cleanMeeting(meeting: Meeting): Meeting {
 }
 
 export function cleanSchedule(meetings: readonly Meeting[]): Meeting[] {
-  if (meetings.length > maxMeetings) throw new ScheduleError(`too many meetings (the limit is ${maxMeetings})`);
+  if (meetings.length > maxSaved) throw new ScheduleError(`too many meetings (the limit is ${maxSaved})`);
   return meetings.map(cleanMeeting);
 }

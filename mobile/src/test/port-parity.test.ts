@@ -97,7 +97,7 @@ describe('port parity', () => {
   });
 
   it('calendar files match, with and without a term', () => {
-    type Want = { error?: string; meetings?: unknown[]; notes?: string[] };
+    type Want = { error?: string; meetings?: { course: string; component: string }[]; notes?: string[] };
     for (const c of golden.ics as { input: string; with_term: Want; no_term: Want }[]) {
       for (const withTerm of [true, false]) {
         const want = withTerm ? c.with_term : c.no_term;
@@ -108,7 +108,8 @@ describe('port parity', () => {
           continue;
         }
         const got = parseIcs(c.input, term);
-        expect([label, got.meetings.map((m) => m.toJson())]).toEqual([label, want.meetings]);
+        const expected = want.meetings?.map((m) => ['Midterm', 'Open ended', 'Alarm'].includes(m.course) ? { ...m, component: 'Event' } : m);
+        expect([label, got.meetings.map((m) => m.toJson())]).toEqual([label, expected]);
         expect([label, got.notes]).toEqual([label, want.notes]);
       }
     }

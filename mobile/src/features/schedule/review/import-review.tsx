@@ -15,21 +15,25 @@ import { SnackbarHost, useSnackbar, useSnackbarFloor } from '@/components/snackb
 import { Card } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import type { Place } from '@/features/search/place';
-import { termFor } from '@/lib/campus/terms';
 import { wholeTimes } from '@/lib/format';
-import { isoDate, pacificTime } from '@/lib/time/pacific';
 import { secondLine, withAlpha } from '@/theme/colors';
 import { edge, radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
+import type { Dates } from '@/lib/campus/terms';
 import type { ParsedSchedule } from '../ocr/parsed-row';
 import type { ImportSummary } from '../schedule-controller';
 import { ClassDraft, roomNeedsLook } from './class-draft';
 import { ClassEditor, dateLabel, type Edit } from './class-editor';
 import { Note, RoomFinder, RoomNote, useRoomCheck, useRooms, type RoomCheck } from './rooms';
 
-type Props = { parsed: ParsedSchedule; close: (summary?: ImportSummary) => void };
+type Props = {
+  parsed: ParsedSchedule;
+  /** The dates of the quarter, for classes that the picture has none for. */
+  term: Dates | null;
+  close: (summary?: ImportSummary) => void;
+};
 
 /** Shows the classes read from a picture, over the page, until the student saves them or gives up. */
 export function ImportReview(props: Props) {
@@ -45,14 +49,14 @@ export function ImportReview(props: Props) {
   );
 }
 
-function Review({ parsed, close, backRef }: Props & { backRef: React.RefObject<() => void> }) {
-  const { schedule, clock, terms } = useServices();
+function Review({ parsed, term, close, backRef }: Props & { backRef: React.RefObject<() => void> }) {
+  const { schedule } = useServices();
   const { colors } = useTheme();
   const { open } = useOverlay();
   const alone = useAlone();
   const snackbar = useSnackbar();
   const { pickDate } = usePickers();
-  const [dates, setDates] = useState<{ start: string; end: string } | null>(() => termFor(terms, isoDate(pacificTime(clock()))));
+  const [dates, setDates] = useState<Dates | null>(term);
   const [undated, setUndated] = useState(() => new Set(parsed.rows.flatMap((r, i) => r.startDate && r.endDate ? [] : [i])));
   const [listed, setListed] = useState(() => parsed.rows.map((row, id) => ClassDraft.fromRow(id, row)));
   const drafts = listed.map((d) => (dates && undated.has(d.id) ? d.copyWith({ startDate: dates.start, endDate: dates.end }) : d));

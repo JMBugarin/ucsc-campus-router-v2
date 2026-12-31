@@ -56,7 +56,7 @@ describe('skipping a day on Today', () => {
     const rig = rigFor();
     await openApp(rig);
     await skipFromMenu('XYZ 10 Lecture');
-    await goToTab('Schedule');
+    await tapText('Week');
     await tap(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[0]!);
     await fireEvent.changeText(screen.getByLabelText('Room'), 'Thim Lecture 003');
     expect(screen.getByText('Undo')).toBeOnTheScreen();
@@ -75,7 +75,7 @@ describe('skipping a day on Today', () => {
     const rig = rigFor();
     await openApp(rig);
     await skipFromMenu('XYZ 10 Lecture');
-    await goToTab('Schedule');
+    await tapText('Week');
     const hold = Promise.withResolvers<void>();
     rig.schedule.saveHold = hold.promise;
     await tapText('Undo');
@@ -92,7 +92,7 @@ describe('skipping a day on Today', () => {
     const rig = rigFor();
     await openApp(rig);
     await skipFromMenu('XYZ 10 Lecture');
-    await goToTab('Schedule');
+    await tapText('Week');
     const hold = Promise.withResolvers<void>();
     rig.schedule.saveHold = hold.promise;
     await tapText('Undo');
@@ -183,8 +183,7 @@ describe('skipped days on the Schedule', () => {
     const skipped = meeting().skipping('2026-10-14', '2026-10-12')?.skipping('2026-10-21', '2026-10-12');
     if (skipped === null || skipped === undefined) throw new Error('could not skip the test days');
     const rig = new TestRig({ stored: [skipped], now: mondayNoon });
-    await openApp(rig);
-    await goToTab('Schedule');
+    await openApp(rig, 'week');
 
     expect(screen.getAllByText('Skipping Oct 14, Oct 21')).toHaveLength(3);
     await tap(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[0]!);
@@ -202,7 +201,7 @@ it.each(['edit', 'delete'])('queues Skip behind a pending %s of the second equal
   const rig = new TestRig({ stored: [first, second], now: mondayNoon, remindersOn: true });
   const { reminders } = await openApp(rig);
   const keys = () => [...rig.scheduler.scheduled.keys()].filter((key) => key.startsWith('2026-10-12'));
-  await goToTab('Schedule');
+  await tapText('Week');
   await tap(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[1]!);
   const hold = Promise.withResolvers<void>();
   rig.schedule.saveHold = hold.promise;
@@ -210,7 +209,7 @@ it.each(['edit', 'delete'])('queues Skip behind a pending %s of the second equal
     await fireEvent.changeText(screen.getByLabelText('Room'), 'Thim Lecture 003');
     await tapText('Save');
   } else await tapText('Delete class');
-  await goToTab('Today');
+  await tapText('Day');
   await skipFromMenu('XYZ 10 Lecture');
   hold.resolve();
   await settle();

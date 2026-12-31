@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from 'expo-router/testing-library';
 import { StyleSheet, type TextStyle } from 'react-native';
 
-import { openApp, settle, tapText } from '@/test/app';
+import { addBy, openApp, settle, tapText } from '@/test/app';
 import { FakeTransit } from '@/test/fakes';
 import { insets, onItsSide, scales, windows } from '@/test/landscape';
 import { TestRig } from '@/test/rig';
@@ -49,7 +49,7 @@ describe.each([[667, 375, 206, 3.571], [568, 320, 200, 2.5]])('%d × %d', (width
         await settle();
         await tapText('Kresge College Academic Building 3201');
       }
-      await tapText(open);
+      await (note ? tapText(open) : addBy(open));
       const field = screen.getByLabelText(label);
       const text = primary === 'Add' ? 'Kresge 3201' : 'Line\n'.repeat(30) + 'Kresge 3201';
       await fireEvent(field, 'focus');

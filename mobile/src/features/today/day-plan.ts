@@ -15,6 +15,11 @@ const dayMs = 86_400_000;
 /** A calendar date, as midnight UTC (see `utcDay`). */
 export type Day = TZDateTime;
 
+export const dayOf = (iso: string): Day => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return utcDay(y!, m!, d!);
+};
+
 export class Occurrence {
   constructor(
     readonly start: TZDateTime,
@@ -32,7 +37,8 @@ export function occursOn(m: Meeting, day: Day, holidays: ReadonlySet<string>): b
   if (iso < m.startDate || iso > m.endDate) return false;
   if (m.skipDates.includes(iso)) return false;
   if (m.days.length === 0) return iso === m.startDate;
-  return !holidays.has(iso) && m.days.includes(day.weekday - 1);
+  // A club can meet on a campus holiday.
+  return (m.isEvent || !holidays.has(iso)) && m.days.includes(day.weekday - 1);
 }
 
 function at(day: Day, hhmm: string): TZDateTime {
@@ -52,7 +58,7 @@ export function occurrences(meetings: readonly Meeting[], day: Day, holidays: Re
 const earliest = (dates: string[]) => dates.reduce((a, b) => (a < b ? a : b));
 const latest = (dates: string[]) => dates.reduce((a, b) => (a > b ? a : b));
 
-/** The first class that starts after [now], today or within the next three weeks. */
+/** The first class that starts after [now]: within three weeks, or else in the next quarter that has classes. */
 export function nextOccurrence(meetings: readonly Meeting[], now: TZDateTime, holidays: ReadonlySet<string>): Occurrence | null {
   if (meetings.length === 0) return null;
   const first = earliest(meetings.map((m) => m.startDate));
@@ -64,7 +70,8 @@ export function nextOccurrence(meetings: readonly Meeting[], now: TZDateTime, ho
       if (occ.start.isAfter(now)) return occ;
     }
   }
-  return null;
+  const later = meetings.filter((m) => m.startDate > isoDate(base));
+  return later.length === 0 ? null : nextOccurrence(later, now, holidays);
 }
 
 export type NoClassesReason = 'no_schedule' | 'holiday' | 'before_term' | 'after_term' | 'weekend' | 'no_classes';

@@ -3,7 +3,6 @@ import * as SplashScreen from 'expo-splash-screen';
 
 import RootLayout from '@/app/_layout';
 import { MapPrefs, PrefTypeError } from '@/lib/storage/prefs';
-import { meeting } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 
 const mockOpen = jest.fn<Promise<MapPrefs>, []>();
@@ -14,9 +13,9 @@ jest.mock('@/app-services', () => ({
   createAppServices: () => mockCreate(),
 }));
 jest.mock('@/app-shell', () => ({
-  AppShell: ({ openToday }: { openToday: boolean }) => {
+  AppShell: () => {
     const { Text } = jest.requireActual('react-native');
-    return <Text>{openToday ? 'Editable tabs, Today first' : 'Editable tabs'}</Text>;
+    return <Text>Editable tabs</Text>;
   },
 }));
 jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: jest.fn(), hideAsync: jest.fn() }));
@@ -54,12 +53,4 @@ it('also offers retry when constructing the settings store throws', async () => 
   expect(screen.getByText(/couldn’t read a saved setting/)).toBeOnTheScreen();
   expect(screen.getByText('Try again')).toBeOnTheScreen();
   expect(screen.queryByText('Editable tabs')).toBeNull();
-});
-
-it('opens Today first once the saved classes are read', async () => {
-  const rig = new TestRig({ stored: [meeting()] });
-  mockOpen.mockResolvedValueOnce(rig.prefs);
-  mockCreate.mockReturnValueOnce(rig.services());
-  await render(<RootLayout />);
-  expect(screen.getByText('Editable tabs, Today first')).toBeOnTheScreen();
 });

@@ -22,6 +22,17 @@ const calendar = (...events: { until: string; skip?: string[] }[]) =>
 
 const terms = (text: string) => parseIcs(text).meetings.map((m) => [m.endDate, m.skipDates]);
 
+it.each([
+  ['CSE 101', '', 'CSE 101'],
+  ['CSE13S', '', 'CSE13S'],
+  ['Physics Laboratory', 'Laboratory', 'Physics Laboratory'],
+  ['Seminar on cities', '', 'Seminar on cities'],
+  ['Chess club', 'Event', 'Chess club'],
+])('classifies %s from its calendar summary', (name, component, label) => {
+  const text = calendar({ until: '20261026' }).replace('ABC 5 Lecture', name);
+  expect(parseIcs(text).meetings).toMatchObject([{ component, label }]);
+});
+
 describe('calendar events for the same class', () => {
   const short = { until: '20261026' };
   const long = { until: '20261130' };
