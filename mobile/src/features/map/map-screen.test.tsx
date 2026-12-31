@@ -497,7 +497,7 @@ describe('Map tab', () => {
     await type('cafe');
     expect(screen.getByText('Blue Note Café')).toBeOnTheScreen();
     await type('lot 139');
-    expect(screen.getByText('Lot 139')).toBeOnTheScreen();
+    expect(screen.getByText('Lot 139A Engineering 2')).toBeOnTheScreen();
     expect(screen.queryByText(/Can't find your room/)).toBeNull();
     await type('mchenry library');
     expect(screen.getAllByText('McHenry Library')).toHaveLength(1);
