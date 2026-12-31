@@ -51,7 +51,7 @@ export function createPlanner(files: { campus: () => GraphFile; town: () => Grap
     yield
     town ??= buildGraph(files.town())
     yield
-    const work = tripSearch(metro, campus, from, to, { kind: 'leave', at }, false, town, 'error' in path ? null : { walkOnly: path.seconds })
+    const work = tripSearch(metro, campus, from, to, { kind: 'leave', at }, false, town, 'error' in path ? null : { walkOnly: path.seconds }, true)
     let next = work.next()
     while (!next.done) {
       yield
@@ -59,6 +59,9 @@ export function createPlanner(files: { campus: () => GraphFile; town: () => Grap
     }
     const trip = next.value[0]
     if (!trip) return { walk }
+    const boarding = trip.parts.find(p => p.kind === 'bus')
+    if (!boarding) return { walk }
+    if (trip.leave - at > 90 * 60_000) return { walk, nextBus: boarding.departs }
     const ride = trip.parts.flatMap((p): Step[] => {
       if (p.kind === 'walk') return p.plan ? steps(p.plan, p.toName) : [{
         text: 'Walk to ' + p.toName + ' · about ' + formatDuration(p.seconds), line: [flip(p.from), flip(p.to)]

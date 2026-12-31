@@ -24,3 +24,13 @@ test('plans Oakes to Crown on the bundled network', () => {
     }
   }
 });
+
+test.each(['2027-01-11T03:00:00-08:00', '2027-01-12T04:00:00-08:00'])('shows the next useful bus overnight at %s', (iso) => {
+  const at = Date.parse(iso);
+  const work = loadPlanner()(oakes, crown, at);
+  let result = work.next();
+  while (!result.done) result = work.next();
+  expect(result.value.walk).toBeDefined();
+  expect(result.value.bus).toBeUndefined();
+  expect(result.value.nextBus).toBeGreaterThan(at);
+});

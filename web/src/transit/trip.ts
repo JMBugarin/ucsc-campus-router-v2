@@ -3,7 +3,7 @@ import { haversine, nearestOnEdges } from '../routing/graph'
 import { MAX_SNAP_M, planRoute, routeGeoJSON, walkSeconds, type Endpoint, type Plan, type RouteFeature } from '../routing/plan'
 import { smoothLine } from '../routing/smooth'
 import { arriveBy, leaveAt, leaving, stopsNear, DETOUR, WALK_SPEED, type Day, type Journey, type Network } from './raptor'
-import { pacificClock } from './schedule'
+import { pacificClock, shiftDay } from './schedule'
 
 /** `now` keeps arrive-by from offering buses that have already left. */
 export type When = { kind: 'leave'; at: number } | { kind: 'arrive'; by: number; now: number }
@@ -106,7 +106,7 @@ export function planTrips(net: Network, g: Graph, from: Endpoint, to: Endpoint, 
 }
 
 /** A phone can yield to input between stop searches. */
-export function* tripSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint, when: When, avoidStairs = false, town: Graph | null = null, ride: { walkOnly: number } | null = null): Generator<void, TripOption[]> {
+export function* tripSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint, when: When, avoidStairs = false, town: Graph | null = null, ride: { walkOnly: number } | null = null, findNext = false): Generator<void, TripOption[]> {
   const mustRide = !!ride
   const count = ride ? 6 : 3
   const access = yield* walksToStops(net, g, from, true, avoidStairs, town)
@@ -115,16 +115,22 @@ export function* tripSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint
   const at = when.kind === 'leave' ? when.at : when.by
   const clock = pacificClock(new Date(at))
   const day: Day = { date: clock.date, dow: clock.dow }
-  const midnight = at - clock.secs * 1000
+  let midnight = at - clock.secs * 1000
   let journeys: Journey[]
   if (when.kind === 'leave') {
     journeys = []
-    for (const ride of leaving(net, day, clock.secs, access.secs, egress.secs, count, mustRide)) {
-      journeys.push(ride)
+    for (let offset = 0; ; offset++) {
+      const service = shiftDay(clock, offset)
+      if (offset && service.date > net.file.feed.end) break
+      for (const result of leaving(net, service, offset ? 0 : clock.secs, access.secs, egress.secs, count, mustRide)) {
+        journeys.push(result)
+        yield
+      }
+      if (journeys.length || !findNext || offset >= 7) break
+      midnight += 86_400_000
       yield
     }
-  }
-  else {
+  } else {
     const nowSecs = Math.floor((when.now - midnight) / 1000)
     journeys = arriveBy(net, day, clock.secs, access.secs, egress.secs, count, nowSecs, mustRide)
     // nothing makes it in time any more: the soonest trips from now, which will be late
