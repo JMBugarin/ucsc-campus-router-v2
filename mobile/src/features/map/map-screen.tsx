@@ -1,13 +1,17 @@
+import { walkTarget, type WalkTarget } from '@/features/directions/directions';
+import type { Directions } from '@/features/directions/planner';
+import { clock12 } from '@/lib/format';
+import { pacificTime } from '@/lib/time/pacific';
 import { usePathname } from 'expo-router';
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { BackHandler, Keyboard, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
 import { Banner } from '@/components/banner';
-import { TextButton } from '@/components/buttons';
-import { GlassSearchField } from '@/components/controls';
+import { OutlinedButton, TextButton } from '@/components/buttons';
+import { GlassSearchField, SideBySide } from '@/components/controls';
 import { chipInset, FilterChip } from '@/components/fields';
-import { DragArea, usePanel } from '@/components/panel';
+import { DragArea, PanelPage, usePanel } from '@/components/panel';
 import { headerGap } from '@/components/panel-layout';
 import { ListRow } from '@/components/rows';
 import { SectionLabel } from '@/components/surfaces';
@@ -65,13 +69,14 @@ function useResults(query: string): { results: Results; retry: () => void } {
 
 /**
  * The Map page in the panel: the search field, and under it the chosen place, the results, the places of a category, or
- * where to start. No schedule is needed. Directions are left to the phone's maps app.
+ * where to start. No schedule is needed.
  */
 export function MapScreen() {
   const s = useServices();
   const { show, layout } = usePanel();
   const { fontScale } = useWindowDimensions();
   const place = useStore(s.focusedPlace);
+  const route = useStore(s.directions);
   const { text, category } = useStore(s.mapSearch);
   const query = text.trim();
   const page = usePathname() === tabPaths.map;
@@ -91,6 +96,10 @@ export function MapScreen() {
   };
 
   const back = useEffectEvent(() => {
+    if (route) {
+      s.directions.close();
+      return true;
+    }
     if (place !== null) {
       s.focusedPlace.clear();
       return true;
@@ -108,6 +117,8 @@ export function MapScreen() {
 
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => list.current?.scrollTo({ y: 0, animated: false }), [query, category]);
+
+  if (route) return <DirectionsPage session={route} />;
 
   // Above a keyboard that covers the panel, there is room for the results only.
   const chips = query === '' || layout.bar > 0 || layout.covered === 0;
@@ -283,3 +294,46 @@ const styles = StyleSheet.create({
   message: { margin: space.xxs },
   retry: { alignSelf: 'flex-start', marginStart: -14 },
 });
+
+function time(ms: number) {
+  const t = pacificTime(ms);
+  return clock12(t.hour, t.minute);
+}
+
+function DirectionsPage({ session }: { session: NonNullable<Directions['state']> }) {
+  const s = useServices();
+  const { show } = usePanel();
+  const [query, setQuery] = useState('');
+  const home = s.housing().byId(useStore(s.home));
+  const { route, from, to, mode, busy } = session;
+  const start = (target: WalkTarget) => {
+    Keyboard.dismiss();
+    setQuery('');
+    s.directions.start(target, s.clock());
+    show('half');
+  };
+  const choose = (p: Place) => {
+    const target = s.campus().buildings.has(p.buildingId) ? walkTarget(s.campus(), p.query) : null;
+    if (target) start(target);
+    else if (p.point) start({ label: p.label, point: p.point });
+  };
+  return (
+    <PanelPage title="Directions" onBack={() => s.directions.close()}>
+      <Text variant="labelLarge">To {to.label}</Text>
+      {from ? <>
+        <TextButton label={'From ' + from.label + ' · Change'} onPress={() => s.directions.open(to, mode)} />
+        <SideBySide primary={<OutlinedButton label={mode === 'walk' ? '✓ Walk' : 'Walk'} onPress={() => s.directions.choose('walk')} />}
+          secondary={<OutlinedButton label={mode === 'bus' ? '✓ Bus' : 'Bus'} onPress={() => s.directions.choose('bus')} />} />
+        {route ? <>
+          <Text accessibilityLiveRegion="polite">{Math.max(1, Math.round((route.arrive - route.leave) / 60000))} min · Leave {time(route.leave)} · Arrive {time(route.arrive)}</Text>
+          {route.steps.map((step, i) => <Text key={i}>{i + 1}. {step.departs ? time(step.departs) + ' · ' : ''}{step.text}</Text>)}
+        </> : <Text>{busy ? 'Planning…' : 'No route found'}</Text>}
+      </> : <>
+        <Text>Start from</Text>
+        {home && <OutlinedButton label="Home" onPress={() => start({ label: home.name, point: home.point })} />}
+        <GlassSearchField value={query} onChangeText={setQuery} onClear={() => setQuery('')} onFocus={() => show('full')} />
+        {query.trim() && <SearchResults query={query.trim()} onChoose={choose} />}
+      </>}
+    </PanelPage>
+  );
+}

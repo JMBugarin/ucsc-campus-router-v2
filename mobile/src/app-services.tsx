@@ -1,3 +1,4 @@
+import { Directions } from '@/features/directions/planner';
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import { Linking } from 'react-native';
 
@@ -8,6 +9,7 @@ import { createServices, type ServiceOptions, type Services } from '@/services';
 
 /** Everything the screens use: the services and the state that only the screens share. */
 export type AppServices = Services & {
+  directions: Directions;
   focusedPlace: FocusedPlace;
   mapSearch: MapSearch;
   pictures: PictureReader | null;
@@ -31,6 +33,7 @@ export function createAppServices(
     ...services,
     pictures: o.pictures ?? null,
     mapSearch,
+    directions: new Directions(),
     focusedPlace: new FocusedPlace(mapSearch, (place) => {
       // The weekly count is of students who found a room or opened a class, as Settings says.
       if (place.isHousing || services.campus().buildings.has(place.buildingId)) void services.activity.meaningfulAction();

@@ -49,6 +49,7 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
   const page = usePathname();
   const window = useWindowDimensions();
   const safe = useSafeAreaInsets();
+  const route = useStore(s.directions)?.route;
   const place = useStore(s.focusedPlace);
   const { text, category } = useStore(s.mapSearch);
   const day = useStore(s.viewedDay);
@@ -63,6 +64,7 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
   const covered = !layout.side && detent === 'full';
 
   const open = (chosen: Place) => {
+    s.directions.close();
     Keyboard.dismiss();
     // A marker of the category that the Map page lists is a place of that list.
     if (marks === 'place' && category !== null) s.focusedPlace.choose(chosen);
@@ -76,6 +78,7 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
       importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
       <CampusMap
         page={[page, text, category, day && isoDate(day)].join()}
+        route={marks === 'place' ? route : undefined}
         selected={marks === 'place' ? place : null}
         classPins={marks === 'classes' ? classPins : []}
         category={marks === 'place' ? category : null}

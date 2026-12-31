@@ -2,13 +2,12 @@ import { usePathname } from 'expo-router';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
-import { IconButton, OutlinedButton } from '@/components/buttons';
+import { FilledButton, IconButton, OutlinedButton } from '@/components/buttons';
 import { Icon } from '@/components/icon';
 import { usePanel } from '@/components/panel';
 import { Card, SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { walkTarget, type WalkTarget } from '@/features/directions/directions';
-import { GoButtons } from '@/features/directions/go-buttons';
 import { roomPlaceId } from '@/features/feedback/easy-rooms';
 import { RoomFeedback } from '@/features/feedback/room-feedback';
 import { tabPaths } from '@/features/navigation/tabs';
@@ -104,7 +103,7 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
           </Text>
         </View>
       </View>
-      {target !== null ? <GoButtons target={target} home={isHome} walkOnly={place.stops !== undefined} /> : null}
+      {target !== null ? <FilledButton label="Directions" icon="route" onPress={() => s.directions.open(target)} /> : null}
       {place.isHousing ? (
         <OutlinedButton
           label={isHome ? 'Remove home' : 'Set as home'}

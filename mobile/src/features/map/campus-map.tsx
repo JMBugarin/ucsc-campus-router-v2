@@ -1,3 +1,4 @@
+import type { Route } from '../../../../web/src/routing/itinerary';
 import {
   Camera,
   GeoJSONSource,
@@ -101,6 +102,7 @@ const zoomTime = 220;
  */
 export function CampusMap({
   page,
+  route,
   selected,
   classPins,
   category = null,
@@ -112,6 +114,7 @@ export function CampusMap({
 }: {
   /** What is open over the map: the page, and what the student typed or chose there. A tap counts only until it changes. */
   page: string;
+  route?: Route;
   selected: Place | null;
   classPins: readonly ClassPin[];
   /** Shows the places of one kind only, at every zoom. */
@@ -172,7 +175,7 @@ export function CampusMap({
     }, gone);
   };
 
-  const spots = classPins.flatMap(({ place }) => (place.point === null ? [] : [lngLatOf(place.point)]));
+  const spots = route?.steps.flatMap(step => step.line) ?? classPins.flatMap(({ place }) => (place.point === null ? [] : [lngLatOf(place.point)]));
   const pins = spots.join(' ');
   const showPins = () => {
     if (moved.current && pinsShown.current === pins) return;
@@ -186,6 +189,7 @@ export function CampusMap({
   const follow = useEffectEvent(() => {
     const last = lastCover.current;
     lastCover.current = { top, right, bottom, left };
+    if (route && spots.length) return showPins();
     if (selected === null) shown.current = null;
     if (selected !== null || spots.length === 0) pinsShown.current = '';
     if (selected !== null) show(selected, top > last.top || right > last.right || bottom > last.bottom || left > last.left);
@@ -318,6 +322,15 @@ export function CampusMap({
           onPress={(e) => void tapped(e)}>
           <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} {...zoomLimits} />
           <Images images={markers} />
+          {route && (
+            <GeoJSONSource id="directions" data={{ type: 'FeatureCollection', features: route.steps.map(step => ({
+              type: 'Feature', geometry: { type: 'LineString', coordinates: step.line }, properties: { color: step.color ?? '' },
+            })) }}>
+              <Layer id="foot" type="line" filter={['==', 'color', '']} layout={{ 'line-cap': 'round' }}
+                paint={{ 'line-width': 5, 'line-dasharray': [0.1, 1.8], 'line-color': theme === 'dark' ? '#88CAFF' : '#125FC0' }} />
+              <Layer id="ride" type="line" filter={['!=', 'color', '']} paint={{ 'line-width': 6, 'line-color': ['get', 'color'] }} />
+            </GeoJSONSource>
+          )}
           {sources.map((source) => (
             <GeoJSONSource
               key={source.id}
