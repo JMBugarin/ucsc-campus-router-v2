@@ -507,18 +507,26 @@ const between = (a: number, b: number) => Math.abs((((a - b) % 360) + 540) % 360
 export function startsOf(r: Roads, { spots, heading }: Start) {
   if (!spots.length) return []
   const nearest = Math.min(...spots.map((s) => s.metres))
-  const tied = spots.filter((s) => s.metres <= nearest + 1e-5)
-  const incoming = tied.flatMap((s) => {
+  const closest = spots.filter((s) => s.metres <= nearest + 1e-5)
+  const publicRoads = closest.filter((s) => !(r.flags[s.segment] & (PRIVATE | LOCAL)))
+  const tied = publicRoads.length ? publicRoads : closest
+  // Two mapped roads can lie on top of each other.
+  if (closest.length > 1 && closest.some((s) => s.bearing !== undefined && s.t > 1e-7 && s.t < 1 - 1e-7 &&
+    (r.banned[2 * s.segment] || r.banned[2 * s.segment + 1]))) return []
+  const incoming = closest.flatMap((s) => {
     const back = s.t < 0.5
     const d = 2 * s.segment + Number(back)
-    if (Math.min(s.t, 1 - s.t) > 1e-7 || !r.banned[d] || !(r.flags[s.segment] & (back ? BACK : FORWARD))) return []
-    return heading == null || between(arriving(r, d) * 360 / 256, heading) <= 60 ? [{ d, t: 1, begin: 0 }] : []
+    if (Math.min(s.t, 1 - s.t) > 1e-7 || !r.banned[d]) return []
+    const way = s.bearing === undefined ? arriving(r, d) * 360 / 256 : s.bearing + (back ? 180 : 0)
+    return heading == null || between(way, heading) <= 60 ? [{ d, t: 1, begin: 0 }] : []
   })
-  if (incoming.length) return incoming.length === 1 ? incoming : []
-  const publicRoad = tied.some((s) => !(r.flags[s.segment] & (PRIVATE | LOCAL)))
+  if (incoming.length) {
+    const { d } = incoming[0]
+    if (incoming.length > 1 || !tied.some((s) => s.segment === d >> 1)) return []
+    return r.flags[d >> 1] & (d & 1 ? BACK : FORWARD) ? incoming : []
+  }
   return tied.flatMap((spot) => [0, 1].flatMap((back) => {
     const flags = r.flags[spot.segment]
-    if (publicRoad && flags & (PRIVATE | LOCAL)) return []
     if (!(flags & (back ? BACK : FORWARD))) return []
     const d = 2 * spot.segment + back
     const way = spot.bearing === undefined ? (leaving(r, d) * 360) / 256 : spot.bearing + 180 * back
@@ -544,7 +552,7 @@ export function* drives(r: Roads, start: Start, places: RoadSpot[][], travel: Tr
   const leavingHome = starts.some(({ d }) => r.flags[d >> 1] & (LOCAL | PRIVATE))
   const best = leavingHome ? new Float64Array(2 * offset) : r.best
   const prev = leavingHome ? new Int32Array(2 * offset) : r.prev
-  const state = (x: number) => x >= offset ? x - offset : x
+  const state = (x: number) => (x >= offset ? x - offset : x)
   best.fill(Infinity)
   prev.fill(-1)
   const goals = new Map<number, { place: number; t: number; extra: number }[]>()

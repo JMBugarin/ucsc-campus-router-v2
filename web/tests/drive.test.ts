@@ -267,6 +267,23 @@ it('keeps every bundled ban on approaches up to sixty metres long', () => {
   }
   for (const id of ['frame', ...index.tiles.map((t: { id: string }) => t.id)]) finish(addRoads(r, id, file(id)))
   finish(linkRoads(r))
+  for (const [lat, lon, bearing, approach, exit] of [
+    [37.5439244093, -122.2892221689, 130.78125, 24400, 129510],
+    [37.6022226505, -122.0157504218, 47.8125, 123232, 123228],
+    [37.7855323949, -122.3968584456, 60.46875, 201692, 144636],
+  ]) {
+    const spots = snap(r, finish(roadsNear(r, [lat, lon, lat, lon], 1000, 0)), lat, lon, 1000)
+    for (const heading of [undefined, bearing]) {
+      const [drive] = finish(drives(r, { spots, heading, accuracy: 5 }, [[{ segment: exit >> 1, t: 0.5, metres: 0 }]], { leave }))
+      if (!drive) continue
+      expect(drive.segments[0] >> 1).toBe(approach >> 1)
+      let x = drive.segments[0]
+      for (const next of drive.segments.slice(1)) {
+        expect(mayTurn(r, x, next, clockOf(leave))).toBe(true)
+        x = after(r, x, next)
+      }
+    }
+  }
   let checked = 0
   for (const { bans } of r.parts) {
     for (let i = 0; i < bans.length; i += 1 + (bans[i] & 255)) {
