@@ -167,3 +167,12 @@ test('the walk from the car keeps the saved Drive', async () => {
   expect(d.state?.route).toBe(d.state?.options?.walk);
   expect(prefs.getString('directions_mode')).toBe('drive');
 });
+
+test('the first drive uses the direction and accuracy of the location', async () => {
+  const plan = jest.fn(planDrive);
+  const d = new Directions(new MapPrefs({ directions_mode: 'drive' }), plan);
+  d.open(science);
+  d.start({ ...eastside, accuracy: 5, heading: 90 }, noon, true);
+  await done();
+  expect(plan).toHaveBeenCalledWith(expect.objectContaining({ heading: 90, accuracy: 5 }));
+});

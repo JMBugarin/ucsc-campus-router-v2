@@ -72,6 +72,7 @@ export interface DriveRoute extends Route {
 }
 
 export type DrivePlan =
+  | { kind: 'rematch' }
   /** best first; `noneAllowed` when none of them is for this person */
   | { kind: 'ready'; routes: DriveRoute[]; noneAllowed: boolean }
   /** the road data does not hold the start, or no road leads from there; `lot` is where to park */

@@ -34,7 +34,7 @@ export function initialMode(preferred: Mode, options: Options): Mode {
   return [preferred, ...modes].find((mode) => options[mode]) ?? 'walk';
 }
 /** [rough] is a position that can be some hundred metres off. */
-export type Start = WalkTarget & { rough?: boolean };
+export type Start = WalkTarget & { rough?: boolean; heading?: number | null; accuracy?: number };
 type Session = {
   to: WalkTarget;
   from?: Start;
@@ -118,7 +118,7 @@ export class Directions extends Store<Session | null> {
     const chosen = { mode, picked: mode };
     if (this.state?.options) {
       const { options, position, busy } = this.state;
-      const from = position ? { label: 'My location', point: new GeoPoint(position.lat, position.lon) } : this.state.from;
+      const from = position ? { label: 'My location', point: new GeoPoint(position.lat, position.lon), accuracy: position.accuracy, heading: position.heading } : this.state.from;
       this.state = { ...this.state, ...chosen, step: 0, awaySince: undefined, atStop: false, route: options[mode] };
       if (mode === 'drive' && at !== undefined && from && !busy && !options.drives) {
         this.state = { ...this.state, from };
@@ -220,7 +220,7 @@ export class Directions extends Store<Session | null> {
     yield options;
     const { to } = this.state!;
     try {
-      const drives = yield* this.planDrive({ from: endpoint(from), to: endpoint(to), leave: at, until: to.until });
+      const drives = yield* this.planDrive({ from: endpoint(from), to: endpoint(to), leave: at, until: to.until, accuracy: from.accuracy, heading: (from.heading ?? -1) >= 0 ? from.heading : null });
       return { ...options, drives, drive: drives.kind === 'ready' ? drives.routes[0] : undefined };
     } catch {
       this.state = { ...this.state!, driveFailed: true };

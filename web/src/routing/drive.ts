@@ -3,7 +3,7 @@ import { driveDistance } from './distances'
 import { buildGraph, type Graph } from './graph'
 import { steps as walkSteps } from './phone'
 import { planRoute, walkSeconds } from './plan'
-import { FREEWAY, PRIVATE, addRoads, drives, emptyRoads, inArea, linkRoads, roadsNear, snap, tilesNear, type RoadSpot, type Roads } from './roads'
+import { FREEWAY, PRIVATE, addRoads, drives, emptyRoads, inArea, linkRoads, roadsNear, snap, startsOf, tilesNear, type RoadSpot, type Roads } from './roads'
 import { arrivalText, ruleAt } from './stay'
 import { driveSteps } from './turns'
 
@@ -69,6 +69,7 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
     const around = yield* roadsNear(r, [from.lat, from.lon, from.lat, from.lon], START_M, 0)
     const start = snap(r, around, from.lat, from.lon, START_M, Math.min(60, Math.max(25, accuracy ?? 0)))
     if (!start.length) return outside()
+    if (!startsOf(r, { spots: start, heading, accuracy }).length) return { kind: 'rematch' }
     const tried = near.slice(0, LOTS_TRIED).map((l) => ({ ...l, at: l.lot.entrance ?? l.lot }))
     const lats = tried.map(({ at }) => at.lat)
     const lngs = tried.map(({ at }) => at.lng)

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { BACK, FORWARD, LOCAL, PRIVATE, ROUNDABOUT, SERVICE, addRoads, drives, emptyRoads, linkRoads, nameOf, roadsNear, snap, type Drive, type Start } from '../src/routing/roads'
+import { BACK, FORWARD, LINK, LOCAL, PRIVATE, ROUNDABOUT, SERVICE, addRoads, drives, emptyRoads, linkRoads, nameOf, roadsNear, snap, type Drive, type Start } from '../src/routing/roads'
 import { driveDistance, spokenDistance } from '../src/routing/distances'
 import { driveSteps } from '../src/routing/turns'
 import type { SpeedFactor } from '../src/routing/drive-types'
@@ -223,4 +223,30 @@ it('refuses a file that is not the one of the index, and takes the right one aft
   }
   finish(addRoads(r, 'frame', file))
   expect(r.loaded.has('frame')).toBe(true)
+})
+
+it('keeps the approach over short links until the car crosses', () => {
+  for (const length of [0.02, 0.06, 0.2]) {
+    const { r } = town([[0, 0], [1, 0], [1 + length, 0], [2, 0]], [
+      [0, 1, 'A', { flags: FORWARD }], [1, 2, 'B'], [2, 3, 'C'],
+    ], [[0, 2, 4]])
+    for (const m of [0, 1, 2, 6, 15, 25, 60, -1]) {
+      const spots = snap(r, [2, 1, 0], 37, -122 + 0.00112 * (1 - m / 100), 1000)
+      for (const heading of [undefined, 45, 90]) {
+        const [drive] = finish(drives(r, { spots, heading, accuracy: 5 }, [[{ segment: 2, t: 0.5, metres: 0 }]], { leave: 0 }))
+        if (m < 0) expect(drive?.segments).toEqual([2, 4])
+        else expect(drive).toBeNull()
+      }
+    }
+  }
+})
+
+it('does not switch to a parallel road or drive against traffic', () => {
+  for (const flags of [FORWARD, FORWARD | LINK]) {
+    const { r } = town([[0, 0], [1, 0], [0, 0.1], [1, 0.1]], [[0, 1, 'A', { flags }], [2, 3, 'B', { flags }]])
+    const spots = [0, 1].map((segment) => ({ segment, t: 0.5, metres: 10 * segment }))
+    const goal = [{ segment: 1, t: 0.9, metres: 0 }]
+    for (const heading of [90, 270]) expect(finish(drives(r, { spots, heading, accuracy: 3 }, [goal], { leave: 0 }))).toEqual([null])
+    expect(finish(drives(r, { spots: spots.slice(1), heading: 270 }, [goal], { leave: 0 }))).toEqual([null])
+  }
 })

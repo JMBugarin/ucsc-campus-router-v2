@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { DRIVE_COLOR, PARK_MS, createDrivePlanner } from '../src/routing/drive'
 import type { DrivePlan, DriveRequest, Lot, Parking, ParkingSource, SpeedFactor } from '../src/routing/drive-types'
 import { haversine } from '../src/routing/graph'
-import { BACK, FORWARD, FREEWAY, PRIVATE, addRoads, after, drives, emptyRoads, headOf, linkRoads, mayTurn, roadsNear, snap, tailOf, tilesNear } from '../src/routing/roads'
+import { BACK, FORWARD, FREEWAY, PRIVATE, addRoads, after, drives, emptyRoads, headOf, lineOf, linkRoads, mayTurn, roadsNear, snap, startsOf, tailOf, tilesNear } from '../src/routing/roads'
 import { canPark, clockOf, lotsOf, parkingAt } from '../src/data/parking'
 import demanded from './fixtures/demanded-turns.json'
 import pairs from './fixtures/drive-pairs.json'
@@ -252,3 +252,37 @@ it('says to park only where this person may', async () => {
   expect(await last({ kind: 'unknown', label: 'Check the sign' })).toMatch(/^Arrive at .*\. Check the sign$/)
   expect(await last(permit)).toMatch(/^Arrive at .*\. Permit needed$/)
 })
+
+it('keeps every bundled ban on approaches up to sixty metres long', () => {
+  const index = files.index()
+  const r = emptyRoads(index)
+  function finish<T>(work: Generator<undefined, T>): T {
+    for (;;) {
+      const step = work.next()
+      if (step.done) return step.value
+    }
+  }
+  for (const id of ['frame', ...index.tiles.map((t: { id: string }) => t.id)]) finish(addRoads(r, id, file(id)))
+  finish(linkRoads(r))
+  let checked = 0
+  for (const { bans } of r.parts) {
+    for (let i = 0; i < bans.length; i += 1 + (bans[i] & 255)) {
+      const path = Array.from(bans.slice(i + 1, i + 1 + (bans[i] & 255)))
+      const d = path[0]
+      const node = headOf(r, d)
+      const roads = [...new Set([...path, ...r.out.slice(r.off[node], r.off[node + 1])].map((x) => x >> 1))]
+      for (const m of [0, 2, 6, 15, 25, 60]) {
+        if (m >= r.metres[d >> 1]) continue
+        const [lon, lat] = lineOf(r, d, 1 - m / r.metres[d >> 1])[0]
+        const spots = snap(r, roads, lat, lon, 1000)
+        const heading = spots.find((s) => s.segment === d >> 1)!.bearing! + 180 * (d & 1)
+        for (const h of [undefined, heading]) {
+          const matches = startsOf(r, { spots, heading: h, accuracy: 5 })
+          if (matches.some((s) => s.d >> 1 !== d >> 1)) throw Error([d, m, h, JSON.stringify(spots)].join(' '))
+          if (matches.some((s) => s.d === d)) checked++
+        }
+      }
+    }
+  }
+  expect(checked).toBeGreaterThan(50000)
+}, 60000)

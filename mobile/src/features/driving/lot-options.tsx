@@ -30,6 +30,7 @@ function partsText({ leave, parked, arrive, walkSeconds }: DriveRoute) {
 export function LotOptions({ plan, chosen }: { plan: DrivePlan; chosen?: DriveRoute }) {
   const s = useServices();
   const { drive } = useOpenDirections();
+  if (plan.kind === 'rematch') return <Text>We can’t tell which road you’re on. Choose My location again.</Text>;
   if (plan.kind === 'none') return <Text color="labelSecondary">{plan.near ? 'Every parking lot near here is closed then' : 'No parking lot is close enough to walk from'}</Text>;
   if (plan.kind === 'outside') {
     return (
