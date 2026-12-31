@@ -179,3 +179,55 @@ test('Highway 1 from Watsonville takes longer in the morning rush', async () => 
   };
   expect(await minutes('2027-01-14T08:00:00-08:00')).toBeGreaterThan((await minutes('2027-01-14T12:00:00-08:00')) + 4);
 });
+
+describe('Drive on the way on foot', () => {
+  const walking = async () => {
+    const { d } = directions();
+    d.open(science);
+    d.start(eastside, noon, true);
+    await done();
+    await d.choose('drive', noon);
+    await done();
+    await d.choose('walk', noon);
+    d.follow(true);
+    return d;
+  };
+  const near = ({ route }: NonNullable<Directions['state']>, index: number) => {
+    const [lon, lat] = route!.steps[0]!.line[index]!;
+    return { lat, lon, accuracy: 5, heading: null };
+  };
+
+  test('ends the following, and plans from the last position', async () => {
+    const d = await walking();
+    const old = d.state!.options!.drive;
+    const fix = { ...near(d.state!, 2), at: noon + 60_000 };
+    d.update(fix);
+    expect(d.state).toMatchObject({ following: true, mode: 'walk' });
+    await d.choose('drive', noon + 61_000);
+    expect(d.state).toMatchObject({ following: false, busy: true, from: { label: 'My location', point: { lat: fix.lat, lon: fix.lon } } });
+    await done();
+    expect(d.state).toMatchObject({ following: false, busy: false, mode: 'drive', live: true });
+    expect(d.state!.route).not.toBe(old);
+    expect(d.state!.options!.drive!.leave).toBe(noon + 61_000);
+    await d.choose('walk', noon + 61_000);
+    expect(d.state!.route!.leave).toBe(noon + 61_000);
+  });
+
+  test('without a position it shows the drive that is there', async () => {
+    const d = await walking();
+    await d.choose('drive', noon);
+    expect(d.state).toMatchObject({ following: false, busy: false, route: d.state!.options!.drive });
+  });
+
+  test.each([false, true])('is not lost while a new way is planned, also after Stop: %s', async (stopped) => {
+    const d = await walking();
+    d.update({ lat: 36.9871, lon: -122.0246, accuracy: 5, heading: null, at: noon + 1000 });
+    expect(d.state).toMatchObject({ busy: true, following: true });
+    if (stopped) d.follow(false);
+    await d.choose('drive', noon + 2000);
+    await done();
+    expect(d.state).toMatchObject({ following: false, busy: false, mode: 'drive', from: { point: { lat: 36.9871 } } });
+    expect(d.state!.route).toBe(d.state!.options!.drive);
+    expect(d.state!.route).toBeDefined();
+  });
+});

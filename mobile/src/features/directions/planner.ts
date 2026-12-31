@@ -67,6 +67,8 @@ export class Directions extends Store<Session | null> {
   /** Goes up with each plan and when one is no longer needed, so that a file that loads late counts for nothing. */
   private turn = 0;
   private latestAt = 0;
+  /** The plan that runs has no drive, because it goes on with a route on foot or by bus. */
+  private again = false;
 
   constructor(private readonly prefs: Prefs, private readonly planDrive?: PlanDrive) {
     super(null);
@@ -117,14 +119,20 @@ export class Directions extends Store<Session | null> {
     // While a new plan is made on the way, the old route stays until the plan has this mode.
     const chosen = { mode, picked: mode };
     if (this.state?.options) {
-      const { options, position, busy } = this.state;
+      const { options, position, busy, live } = this.state;
       const from = position ? { label: 'My location', point: new GeoPoint(position.lat, position.lon) } : this.state.from;
       this.state = { ...this.state, ...chosen, step: 0, awaySince: undefined, atStop: false, route: options[mode] };
-      if (mode === 'drive' && at !== undefined && from && !busy && !options.drives) {
-        this.state = { ...this.state, from };
-        this.run(this.withDrive(options, from, at));
+      if (mode === 'drive') {
+        // Only Start driving follows a car.
+        this.state = { ...this.state, following: false };
+        if (at !== undefined && from && position) this.start(from, at, live);
+        else if (at !== undefined && from && !busy && !options.drives) this.run(this.withDrive(options, from, at));
       }
-    } else if (this.state) this.state = { ...this.state, ...chosen };
+    } else if (this.state) {
+      const { from, busy, live } = this.state;
+      this.state = { ...this.state, ...chosen };
+      if (mode === 'drive' && at !== undefined && from && busy && this.again) this.start(from, at, live);
+    }
     await this.prefs.setString(key, mode);
   }
 
@@ -230,6 +238,7 @@ export class Directions extends Store<Session | null> {
 
   private run(work: Generator<Options | Promise<unknown> | undefined, Options>, reroute?: Fix) {
     this.stop();
+    this.again = reroute !== undefined;
     const { turn } = this;
     this.state = { ...this.state!, busy: true, driveFailed: false };
     const run = () => {
