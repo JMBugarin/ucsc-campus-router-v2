@@ -62,7 +62,7 @@ function turnOf(r: Roads, from: number, to: number, onto: string): TurnKind | nu
 const sameRoad = (r: Roads, p: number, q: number) => roadOf(r, p) !== '' && roadOf(r, p) === roadOf(r, q)
 
 /** A drive as the stretches between the things a driver has to do. */
-export function driveSteps(r: Roads, drive: Drive, to: string): DriveStep[] {
+export function driveSteps(r: Roads, drive: Drive, arrive: string): DriveStep[] {
   const { segments } = drive
   const steps: DriveStep[] = []
   const share = (i: number): [number, number] => [i === 0 ? drive.from : 0, i === segments.length - 1 ? drive.to : 1]
@@ -108,7 +108,7 @@ export function driveSteps(r: Roads, drive: Drive, to: string): DriveStep[] {
   const free = steps.reduce((sum, s) => sum + s.seconds, 0) || 1
   for (const s of steps) s.seconds *= drive.seconds / free
   const end = steps[steps.length - 1].line
-  add('arrive', `Park at ${to}`, '')
+  add('arrive', arrive, '')
   steps[steps.length - 1].line = [end[end.length - 1], end[end.length - 1]]
   return steps.filter((s, i) => i === 0 || s.turn === 'arrive' || s.metres > 0)
 }

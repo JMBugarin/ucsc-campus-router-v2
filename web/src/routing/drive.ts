@@ -4,11 +4,11 @@ import { buildGraph, type Graph } from './graph'
 import { steps as walkSteps } from './phone'
 import { planRoute, walkSeconds } from './plan'
 import { FREEWAY, PRIVATE, addRoads, drives, emptyRoads, inArea, linkRoads, roadsNear, snap, tilesNear, type RoadSpot, type Roads } from './roads'
+import { arrivalText, ruleAt } from './stay'
 import { driveSteps } from './turns'
 
 /** From the lot's entrance to standing beside a parked car. */
 export const PARK_MS = 4 * 60_000
-const STAY_MS = 2 * 60 * 60_000
 const LONGEST_WALK_S = 30 * 60
 const LOTS_TRIED = 40
 const LOTS_SHOWN = 3
@@ -17,16 +17,12 @@ const LOT_M = 250
 /** Unlike the blue of a walk in light and dark, and clear of the land in both. */
 export const DRIVE_COLOR = '#A855F7'
 
-const LONGEST_STAY_MS = 8 * 60 * 60_000
-/** The end of the stay: the end of the class when that is ahead on the same day, else two hours. */
-const leaveLot = (arrive: number, until?: number) => (until !== undefined && until > arrive && until - arrive <= LONGEST_STAY_MS ? until : arrive + STAY_MS)
-
 export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, speedFactor?: SpeedFactor): DrivePlanner {
   let roads: Roads | undefined
   let campus: Graph | undefined
   let town: Graph | undefined
 
-  return function* ({ from, to, leave, permit, until, lot: only, heading }): Generator<Promise<unknown> | undefined, DrivePlan> {
+  return function* ({ from, to, leave, permit, until, lot: only, heading, accuracy }): Generator<Promise<unknown> | undefined, DrivePlan> {
     campus ??= buildGraph(files.campus())
     yield
     const lots = parking.lots().filter((l) => only === undefined || l.id === only)
@@ -45,15 +41,13 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
       .map((lot, i) => ({ lot, walk: walks[i] }))
       .filter(({ walk }) => walk <= LONGEST_WALK_S)
       .sort((a, b) => a.walk - b.walk)
-    if (!near.length) return { kind: 'none' }
+    if (!near.length) return { kind: 'none', near: false }
 
-    const rules = (lot: Lot, arrive: number) => {
-      const p = parking.parkingAt(lot, new Date(arrive), new Date(leaveLot(arrive, until)), permit)
-      return { parking: p, allowed: parking.canPark(p) }
-    }
+    const rules = (lot: Lot, arrive: number) => ruleAt(parking, lot, arrive, until, permit)
     const outside = (): DrivePlan => {
       const known = near.map(({ lot }) => ({ lot, ...rules(lot, leave) }))
-      return { kind: 'outside', lot: (known.find((l) => l.allowed) ?? known.find((l) => l.parking.kind === 'pay') ?? known[0]).lot }
+      const fits = known.find((l) => l.allowed) ?? known.find((l) => l.parking.kind === 'unknown')
+      return fits ? { kind: 'outside', lot: fits.lot } : { kind: 'none', near: true }
     }
 
     const index = files.index()
@@ -73,7 +67,7 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
     if (r.linked < r.loaded.size) yield* linkRoads(r)
 
     const around = yield* roadsNear(r, [from.lat, from.lon, from.lat, from.lon], START_M, 0)
-    const start = snap(r, around, from.lat, from.lon, START_M)
+    const start = snap(r, around, from.lat, from.lon, START_M, Math.min(60, Math.max(25, accuracy ?? 0)))
     if (!start.length) return outside()
     const tried = near.slice(0, LOTS_TRIED).map((l) => ({ ...l, at: l.lot.entrance ?? l.lot }))
     const lats = tried.map(({ at }) => at.lat)
@@ -84,7 +78,7 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
       ends.push(snap(r, beside, at.lat, at.lng, LOT_M))
       yield
     }
-    const found = yield* drives(r, { spots: start, heading }, ends, { leave, speedFactor })
+    const found = yield* drives(r, { spots: start, heading, accuracy }, ends, { leave, speedFactor })
     const reached = tried.flatMap((l, i) => {
       const drive = found[i]
       if (!drive) return []
@@ -94,13 +88,14 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
     if (!reached.length) return outside()
 
     const open = reached.filter((l) => l.parking.kind !== 'closed').sort((a, b) => a.total - b.total)
+    if (!open.length) return { kind: 'none', near: true }
     const mine = open.filter((l) => l.allowed)
     let offered = [...mine, ...open.filter((l) => !l.allowed && l.parking.kind === 'unknown')].slice(0, LOTS_SHOWN)
     if (!mine.length) {
       const paid = open.find((l) => l.parking.kind === 'pay')
       if (paid) offered = [paid, ...offered.filter((l) => l !== paid)].slice(0, LOTS_SHOWN)
     }
-    if (only !== undefined || !offered.length) offered = (open.length ? open : reached).slice(0, 1)
+    if (only !== undefined || !offered.length) offered = open.slice(0, 1)
 
     const routes: DriveRoute[] = []
     for (const { lot, parking: rule, allowed, drive, parked, walk } of offered) {
@@ -109,7 +104,7 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
       yield
       const onFoot = 'error' in plan ? [{ text: 'Walk to ' + to.name, line: [[lot.lng, lot.lat], [to.lon, to.lat]] as [number, number][] }] : walkSteps(plan, to.name)
       const walkS = 'error' in plan ? walk : plan.seconds
-      const turns = driveSteps(r, drive, lot.name)
+      const turns = driveSteps(r, drive, arrivalText(lot, { parking: rule, allowed }))
       yield
       routes.push({
         lot, parking: rule, allowed, parked, drive: turns, walk: onFoot, walkSeconds: walkS, metres: drive.metres, leave,

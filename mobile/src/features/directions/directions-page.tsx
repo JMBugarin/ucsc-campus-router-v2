@@ -9,7 +9,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { PanelPage, usePanel } from '@/components/panel';
 import { Card } from '@/components/surfaces';
 import { Text } from '@/components/text';
-import { LotOptions, lotTarget } from '@/features/driving/lot-options';
+import { canDriveTo, LotOptions, lotTarget } from '@/features/driving/lot-options';
 import { tabPaths } from '@/features/navigation/tabs';
 import type { Place } from '@/features/search/place';
 import { useSaveSetting } from '@/features/settings/use-save-setting';
@@ -109,7 +109,7 @@ export function DirectionsPage({ session, results }: {
             <Text variant="displayMedium">{Math.max(1, Math.round((route.arrive - route.leave) / 60000))} min</Text>
             <Text color="labelSecondary">Leave {timeText(route.leave)} · Arrive {timeText(route.arrive)}</Text>
           </View>
-          {session.live && drive && !busy && <FilledButton label="Start driving" icon="car" onPress={() => {
+          {session.live && drive && !busy && canDriveTo(drive) && <FilledButton label="Start driving" icon="car" onPress={() => {
             s.driving.begin(to, drive);
             show('half');
           }} />}

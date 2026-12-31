@@ -66,13 +66,16 @@ export function nearest(t: Track, at: { lat: number; lon: number }, from = 0, to
   return best;
 }
 
-/** Where the car is, about [moved] metres after where it was. The part just ahead comes first, because a drive can pass one place twice. */
-export function moveOn(t: Track, at: { lat: number; lon: number }, last: number, moved: number, heading: number | null): Spot | null {
+/**
+ * Where the car is, about [moved] metres after where it was. The part just ahead comes first, because a drive can pass one
+ * place twice. The rest of the line counts only when the car can be anywhere ([wide]).
+ */
+export function moveOn(t: Track, at: { lat: number; lon: number }, last: number, moved: number, heading: number | null, wide = true): Spot | null {
   const reach = 300 + 2 * moved;
   const same = nearest(t, at, last - 50, last + reach, heading, last + moved);
   if (same !== null && same.off <= 40) return same;
   const ahead = nearest(t, at, last - 50, last + reach, null, last + moved);
-  if (ahead !== null && ahead.off <= 40) return ahead;
+  if ((ahead !== null && ahead.off <= 40) || !wide) return ahead;
   const later = nearest(t, at, last + reach);
   return later !== null && (ahead === null || later.off < Math.min(30, ahead.off)) ? later : ahead;
 }

@@ -1,11 +1,12 @@
 import { metres, worthKeeping, type Fix } from '../../../../web/src/state/tracking';
 import { spokenDistance } from '../../../../web/src/routing/distances';
 import type { DriveRoute, DriveStep } from '../../../../web/src/routing/drive-types';
+import { arrivalText } from '../../../../web/src/routing/stay';
 import type { WalkTarget } from '@/features/directions/directions';
 import { PrefTypeError, type Prefs } from '@/lib/storage/prefs';
 import { Store } from '@/lib/store';
 
-import { finish, type PlanDrive } from './drives';
+import { finish, type PlanDrive, type RuleOf } from './drives';
 import { angleBetween, callsAt, moveOn, nextStep, secondsLeft, trackOf, type Track } from './progress';
 
 const mutedKey = 'drive_muted';
@@ -18,6 +19,15 @@ const nearMetres = 120;
 /** Somebody who gets this far from the lot looks for it again. */
 const leftMetres = 350;
 const roughMetres = 100;
+/** Faster than any car here, in metres a second. */
+const topSpeed = 50;
+/** A car that moved and gives no position for this long may be past its next turn. */
+const silentMs = 10_000;
+/** A car that stands this long at its lot has parked, or its driver has gone. */
+const standingMs = 3 * 60_000;
+
+/** Whether no car gets from [a] to [b] in the time between them. */
+const impossible = (a: Fix, b: Fix) => metres(a, b) > (topSpeed * Math.max(0, b.at - a.at)) / 1000 + a.accuracy + b.accuracy + 30;
 
 export type Voice = { say: (text: string) => void; hush: () => void };
 
@@ -39,6 +49,8 @@ export type DrivingState = {
   busy: boolean;
   /** The phone does not know where it is. */
   lost: boolean;
+  /** The car has stood at its lot for some minutes, and nothing follows it any more. */
+  stopped: boolean;
 };
 
 const small = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
@@ -69,6 +81,17 @@ export class Driving extends Store<DrivingState | null> {
   readonly muted: Muted;
   private track!: Track;
   private along = 0;
+  /** When the last good position was, how fast the car was then, and when it last moved. */
+  private heard = 0;
+  private speed = 0;
+  private moved = 0;
+  /** A position that no car could have reached, which counts once a second one agrees. */
+  private jump?: Fix;
+  private paused = false;
+  /** The kinds of parking that the voice has told for this lot. */
+  private kinds = new Set<string>();
+  /** Whether this person could park at the lot when the route was made. */
+  private fits = false;
   private offSince?: number;
   private triedAt = -Infinity;
   /** Goes up with each drive and each end, so that a late plan counts for nothing. */
@@ -76,7 +99,7 @@ export class Driving extends Store<DrivingState | null> {
   /** What the voice has said of the next step, and whether it said the one after it too. */
   private told = { step: -1, early: false, now: false, both: false };
 
-  constructor(prefs: Prefs, private readonly plan: PlanDrive, private readonly voice: Voice) {
+  constructor(prefs: Prefs, private readonly plan: PlanDrive, private readonly voice: Voice, private readonly rule: RuleOf) {
     super(null);
     this.muted = new Muted(prefs);
   }
@@ -84,6 +107,10 @@ export class Driving extends Store<DrivingState | null> {
   begin(to: WalkTarget, route: DriveRoute) {
     this.turn++;
     this.triedAt = -Infinity;
+    this.paused = false;
+    this.heard = 0;
+    this.speed = 0;
+    this.jump = undefined;
     this.take(to, route);
     this.say(this.first());
   }
@@ -94,11 +121,43 @@ export class Driving extends Store<DrivingState | null> {
     this.state = null;
   }
 
-  /** Ends the drive and gives where the walk starts. */
-  park(): Fix | null {
-    const at = this.state?.fix ?? null;
-    this.end();
-    return at;
+  /** Where the car is, when the phone knows it now. */
+  recent(now: number): Fix | null {
+    const s = this.state;
+    return s?.fix && !s.lost && now - this.heard <= silentMs && s.fix.accuracy <= 50 ? s.fix : null;
+  }
+
+  /** The app went away: no plan, no voice and no turn until a new position. */
+  pause() {
+    this.turn++;
+    this.paused = true;
+    this.triedAt = -Infinity;
+    this.voice.hush();
+    if (this.state) this.state = { ...this.state, busy: false, lost: !this.state.stopped };
+  }
+
+  resume() {
+    // What the voice was about to say may never have been heard.
+    if (this.paused) this.told = { step: -1, early: false, now: false, both: false };
+    this.paused = false;
+    if (this.state?.stopped) this.state = { ...this.state, stopped: false, lost: true };
+    this.moved = Infinity;
+  }
+
+  /** What time alone changes: a silent phone, the rule of the lot, and a car that stands there. */
+  tick(now: number) {
+    const s = this.state;
+    if (!s?.fix || this.paused) return;
+    if (!s.lost && this.speed > 2 && now - this.heard > silentMs) return this.lose();
+    if (s.near && now - this.moved > standingMs) {
+      this.state = { ...s, stopped: true };
+      return;
+    }
+    const parked = now + secondsLeft(this.track, this.along) * 1000;
+    if (parked > s.parked) {
+      this.state = { ...s, parked, arrive: parked + (s.route.arrive - s.route.parked) };
+      this.judge(s.fix, null);
+    }
   }
 
   async mute(muted: boolean): Promise<void> {
@@ -112,17 +171,28 @@ export class Driving extends Store<DrivingState | null> {
 
   update(fix: Fix) {
     const s = this.state;
-    if (!s) return;
+    if (!s || this.paused || fix.at <= this.heard) return;
     if (fix.accuracy > roughMetres) {
       if (!s.lost) this.lose();
       return;
     }
-    if (!s.lost && !worthKeeping(s.fix ?? null, fix)) return;
     const { track } = this;
+    const [lon, lat] = track.points[0]!;
+    // Since the plan the car may have moved some way already.
+    const before = s.fix ?? { lat, lon, accuracy: 500, heading: null, at: fix.at };
+    if (impossible(before, fix) && (!this.jump || fix.at <= this.jump.at || impossible(this.jump, fix))) {
+      this.jump = fix;
+      return;
+    }
+    const jumped = this.jump !== undefined && impossible(before, fix);
+    this.jump = undefined;
+    if (!s.lost && !worthKeeping(s.fix ?? null, fix)) return;
+    this.heard = fix.at;
     const seconds = s.fix ? Math.max(1, (fix.at - s.fix.at) / 1000) : 1;
-    const speed = Math.max(0, fix.speed ?? (s.fix ? metres(s.fix, fix) / seconds : 0));
+    const speed = (this.speed = Math.max(0, fix.speed ?? (s.fix ? metres(s.fix, fix) / seconds : 0)));
+    if (speed > 2 || !s.near || this.moved > fix.at) this.moved = fix.at;
     const heading = fix.heading !== null && fix.heading >= 0 && speed > 4 ? fix.heading : null;
-    const spot = moveOn(track, fix, this.along, s.fix ? speed * seconds : 0, heading);
+    const spot = moveOn(track, fix, this.along, s.fix ? speed * seconds : 0, heading, !s.fix || jumped || this.offSince !== undefined || seconds > silentMs / 1000);
     const off = spot === null || spot.off > Math.max(offMetres, Math.min(80, fix.accuracy)) || (heading !== null && angleBetween(heading, spot.bearing) > 120);
     if (off) {
       this.offSince ??= fix.at;
@@ -146,10 +216,31 @@ export class Driving extends Store<DrivingState | null> {
       car: { lat: spot.lat, lon: spot.lon, bearing: spot.bearing },
       arrive: parked + (s.route.arrive - s.route.parked),
     };
-    if (!s.busy) this.tell(step, toNext, speed);
+    this.judge(fix, heading);
+    if (!this.state.busy) this.tell(nextStep(track, along), toNext, speed);
+  }
+
+  /** Keeps the rule of the lot true for when the car comes there, and looks for another lot when it no longer fits. */
+  private judge(fix: Fix, heading: number | null) {
+    const s = this.state!;
+    const { route } = s;
+    const rule = this.rule(route.lot, s.parked, s.to.until);
+    const { kind, label, detail } = rule.parking;
+    if (rule.allowed !== route.allowed || kind !== route.parking.kind || label !== route.parking.label || detail !== route.parking.detail) {
+      const drive = [...route.drive.slice(0, -1), { ...route.drive.at(-1)!, text: arrivalText(route.lot, rule) }];
+      this.track = { ...this.track, steps: drive };
+      const next = drive[route.drive.indexOf(s.next)] ?? s.next;
+      this.state = { ...s, route: { ...route, ...rule, drive }, next };
+      if (!this.kinds.has(kind)) this.say(`${route.lot.name}: ${label}.`);
+      this.kinds.add(kind);
+    }
+    if (!rule.allowed && this.fits && !s.busy && fix.at - this.triedAt >= retryMs) void this.again(fix, heading, true);
   }
 
   private take(to: WalkTarget, route: DriveRoute) {
+    this.fits = route.allowed;
+    this.kinds = new Set([route.parking.kind]);
+    this.moved = Infinity;
     this.track = trackOf(route);
     this.along = 0;
     this.offSince = undefined;
@@ -157,7 +248,7 @@ export class Driving extends Store<DrivingState | null> {
     const next = nextStep(this.track, 0);
     this.state = {
       to, route, next: route.drive[next]!, toNext: this.track.starts[next]!, left: this.track.length,
-      parked: route.parked, arrive: route.arrive, near: false, busy: false, lost: false,
+      parked: route.parked, arrive: route.arrive, near: false, busy: false, lost: false, stopped: false,
     };
   }
 
@@ -170,22 +261,31 @@ export class Driving extends Store<DrivingState | null> {
     return both ? `${start!.text}, then ${small(then.text)}.` : `${start!.text}.`;
   }
 
-  /** A new way to the same lot from where the car is. */
-  private async again(fix: Fix, heading: number | null) {
+  /** A new way from where the car is, to the same lot while that fits, else to [another]. */
+  private async again(fix: Fix, heading: number | null, another = false) {
     const { to, route } = this.state!;
+    const { fits } = this;
     const turn = this.turn;
     this.triedAt = fix.at;
     this.state = { ...this.state!, busy: true };
     let found: DriveRoute | undefined;
     try {
-      const plan = await finish(
-        this.plan({
-          from: { name: 'My location', lat: fix.lat, lon: fix.lon }, to: { name: to.label, lat: to.point.lat, lon: to.point.lon },
-          leave: fix.at, until: to.until, lot: route.lot.id, heading,
-        }),
-        () => turn === this.turn,
-      );
-      if (plan?.kind === 'ready') found = plan.routes[0];
+      const first = async (lot?: string) => {
+        const plan = await finish(
+          this.plan({
+            from: { name: 'My location', lat: fix.lat, lon: fix.lon }, to: { name: to.label, lat: to.point.lat, lon: to.point.lon },
+            leave: fix.at, until: to.until, lot, heading, accuracy: fix.accuracy,
+          }),
+          () => turn === this.turn,
+        );
+        return plan?.kind === 'ready' ? plan.routes[0] : undefined;
+      };
+      if (!another) found = await first(route.lot.id);
+      if (turn === this.turn && (another || !found || (fits && !found.allowed))) {
+        const other = await first();
+        if (other?.allowed) found = other;
+        else if (another) this.fits = false;
+      }
     } catch {
       // The old route stays, and a later position tries again.
     }
@@ -197,7 +297,7 @@ export class Driving extends Store<DrivingState | null> {
     const { fix: last, car } = this.state;
     this.take(to, found);
     this.state = { ...this.state, fix: last, car };
-    this.say('New route. ' + this.first());
+    this.say((found.lot.id === route.lot.id ? 'New route. ' : `New route to ${found.lot.name}. `) + this.first());
   }
 
   private tell(step: number, toNext: number, speed: number) {
@@ -212,7 +312,8 @@ export class Driving extends Store<DrivingState | null> {
       // There is no time to say a turn that comes right after this one.
       const both = !last && starts[step + 1]! - starts[step]! <= Math.max(50, speed * 4);
       this.told = { step, early: true, now: true, both };
-      this.say(last ? `${text}. Tap I parked when you stop.` : both ? `${text}, then ${small(then.text)}.` : `${text}.`);
+      const pay = this.state!.route.parking.kind === 'pay' ? ` ${this.state!.route.parking.label}.` : '';
+      this.say(last ? `${text}.${pay} Tap I parked when you stop.` : both ? `${text}, then ${small(then.text)}.` : `${text}.`);
     } else if (!this.told.early && toNext <= early) {
       this.told.early = true;
       this.say(`In ${spokenDistance(toNext)}, ${small(text)}.`);
@@ -220,6 +321,6 @@ export class Driving extends Store<DrivingState | null> {
   }
 
   private say(text: string) {
-    if (!this.muted.state) this.voice.say(text);
+    if (!this.muted.state && !this.paused) this.voice.say(text);
   }
 }

@@ -5,13 +5,15 @@ import { MapPrefs } from '@/lib/storage/prefs';
 import { canPark, parkingAt } from '../../../../web/src/data/parking';
 import type { DriveRoute } from '../../../../web/src/routing/drive-types';
 import { Driving } from './driving';
-import { drivesWith, finish } from './drives';
+import { drivesWith, finish, rulesWith, type RuleOf } from './drives';
 import { angleBetween, moveOn, nearest, trackOf } from './progress';
 
 jest.mock('./road-files', () => jest.requireActual<typeof import('@/test/roads')>('@/test/roads').roadFiles());
 
 const noon = Date.parse('2027-01-11T12:00:00-08:00');
-const planDrive = drivesWith({ lots: () => lots, parkingAt, canPark }, () => null);
+const parking = { lots: () => lots, parkingAt, canPark };
+const planDrive = drivesWith(parking, () => null);
+const rules = rulesWith(parking, () => null);
 const to = { label: 'Science & Engineering Library', point: new GeoPoint(36.99904, -122.06076) };
 let route: DriveRoute;
 beforeAll(async () => {
@@ -21,13 +23,13 @@ beforeAll(async () => {
 });
 
 /** Drives along [on] from [from] to [to] metres of it, a position each second. */
-function rig(prefs = {}) {
+function rig(prefs = {}, { rule = rules, on = route }: { rule?: RuleOf; on?: DriveRoute } = {}) {
   const said: string[] = [];
   const hush = jest.fn();
   const plan = jest.fn(planDrive);
-  const driving = new Driving(new MapPrefs(prefs), plan, { say: (text) => said.push(text), hush });
-  driving.begin(to, route);
-  let at = noon;
+  const driving = new Driving(new MapPrefs(prefs), plan, { say: (text) => said.push(text), hush }, rule);
+  driving.begin(to, on);
+  let at = on.leave;
   const put = (lat: number, lon: number, more = {}) => {
     at += 1000;
     driving.update({ lat, lon, accuracy: 6, heading: null, speed: 12, at, ...more });
@@ -42,12 +44,16 @@ function rig(prefs = {}) {
       put(lat, a[0] + part * (b[0] - a[0]) + east / 88_800, { speed, heading: nearest(track, { lat, lon: a[0] + part * (b[0] - a[0]) }, m - 5, m + 5)!.bearing });
     }
   };
-  return { driving, said, hush, plan, put, go, clock: () => at };
+  const wait = (ms: number) => {
+    at += ms;
+    driving.tick(at);
+  };
+  return { driving, said, hush, plan, put, go, wait, clock: () => at };
 }
 
 /** Each thing to do that the voice says when it comes, in order. */
 const turns = (said: string[]) => said.filter((text) => !text.startsWith('In '))
-  .flatMap((text) => text.replace(/\.( Tap I parked when you stop\.)?$/, '').split(', then ')).map((text) => text.toLowerCase());
+  .flatMap((text) => text.replace(/\.( Pay with AMP Park\.)?( Tap I parked when you stop\.)?$/, '').split(', then ')).map((text) => text.toLowerCase());
 
 test('positions that jump by ten metres change nothing', () => {
   const { driving, said, plan, put } = rig();
@@ -72,7 +78,7 @@ test('a whole drive tells each turn once, in order, and ends at the lot', () => 
   go(route, 0, Infinity);
   expect(plan).not.toHaveBeenCalled();
   expect(turns(said)).toEqual(route.drive.map((s) => s.text.toLowerCase()));
-  expect(said.at(-1)).toBe(route.drive.at(-1)!.text + '. Tap I parked when you stop.');
+  expect(said.at(-1)).toBe(route.drive.at(-1)!.text + '. Pay with AMP Park. Tap I parked when you stop.');
   expect(said.filter((text) => text.startsWith('In ')).length).toBeGreaterThan(2);
   expect(driving.state).toMatchObject({ near: true, busy: false });
   expect(driving.state!.left).toBeLessThan(40);
@@ -162,14 +168,153 @@ test('the voice stays off when it was turned off, and stops at once', async () =
   expect(rig({ drive_muted: 'x' }).driving.muted.state).toBe(false);
 });
 
-test('parking gives the place of the car, and a late route changes nothing', async () => {
+test('an end leaves nothing for a late route', async () => {
   const { driving, go, put } = rig();
   go(route, 0, 300);
   for (let i = 0; i < 6; i++) put(36.9871, -121.9846);
   expect(driving.state!.busy).toBe(true);
-  expect(driving.park()).toMatchObject({ lat: 36.9871, lon: -121.9846 });
+  driving.end();
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(driving.state).toBeNull();
+});
+
+test('one jump to the end is no arrival, and a second position there is', () => {
+  const { driving, said, put, go } = rig();
+  const { points, length } = trackOf(route);
+  const [first, last] = [points[0]!, points.at(-1)!];
+  put(first[1], first[0], { speed: 10 });
+  put(last[1], last[0], { speed: 10 });
+  expect(driving.state!.left).toBeGreaterThan(length - 50);
+  put(first[1], first[0], { speed: 10 });
+  expect(driving.state).toMatchObject({ near: false });
+  expect(driving.state!.left).toBeGreaterThan(length - 100);
+  expect(said.join()).not.toContain('Tap I parked');
+  go(route, 40, 200);
+  expect(driving.state!.left).toBeLessThan(length - 150);
+  put(last[1], last[0]);
+  put(last[1], last[0]);
+  expect(driving.state!.near).toBe(true);
+});
+
+test('an old position after a newer one changes nothing', () => {
+  const { driving, go, put, clock } = rig();
+  go(route, 0, 300);
+  const before = driving.state;
+  put(points()[0]![1], points()[0]![0], { at: clock() - 5000 });
+  expect(driving.state).toBe(before);
+});
+const points = () => trackOf(route).points;
+
+test('a long gap finds the car further along the line', () => {
+  const { driving, go, wait } = rig();
+  const { length } = trackOf(route);
+  go(route, 0, 300);
+  wait(120_000);
+  expect(driving.state!.lost).toBe(true);
+  go(route, 3000, 3040);
+  expect(driving.state!.lost).toBe(false);
+  expect(driving.state!.left).toBeLessThan(length - 2900);
+});
+
+test('a phone that goes silent on the move says that it does not know the place', () => {
+  const { driving, go, put, wait, clock } = rig();
+  go(route, 0, 300);
+  expect(driving.recent(clock())).toMatchObject({ accuracy: 6 });
+  wait(6000);
+  expect(driving.state!.lost).toBe(false);
+  wait(6000);
+  expect(driving.state!.lost).toBe(true);
+  expect(driving.recent(clock())).toBeNull();
+  const { lat, lon } = driving.state!.car!;
+  put(lat, lon, { speed: 0 });
+  wait(60_000);
+  expect(driving.state!.lost).toBe(false);
+  expect(driving.recent(clock())).toBeNull();
+});
+
+test('away from the app it says nothing, drops its plan, and starts again with a new position', async () => {
+  const { driving, said, hush, go, put, plan } = rig();
+  go(route, 0, 300);
+  for (let i = 0; i < 7; i++) put(36.9871, -121.9846);
+  expect(driving.state!.busy).toBe(true);
+  const { length } = said;
+  driving.pause();
+  expect(hush).toHaveBeenCalled();
+  expect(driving.state).toMatchObject({ busy: false, lost: true, route });
+  put(36.9871, -121.9846);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(said).toHaveLength(length);
+  expect(driving.state).toMatchObject({ lost: true, route });
+  driving.resume();
+  expect(plan).toHaveBeenCalledTimes(1);
+  put(36.9871, -121.9846);
+  expect(driving.state!.lost).toBe(false);
+});
+
+test('a car that stands at its lot for some minutes is no longer followed', () => {
+  const { driving, go, put, wait } = rig();
+  go(route, 0, Infinity);
+  const { lat, lon } = driving.state!.car!;
+  put(lat, lon, { speed: 0 });
+  wait(120_000);
+  expect(driving.state).toMatchObject({ near: true, stopped: false });
+  wait(120_000);
+  expect(driving.state!.stopped).toBe(true);
+  driving.resume();
+  expect(driving.state!.stopped).toBe(false);
+});
+
+const settled = async (driving: Driving) => {
+  while (driving.state!.busy) await new Promise((resolve) => setTimeout(resolve, 10));
+};
+
+test('the rule follows the arrival: a late car has to pay', async () => {
+  const early = Date.parse('2027-01-11T04:20:00-08:00');
+  const plan = await finish(planDrive({ from: { name: '', lat: 36.98146, lon: -122.01155 }, to: { name: '', lat: 36.99572, lon: -122.058931 }, leave: early }), () => true);
+  if (plan?.kind !== 'ready') throw new Error('no route');
+  const on = plan.routes[0]!;
+  expect(on.parking.kind).toBe('free');
+  const { driving, said, put, go } = rig({}, { on });
+  go(on, 0, 300);
+  expect(driving.state!.route.parking.kind).toBe('free');
+  const last = trackOf(on).points.at(-1)!;
+  put(last[1], last[0], { at: early + 45 * 60_000 });
+  const { route: now } = driving.state!;
+  expect(now.parking).toEqual(rules(now.lot, driving.state!.parked).parking);
+  expect(now.parking.kind).toBe('pay');
+  expect(said.at(-1)).toContain('Pay with AMP Park');
+});
+
+test('a lot that closes on the way gives another one, and nobody is told to park there', async () => {
+  let shut = false;
+  const rule: RuleOf = (lot, arrive, until) => (shut && lot.id === route.lot.id ? { parking: { kind: 'closed', label: 'No parking at night' }, allowed: false } : rules(lot, arrive, until));
+  const { driving, said, plan, go } = rig({}, { rule });
+  plan.mockImplementation((request) => planDrive(request.lot ? { ...request, lot: 'none' } : request));
+  go(route, 0, 300);
+  shut = true;
+  go(route, 312, 330);
+  expect(said.at(-1)).toBe(`${route.lot.name}: No parking at night.`);
+  expect(driving.state!.next.text).not.toMatch(new RegExp(`^Park at ${route.lot.name}`));
+  expect(plan).toHaveBeenLastCalledWith(expect.objectContaining({ lot: undefined }));
+  shut = false;
+  await settled(driving);
+  expect(driving.state!.route.allowed).toBe(true);
+  expect(said.at(-1)).toMatch(/^New route/);
+});
+
+test('with no other lot it says what is wrong with this one', async () => {
+  let shut = false;
+  const rule: RuleOf = (lot, arrive, until) => (shut ? { parking: { kind: 'closed', label: 'No parking at night' }, allowed: false } : rules(lot, arrive, until));
+  const { driving, said, plan, go } = rig({}, { rule });
+  plan.mockImplementation(function* () { return { kind: 'none', near: true }; });
+  go(route, 0, 300);
+  shut = true;
+  go(route, 312, 330);
+  await settled(driving);
+  go(route, 340, Infinity);
+  expect(plan).toHaveBeenCalledTimes(1);
+  expect(said.at(-1)).toBe(`Arrive at ${route.lot.name}. No parking at night. Tap I parked when you stop.`);
+  expect(driving.state!.route.allowed).toBe(false);
 });
 
 test('a line that crosses itself keeps the car on its own part', () => {
