@@ -1,4 +1,4 @@
-import { dayPlanOf } from '@/features/today/today-controller';
+import { dayPlanOf } from '@/test/day-plan';
 import { valueOf } from '@/lib/async-value';
 import { MapPrefs } from '@/lib/storage/prefs';
 import { createServices, type Services } from '@/services';
@@ -102,7 +102,7 @@ describe('schedule', () => {
 
     expect(await s.schedule.remove(meeting())).not.toBeNull();
     expect(saved(s).map((m) => m.course)).toEqual(['ABC 20']);
-    await s.schedule.clear();
+    await s.schedule.removeAll(await s.schedule.meetings());
     expect(saved(s)).toEqual([]);
     expect(rig.schedule.stored).toEqual([]);
   });
@@ -190,15 +190,15 @@ describe('schedule', () => {
     ['added', (schedule) => schedule.add(meeting({ course: 'DEF 30' }))],
     ['pasted', (schedule) => schedule.importText('pasted')],
     ['read from a calendar', (schedule) => schedule.importCalendar('ics')],
-  ])('a class %s just before everything is removed is removed too', async (_, change) => {
+  ])('a class %s just before the schedule is removed stays', async (_, change) => {
     const rig = new TestRig({ stored: [meeting()] });
     rig.schedule.nextImport = { meetings: [meeting({ course: 'DEF 30' })], notes: [], locations: [] };
     const s = rig.services();
     await s.schedule.meetings();
-    const [summary] = await Promise.all([change(s.schedule), s.schedule.clear()]);
+    const [summary] = await Promise.all([change(s.schedule), s.schedule.removeAll(await s.schedule.meetings())]);
     expect(summary.added).toBe(1);
-    expect(saved(s)).toEqual([]);
-    expect(rig.schedule.stored).toEqual([]);
+    expect(saved(s).map((m) => m.course)).toEqual(['DEF 30']);
+    expect(rig.schedule.stored).toHaveLength(1);
   });
 
   it('a failed save keeps the schedule as it was, and the error reaches the caller', async () => {
@@ -206,7 +206,7 @@ describe('schedule', () => {
     const s = rig.services();
     await s.schedule.meetings();
     rig.schedule.saveFails = new Error('disk full');
-    await expect(s.schedule.clear()).rejects.toThrow('disk full');
+    await expect(s.schedule.removeAll(await s.schedule.meetings())).rejects.toThrow('disk full');
     expect(saved(s)).toHaveLength(1);
   });
 });
@@ -364,7 +364,7 @@ describe('schedule reads and what depends on them', () => {
     const s = rig.services();
     await s.schedule.meetings();
     rig.schedule.saveFails = new Error('disk full');
-    const failed = s.schedule.clear();
+    const failed = s.schedule.removeAll(await s.schedule.meetings());
     await expect(failed).rejects.toThrow('disk full');
     rig.schedule.saveFails = null;
     await s.schedule.addChecked([meeting({ course: 'ABC 20' })]);
@@ -399,7 +399,7 @@ describe('schedule reads and what depends on them', () => {
       const stop = s.locations.subscribe(() => {});
       const pending = s.locations.infos();
       if (!listening) stop();
-      await s.schedule.clear();
+      await s.schedule.removeAll(await s.schedule.meetings());
       expect(await pending).toEqual([]);
       release();
       await new Promise((go) => setTimeout(go, 0));

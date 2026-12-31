@@ -5,7 +5,7 @@ import type { TestInstance } from 'test-renderer';
 
 import { place, placeFor, type Place } from '@/features/search/place';
 import type { RoomResolution } from '@/features/search/search-repository';
-import { doubleTap, goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
+import { addBy, doubleTap, goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
 import { FakeTransit } from '@/test/fakes';
 import { meeting, mondayNoon, testCampus } from '@/test/helpers';
 import { classRow, course, myUcscPage, OcrPage, sampleCourses } from '@/test/ocr-pages';
@@ -43,7 +43,7 @@ function setup(reading = page, transit: FakeTransit | null = null) {
   rig.search = search;
   const read = async () => {
     await openApp(rig, 'schedule');
-    await tapText('Read a picture');
+    await addBy('Read a picture');
   };
   return { rig, picker, search, read };
 }
@@ -53,6 +53,7 @@ const absent = (message: string | RegExp) => expect(screen.queryByText(message))
 
 it('keeps all other imports when the phone cannot read a photo', async () => {
   await openApp(new TestRig(), 'schedule');
+  await tapText('Add schedule');
   absent('Read a picture');
   ['Paste from MyUCSC', 'Calendar file', 'Add a class'].forEach(shows);
 });
@@ -72,7 +73,7 @@ it('disables import while reading and opens the review when done', async () => {
   picker.recognize.mockReturnValue(hold.promise);
   await read();
   shows('Reading your picture…');
-  expect(screen.getByRole('button', { name: 'Read a picture' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Add schedule' })).toBeDisabled();
   hold.resolve(page);
   await settle();
   absent('Reading your picture…');
@@ -84,14 +85,14 @@ it('keeps reading while a class is changed, and opens one review', async () => {
   rig.schedule.stored = [meeting()];
   const hold = Promise.withResolvers<RecognizedText>();
   picker.recognize.mockReturnValue(hold.promise);
-  await openApp(rig, 'schedule');
-  await tapText('Read a picture');
+  await openApp(rig, 'week');
+  await addBy('Read a picture');
   await tap(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[0]!);
   await fireEvent.changeText(screen.getByLabelText('Title (optional)'), 'Sample Title');
   await tapText('Save');
   shows('Saved XYZ 10 Lecture.');
   shows('Reading your picture…');
-  expect(screen.getByRole('button', { name: 'Read a picture' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Add schedule' })).toBeDisabled();
   hold.resolve(page);
   await settle();
   absent('Reading your picture…');
@@ -99,15 +100,16 @@ it('keeps reading while a class is changed, and opens one review', async () => {
 });
 
 it('opens the library once after a double tap', async () => {
-  const { picker, read } = setup();
+  const { picker, rig } = setup();
   const hold = Promise.withResolvers<string | null>();
   picker.pick.mockReturnValue(hold.promise);
-  await read();
-  await tapText('Read a picture');
+  await openApp(rig, 'week');
+  await tapText('Add schedule');
+  await doubleTap(screen.getByText('Read a picture'));
   expect(picker.pick).toHaveBeenCalledTimes(1);
   hold.resolve(null);
   await settle();
-  await tapText('Read a picture');
+  await addBy('Read a picture');
   expect(picker.pick).toHaveBeenCalledTimes(2);
 });
 
@@ -129,7 +131,7 @@ it.each([
   shows(message);
   absent('Reading your picture…');
   expect(picker.release).toHaveBeenCalledWith(path);
-  expect(screen.getByRole('button', { name: 'Read a picture' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Add schedule' })).toBeEnabled();
 });
 
 it.each([
@@ -522,7 +524,7 @@ it('keeps what the student corrected when a note under the review is sent', asyn
   const reading = Promise.withResolvers<RecognizedText>();
   picker.recognize.mockReturnValue(reading.promise);
   const { focusedPlace } = await openApp(rig, 'schedule');
-  await tapText('Read a picture');
+  await addBy('Read a picture');
   await goToTab('Map');
   await act(async () => focusedPlace.focus(placeFor(testCampus, 'Kresge Acad 3201')!));
   await tapText('Add a tip');

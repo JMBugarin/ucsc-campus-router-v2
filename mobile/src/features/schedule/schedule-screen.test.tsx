@@ -4,7 +4,7 @@ import { Dimensions, Keyboard, ScrollView, StyleSheet, type ViewStyle } from 're
 import type { TestInstance } from 'test-renderer';
 
 import { tabBarHeight } from '@/components/tab-bar';
-import { doubleTap, goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
+import { addBy, doubleTap, goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 import { announced } from '@/test/voice-over';
@@ -29,7 +29,7 @@ async function deleteClass(label: string) {
 }
 
 async function paste(text: string) {
-  await tapText('Paste from MyUCSC');
+  await addBy('Paste from MyUCSC');
   await fireEvent.changeText(screen.getByLabelText('Schedule text'), text);
   await tapText('Import');
 }
@@ -49,8 +49,7 @@ describe('Schedule', () => {
   it('lists the classes and flags a room it cannot place', async () => {
     const rig = new TestRig({ stored: [meeting(), meeting({ course: 'NEW 1', location: 'Nowhere Hall 9' })] });
     rig.schedule.nextImport = { meetings: [], notes: [], locations: [building('Kresge College Academic Building'), unknown] };
-    await openApp(rig);
-    await goToTab('Schedule');
+    await openApp(rig, 'week');
 
     for (const day of ['Monday', 'Wednesday', 'Friday']) expect(screen.getByRole('header', { name: day })).toBeOnTheScreen();
     expect(screen.queryByText('Tuesday')).toBeNull();
@@ -68,19 +67,19 @@ describe('Schedule', () => {
         meeting({ course: 'A', days: [0], start: '09:20', end: '10:25' }),
       ],
     });
-    await openApp(rig, 'schedule');
+    await openApp(rig, 'week');
     const shown = screen.getAllByRole('button', { name: /Lecture/ }).map((row) => row.props.accessibilityLabel.split(',').slice(0, 3).join(','));
     expect(shown).toEqual([
       'A Lecture, Monday, 9:20 AM–10:25 AM', 'B Lecture, Monday, 2:40 PM–3:45 PM', 'B Lecture, Tuesday, 2:40 PM–3:45 PM',
       'Early Lecture, Fri, Oct 30', 'Late Lecture, Fri, Nov 20',
     ]);
-    expect(screen.getAllByRole('header').map((h) => h.children.join(''))).toEqual(['Schedule', 'Monday', 'Tuesday', 'One-off', 'Your data']);
+    expect(screen.getAllByRole('header').map((h) => h.children.join(''))).toEqual(['Schedule', 'Monday', 'Tuesday', 'One time']);
   });
 
   it('a change to a class is valid for all its days and keeps the rest of it', async () => {
     const saved = meeting().copyWith({ title: 'Sample Calculus', section: '01', classNbr: '10002', skipDates: ['2026-10-14'] });
     const rig = new TestRig({ stored: [saved, meeting({ course: 'ABC 20' })], now: mondayNoon });
-    await openApp(rig, 'schedule');
+    await openApp(rig, 'week');
     await openClass('XYZ 10 Lecture');
 
     expect(screen.getByText('Edit class')).toBeOnTheScreen();
@@ -105,7 +104,7 @@ describe('Schedule', () => {
     const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate, pickTime: jest.fn() });
     try {
       const rig = new TestRig({ stored: [meeting().copyWith({ skipDates: ['2026-10-14'] })], now: mondayNoon });
-      await openApp(rig, 'schedule');
+      await openApp(rig, 'week');
       expect(rows('XYZ 10 Lecture')[0]).toMatch(/, Skipping Oct 14$/);
       await openClass('XYZ 10 Lecture');
       await tapText('Skip a day');
@@ -119,11 +118,12 @@ describe('Schedule', () => {
     }
   });
 
-  it('a double tap opens one form, for a class, a new class, a paste and for Remove all', async () => {
+  it('a double tap opens one form, for a class, a new class, a paste and for Remove', async () => {
     const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
-    await openApp(rig, 'schedule');
-    for (const [button, title] of [['Add a class', 'Add a class'], ['Paste from MyUCSC', 'Paste from MyUCSC'], ['Remove all classes', 'Remove all classes?']] as const) {
-      await doubleTap(screen.getByRole('button', { name: button }));
+    await openApp(rig, 'week');
+    for (const [button, title, first] of [['Add schedule', 'Add schedule'], ['Add to Fall 2026', 'Add to Fall 2026'], ['Add a class', 'Add a class', 'Add schedule'], ['Paste from MyUCSC', 'Paste from MyUCSC', 'Add schedule'], ['Remove Fall 2026', 'Remove Fall 2026?']] as const) {
+      if (first !== undefined) await tapText(first);
+      await doubleTap(screen.getByRole('button', { name: button.startsWith('Paste') || button === 'Add a class' ? new RegExp(`^${button}`) : button }));
       expect(screen.getAllByRole('header', { name: title })).toHaveLength(1);
       await tapText('Cancel');
     }
@@ -138,7 +138,7 @@ describe('Schedule', () => {
   });
 
   it('a tap on a tab that comes just before the form shows does not change the page under it', async () => {
-    await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'schedule');
+    await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'week');
     const selected = (tab: string) => expect(screen.getByRole('tab', { name: tab })).toBeSelected();
     await openClass('XYZ 10 Lecture');
     await goToTab('Settings');
@@ -154,7 +154,7 @@ describe('Schedule', () => {
     const pick = jest.fn(() => new Promise<null>((resolve) => answers.push(resolve)));
     const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate: pick, pickTime: pick });
     try {
-      await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'schedule');
+      await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'week');
       await openClass('XYZ 10 Lecture');
       for (const [n, name] of [/^Starts/, /^Ends/, /^First day/, /^Last day/].entries()) {
         await doubleTap(screen.getByRole('button', { name }));
@@ -171,7 +171,7 @@ describe('Schedule', () => {
 
   it('opens no form with the old values while a change is saved', async () => {
     const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
-    await openApp(rig, 'schedule');
+    await openApp(rig, 'week');
     await openClass('XYZ 10 Lecture');
     await fireEvent.changeText(screen.getByLabelText('Room'), 'Thim Lecture 003');
     const hold = Promise.withResolvers<void>();
@@ -191,7 +191,7 @@ describe('Schedule', () => {
     const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate, pickTime: jest.fn() });
     try {
       const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
-      await openApp(rig, 'schedule');
+      await openApp(rig, 'week');
       await openClass('XYZ 10 Lecture');
       for (const [n, day] of [14, 16].entries()) {
         await fireEvent.press(screen.getByText('Skip a day'));
@@ -212,7 +212,7 @@ describe('Schedule', () => {
     const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate, pickTime: jest.fn() });
     try {
       const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
-      await openApp(rig, 'schedule');
+      await openApp(rig, 'week');
       await openClass('XYZ 10 Lecture');
       // A Tuesday, and Veterans Day, which is a Wednesday.
       for (const [date, why] of [[new Date(2026, 9, 13), "This class doesn't meet on Tue, Oct 13."], [new Date(2026, 10, 11), "This class doesn't meet on Wed, Nov 11."]] as const) {
@@ -244,7 +244,7 @@ describe('Schedule', () => {
     });
     const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate, pickTime: jest.fn() });
     try {
-      await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'schedule');
+      await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'week');
       await openClass('XYZ 10 Lecture');
       dismiss.mockClear();
       await tapText('Skip a day');
@@ -257,9 +257,9 @@ describe('Schedule', () => {
 
   it('a one-time event can be changed and stays one', async () => {
     const rig = new TestRig({ stored: [once('Visit', '2026-10-30')], now: mondayNoon });
-    await openApp(rig, 'schedule');
+    await openApp(rig, 'week');
     await openClass('Visit Lecture');
-    expect(screen.getByRole('switch', { name: 'One-time event' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Meets only once' })).toBeChecked();
     expect(screen.queryByText('Skipped days')).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Course'), 'Tour');
     await tapText('Save');
@@ -271,9 +271,9 @@ describe('Schedule', () => {
     const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate, pickTime: jest.fn() });
     try {
       const rig = new TestRig({ stored: [once('Visit', '2026-10-30')], now: mondayNoon });
-      await openApp(rig, 'schedule');
+      await openApp(rig, 'week');
       await openClass('Visit Lecture');
-      await fireEvent(screen.getByRole('switch', { name: 'One-time event' }), 'valueChange', false);
+      await fireEvent(screen.getByRole('switch', { name: 'Meets only once' }), 'valueChange', false);
       await tapLabel('Friday');
       await tapText('Save');
       expect(screen.getByText('Pick the first and last dates.')).toBeOnTheScreen();
@@ -289,7 +289,7 @@ describe('Schedule', () => {
   it('a one-time event that is skipped stays skipped after a change, until it meets after all', async () => {
     const skipped = once('Visit', '2026-10-30').copyWith({ skipDates: ['2026-10-30'] });
     const rig = new TestRig({ stored: [skipped], now: mondayNoon });
-    await openApp(rig, 'schedule');
+    await openApp(rig, 'week');
     await openClass('Visit Lecture');
     expect(screen.queryByText('Skip a day')).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Course'), 'Tour');
@@ -303,7 +303,7 @@ describe('Schedule', () => {
 
   it('a change that is refused shows the reason and keeps the class', async () => {
     const rig = new TestRig({ stored: [meeting()] });
-    await openApp(rig, 'schedule');
+    await openApp(rig, 'week');
     await openClass('XYZ 10 Lecture');
     rig.schedule.failWith = new ScheduleError('room is too long');
     await tapText('Save');
@@ -318,7 +318,7 @@ describe('Schedule', () => {
     const metrics = { width, height: 700, scale: 2, fontScale };
     Dimensions.set({ window: metrics, screen: metrics });
     try {
-      await openApp(new TestRig({ stored: [meeting()] }), 'schedule');
+      await openApp(new TestRig({ stored: [meeting()] }), 'week');
       expect(rows('XYZ 10 Lecture')).toHaveLength(3);
       await openClass('XYZ 10 Lecture');
       expect(screen.getAllByRole('button', { name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day$/ })).toHaveLength(7);
@@ -328,12 +328,12 @@ describe('Schedule', () => {
   });
 
   it('the time of a class breaks after the dash, never inside a time', async () => {
-    await openApp(new TestRig({ stored: [meeting()] }), 'schedule');
+    await openApp(new TestRig({ stored: [meeting()] }), 'week');
     expect(screen.getAllByText('2:40\u00A0PM–\u200B3:45\u00A0PM', { normalizer: (text) => text })).toHaveLength(3);
   });
 
   it('the note about the room keeps its width beside Find the room', async () => {
-    await openApp(new TestRig({ stored: [meeting({ location: '' })] }), 'schedule');
+    await openApp(new TestRig({ stored: [meeting({ location: '' })] }), 'week');
     await openClass('XYZ 10 Lecture');
     expect(screen.getByText('No room yet.').parent).toHaveStyle({ minWidth: 140 });
   });
@@ -345,8 +345,7 @@ describe('Schedule', () => {
       notes: ['Skipped DEF 30 (dropped).'],
       locations: [building('Kresge College Academic Building')],
     };
-    await openApp(rig);
-    await goToTab('Schedule');
+    await openApp(rig, 'week');
 
     await paste('my schedule text');
     expect(rig.schedule.calls).toContain('text:my schedule text');
@@ -357,8 +356,7 @@ describe('Schedule', () => {
   it('the message after an import floats above the tab bar, so the tabs stay tappable', async () => {
     const rig = new TestRig({ now: mondayNoon });
     rig.schedule.nextImport = { meetings: [meeting()], notes: [], locations: [] };
-    await openApp(rig);
-    await goToTab('Schedule');
+    await openApp(rig, 'week');
     await paste('my schedule text');
 
     expect(messages()).toHaveLength(1);
@@ -366,23 +364,21 @@ describe('Schedule', () => {
     const bar = positionedAncestor(screen.getByRole('tab', { name: 'Map' }));
     expect(bottomOf(message)).toBeGreaterThanOrEqual((bottomOf(bar) as number) + tabBarHeight);
 
-    expect(screen.queryByText("Today's classes")).toBeNull();
-    await goToTab('Today');
-    expect(screen.getByText("Today's classes")).toBeOnTheScreen();
+    await goToTab('Map');
+    expect(screen.getByRole('tab', { name: 'Map' })).toBeSelected();
   });
 
   it('a calendar file is read and cancelling does nothing', async () => {
     const rig = new TestRig();
     rig.schedule.nextImport = { meetings: [meeting()], notes: [], locations: [] };
-    await openApp(rig);
-    await goToTab('Schedule');
+    await openApp(rig, 'week');
 
     rig.pickedCalendarText = null;
-    await tapText('Calendar file');
+    await addBy('Calendar file');
     expect(rig.schedule.calls.filter((c) => c.startsWith('ics'))).toEqual([]);
 
     rig.pickedCalendarText = 'BEGIN:VCALENDAR\nEND:VCALENDAR';
-    await tapText('Calendar file');
+    await addBy('Calendar file');
     expect(rig.schedule.calls).toContain('ics:BEGIN:VCALENDAR\nEND:VCALENDAR');
     expect(screen.getAllByText(/Added 1 class/)).toHaveLength(1);
   });
@@ -391,14 +387,15 @@ describe('Schedule', () => {
     const rig = new TestRig();
     const picked = Promise.withResolvers<string | null>();
     const pick = jest.fn(() => picked.promise);
-    await openApp(rig, 'schedule', (s) => Object.assign(s, { pickCalendarText: pick }));
+    await openApp(rig, 'week', (s) => Object.assign(s, { pickCalendarText: pick }));
+    await tapText('Add schedule');
     const button = screen.getByText('Calendar file');
     await fireEvent.press(button);
     await fireEvent.press(button);
     expect(pick).toHaveBeenCalledTimes(1);
     picked.resolve(null);
     await settle();
-    await tapText('Calendar file');
+    await addBy('Calendar file');
     expect(pick).toHaveBeenCalledTimes(2);
   });
 
@@ -413,8 +410,9 @@ describe('Schedule', () => {
         await tapText('Save');
       }, 'Saved XYZ 10 Lecture.', [changed]],
       ['a paste', () => paste('my schedule text'), 'Added 1 class.', [meeting(), meeting({ course: 'ABC 20' })]],
-      ['a calendar file', () => tapText('Calendar file'), 'Added 1 class.', [meeting(), meeting({ course: 'ABC 20' })]],
+      ['a calendar file', () => addBy('Calendar file'), 'Added 1 class.', [meeting(), meeting({ course: 'ABC 20' })]],
       ['a new class', async () => {
+        await tapText('Add to Fall 2026');
         await tapText('Add a class');
         await fireEvent.changeText(screen.getByLabelText('Course'), 'ABC 20');
         await tapLabel('Friday');
@@ -425,9 +423,9 @@ describe('Schedule', () => {
         await tapText('Add');
       }, 'Added 1 class.', [meeting(), meeting({ course: 'ABC 20', days: [4], start: '14:00', end: '15:00', location: '' })]],
       ['a deletion', () => deleteClass('XYZ 10 Lecture'), 'Removed XYZ 10 Lecture.', []],
-      ['Remove all', async () => {
-        await tapText('Remove all classes');
-        await tapText('Remove all');
+      ['Remove', async () => {
+        await tapLabel('Remove Fall 2026');
+        await tap(screen.getAllByText('Remove').at(-1)!);
       }, null, []],
     ] as const)('says so for %s, keeps the classes, and can try again with the same', async (what, act, done, after) => {
       const spy = jest.spyOn(pickers, 'usePickers').mockReturnValue({ pickDate: jest.fn(), pickTime });
@@ -435,7 +433,7 @@ describe('Schedule', () => {
         const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
         if (what === 'a paste' || what === 'a calendar file') rig.schedule.nextImport = { meetings: [meeting({ course: 'ABC 20' })], notes: [], locations: [] };
         rig.pickedCalendarText = 'BEGIN:VCALENDAR';
-        await openApp(rig, 'schedule');
+        await openApp(rig, 'week');
         rig.schedule.saveFails = new Error('disk full');
         await act();
         expect(screen.getByText(failed)).toBeOnTheScreen();
@@ -457,7 +455,7 @@ describe('Schedule', () => {
 
     it('opens no form with the old values while Try again saves', async () => {
       const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
-      await openApp(rig, 'schedule');
+      await openApp(rig, 'week');
       await openClass('XYZ 10 Lecture');
       await fireEvent.changeText(screen.getByLabelText('Title (optional)'), 'Sample Title');
       rig.schedule.saveFails = new Error('disk full');
@@ -475,7 +473,7 @@ describe('Schedule', () => {
 
     it('says so for the Undo of a deletion', async () => {
       const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
-      await openApp(rig, 'schedule');
+      await openApp(rig, 'week');
       await deleteClass('XYZ 10 Lecture');
       rig.schedule.saveFails = new Error('disk full');
       await tapText('Undo');
@@ -486,8 +484,8 @@ describe('Schedule', () => {
     });
 
     it('says so for a calendar file that it cannot copy', async () => {
-      await openApp(new TestRig(), 'schedule', (s) => Object.assign(s, { pickCalendarText: async () => Promise.reject(new Error('disk full')) }));
-      await tapText('Calendar file');
+      await openApp(new TestRig(), 'week', (s) => Object.assign(s, { pickCalendarText: async () => Promise.reject(new Error('disk full')) }));
+      await addBy('Calendar file');
       expect(screen.getByText("Couldn't open that file. Try again.")).toBeOnTheScreen();
     });
   });
@@ -495,34 +493,31 @@ describe('Schedule', () => {
   it('an import that is refused shows the reason', async () => {
     const rig = new TestRig();
     rig.schedule.failWith = new ScheduleError("that doesn't look like a calendar (.ics) file");
-    await openApp(rig);
-    await goToTab('Schedule');
+    await openApp(rig, 'week');
 
     await paste('hello');
     expect(screen.getByText("That doesn't look like a calendar (.ics) file.")).toBeOnTheScreen();
   });
 
-  it('a class can be removed, and all of them after confirming', async () => {
+  it('a class can be removed, and the whole quarter after confirming', async () => {
     const rig = new TestRig({ stored: [meeting(), meeting({ course: 'ABC 20' })] });
-    await openApp(rig);
-    await goToTab('Schedule');
+    await openApp(rig, 'week');
 
     await deleteClass('XYZ 10 Lecture');
     expect(rows('XYZ 10 Lecture')).toEqual([]);
     expect(rows('ABC 20 Lecture')).toHaveLength(3);
 
-    await tapLabel('Remove all classes');
-    expect(screen.getByText('Remove all classes?')).toBeOnTheScreen();
-    await tapText('Remove all');
-    expect(screen.getAllByText(/No classes yet/)).toHaveLength(1);
+    await tapLabel('Remove Fall 2026');
+    expect(screen.getByText('Remove Fall 2026?')).toBeOnTheScreen();
+    await tap(screen.getAllByText('Remove').at(-1)!);
+    expect(screen.getAllByText('No schedules yet')).toHaveLength(1);
     expect(screen.queryByText('Undo')).toBeNull();
     expect(rig.schedule.stored).toEqual([]);
   });
 
   it('a class removed by mistake can be put back', async () => {
     const rig = new TestRig({ stored: [meeting(), meeting({ course: 'ABC 20' })] });
-    await openApp(rig);
-    await goToTab('Schedule');
+    await openApp(rig, 'week');
 
     await deleteClass('XYZ 10 Lecture');
     expect(screen.getByText('Removed XYZ 10 Lecture.')).toBeOnTheScreen();
@@ -534,10 +529,9 @@ describe('Schedule', () => {
 
   it('the add-a-class form checks its fields before saving anything', async () => {
     const rig = new TestRig();
-    await openApp(rig);
-    await goToTab('Schedule');
+    await openApp(rig, 'week');
 
-    await tapText('Add a class');
+    await addBy('Add a class');
     await tapText('Add');
     expect(screen.getByText('Enter the course, like CSE 130.')).toBeOnTheScreen();
     expect(announced()).toBe('Enter the course, like CSE 130.');
@@ -555,18 +549,17 @@ describe('Schedule', () => {
   });
 
   it('the course and the room are kept as typed, and text to paste is not touched', async () => {
-    await openApp(new TestRig());
-    await goToTab('Schedule');
-    await tapText('Add a class');
+    await openApp(new TestRig(), 'week');
+    await addBy('Add a class');
     for (const label of ['Course', 'Room']) expect(screen.getByLabelText(label).props.autoCorrect).toBe(false);
     await tapText('Cancel');
-    await tapText('Paste from MyUCSC');
+    await addBy('Paste from MyUCSC');
     expect(screen.getByLabelText('Schedule text').props.autoCorrect).toBeUndefined();
   });
 
   it('scrolls to the field that needs a change and says why there', async () => {
-    await openApp(new TestRig(), 'schedule');
-    await tapText('Add a class');
+    await openApp(new TestRig(), 'week');
+    await addBy('Add a class');
     const dismiss = jest.spyOn(Keyboard, 'dismiss');
     const { scrollTo, getInnerViewRef } = jest.mocked(ScrollView.prototype);
     getInnerViewRef.mockReturnValue({} as never);

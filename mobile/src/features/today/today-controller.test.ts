@@ -3,7 +3,9 @@ import type { Services } from '@/services';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 
-import { dayPlanOf, MinuteClock } from './today-controller';
+import { dayPlanOf } from '@/test/day-plan';
+
+import { MinuteClock } from './today-controller';
 
 /** `container.read(dayPlanProvider).requireValue`. */
 function plan(s: Services) {
@@ -48,7 +50,7 @@ describe('today', () => {
     const s = new TestRig({ stored: [meeting()], now: mondayNoon }).services();
     await s.schedule.meetings();
     expect(plan(s).classes).toHaveLength(1);
-    await s.schedule.clear();
+    await s.schedule.removeAll(await s.schedule.meetings());
     expect(plan(s).classes).toHaveLength(0);
   });
 

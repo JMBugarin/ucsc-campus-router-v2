@@ -4,6 +4,9 @@ import { compareStr, dartSort } from '../dart/sort';
 /** One academic term: its first and last day of instruction and the no-class days inside it. */
 export type Term = { readonly name: string; readonly start: string; readonly end: string; readonly holidays: readonly string[] };
 
+/** A first and a last day, `YYYY-MM-DD`. */
+export type Dates = { readonly start: string; readonly end: string };
+
 /** Throws a TypeError for a missing or mistyped field, as the Dart casts do. */
 export function termFromJson(json: JsonMap): Term {
   return {

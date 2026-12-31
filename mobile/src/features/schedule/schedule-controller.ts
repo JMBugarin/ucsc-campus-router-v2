@@ -1,4 +1,5 @@
 import { asyncData, asyncError, asyncLoading, valueOf, type AsyncValue } from '@/lib/async-value';
+import type { Dates } from '@/lib/campus/terms';
 import { Store } from '@/lib/store';
 
 import type { ImportResult, LocationInfo, Meeting } from './meeting';
@@ -125,12 +126,12 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     return this.change(async (classes) => classes[this.placeIn(classes, meeting)] ?? null);
   }
 
-  importText(text: string): Promise<ImportSummary> {
-    return this.merge(() => this.repo.importText(text));
+  importText(text: string, term?: Dates): Promise<ImportSummary> {
+    return this.merge(() => this.repo.importText(text, term));
   }
 
-  importCalendar(text: string): Promise<ImportSummary> {
-    return this.merge(() => this.repo.importCalendar(text));
+  importCalendar(text: string, term?: Dates): Promise<ImportSummary> {
+    return this.merge(() => this.repo.importCalendar(text, term));
   }
 
   /** Adds classes the student has checked one by one, after reading them from a picture. */
@@ -194,8 +195,12 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     });
   }
 
-  clear(): Promise<void> {
-    return this.change(() => this.replace([]));
+  /** Takes all of [meetings] out. */
+  removeAll(meetings: readonly Meeting[]): Promise<void> {
+    return this.change((classes) => {
+      const gone = new Set(meetings.map((m) => classes[this.placeIn(classes, m)]));
+      return this.replace(classes.filter((m) => !gone.has(m)));
+    });
   }
 
   private merge(read: () => Promise<ImportResult>): Promise<ImportSummary> {

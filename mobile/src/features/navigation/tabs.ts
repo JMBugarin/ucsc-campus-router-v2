@@ -2,11 +2,11 @@ import { useRouter } from 'expo-router';
 
 import { useServices } from '@/app-services';
 
-export type Tab = 'map' | 'today' | 'schedule' | 'settings';
+export type Tab = 'map' | 'schedule' | 'settings';
 
-export const tabPaths = { map: '/', today: '/today', schedule: '/schedule', settings: '/settings' } as const;
+export const tabPaths = { map: '/', schedule: '/schedule', settings: '/settings' } as const;
 
-/** Opens another tab, as "Go to Schedule" does. */
+/** Opens another tab, as a room of a class does. */
 export function useSelectTab(): (tab: Tab) => void {
   const router = useRouter();
   return (tab) => router.navigate(tabPaths[tab]);
