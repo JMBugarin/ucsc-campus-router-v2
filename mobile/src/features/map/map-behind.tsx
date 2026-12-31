@@ -36,15 +36,17 @@ function useClassPins(page: string): ClassPin[] {
   const byDay = opened !== undefined && view === 'day';
   const plan = planDay({ meetings, now, holidays: holidaysOf(s.terms), viewDay: byDay ? viewDay : null });
   const stops = byDay
-    ? plan.classes.map((o) => ({ meeting: o.meeting, label: `${clock12(o.start.hour, o.start.minute)} ${o.label}`, next: plan.next === o }))
-    : meetings.filter((m) => m.endDate >= today || opened !== undefined).map((m) => ({ meeting: m, label: m.label, next: plan.next?.meeting === m }));
+    ? plan.classes.map((o) => ({ meeting: o.meeting, label: `${clock12(o.start.hour, o.start.minute)} ${o.label}`, next: plan.next === o, until: o.end.millisecondsSinceEpoch }))
+    : meetings.filter((m) => m.endDate >= today || opened !== undefined).map((m) => ({ meeting: m, label: m.label, next: plan.next?.meeting === m, until: plan.next?.meeting === m ? plan.next.end.millisecondsSinceEpoch : undefined }));
   const pins = new Map<string, ClassPin>();
-  for (const { meeting, label, next } of stops) {
+  for (const { meeting, label, next, until } of stops) {
     const place = placeFor(s.campus(), meeting.location);
     if (place === null) continue;
     const before = pins.get(place.label);
     const labels = before === undefined ? [] : before.label.split('\n');
-    pins.set(place.label, { place, label: [...new Set([...labels, label])].join('\n'), next: before?.next === true || next });
+    // One pin can stand for more than one class. The next one counts, else the first.
+    const ends = next || before === undefined ? until : before.place.until;
+    pins.set(place.label, { place: { ...place, until: ends }, label: [...new Set([...labels, label])].join('\n'), next: before?.next === true || next });
   }
   return [...pins.values()];
 }

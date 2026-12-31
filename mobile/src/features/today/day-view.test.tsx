@@ -1,9 +1,10 @@
-import { screen } from 'expo-router/testing-library';
+import { act, screen } from 'expo-router/testing-library';
 import { Dimensions, Platform } from 'react-native';
 
 import { nameInset } from '@/components/surfaces';
 import { walkTarget } from '@/features/directions/directions';
 import { Meeting } from '@/features/schedule/meeting';
+import { placeFor } from '@/features/search/place';
 import { doubleTap, goToTab, openApp, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon, testCampus, testHousing } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
@@ -24,6 +25,9 @@ const everyDay = ({ course = 'XYZ 10', start = '14:40', end = '15:45', location 
 const onPlatform = (os: 'ios' | 'android') => jest.replaceProperty(Platform, 'OS', os);
 
 const mapTabShowing = () => expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();
+
+/** 3:45 PM on October [day]. */
+const classEnd = (day: number) => utcMs(2026, 10, day, 22, 45);
 
 const kresge = () => {
   const target = walkTarget(testCampus, 'Kresge Acad 3201');
@@ -71,7 +75,7 @@ describe('Today', () => {
     const services = await openApp(rig);
     await tapText('Directions');
     mapTabShowing();
-    expect(services.directions.state?.to).toEqual({ ...kresge(), until: expect.any(Number) });
+    expect(services.directions.state?.to).toEqual({ ...kresge(), until: classEnd(12) });
     expect(rig.urls.opened).toEqual([]);
   });
 
@@ -83,16 +87,28 @@ describe('Today', () => {
     mapTabShowing();
     expect(services.directions.state).toBeNull();
     expect(screen.getByRole('header', { name: 'Kresge College Academic Building 3201' })).toBeOnTheScreen();
+    await tapText('Directions');
+    expect(services.directions.state?.to).toEqual({ ...kresge(), until: classEnd(12) });
+    await act(async () => {
+      services.directions.close();
+      services.focusedPlace.focus(placeFor(testCampus, 'Kresge Acad 3201')!);
+    });
+    await tapText('Directions');
+    expect(services.directions.state!.to.until).toBeUndefined();
   });
 
   it('the class that is on now, and one later in the week, have a small button for the way', async () => {
     const services = await openApp(new TestRig({ stored: [everyDay()], now: utcMs(2026, 10, 12, 22) }));
     expect(screen.getByText('Now')).toBeOnTheScreen();
     expect(screen.queryByText('Directions')).toBeNull();
+    await tapLabel('Directions to XYZ 10 Lecture');
+    mapTabShowing();
+    expect(services.directions.state?.to).toEqual({ ...kresge(), until: classEnd(12) });
+    await goToTab('Schedule');
     await tapLabel('Next day');
     await tapLabel('Directions to XYZ 10 Lecture');
     mapTabShowing();
-    expect(services.directions.state?.to).toEqual({ ...kresge(), until: expect.any(Number) });
+    expect(services.directions.state?.to).toEqual({ ...kresge(), until: classEnd(13) });
   });
 
   it('a class that is over has no way to it, but its room still opens on the map', async () => {

@@ -169,7 +169,7 @@ function ClassTile({ occurrence, role, canSkip }: { occurrence: Occurrence; role
           spoken: [meeting.location, ...(building !== null && building !== meeting.location ? [building] : [])].join(' · '),
           onPress: () => {
             s.directions.close();
-            s.focusedPlace.focus(place);
+            s.focusedPlace.focus({ ...place, until: end.millisecondsSinceEpoch });
             selectTab('map');
           },
         };

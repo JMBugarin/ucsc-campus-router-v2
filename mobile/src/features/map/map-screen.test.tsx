@@ -11,6 +11,7 @@ import { meeting, mondayNoon, testCampus } from '@/test/helpers';
 import { FakeTransit } from '@/test/fakes';
 import { onItsSide } from '@/test/landscape';
 import { TestRig } from '@/test/rig';
+import { utcMs } from '@/lib/time/tz-date-time';
 
 import { mapCredits, mapStyles } from './map-style';
 import { checkedText, fromDoor } from './place-page';
@@ -99,6 +100,7 @@ describe('Map tab', () => {
     await tapText('Directions');
     await tapText('Home');
     await settle();
+    expect(screen.getByText(/^\d+ min$/)).toBeOnTheScreen();
     expect(screen.getByText(/Leave .* · Arrive/)).toBeOnTheScreen();
     expect(screen.getByText(/No buses running/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Bus', disabled: true })).toBeOnTheScreen();
@@ -232,6 +234,13 @@ describe('Map tab', () => {
       expect([pins('classes').length, pins('selected')]).toEqual([2, []]);
       await goToTab('Map');
       expect(opened('Kresge College Academic Building 3201')).toBeOnTheScreen();
+    });
+
+    it('the pin of the next class knows when that class ends', async () => {
+      const services = await openDay();
+      await tapMarker(pins('classes')[1]!);
+      await tapText('Directions');
+      expect(services.directions.state!.to.until).toBe(utcMs(2026, 10, 12, 22, 45));
     });
 
     it('open from a screen reader too', async () => {
