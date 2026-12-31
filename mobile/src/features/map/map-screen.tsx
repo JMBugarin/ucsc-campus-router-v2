@@ -14,6 +14,7 @@ import { SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { MissingRoom } from '@/features/feedback/room-feedback';
 import { tabPaths } from '@/features/navigation/tabs';
+import { useParking } from '@/features/parking/parking-lots';
 import { placeFromHousing, placeFromStop, type Place } from '@/features/search/place';
 import { categoryColors, type Category } from '@/theme/colors';
 import { space } from '@/theme/scale';
@@ -162,6 +163,7 @@ function Chips({ selected, onPick }: { selected: Category | null; onPick: (categ
 }
 
 function PlaceRows({ places, onChoose }: { places: readonly Place[]; onChoose: (p: Place) => void }) {
+  const parking = useParking();
   return places.map((p, i) => {
     const unlisted = p.roomKnown === false;
     const kind = kindOf(p);
@@ -171,7 +173,7 @@ function PlaceRows({ places, onChoose }: { places: readonly Place[]; onChoose: (
         icon={kindIcon(kind)}
         category={kind}
         title={p.label}
-        subtitle={unlisted ? "Not on the building's room list" : kindLine(p)}
+        subtitle={unlisted ? "Not on the building's room list" : (parking(p.buildingId)?.label ?? kindLine(p))}
         flagged={unlisted}
         onPress={() => onChoose(p)}
       />
@@ -246,8 +248,11 @@ function CategoryPlaces({ category, onChoose }: { category: Category; onChoose: 
 
 /** A number names a room, so only a room, a home, a stop or a parking lot answers it. Anything answers a query without one. */
 const roomMissing = (query: string, places: readonly Place[], others: readonly Place[]) =>
-  others.length === 0 &&
-  (/\d/.test(query) ? !places.some((p) => p.roomKnown === true || p.isHousing || p.stops !== undefined) : places.length === 0);
+  /\d/.test(query)
+    ? !places.some((p) => p.roomKnown === true || p.isHousing || p.stops !== undefined) &&
+      // "Kresge 143" can mean a room, although lot 143 is at Kresge.
+      !others.some((p) => kindOf(p) !== 'parking' || /^(lot|parking|\d)/i.test(query))
+    : places.length + others.length === 0;
 
 function SearchResults({ query, onChoose }: { query: string; onChoose: (p: Place) => void }) {
   const { results, retry } = useResults(query);

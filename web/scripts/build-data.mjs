@@ -162,15 +162,6 @@ for (const e of osm) {
     add({ id, name: name + ' stop', kind: 'transit', lat, lon, aliases: [name], subtitle: 'Campus', source: 'osm', osm: key(e) })
     continue
   }
-  if (t.amenity === 'parking' && e.type !== 'node') {
-    const numeric = /^\d{3}$/.test(name)
-    const big = /remote|core west|performing|hahn|north perimeter|parking lot/i.test(name)
-    if (!numeric && !big) continue
-    const label = numeric ? `Lot ${name}` : name.replace(/^Parking Lot (\d+)$/i, 'Lot $1')
-    if ([...used].some((u) => u.startsWith(slug(label) + '-') || u === slug(label))) continue
-    add({ id: slug(label) + '-' + key(e), name: label, kind: 'parking', lat, lon, aliases: numeric ? [`Parking ${name}`, name] : [], source: 'osm', osm: key(e) })
-    continue
-  }
   if (t.place === 'locality' && name === 'Science Hill') {
     add({ id: 'science-hill', name, kind: 'landmark', lat, lon, aliases: ['Sci Hill'], subtitle: 'Area', source: 'osm', osm: key(e) })
     continue
@@ -221,6 +212,11 @@ try {
   }
 } catch {
   console.log('no transit.json: run npm run schedule for METRO stops')
+}
+
+for (const { id, name, lat, lng } of JSON.parse(readFileSync(join(out, 'parking.json'), 'utf8')).lots) {
+  const [short, number] = /^Lot (\S+)/.exec(name)
+  add({ id, name, short, kind: 'parking', lat, lon: lng, aliases: [short, `Parking ${number}`, number], source: 'taps' })
 }
 
 // OSM features that restate a curated building (same words, within 120 m) are dropped

@@ -16,6 +16,7 @@ import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'rea
 import { Platform, StyleSheet, View, useWindowDimensions, type NativeSyntheticEvent } from 'react-native';
 
 import { useServices } from '@/app-services';
+import { useParking } from '@/features/parking/parking-lots';
 import type { Place } from '@/features/search/place';
 import { GeoPoint } from '@/lib/campus/geo';
 import { useReduceMotion } from '@/theme/accessibility';
@@ -129,6 +130,7 @@ export function CampusMap({
   const theme = useTheme().dark ? 'dark' : 'light';
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
+  const parkingNow = useParking();
   const map = useRef<MapRef>(null);
   const camera = useRef<CameraRef>(null);
   const parking = useRef<GeoJSONSourceRef>(null);
@@ -262,7 +264,9 @@ export function CampusMap({
 
   const onTheMap = category === null ? campusPlaces : campusPlaces.filter((p) => p.kind === category);
   const data: Record<(typeof sources)[number]['of'], GeoJSON.FeatureCollection> = {
-    parking: placeFeatures(onTheMap.filter((p) => p.kind === 'parking')),
+    parking: placeFeatures(
+      onTheMap.filter((p) => p.kind === 'parking').map((p) => ({ ...p, name: [p.short ?? p.name, parkingNow(p.id)?.label].join('\n') })),
+    ),
     places: placeFeatures(onTheMap.filter((p) => p.kind !== 'parking')),
     classes: {
       type: 'FeatureCollection',
