@@ -8,7 +8,10 @@ const at = (time: string, h = place) => hoursAt({ ...data, places: { cafe: h } }
 it('validates the bundle and rejects damaged or unsafe data', () => {
   expect(isSnapshot(bundled)).toBe(true)
   for (const bad of [null, {}, { ...data, places: { cafe: { ...place, week: [] } } },
-    { ...data, places: { cafe: { ...place, menu: 'javascript:bad' } } }, { ...data, places: { cafe: { ...place, menu: 'https://order.toasttab.com/online/other' } } }]) expect(isSnapshot(bad)).toBe(false)
+    { ...data, places: { cafe: { ...place, menu: 'javascript:bad' } } }, { ...data, places: { cafe: { ...place, menu: 'https://order.toasttab.com/online/other' } } },
+    { ...data, places: { cafe: { ...place, menu: 'https://order.toasttab.com/online/iveta-campus/../other' } } },
+    { ...data, places: { cafe: { ...place, read: '2099-01-01' } } }, { ...data, places: { cafe: { ...place, read: '' } } },
+    { ...data, places: { cafe: { ...place, through: '2025-12-31' } } }]) expect(isSnapshot(bad)).toBe(false)
 })
 it('uses Pacific hours across both daylight changes', () => {
   for (const time of ['2026-03-08T14:00Z', '2026-11-01T15:00Z']) expect(at(time)).toBe('Open until 12 PM')
@@ -68,6 +71,20 @@ it('follows a place that stays open through midnight in finals week', () => {
   expect(at('2026-12-11T07:30Z', h)).toBe('Open until 2 AM')
   expect(at('2026-12-08T18:00Z', { ...place, week: Array(7).fill([[0, 1440]]) })).toBe('Open 24 hours')
   expect(hoursAt({ ...data, places: { cafe: h } }, 'cafe', new Date('2026-12-08T18:00Z'))?.today).toBe('Open 24 hours')
+})
+it('goes on from last night into a day that never closes', () => {
+  const h: Hours = { ...place, week: [[[1200, 1560]], [[1200, 1560]], [[1200, 1560]], [], [], [], []], exceptions: { '2027-01-05': [[0, 1440]] } }
+  const status = (time: string, of = h) => hoursAt({ read: '2027-01-04', through: '2027-01-17', places: { cafe: of } }, 'cafe', new Date(time))
+  expect(status('2027-01-05T08:30Z')).toMatchObject({ text: 'Open until 12 AM', today: 'Open 24 hours' })
+  expect(status('2027-01-05T05:00Z')?.text).toBe('Open until 12 AM Wednesday')
+  expect(status('2027-01-06T07:30Z')?.text).toBe('Closes soon, 12 AM')
+  expect(status('2027-01-05T08:30Z', { ...h, exceptions: { '2027-01-05': [[60, 300], [240, 480]] } })?.text).toBe('Open until 8 AM')
+})
+it('says nothing after the last day that was read, also about the night before', () => {
+  const h: Hours = { ...place, week: Array(7).fill([[1200, 1560]]), through: '2027-01-04' }
+  const status = (time: string) => hoursAt({ read: '2027-01-04', through: '2027-01-17', places: { cafe: h } }, 'cafe', new Date(time))
+  expect(status('2027-01-05T07:00Z')?.text).toBe('Open until 2 AM')
+  expect(status('2027-01-05T08:30Z')).toMatchObject({ text: 'Check hours', today: 'Check hours' })
 })
 it('names the reopening day on a weekend that is always closed', () => {
   const h: Hours = { ...place, week: [...Array(5).fill([[420, 720]]), [], []], notice: { name: 'finals week', start: '2026-12-07', end: '2026-12-12' },

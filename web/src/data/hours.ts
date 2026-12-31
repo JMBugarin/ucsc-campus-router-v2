@@ -21,7 +21,7 @@ const validDate = (d: string) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.te
 const periods = (p: unknown) => Array.isArray(p) && p.every(pair => Array.isArray(pair) && pair.length === 2 &&
   pair.every(Number.isInteger) && pair[0] >= 0 && pair[0] < 1440 && pair[1] > pair[0] && pair[1] <= pair[0] + 1440)
 const official = (url: string) => typeof url === 'string' &&
-  /^https:\/\/((basicneeds\.ucsc\.edu|dining\.ucsc\.edu|library\.ucsc\.edu|goslugs\.com|iveta\.com|nutrition\.sa\.ucsc\.edu)\/|order\.toasttab\.com\/online\/iveta-campus)/.test(url)
+  /^https:\/\/((basicneeds\.ucsc\.edu|dining\.ucsc\.edu|library\.ucsc\.edu|goslugs\.com|iveta\.com|nutrition\.sa\.ucsc\.edu)\/|order\.toasttab\.com\/online\/iveta-campus-llc-1156-high-st$)/.test(url)
 
 export function isSnapshot(value: unknown): value is Snapshot {
   const data = value as Snapshot
@@ -30,7 +30,9 @@ export function isSnapshot(value: unknown): value is Snapshot {
     Object.keys(data.places).length > 0 && Object.values(data.places).every(h =>
       !!h && official(h.source) && typeof h.provider === 'string' && (!h.menu || official(h.menu)) &&
       (h.closed === undefined || typeof h.closed === 'boolean') && (!h.through || validDate(h.through)) &&
-      (!h.read || validDate(h.read)) &&
+      // A read date in the future would hold back each later read.
+      (h.read === undefined || (validDate(h.read) && h.read <= data.read)) &&
+      (h.read ?? data.read) <= (h.through ?? data.through) &&
       Array.isArray(h.week) && h.week.length === 7 && h.week.every(day => day === null || periods(day)) &&
       !!h.exceptions && typeof h.exceptions === 'object' && !Array.isArray(h.exceptions) &&
       Object.entries(h.exceptions).every(([d, p]) => validDate(d) && (p === null || periods(p))) &&
@@ -83,16 +85,17 @@ export function hoursAt(data: Snapshot, id: string, at: Date) {
   const { date, minute } = pacific(at)
   const lastRead = h.read ?? data.read
   const special = (d: string) => h.notice && d >= h.notice.start && d <= h.notice.end
+  const expired = (d: string) => d > data.through || (!!h.through && d > h.through)
   const get = (d: string) => {
     if (d < lastRead && !h.exceptions[d] && d !== shift(date, -1)) return null
-    if (d > data.through || (h.through && d > h.through)) return null
+    if (expired(d)) return null
     if (h.closed) return []
     if (Object.hasOwn(h.exceptions, d)) return h.exceptions[d] ?? null
     return special(d) ? null : h.week[weekday(d)] ?? null
   }
   const today = get(date)
   const prior = shift(date, -1)
-  const carry = (get(prior) ?? [])
+  const carry = (expired(date) ? [] : get(prior) ?? [])
     .filter(pair => pair[1] > 1440).map(([, end]): [number, number] => [0, end - 1440])
   const displayed = today && [...carry, ...today]
   const week = Array.from({ length: 7 }, (_, n) => {
@@ -105,19 +108,14 @@ export function hoursAt(data: Snapshot, id: string, at: Date) {
   })
   const running = [...carry, ...(today ?? [])].find(([a, b]) => minute >= a && minute < b)
   if (running) {
-    let end = running[1]
-    let n = 0
     // A place that stays open past midnight can close on a later day.
-    while (end === 1440 && n < 7) {
-      const next = get(shift(date, n + 1))?.[0]
-      if (next?.[0] !== 0) break
-      end = next[1]
-      n++
-    }
-    if (n === 7) return status('Open 24 hours', 'open')
+    const ahead = Array.from({ length: 8 }, (_, n) => (get(shift(date, n)) ?? []).map(([a, b]) => [a + n * 1440, b + n * 1440] as const)).flat()
+    let end = running[1]
+    for (const [a, b] of ahead) if (a <= end && b > end) end = b
+    if (end > 7 * 1440) return status('Open 24 hours', 'open')
     const later = pacific(new Date(at.getTime() + 3600000))
-    if (end + n * 1440 <= later.minute + (later.date === date ? 0 : 1440)) return status('Closes soon, ' + clock(end), 'soon')
-    if (n > 0 && end === 1440) n++
+    if (end <= later.minute + (later.date === date ? 0 : 1440)) return status('Closes soon, ' + clock(end), 'soon')
+    const n = Math.floor(end / 1440)
     const day = n === 0 || (n === 1 && end % 1440 <= minute) ? '' : n === 1 ? ' tomorrow' : ' ' + names[weekday(shift(date, n))]
     return status('Open until ' + clock(end) + day, 'open')
   }
