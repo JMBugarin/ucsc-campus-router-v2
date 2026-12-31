@@ -1,13 +1,15 @@
-"""Refresh the public campus hours snapshot. Only replace it after all reads succeed."""
+"""Refresh the public campus hours snapshot. A source that cannot be read keeps its last good entries, and the exit code is 1."""
 import base64
 import calendar
 import csv
 from datetime import date, datetime, timedelta
+import functools
 from html import unescape
 import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import time
 from urllib.parse import quote
@@ -128,14 +130,50 @@ def schedule(page, get):
     return [v for _, v in week], exceptions
 
 
-def announcement(index):
-    match = re.search(r'([A-Za-z ]+?) special hours \(([A-Za-z]+ \d+, \d{4}) – ([A-Za-z]+ \d+, \d{4})\)', plain(re.sub(r'<h2[^>]*>', '|', index)))
-    if not match:
-        if re.search(r'\w+ special hours \(|operate special hours during', plain(index)):
+def holidays(year):
+    """The days on which UCSC observes a holiday."""
+    def on(month, weekday, n):
+        days = [d for d in calendar.Calendar().itermonthdates(year, month) if d.month == month and d.weekday() == weekday]
+        return days[n]
+    thanksgiving = on(11, 3, 3)
+    days = {on(1, 0, 2), on(2, 0, 2), on(3, 4, -1), on(5, 0, -1), on(9, 0, 0), thanksgiving, thanksgiving + timedelta(days=1)}
+    for month, day in [(1, 1), (6, 19), (7, 4), (11, 11), (12, 24), (12, 25), (12, 31)]:
+        fixed = date(year, month, day)
+        days |= {fixed, fixed + timedelta(days={5: -1, 6: 1}.get(fixed.weekday(), 0))}
+    return days
+
+
+def announcement(index, today):
+    marked = plain(re.sub(r'<h2[^>]*>', '|', index))
+    found = []
+    for name, start, end in re.findall(
+            r'\|\s*([^|]{1,60}?) special hours \(([A-Za-z]+ \d+(?:, \d{4})?)(?: [–-] ([A-Za-z]+ \d+, \d{4}))?\)', marked, re.I):
+        end = datetime.strptime(end or start, '%B %d, %Y').date()
+        start = datetime.strptime(start if ',' in start else f'{start}, {end.year}', '%B %d, %Y').date()
+        if start > end:
+            raise ValueError('special hours end before they start')
+        name = re.sub(r'\b(Winter|Spring|Summer|Fall|Finals|Week|Weekend|Break|Quarter|Holidays?)\b', lambda m: m[0].lower(), name)
+        found.append(dict(name=name, start=str(start), end=str(end)))
+    if not found:
+        headings = [plain(h).lower() for h in re.findall(r'<h2[^>]*>(.*?)</h2>', index, re.S)]
+        if any('special hours' in h for h in headings) or 'operate special hours during' in marked:
             raise ValueError('unreadable special hours notice')
         return None
-    start, end = [datetime.strptime(d, '%B %d, %Y').date() for d in match.groups()[1:]]
-    return dict(name=match[1].strip().lower(), start=str(start), end=str(end))
+    current = [n for n in found if n['end'] >= str(today)]
+    if len(current) > 1:
+        raise ValueError('more than one special hours notice')
+    return (current or found)[-1]
+
+
+def is_closed(page):
+    """Closed until further notice. Raise on any other closure, because the hours table would still say open."""
+    text = plain(re.sub(r'<(script|style)\b.*?</\1>', ' ', page, flags=re.S))
+    if re.search(r'\btemporarily closed\b|\bclosed (due to|until)\b|'
+                 r'\bclosed for (the )?((fall|winter|spring|summer) )?(quarter|term|season|summer|year)\b', text, re.I):
+        return True
+    if re.search(r'\bclosed\b', text, re.I):
+        raise ValueError('review closure text')
+    return False
 
 
 def libraries(get, today):
@@ -156,6 +194,10 @@ def libraries(get, today):
                         raise ValueError('empty library hours')
                 elif times['status'] == 'closed':
                     days[day] = []
+                elif times['status'] == '24hours':
+                    days[day] = [[0, 1440]]
+                elif times['status'] in ('text', 'ByApp'):
+                    days[day] = None
                 elif times['status'] != 'not-set':
                     raise ValueError('unexpected library hours')
         if len(locations[lid]['weeks']) != 2 or len(week) != 7 or not any(today.isoformat() == r['date'] for r in locations[lid]['weeks'][0].values()):
@@ -173,12 +215,19 @@ SPORT = 'https://goslugs.com/sports/2026/7/30/facility-hours-2627'
 
 
 def sport_hours(value):
-    if value.upper().startswith('CLOSED'):
+    if re.match(r'closed($| [–-])', value.strip(), re.I):
         return []
     a, b = [t.strip() for t in value.split('-')]
     if not a.endswith(('am', 'pm')):
         a += b[-2:]
     return [period(minutes(a, '%I:%M%p'), minutes(b, '%I:%M%p'))]
+
+
+def changed_hours(value):
+    try:
+        return sport_hours(value)
+    except ValueError:
+        return None
 
 
 def date_span(label):
@@ -201,18 +250,24 @@ def athletics(get, today):
         if len(week) != 7:
             raise ValueError('missing facility hours')
         days = {}
-        for label, facility, change in tables['adjusted'][1:]:
-            if facility not in ('ALL', name):
-                continue
-            for day in date_span(label):
-                if today <= day <= today + timedelta(days=13):
-                    days[str(day)] = sport_hours(change)
+        # A row for one facility wins over a row for all of them.
+        for scope in ('ALL', name):
+            for label, facility, change in tables['adjusted'][1:]:
+                if facility != scope:
+                    continue
+                for day in date_span(label):
+                    if today <= day <= today + timedelta(days=13):
+                        days[str(day)] = changed_hours(change)
         yield key, dict(week=week, exceptions=days, provider='UCSC Athletics', source=SPORT)
     closures = {}
     for label, facility, change in tables['adjusted'][1:]:
-        if facility == 'ALL' and change.startswith('Closed'):
+        if facility == 'ALL' and changed_hours(change) == []:
             for day in date_span(label):
                 closures[str(day)] = []
+    # The complex around the gym is open for a part of such a day.
+    for label, facility, _ in tables['adjusted'][1:]:
+        if facility == 'East Field House Complex':
+            closures |= {str(day): None for day in date_span(label) if str(day) in closures}
     for key in ('east-gym', 'athletics-and-recreation-fitness-center'):
         yield key, dict(week=[None]*7, exceptions=closures, provider='UCSC Athletics', source=SPORT)
 
@@ -220,48 +275,80 @@ def athletics(get, today):
 BASIC = 'https://basicneeds.ucsc.edu/food-security/on-campus/'
 
 
-def basic_needs(get, today):
-    page = get(BASIC)
-    weekday = [[540, 780], [840, 1020]]
-    for anchor, key, start, description, week in [
-        ('cowell-coffee-shop', 'cowell-coffee-shop-n821295759', '2027-01-07',
-         'Beginning Thursday, January 7 Monday-Friday: 10 a.m. – 3:30 p.m.',
-         [[[600, 930]]]*5 + [[], []]),
-        ('redwood-free-market', 'redwood-free-market-n1951380222', '2027-01-11',
-         'Beginning Monday, January 11 Monday – Thursday: 9 a.m. – 1 p.m. and 2 p.m. – 5 p.m. '
-         'Wednesday afternoons are graduate student hours Friday : 9 a.m. – noon',
-         [weekday, weekday, None, weekday, [[540, 720]], [], []]),
-    ]:
-        if today > date(2027, 3, 12):
-            yield key, dict(source=BASIC+'#'+anchor, provider='UCSC Basic Needs', week=[None]*7, exceptions={})
-            continue
-        section = plain(page.split(f'id="{anchor}"')[1].split('<h3')[0])
-        if description not in section or 'Winter Quarter hours' not in section:
-            raise ValueError(f'review {anchor} quarter hours')
-        if str(today) < start and 'closed for winter break' not in section.lower():
-            raise ValueError(f'review {anchor} winter closure')
-        end = date.fromisoformat(start) - timedelta(days=1)
-        days = {str(today + timedelta(days=n)): [] for n in range((end - today).days + 1)}
-        # Do not advertise regular hours on campus holidays or restricted Wednesdays.
-        for holiday in ['2027-01-18', '2027-02-15']:
-            if today <= date.fromisoformat(holiday) <= today + timedelta(days=13):
-                days[holiday] = None
-        yield key, dict(source=BASIC+'#'+anchor, provider='UCSC Basic Needs', week=week,
-                        through='2027-03-12', exceptions=days,
-                        notice=dict(name='winter break', start='2026-12-24', end=str(end)))
+WEEKDAY = [[540, 780], [840, 1020]]
+BASIC_NEEDS = {
+    'cowell-coffee-shop': (
+        'cowell-coffee-shop-n821295759', '2027-01-07',
+        'Beginning Thursday, January 7 Monday-Friday: 10 a.m. – 3:30 p.m.',
+        [[[600, 930]]]*5 + [[], []]),
+    # Wednesday stays unknown, because its afternoon is for graduate students only.
+    'redwood-free-market': (
+        'redwood-free-market-n1951380222', '2027-01-11',
+        'Beginning Monday, January 11 Monday – Thursday: 9 a.m. – 1 p.m. and 2 p.m. – 5 p.m. '
+        'Wednesday afternoons are graduate student hours Friday : 9 a.m. – noon',
+        [WEEKDAY, WEEKDAY, None, WEEKDAY, [[540, 720]], [], []]),
+}
 
 
-def build(get, today):
-    index = get(DINING)
-    if set(re.findall(re.escape(DINING) + r'([a-z-]+)/', index)) != set(LOCATIONS):
-        raise ValueError('review dining locations')
-    notice = announcement(index)
-    places = {}
-    for slug, ids in LOCATIONS.items():
+def basic_needs(get, today, anchor):
+    key, start, description, week = BASIC_NEEDS[anchor]
+    if today > date(2027, 3, 12):
+        raise ValueError('add the hours after the winter quarter')
+    section = plain(get(BASIC).split(f'id="{anchor}"')[1].split('<h3')[0])
+    if description not in section or 'Winter Quarter hours' not in section:
+        raise ValueError('review quarter hours')
+    if str(today) < start and 'closed for winter break' not in section.lower():
+        raise ValueError('review winter closure')
+    end = date.fromisoformat(start) - timedelta(days=1)
+    days = {str(today + timedelta(days=n)): [] for n in range((end - today).days + 1)}
+    return {key: dict(source=BASIC+'#'+anchor, provider='UCSC Basic Needs', week=week, through='2027-03-12',
+                      exceptions=days, notice=dict(name='winter break', start='2026-12-24', end=str(end)))}
+
+
+def kept(entry, snapshot):
+    """An entry of an older snapshot, with the read date and the end it had there."""
+    return {**entry, 'read': entry.get('read', snapshot['read']),
+            'through': min(entry.get('through') or snapshot['through'], snapshot['through'])}
+
+
+def build(get, today, last):
+    get = functools.cache(get)
+    places, failed = {}, []
+
+    def attempt(name, action, otherwise=None):
+        try:
+            return action()
+        except Exception as error:
+            failed.append(f'{name}: {type(error).__name__} {error}')
+            return otherwise
+
+    def read(name, ids, source):
+        def complete():
+            fresh = dict(source())
+            if fresh.keys() != set(ids):
+                raise ValueError('incomplete source')
+            return fresh
+        old = {key: kept(last['places'][key], last) for key in ids if key in last['places']}
+        places.update(attempt(name, complete, old))
+
+    def dining_index():
+        index = get(DINING)
+        found = set(re.findall(re.escape(DINING) + r'([a-z-]+)/', index))
+        if found != set(LOCATIONS):
+            failed.append(f'dining locations changed: {sorted(found ^ set(LOCATIONS))}')
+        if not found:
+            raise ValueError('missing dining locations')
+        return announcement(index, today), True
+
+    notice, announced = attempt('dining index', dining_index, (None, False))
+
+    def dining(slug, ids):
+        if not announced:
+            raise ValueError('special hours are unknown')
         url = DINING + slug + '/'
         page = get(url)
         item = dict(source=url, provider='UCSC Dining', week=[None]*7, exceptions={})
-        if 'Temporarily closed' in page or 'Closed due to construction until further notice' in page:
+        if is_closed(page):
             item['closed'] = True
         else:
             item['week'], item['exceptions'] = schedule(page, get)
@@ -269,34 +356,55 @@ def build(get, today):
                 raise ValueError('missing notice dates')
             if notice:
                 item['notice'] = notice
-        if slug in ('ucen-cafe', 'ucen-bistro'):
-            if ('Pizza Menu' if slug == 'ucen-cafe' else 'SANDWICH | BURGERS') not in page:
-                raise ValueError(f'missing menu at {url}')
+        if slug in ('ucen-cafe', 'ucen-bistro') and 'enu' in page:
             item['menu'] = url
-        for key in ids.split():
-            places[key] = item
-    iveta = plain(get(IVETA))
-    if 'Monday - Friday 8a-7p Saturdays 9a-3p' not in iveta:
-        raise ValueError('review Ivéta hours')
-    places['cafe-iveta-n395037306'] = dict(source=IVETA, provider='Ivéta', exceptions={},
-        week=[[[480, 1140]]]*5 + [[[540, 900]], None], notice=notice)
-    places.update(libraries(get, today))
-    places.update(athletics(get, today))
-    places.update(basic_needs(get, today))
+        return dict.fromkeys(ids, item)
+
+    def iveta():
+        if not announced:
+            raise ValueError('special hours are unknown')
+        page = get(IVETA)
+        if 'Monday - Friday 8a-7p Saturdays 9a-3p' not in plain(page):
+            raise ValueError('review hours')
+        item = dict(source=IVETA, provider='Ivéta', exceptions={}, week=[[[480, 1140]]]*5 + [[[540, 900]], None], notice=notice)
+        return {'cafe-iveta-n395037306': item}
+
+    for slug, ids in LOCATIONS.items():
+        read(slug, ids.split(), lambda: dining(slug, ids.split()))
+    read('Ivéta', ['cafe-iveta-n395037306'], iveta)
+    read('library', ['mchenry-library', 'science-engineering-library'], lambda: libraries(get, today))
+    read('athletics', ['east-field-house', 'west-field-house', 'east-gym', 'athletics-and-recreation-fitness-center'],
+         lambda: athletics(get, today))
+    for anchor, (key, *_) in BASIC_NEEDS.items():
+        read(anchor, [key], lambda: basic_needs(get, today, anchor))
+
     mapped = {p['id'] for p in json.loads(OUTPUT.with_name('places.json').read_text())['places']}
     if missing := places.keys() - mapped:
         raise ValueError(f'unknown place ids: {missing}')
-    return dict(read=str(today), through=str(today + timedelta(days=13)), places=places)
+    if all('read' in item for item in places.values()):
+        raise ValueError('no source could be read: ' + '; '.join(failed))
+    # Regular hours say nothing about a holiday that the source does not name.
+    for day in (today + timedelta(days=n) for n in range(14)):
+        if day in holidays(day.year):
+            for item in places.values():
+                if item['week'][day.weekday()] and 'read' not in item:
+                    item['exceptions'].setdefault(str(day), None)
+    return dict(read=str(today), through=str(today + timedelta(days=13)), places=places), failed
 
 
-def refresh(output=OUTPUT, get=fetch):
-    data = build(get, datetime.now(ZoneInfo('America/Los_Angeles')).date())
+def refresh(output=OUTPUT, get=fetch, today=None):
+    today = today or datetime.now(ZoneInfo('America/Los_Angeles')).date()
+    data, failed = build(get, today, json.loads(output.read_text()))
     with tempfile.NamedTemporaryFile('w', dir=output.parent, delete=False) as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
         f.write('\n')
     Path(f.name).chmod(0o644)
     Path(f.name).replace(output)
+    return failed
 
 
 if __name__ == '__main__':
-    refresh()
+    problems = refresh()
+    for problem in problems:
+        print(f'::warning::Campus hours: {problem}')
+    sys.exit(1 if problems else 0)

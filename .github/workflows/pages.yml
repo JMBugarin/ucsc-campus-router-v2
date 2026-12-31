@@ -19,6 +19,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      hours-failed: ${{ steps.hours.outputs.failed }}
     defaults:
       run:
         working-directory: web
@@ -34,22 +36,12 @@ jobs:
       # Exit code 3: METRO's file can't be used, and an earlier schedule is in its place. A push goes out with that.
       # A scheduled run stops here, so the site stays as it is and GitHub emails the owner.
       - run: npm run schedule || [ "$? $GITHUB_EVENT_NAME" = '3 push' ]
-      - name: Refresh campus hours
+      - name: Start from the newest published hours
         continue-on-error: true
-        run: |
-          python3 ../data-pipeline/build_hours.py || {
-            echo "::warning::Keeping the last verified campus hours"
-            node --experimental-strip-types --input-type=module <<'JS'
-          import { isSnapshot } from './src/data/hours.ts'
-          import { readFileSync, writeFileSync } from 'node:fs'
-          const file = 'public/data/hours.json'
-          const bundled = JSON.parse(readFileSync(file))
-          const response = await fetch('https://jmbugarin.github.io/ucsc-campus-router-v2/data/hours.json')
-          const live = await response.json()
-          if (response.ok && isSnapshot(live) && live.read >= bundled.read &&
-              Object.keys(bundled.places).every(id => live.places[id])) writeFileSync(file, JSON.stringify(live))
-          JS
-          }
+        run: node --experimental-strip-types scripts/last-hours.mjs
+      - name: Refresh campus hours
+        id: hours
+        run: python3 ../data-pipeline/build_hours.py || echo "failed=true" >> "$GITHUB_OUTPUT"
       - run: npm run build
         env:
           VITE_TRANSIT_API: ${{ vars.TRANSIT_API }}
@@ -67,3 +59,12 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  # The site is out with the last good hours. A scheduled run still ends red, so GitHub emails the owner.
+  hours:
+    needs: [build, deploy]
+    if: needs.build.outputs.hours-failed == 'true' && github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::Some campus hours could not be read. The warnings of the build job name the sources."
+          exit 1
