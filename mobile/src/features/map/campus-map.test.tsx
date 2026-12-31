@@ -80,6 +80,7 @@ describe('campus map', () => {
     expect(kinds('parking')).toEqual(['parking']);
     expect(screen.getByTestId('source-parking').props).toMatchObject({ cluster: true, clusterRadius: 44, clusterMaxZoom: 16 });
     expect(screen.getByTestId('layer-place-pin-minor').props.minzoom).toBe(15.8);
+    expect(screen.getByTestId('layer-parking-pin').props.minzoom).toBe(16.5);
   });
 
   it('shows one category only, also from afar', async () => {
@@ -87,6 +88,7 @@ describe('campus map', () => {
     expect(kinds('places')).toEqual(['dining']);
     expect(features('parking')).toEqual([]);
     expect(screen.getByTestId('layer-place-pin-minor').props.minzoom).toBe(0);
+    expect(screen.getByTestId('layer-parking-pin').props.minzoom).toBe(0);
     await update({ category: 'parking' });
     expect(features('places')).toEqual([]);
     expect(kinds('parking')).toEqual(['parking']);

@@ -12,6 +12,8 @@ import { GoButtons } from '@/features/directions/go-buttons';
 import { roomPlaceId } from '@/features/feedback/easy-rooms';
 import { RoomFeedback } from '@/features/feedback/room-feedback';
 import { tabPaths } from '@/features/navigation/tabs';
+import { ParkingCard } from '@/features/parking/parking-card';
+import { lotOf } from '@/features/parking/parking-lots';
 import { isRoom, type Place } from '@/features/search/place';
 import { useSaveSetting } from '@/features/settings/use-save-setting';
 import { NextBuses } from '@/features/transit/next-buses';
@@ -23,6 +25,7 @@ import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
+import { lotFacts } from '../../../../web/src/data/parking';
 import { campusPlaceOf, kindLine } from './campus-places';
 
 const accessText: Record<string, string> = {
@@ -57,14 +60,17 @@ const sources: Record<string, string> = {
   osm: 'OpenStreetMap',
   'metro-gtfs': 'Santa Cruz METRO GTFS',
   'ucsc-facilities': 'UCSC campus map',
+  taps: 'UCSC Transportation and Parking Services',
 };
 const classroomData = 'UCSC classroom data + OpenStreetMap';
 
 function factsOf(p: Place): [label: string, value: string][] {
   const onMap = campusPlaceOf(p);
-  const names = (onMap?.aliases ?? []).slice(0, p.isHousing ? 3 : 6);
+  const lot = lotOf(p.buildingId);
+  const names = (lot === null ? (onMap?.aliases ?? []) : []).slice(0, p.isHousing ? 3 : 6);
   return [
     ...(isRoom(p) ? [['Building', p.buildingName] as [string, string]] : []),
+    ...(lot === null ? [] : lotFacts(lot)),
     ...(names.length > 0 ? [['Also known as', names.join(', ')] as [string, string]] : []),
     ...(p.point !== null ? [['Coordinates', `${p.point.lat.toFixed(5)}, ${p.point.lon.toFixed(5)}`] as [string, string]] : []),
     ['Source', (onMap && sources[onMap.source]) ?? classroomData],
@@ -105,6 +111,7 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
         </View>
       </View>
       {target !== null ? <GoButtons target={target} home={isHome} walkOnly={place.stops !== undefined} /> : null}
+      <ParkingCard id={place.buildingId} />
       {place.isHousing ? (
         <OutlinedButton
           label={isHome ? 'Remove home' : 'Set as home'}

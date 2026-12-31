@@ -5,4 +5,5 @@ const config = getDefaultConfig(__dirname);
 // The map's style and colors are the web map's own files.
 config.watchFolders.push(path.join(__dirname, '../web/src'));
 
+config.resolver.nodeModulesPaths = [path.join(__dirname, "node_modules")];
 module.exports = config;

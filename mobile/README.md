@@ -51,7 +51,7 @@ The address of the web map's transit service holds the server's IP address. Give
 
 ## Data
 
-`assets/data/` is a copy of `../data/`. Two files come from the web map instead (`../web/public/data/places.json`): `places.json` has its places without the rooms, and `stops.json` has its bus stops. After a change to either source, run `../scripts/sync_app_data.sh`. A test fails when the copies differ.
+`assets/data/` is a copy of `../data/`. Three files come from the web map instead (`../web/public/data/`): `places.json` has its places without the rooms, and `stops.json` has its bus stops. `parking.json` is the web map's own file of parking lots. After a change to either source, run `../scripts/sync_app_data.sh`. A test fails when the copies differ.
 
 `api/openapi.yaml` is a copy of the contract in [classmap-transit](https://github.com/JMBugarin/classmap-transit/blob/main/api/openapi.yaml). When the contract changes, copy it again and run `npm run api:types`.
 
