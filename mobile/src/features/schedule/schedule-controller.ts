@@ -11,6 +11,8 @@ export class ImportSummary {
     readonly added: number,
     readonly alreadyThere: number,
     readonly notes: readonly string[],
+    /** The added classes as they are saved. */
+    readonly meetings: readonly Meeting[] = [],
   ) {}
 
   get title(): string {
@@ -208,7 +210,7 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
       const result = await read();
       const fresh = result.meetings.filter((m) => !existing.some((e) => m.sameClassAs(e)));
       await this.replace([...existing, ...fresh]);
-      return new ImportSummary(fresh.length, result.meetings.length - fresh.length, result.notes);
+      return new ImportSummary(fresh.length, result.meetings.length - fresh.length, result.notes, fresh);
     });
   }
 

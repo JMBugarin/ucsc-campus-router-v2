@@ -38,6 +38,9 @@ import type { ImportSummary } from './schedule-controller';
 import { useStoreChange } from './use-store-change';
 import { WeekList } from './week-list';
 
+/** What an import added, or undefined if the student left it. */
+type Added = readonly Meeting[] | undefined;
+
 const clampDay = (iso: string, { start, end }: Dates) => (iso < start ? start : iso > end ? end : iso);
 
 export function fitsImportMessage(message: string, { width, height, fontScale }: { width: number; height: number; fontScale: number }) {
@@ -73,7 +76,7 @@ export function ScheduleScreen() {
     ));
   };
 
-  const run = (working: string, action: () => Promise<string | ImportSummary>) => store(async () => {
+  const run = (working: string, action: () => Promise<string | ImportSummary>) => store(async (): Promise<Added> => {
     setBusy(working);
     let message: string | ImportSummary;
     try {
@@ -84,11 +87,15 @@ export function ScheduleScreen() {
     } finally {
       setBusy(null);
     }
-    if (typeof message === 'string') say(message);
-    else await result(message);
+    if (typeof message === 'string') {
+      say(message);
+      return;
+    }
+    await result(message);
+    return message.meetings;
   });
 
-  const photo = async (term: Dates | null) => {
+  const photo = async (term: Dates | null): Promise<Added> => {
     const reader = s.pictures;
     if (!reader) return;
     let parsed: ParsedSchedule;
@@ -119,15 +126,16 @@ export function ScheduleScreen() {
     }
     const summary = await open<ImportSummary>((close) => <ImportReview parsed={parsed} term={term} close={close} />);
     if (summary) await result(summary);
+    return summary?.meetings;
   };
 
-  const paste = async (term: Dates) => {
+  const paste = async (term: Dates): Promise<Added> => {
     const text = await alone(() => open<string>((close) => <PasteDialog close={close} />));
     if (text === undefined || text.trim() === '') return;
-    await run('Reading your schedule…', () => s.schedule.importText(text, term));
+    return run('Reading your schedule…', () => s.schedule.importText(text, term));
   };
 
-  const calendar = async (term: Dates) => {
+  const calendar = async (term: Dates): Promise<Added> => {
     let text: string | null;
     try {
       text = (await alone(() => s.pickCalendarText())) ?? null;
@@ -137,10 +145,10 @@ export function ScheduleScreen() {
     }
     if (text === null) return;
     const picked = text;
-    await run('Reading your schedule…', () => s.schedule.importCalendar(picked, term));
+    return run('Reading your schedule…', () => s.schedule.importCalendar(picked, term));
   };
 
-  const byHand = async (way: 'class' | 'event', chosen: Quarter, suggested: boolean) => {
+  const byHand = async (way: 'class' | 'event', chosen: Quarter, suggested: boolean): Promise<Added> => {
     const now = isoDate(pacificTime(s.clock()));
     // The suggestion is for classes. An event is more likely soon.
     const soon = way === 'event' && suggested;
@@ -152,7 +160,7 @@ export function ScheduleScreen() {
       : new ClassDraft({ id: 0, component: 'Lecture', startDate: term?.start, endDate: term?.end });
     const result = await alone(() => open<Edit>((close) => <ClassEditor title={event ? 'Add an event' : 'Add a class'} initial={draft} saveLabel="Add" onceAllowed close={close} />));
     if (result?.kind !== 'save') return;
-    await run(event ? 'Checking the event…' : 'Checking the class…', () => s.schedule.add(result.draft.toMeeting()));
+    return run(event ? 'Checking the event…' : 'Checking the class…', () => s.schedule.add(result.draft.toMeeting()));
   };
 
   const change = async (row: Meeting) => {
@@ -227,25 +235,25 @@ export function ScheduleScreen() {
     const suggested = quarterToAdd(schedules, s.terms, today);
     const choice = await alone(() => open<Addition>((close) => <AddSheet pictures={s.pictures !== null} quarter={to} suggested={suggested} close={close} />));
     if (choice === undefined) return;
-    const before = new Set(valueOf(s.schedule.state) ?? []);
     const term = termOf(choice.quarter, s.terms);
+    let added: Added;
     switch (choice.way) {
       case 'picture':
-        await photo(term);
+        added = await photo(term);
         break;
       case 'paste':
-        await paste(term ?? choice.quarter);
+        added = await paste(term ?? choice.quarter);
         break;
       case 'calendar':
-        await calendar(term ?? choice.quarter);
+        added = await calendar(term ?? choice.quarter);
         break;
       default:
-        await byHand(choice.way, choice.quarter, to === undefined && choice.quarter.name === suggested.name);
+        added = await byHand(choice.way, choice.quarter, to === undefined && choice.quarter.name === suggested.name);
     }
-    const added = (valueOf(s.schedule.state) ?? []).find((m) => !before.has(m));
-    if (added === undefined) return;
+    if (added === undefined || added.length === 0) return;
+    const has = (q: Schedule) => q.meetings.some((m) => added.includes(m));
     const now = schedulesOf(valueOf(s.schedule.state) ?? [], today);
-    const card = now.find((q) => q.name === choice.quarter.name && q.meetings.includes(added)) ?? now.find((q) => q.meetings.includes(added));
+    const card = now.find((q) => q.name === choice.quarter.name && has(q)) ?? now.find((q) => q.meetings.includes(added[0]!));
     if (card !== undefined) openCard(card);
   };
 

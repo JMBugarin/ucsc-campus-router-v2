@@ -99,6 +99,24 @@ it('keeps reading while a class is changed, and opens one review', async () => {
   shows('Check your classes');
 });
 
+it.each(['cancelled', 'saved'])('opens the card of the picture, not that of a class that changed meanwhile (%s)', async (end) => {
+  const { rig, picker } = setup();
+  rig.schedule.stored = [meeting().copyWith({ startDate: '2027-01-04', endDate: '2027-03-12' })];
+  const hold = Promise.withResolvers<RecognizedText>();
+  picker.recognize.mockReturnValue(hold.promise);
+  const { schedulePage } = await openApp(rig, 'week');
+  await addBy('Read a picture');
+  await tap(screen.getAllByRole('button', { name: /^XYZ 10 Lecture, / })[0]!);
+  await fireEvent.changeText(screen.getByLabelText('Title (optional)'), 'Sample Title');
+  await tapText('Save');
+  await tap(screen.getByRole('button', { name: /^Winter 2027, / }));
+  expect(schedulePage.state.open).toBeNull();
+  hold.resolve(page);
+  await settle();
+  await tapText(end === 'saved' ? /^Save \d class/ : 'Cancel');
+  expect(schedulePage.state.open).toBe(end === 'saved' ? 'Fall 2026' : null);
+});
+
 it('opens the library once after a double tap', async () => {
   const { picker, rig } = setup();
   const hold = Promise.withResolvers<string | null>();
