@@ -221,16 +221,35 @@ describe('Drive on the way on foot', () => {
     expect(d.state).toMatchObject({ following: false, busy: false, route: d.state!.options!.drive });
   });
 
-  test.each([false, true])('is not lost while a new way is planned, also after Stop: %s', async (stopped) => {
-    const d = await walking();
-    d.update({ lat: 36.9871, lon: -122.0246, accuracy: 5, heading: null, at: noon + 1000 });
-    expect(d.state).toMatchObject({ busy: true, following: true });
-    if (stopped) d.follow(false);
-    await d.choose('drive', noon + 2000);
-    await done();
-    expect(d.state).toMatchObject({ following: false, busy: false, mode: 'drive', from: { point: { lat: 36.9871 } } });
-    expect(d.state!.route).toBe(d.state!.options!.drive);
-    expect(d.state!.route).toBeDefined();
+  describe.each(['one position', 'two positions', 'after Stop'])('while replanning with %s', (scenario) => {
+    test.each([{ speed: 5, heading: 90 }, { speed: 4, heading: null }])('uses the start at $speed m/s', async ({ speed, heading }) => {
+      const plan = jest.fn(planDrive);
+      const d = new Directions(new MapPrefs({}), plan);
+      d.open(science);
+      d.start(eastside, noon, true);
+      await done();
+      d.follow(true);
+      const first = { lat: 36.9871, lon: -122.0246, accuracy: 7, heading: 90, speed, at: noon + 1000 };
+      d.update(first);
+      expect(d.state).toMatchObject({ busy: true, following: true });
+      const second = { ...first, lat: 36.9872, accuracy: 6, at: noon + 1900 };
+      if (scenario !== 'one position') {
+        d.update(second);
+        expect(d.state?.position).toEqual(second);
+      }
+      if (scenario === 'after Stop') {
+        d.follow(false);
+        expect(d.state?.position).toBeUndefined();
+      }
+      await d.choose('drive', noon + 2000);
+      await done();
+      const { lat, accuracy } = scenario === 'two positions' ? second : first;
+      expect(plan).toHaveBeenCalledTimes(1);
+      expect(plan.mock.calls[0]![0]).toMatchObject({ from: { lat }, accuracy, heading });
+      expect(d.state).toMatchObject({ following: false, busy: false, mode: 'drive', from: { point: { lat }, speed } });
+      expect(d.state!.route).toBe(d.state!.options!.drive);
+      expect(d.state!.route).toBeDefined();
+    });
   });
 });
 
