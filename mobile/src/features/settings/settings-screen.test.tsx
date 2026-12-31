@@ -39,7 +39,7 @@ describe('Settings', () => {
 
   it('says what the daily download of the opening hours sends', async () => {
     await openApp(new TestRig(), 'settings');
-    expect(screen.getByText('Opening hours come once a day from jmbugarin.github.io. Nothing about you is sent.')).toBeOnTheScreen();
+    expect(screen.getByText('Opening hours come once a day from jmbugarin.github.io. It sees your network address, never your location, searches or schedule.')).toBeOnTheScreen();
   });
 
   it('credits the sources of the places on the map in each build', async () => {
