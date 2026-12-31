@@ -122,6 +122,13 @@ class HoursTest(unittest.TestCase):
             with self.subTest(index=index), self.assertRaises(ValueError):
                 announcement(index, TODAY)
         self.assertEqual(announcement(banner + dated, date(2027, 1, 20))['end'], '2027-01-15')
+        visit = banner.replace('</p>', ' Please visit <a href="#special-hours">Dining Special Hours</a> to learn more.</p><a>Home</a> Locations and hours')
+        self.assertEqual(announcement(visit + dated, TODAY)['end'], '2027-01-15')
+        for news in ['Oakes Cafe is closed today through Friday.', 'Oakes Cafe will not serve today.', 'Oakes is unavailable this week.']:
+            for index in [banner.replace('</p>', f' {news}</p>') + dated, f'<h3>Upcoming special hours</h3><p>{news}</p>' + dated,
+                          f'<h3>Winter Break special hours</h3><p>See below. {news}</p>' + dated]:
+                with self.subTest(index=index), self.assertRaises(ValueError):
+                    announcement(index, TODAY)
         expired = '<h2>Fall Break special hours</h2> (November 25, 2026 – November 29, 2026)'
         for undated in ['<h2>Storm special hours</h2>', '<h4>Special hours for the storm</h4>',
                         '<h3>Upcoming special hours</h3>', '<H2>Fall Break special hours</H2>']:
@@ -214,6 +221,15 @@ class HoursTest(unittest.TestCase):
                 self.assertTrue(failed)
                 for key, item in data['places'].items():
                     self.assertEqual('read' in item, item['provider'] in ('UCSC Dining', 'Ivéta'), key)
+
+    def test_a_future_notice_does_not_hide_a_closure_now(self):
+        last, _ = self.run_refresh(Site(), today=date(2027, 1, 11))
+        news = ('<h3>Upcoming special hours</h3><p>Oakes Cafe is closed today through Friday.</p>'
+                '<h3>Spring Break special hours</h3> (March 20, 2027 – March 28, 2027)')
+        data, failed = self.run_refresh(Site(index=Site().page(DINING)[1] + news), last)
+        self.assertTrue(failed)
+        self.assertEqual(data['places']['oakes-caf-n2187585342']['read'], '2027-01-11')
+        self.assertNotEqual((data['places']['oakes-caf-n2187585342'].get('notice') or {}).get('name'), 'spring break')
 
     def test_nothing_readable_keeps_the_file(self):
         with tempfile.TemporaryDirectory() as folder:
