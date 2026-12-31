@@ -351,7 +351,8 @@ test('a late start and a stationary fix both keep the midnight warning', async (
   for (const delay of [0, 30_000]) {
     let now = leave + delay;
     const said: string[] = [];
-    const search = jest.fn<ReturnType<PlanDrive>, Parameters<PlanDrive>>(function* () { return plan; });
+    const stale: PlanDrive = function* () { return { kind: 'ready', routes: [on], noneAllowed: false }; };
+    const search = jest.fn(delay ? stale : planDrive);
     const driving = new Driving(new MapPrefs({}), search, { say: (text) => said.push(text), hush: jest.fn() }, rules, () => now);
     driving.begin({ label: '', point: new GeoPoint(door.lat, door.lon) }, on);
     if (delay) expect(said.join()).not.toMatch(/park at/i);
@@ -364,8 +365,15 @@ test('a late start and a stationary fix both keep the midnight warning', async (
     expect(search).toHaveBeenCalledTimes(1);
     expect(search.mock.calls[0]![0].leave).toBeGreaterThan(leave);
     expect(said.filter((text) => text.includes('No parking at night'))).toHaveLength(1);
-    expect(said.at(-1)).toBe('No other lot fits your permit or stay.');
-    expect(driving.state!.route.allowed).toBe(false);
+    if (delay) {
+      expect(said.at(-1)).toBe('No other lot fits your permit or stay.');
+      expect(driving.state!.route.allowed).toBe(false);
+    } else {
+      const chosen = driving.state!.route;
+      expect(chosen.lot.id).not.toBe(on.lot.id);
+      expect(rules(chosen.lot, driving.state!.parked).allowed).toBe(true);
+      expect(said.at(-1)).toContain('New route to ' + chosen.lot.name);
+    }
   }
 });
 
