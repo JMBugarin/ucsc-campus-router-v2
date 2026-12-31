@@ -176,7 +176,7 @@ export function ScheduleScreen() {
     const draft = event
       ? new ClassDraft({ id: 0, component: eventType, once: true, startDate: soon ? now : clampDay(now, term ?? quarter), endDate: (term ?? quarter).end })
       : new ClassDraft({ id: 0, component: 'Lecture', startDate: term?.start, endDate: term?.end });
-    const result = await alone(() => open<Edit>((close) => <ClassEditor title={event ? 'Add an event' : 'Add a class'} initial={draft} saveLabel="Add" onceAllowed close={close} />));
+    const result = await alone(() => open<Edit>((close) => <ClassEditor title={event ? 'Add an event' : 'Add a class'} initial={draft} saveLabel="Add" onceAllowed others={meetings} close={close} />));
     if (result?.kind !== 'save') return;
     return run(event ? 'Checking the event…' : 'Checking the class…', () => s.schedule.add(result.draft.toMeeting()));
   };
@@ -186,7 +186,7 @@ export function ScheduleScreen() {
     const meeting = await s.schedule.asSaved(row);
     if (meeting === null || !navigation.isFocused()) return;
     const result = await open<Edit>((close) => (
-      <ClassEditor title={meeting.isEvent ? 'Edit event' : 'Edit class'} initial={ClassDraft.fromMeeting(meeting)} saveLabel="Save" removeLabel={meeting.isEvent ? 'Delete event' : 'Delete class'} saved onceAllowed close={close} />
+      <ClassEditor title={meeting.isEvent ? 'Edit event' : 'Edit class'} initial={ClassDraft.fromMeeting(meeting)} saveLabel="Save" removeLabel={meeting.isEvent ? 'Delete event' : 'Delete class'} saved onceAllowed others={meetings.filter((m) => m !== row && m !== meeting)} close={close} />
     ));
     if (result === undefined) return;
     // An Undo from before looks for the class as it was.

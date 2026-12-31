@@ -95,7 +95,7 @@ function Review({ parsed, term, close, backRef }: Props & { backRef: React.RefOb
     });
   };
   const edit = async (draft: ClassDraft) => {
-    const result = await alone(() => open<Edit>((done) => <ClassEditor title="Edit class" initial={draft} saveLabel="Done" removeLabel="Remove" check={check} close={done} />));
+    const result = await alone(() => open<Edit>((done) => <ClassEditor title="Edit class" initial={draft} saveLabel="Done" removeLabel="Remove" others={drafts.filter((d) => d.id !== draft.id)} check={check} close={done} />));
     if (!result) return;
     if (result.kind === 'remove') return remove(draft);
     if (result.draft.startDate !== dates?.start || result.draft.endDate !== dates?.end) setUndated((ids) => { const next = new Set(ids); next.delete(draft.id); return next; });

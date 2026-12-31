@@ -1,6 +1,8 @@
 import { asListOrNull, asMap, asString, asStringOrNull, stringList, type JsonMap } from '../dart/json';
 import { compareStr, dartSort } from '../dart/sort';
 
+import type { AcademicCalendar } from './academic-calendar';
+
 /** One academic term: its first and last day of instruction and the no-class days inside it. */
 export type Term = { readonly name: string; readonly start: string; readonly end: string; readonly holidays: readonly string[] };
 
@@ -34,6 +36,12 @@ export function termFor(terms: readonly Term[], iso: string): Term | null {
   return terms.at(-1)!;
 }
 
-export function holidaysOf(terms: readonly Term[]): Set<string> {
-  return new Set(terms.flatMap((t) => t.holidays));
+/** The days without classes: those of the quarters, and the registrar's holidays, which go on through the summer. */
+export function holidaysOf(terms: readonly Term[], { dates }: AcademicCalendar): Set<string> {
+  const days = new Set(terms.flatMap((t) => t.holidays));
+  for (const { kind, start, end } of dates) {
+    if (kind !== 'holiday') continue;
+    for (let ms = Date.parse(start); ms <= Date.parse(end); ms += 86_400_000) days.add(new Date(ms).toISOString().slice(0, 10));
+  }
+  return days;
 }

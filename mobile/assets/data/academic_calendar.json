@@ -54,7 +54,7 @@
   },
   {
    "kind": "enrollment",
-   "name": "Winter enrollment, second pass",
+   "name": "Winter enrollment, second pass starts",
    "start": "2026-11-20",
    "end": "2026-11-30",
    "note": "Priority, graduates and seniors Nov 20, juniors Nov 23, sophomores Nov 24, first-years Nov 30"
@@ -100,6 +100,12 @@
    "kind": "holiday",
    "name": "Campus closed",
    "start": "2026-12-24",
+   "end": "2027-01-03"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Winter enrollment, second pass ends",
+   "start": "2027-01-03",
    "end": "2027-01-03"
   },
   {
@@ -156,7 +162,7 @@
   },
   {
    "kind": "enrollment",
-   "name": "Spring enrollment, second pass",
+   "name": "Spring enrollment, second pass starts",
    "start": "2027-03-04",
    "end": "2027-03-09",
    "note": "Priority, graduates and seniors Mar 4, juniors Mar 5, sophomores Mar 8, first-years Mar 9"
@@ -196,6 +202,12 @@
    "name": "Farmworkers Day",
    "start": "2027-03-26",
    "end": "2027-03-26"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Spring enrollment, second pass ends",
+   "start": "2027-03-28",
+   "end": "2027-03-28"
   },
   {
    "kind": "classes",
@@ -243,10 +255,10 @@
   },
   {
    "kind": "enrollment",
-   "name": "Fall enrollment, second pass",
+   "name": "Fall enrollment, second pass starts",
    "start": "2027-05-24",
    "end": "2027-05-26",
-   "note": "Priority, graduates and seniors May 24, juniors May 25, sophomores and first-years May 26"
+   "note": "Priority, graduates and seniors May 24, juniors May 25, sophomores and first-years May 26. Open until a pause in August"
   },
   {
    "kind": "deadline",

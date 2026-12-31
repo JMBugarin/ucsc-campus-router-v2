@@ -5,7 +5,7 @@ import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 import { bundledCalendar, datesIn } from '@/lib/campus/academic-calendar';
 
-import { finalOf, finalsOf } from './finals';
+import { examsOf, finalOf, finalsOf } from './finals';
 import { cleanMeeting } from './import/clean';
 import { eventType, Meeting } from './meeting';
 
@@ -60,14 +60,43 @@ describe('the exam of a class', () => {
     ['a summer class', winter([0], '09:20').copyWith({ startDate: '2027-06-21', endDate: '2027-07-23' })],
   ])('there is none for %s', (_, m) => expect(at(m)).toBeNull());
 
-  it('is one for each course, by the class with the most days', () => {
-    const exams = [...finalsOf([winter([4], '13:20'), winter([0, 2], '09:20'), winter([1], '09:50', 'Lecture', 'ART 20')], calendar).keys()];
+  it.each([
+    ['Fall 2026', '2026-12-04', '17:20'],
+    ['Winter 2027', '2027-03-12', '19:10'],
+  ])('an evening lecture on Friday has none in %s', (_, endDate, start) => {
+    const m = (days: number[]) => winter(days, start).copyWith({ startDate: endDate < '2027' ? '2026-09-24' : '2027-01-04', endDate });
+    expect(at(m([4]))).toBeNull();
+    expect(at(m([0, 2, 4]))).toBeNull();
+    expect(at(m([0, 2]))).not.toBeNull();
+  });
+
+  it('needs a lecture by the last day of classes', () => {
+    const on = (startDate: string, endDate: string) => at(winter([4], '08:00').copyWith({ startDate, endDate }));
+    expect(on('2026-12-11', '2026-12-11')).toBeNull();
+    expect(on('2026-12-05', '2026-12-11')).toBeNull();
+    expect(on('2026-12-04', '2026-12-11')).toBe('2026-12-07 16:00 19:00');
+  });
+
+  it('is unknown for a course with lectures that lead to different exams', () => {
+    const split = [winter([4], '13:20'), winter([0, 2], '09:20', 'Lecture', 'cse  101')];
+    expect([...examsOf(split, calendar).values()]).toEqual([null, null]);
+    expect(finalsOf(split, calendar).size).toBe(0);
+    expect(finalsOf([winter([0], '09:20'), winter([2], '09:20')], calendar).size).toBe(1);
+    expect(finalsOf([winter([0], '09:20'), winter([2], '09:20').copyWith({ noFinal: true })], calendar).size).toBe(0);
+  });
+
+  it('is one for each course', () => {
+    const exams = [...finalsOf([winter([0, 2], '09:20'), winter([1], '09:50', 'Lecture', 'ART 20')], calendar).keys()];
     expect(exams.map((m) => `${m.label} ${m.startDate} ${m.start} ${m.location}`)).toEqual(['CSE 101 Final exam 2027-03-15 12:00 Kresge Acad 3201', 'ART 20 Final exam 2027-03-18 12:00 Kresge Acad 3201']);
   });
 
   it('gives way to one that the student entered, and to no final', () => {
-    const own = meeting({ course: 'CSE 101 final', component: eventType, days: [] }).copyWith({ startDate: '2027-03-17', endDate: '2027-03-17' });
-    expect(finalsOf([winter([0], '09:20'), own], calendar).size).toBe(0);
+    const left = (course: string, day = '2027-03-17', component = eventType) =>
+      finalsOf([winter([0], '09:20'), meeting({ course, component, days: [] }).copyWith({ startDate: day, endDate: day })], calendar).size;
+    for (const name of ['CSE 101 final', 'cse 101  Final Exam', 'CSE 101 exam']) expect(left(name)).toBe(0);
+    expect(left('CSE 101', '2027-03-17', 'Final')).toBe(0);
+    for (const name of ['CSE 1010 final', 'CSE 101L final', 'CSE 101 exam review', 'CSE 101 final project', 'Final']) expect(left(name)).toBe(1);
+    expect(left('CSE 101 exam', '2027-03-05')).toBe(1);
     expect(finalsOf([winter([0], '09:20').copyWith({ noFinal: true })], calendar).size).toBe(0);
   });
 
@@ -90,6 +119,25 @@ describe('on the Schedule page', () => {
     await fireEvent.press(screen.getByRole('switch', { name: /^Final exam, Thu, Dec 10, 4:00 PM–7:00 PM, usually in the same room/ }));
     await tapText('Save');
     expect(rig.schedule.stored).toEqual([meeting().copyWith({ noFinal: true })]);
+    expect(screen.queryByText('XYZ 10 Final exam')).toBeNull();
+  });
+
+  it('the form says when lectures at different times leave the final open', async () => {
+    const friday = meeting({ days: [4], start: '13:20', end: '14:25' });
+    await openApp(new TestRig({ stored: [meeting({ days: [0, 2] }), friday], now: mondayNoon }), 'week');
+    expect(screen.queryByText('XYZ 10 Final exam')).toBeNull();
+    await tap(screen.getByLabelText(/^XYZ 10 Lecture, Friday/));
+    expect(screen.queryByRole('switch', { name: /^Final exam/ })).toBeNull();
+    expect(screen.getByText(/can’t tell when its final is/)).toBeOnTheScreen();
+  });
+
+  it('either of two lectures at one time turns the final off', async () => {
+    const rig = new TestRig({ stored: [meeting({ days: [0] }), meeting({ days: [2] })], now: mondayNoon });
+    await openApp(rig, 'week');
+    expect(screen.getAllByText('XYZ 10 Final exam')).toHaveLength(1);
+    await tap(screen.getByLabelText(/^XYZ 10 Lecture, Wednesday/));
+    await fireEvent.press(screen.getByRole('switch', { name: /^Final exam/ }));
+    await tapText('Save');
     expect(screen.queryByText('XYZ 10 Final exam')).toBeNull();
   });
 

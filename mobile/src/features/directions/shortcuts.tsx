@@ -31,7 +31,7 @@ export function Shortcuts() {
     show(fontScale > 1.5 ? 'full' : 'half');
   };
   const home = s.housing().byId(useStore(s.home));
-  const next = planDay({ meetings: withFinals(valueOf(useStore(s.schedule)) ?? [], s.academic), now: useStore(s.now), holidays: holidaysOf(s.terms) }).next;
+  const next = planDay({ meetings: withFinals(valueOf(useStore(s.schedule)) ?? [], s.academic), now: useStore(s.now), holidays: holidaysOf(s.terms, s.academic) }).next;
   const homeButton = home
     ? <OutlinedButton icon="home" label="Home" onPress={() => open({ label: home.name, point: home.point })} />
     : <OutlinedButton icon="home" label="Set home" onPress={chooseHome} />;

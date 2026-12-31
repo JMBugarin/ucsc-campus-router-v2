@@ -25,6 +25,9 @@ const minutesOf = (hhmm: string) => {
   return h! * 60 + m!;
 };
 
+/** Shorter blocks, in minutes, could not be read or tapped. */
+const shortest = 20;
+
 export type Block = { readonly meeting: Meeting; readonly start: number; readonly end: number; readonly lane: number; readonly lanes: number };
 
 /** Where the [meetings] of one day go, sorted by start. Those that overlap share the width. Times are minutes of the day. */
@@ -39,13 +42,12 @@ export function blocksOf(meetings: readonly Meeting[]): Block[] {
   };
   for (const meeting of meetings) {
     const start = minutesOf(meeting.start);
-    // Shorter ones could not be read or tapped.
-    const end = Math.max(minutesOf(meeting.end), start + 20);
+    const until = Math.max(minutesOf(meeting.end), start + shortest);
     if (ends.every((e) => e <= start)) finish();
     const free = ends.findIndex((e) => e <= start);
     const lane = free < 0 ? ends.length : free;
-    ends[lane] = end;
-    group.push({ meeting, start, end, lane });
+    ends[lane] = until;
+    group.push({ meeting, start, end: minutesOf(meeting.end), lane });
   }
   finish();
   return blocks;
@@ -71,13 +73,13 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
     s.viewedDay.show(day.isBefore(first) ? first : day.isAfter(last) ? last : day);
   };
 
-  const holidays = holidaysOf(s.terms);
+  const holidays = holidaysOf(s.terms, s.academic);
   const week = Array.from({ length: 7 }, (_, i) => {
     const day = later(sunday, i);
     return { day, blocks: blocksOf(occurrences(meetings, day, holidays).map((o) => o.meeting)) };
   });
   const all = week.flatMap(({ blocks }) => blocks);
-  const next = all.length === 0 ? nextOccurrence(meetings, now, holidays) : null;
+  const next = all.length === 0 ? nextOccurrence(meetings, sunday, holidays) : null;
 
   const scale = Math.min(fontScale, largest);
   const hour = 78 * scale;
@@ -146,7 +148,8 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
                     {hours.map((h) => <View key={h} style={[styles.rule, { top: (h - from) * hour, backgroundColor: c.separator }]} />)}
                     {blocks.map(({ meeting, start, end, lane, lanes }, i) => {
                       const color = colors[courses.indexOf(meeting.course) % colors.length]!;
-                      const height = y(end) - y(start) - 2;
+                      const height = y(from * 60 + Math.max(end - start, shortest)) - 2;
+                      const top = Math.min(y(start) + 1, y(to * 60) - height - 1);
                       const time = clockFromHhmm(meeting.start).replace(/ [AP]M$/, '');
                       return (
                         <Pressable
@@ -157,7 +160,7 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
                           onPress={() => onPress(meeting)}
                           style={({ pressed }) => [
                             styles.block,
-                            { top: y(start) + 1, height, left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%`, borderColor: color, backgroundColor: withAlpha(color, pressed ? 0.4 : 0.22) },
+                            { top, height, left: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%`, borderColor: color, backgroundColor: withAlpha(color, pressed ? 0.4 : 0.22) },
                           ]}>
                           <Text maxFontSizeMultiplier={largest} numberOfLines={Math.max(1, Math.floor((height - 2) / line))} style={type.caption}>
                             <Text style={[type.caption, styles.bold]}>{meeting.course || '(untitled)'}</Text>

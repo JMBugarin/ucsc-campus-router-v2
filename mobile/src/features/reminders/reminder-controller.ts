@@ -81,7 +81,7 @@ export class ReminderController extends Store<AsyncValue<string | null>> {
         planReminders({
           meetings: withFinals(meetings, this.academic),
           now,
-          holidays: holidaysOf(this.terms),
+          holidays: holidaysOf(this.terms, this.academic),
           leadMinutes: settings.remindLeadMinutes,
           sent: new Set(this.sync.firedKeys(now)),
         }),

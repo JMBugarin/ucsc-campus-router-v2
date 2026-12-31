@@ -100,5 +100,31 @@ it('puts overlapping classes beside each other, and one after them on the full w
   const at = (start: string, end: string) => meeting({ start, end });
   const place = blocksOf([at('09:00', '11:00'), at('10:00', '10:30'), at('10:30', '12:00'), at('12:00', '13:00'), at('13:00', '13:05')]);
   expect(place.map(({ lane, lanes }) => [lane, lanes])).toEqual([[0, 2], [1, 2], [1, 2], [0, 1], [0, 1]]);
-  expect(place.at(-1)).toMatchObject({ start: 780, end: 800 });
+  expect(place.at(-1)).toMatchObject({ start: 780, end: 785 });
+  expect(blocksOf([at('13:00', '13:05'), at('13:10', '14:00')]).map((b) => b.lane)).toEqual([0, 1]);
+});
+
+it('ends at midnight for an event just before it', async () => {
+  const late = once('Late', '2026-10-12').copyWith({ start: '23:50', end: '23:55' });
+  await openApp(new TestRig({ stored: [late], now: mondayNoon, prefs: calendar }), 'week');
+  const texts = (label: string) => screen.queryAllByText(label, { includeHiddenElements: true });
+  expect([texts('11 PM').length, texts('12 AM').length, texts('1 AM').length]).toEqual([1, 1, 0]);
+});
+
+it('leaves out summer holidays, and keeps events on them', async () => {
+  const summer = meeting({ days: [0] }).copyWith({ startDate: '2027-06-21', endDate: '2027-07-23' });
+  const event = meeting({ course: 'Practice', component: eventType, days: [0], location: '' }).copyWith({ startDate: '2027-06-21', endDate: '2027-07-23' });
+  await openApp(new TestRig({ stored: [summer, event], now: Date.UTC(2027, 6, 6, 19), prefs: calendar }), 'week');
+  expect(labels()).toEqual(['Practice, Mon, Jul 5, 2:40 PM–3:45 PM']);
+  expect(screen.getByLabelText('Mon, Jul 5, Holiday')).toBeOnTheScreen();
+});
+
+it('leads on from an empty week, never back', async () => {
+  const winter = meeting({ course: 'ART 20' }).copyWith({ startDate: '2027-01-04', endDate: '2027-03-12' });
+  await openApp(new TestRig({ stored: [meeting(), winter], now: Date.UTC(2026, 11, 1, 20), prefs: calendar }), 'week');
+  await tapLabel('Next week');
+  await tapLabel('Next week');
+  expect(screen.getByText('No classes this week.')).toBeOnTheScreen();
+  expect(screen.queryByText(/^Go to/)).toBeNull();
+  expect(screen.getByText('Back to this week')).toBeOnTheScreen();
 });

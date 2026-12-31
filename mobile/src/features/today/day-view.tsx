@@ -34,7 +34,7 @@ export function DayView({ meetings }: { meetings: readonly Meeting[] }) {
   const s = useServices();
   const viewDay = useStore(s.viewedDay);
   const now = useStore(s.now);
-  const plan = planDay({ meetings, now, holidays: holidaysOf(s.terms), viewDay });
+  const plan = planDay({ meetings, now, holidays: holidaysOf(s.terms, s.academic), viewDay });
   const viewing = !plan.isToday;
   const here = pacificTime(now);
   const roleOf = (occurrence: Occurrence): ClassRole => {
