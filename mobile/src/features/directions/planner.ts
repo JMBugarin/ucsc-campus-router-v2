@@ -1,8 +1,10 @@
 import { GeoPoint } from '@/lib/campus/geo';
 import { distanceToLine, metres, replan, worthKeeping, type Fix } from '../../../../web/src/state/tracking';
 import type { Prefs } from '@/lib/storage/prefs';
+import type { DriveRoute } from '../../../../web/src/routing/drive-types';
 import type { Planner, Options, Route } from '../../../../web/src/routing/itinerary';
 import { Store } from '@/lib/store';
+import type { PlanDrive } from '@/features/driving/drives';
 import type { WalkTarget } from './directions';
 
 export function loadPlanner(): Planner {
@@ -16,18 +18,18 @@ export function loadPlanner(): Planner {
 
 let plan: Planner | undefined;
 const endpoint = ({ label, point }: WalkTarget) => ({ name: label, lat: point.lat, lon: point.lon });
-export type Mode = keyof Pick<Options, 'walk' | 'bus'>;
-export const modes: readonly Mode[] = ['walk', 'bus'];
+export type Mode = keyof Pick<Options, 'walk' | 'bus' | 'drive'>;
+export const modes: readonly Mode[] = ['walk', 'bus', 'drive'];
 const key = 'directions_mode';
 /** A bus takes other roads for a while. A new plan would start from the road and lose the ride. */
 const rideOffMetres = 150;
 const rideOffMs = 20_000;
 
+const near = ({ walk }: Options) => walk !== undefined && walk.arrive - walk.leave < 300_000;
+
 export function initialMode(preferred: Mode, options: Options): Mode {
-  const { walk } = options;
-  if (walk && walk.arrive - walk.leave < 300_000) return 'walk';
-  if (options[preferred]) return preferred;
-  return walk || !options.bus ? 'walk' : 'bus';
+  if (near(options)) return 'walk';
+  return [preferred, ...modes].find((mode) => options[mode]) ?? 'walk';
 }
 /** [rough] is a position that can be some hundred metres off. */
 export type Start = WalkTarget & { rough?: boolean };
@@ -38,6 +40,8 @@ type Session = {
   choosing?: boolean;
   options?: Options;
   busy?: boolean;
+  /** The roads did not load. */
+  driveFailed?: boolean;
   mode: Mode;
   /** The student's own choice, which stays until the page closes. */
   picked?: Mode;
@@ -56,13 +60,20 @@ type Session = {
 
 export class Directions extends Store<Session | null> {
   private timer?: ReturnType<typeof setTimeout>;
+  /** Goes up with each plan and when one is no longer needed, so that a file that loads late counts for nothing. */
+  private turn = 0;
 
-  constructor(private readonly prefs: Prefs) {
+  constructor(private readonly prefs: Prefs, private readonly planDrive?: PlanDrive) {
     super(null);
   }
 
-  close() {
+  private stop() {
+    this.turn++;
     clearTimeout(this.timer);
+  }
+
+  close() {
+    this.stop();
     this.state = null;
   }
 
@@ -77,7 +88,7 @@ export class Directions extends Store<Session | null> {
 
   changeStart() {
     if (!this.state) return;
-    clearTimeout(this.timer);
+    this.stop();
     const { to, picked } = this.state;
     this.state = { to, picked, mode: picked ?? this.saved(), choosing: true };
   }
@@ -89,9 +100,32 @@ export class Directions extends Store<Session | null> {
     return again && options[mode] ? mode : initialMode(this.saved(), options);
   }
 
-  async choose(mode: Mode) {
-    if (this.state) this.state = { ...this.state, mode, picked: mode, step: 0, awaySince: undefined, route: this.state.options?.[mode] };
+  /** The roads load only for somebody who drives, or who has no other way. */
+  private drives(options: Options): boolean {
+    const { picked } = this.state!;
+    if (picked === 'drive') return true;
+    return !near(options) && ((picked ?? this.saved()) === 'drive' || (!options.walk && !options.bus));
+  }
+
+  /** [at] is when a drive would leave that has no plan yet. */
+  async choose(mode: Mode, at?: number) {
+    if (this.state) {
+      const { options, from, busy } = this.state;
+      this.state = { ...this.state, mode, picked: mode, step: 0, awaySince: undefined, route: options?.[mode] };
+      if (mode === 'drive' && at !== undefined && options && from && !busy && !options.drives) this.run(this.withDrive(options, from, at));
+    }
     await this.prefs.setString(key, mode);
+  }
+
+  chooseLot(drive: DriveRoute) {
+    if (this.state?.options) this.state = { ...this.state, options: { ...this.state.options, drive }, route: drive };
+  }
+
+  /** The walk from the parked car. The way that the student chose for the next trip stays. */
+  walkOn(to: WalkTarget, car: Fix) {
+    this.stop();
+    this.state = { to, mode: 'walk', picked: 'walk' };
+    this.start({ label: 'Your car', point: new GeoPoint(car.lat, car.lon) }, car.at, true, car);
   }
 
   follow(following: boolean, lost = false) {
@@ -125,7 +159,7 @@ export class Directions extends Store<Session | null> {
     // A bus can pass the door before it stops.
     const passing = riding && step < steps.length - 1 && metres(fix, { lat, lon }) > 40;
     if (!passing && fix.accuracy <= 50 && metres(fix, s.to.point) <= Math.max(20, Math.min(40, fix.accuracy))) {
-      clearTimeout(this.timer);
+      this.stop();
       this.state = { to: s.to, mode: s.mode, arrived: true };
       return;
     }
@@ -142,18 +176,43 @@ export class Directions extends Store<Session | null> {
 
   start(from: Start, at: number, live = false, reroute?: Fix) {
     if (!this.state) return;
-    clearTimeout(this.timer);
     const work = (plan ??= loadPlanner())(endpoint(from), endpoint(this.state.to), at);
-    this.state = { to: this.state.to, from, mode: this.state.mode, picked: this.state.picked, busy: true, live,
+    this.state = { to: this.state.to, from, mode: this.state.mode, picked: this.state.picked, live,
       following: !!reroute, position: reroute, route: reroute ? this.state.route : undefined };
+    this.run(reroute ? work : this.withDrive(work, from, at), reroute);
+  }
+
+  /** Adds the drive to the other ways, where it is wanted. */
+  private *withDrive(others: Options | ReturnType<Planner>, from: Start, at: number): Generator<Options | Promise<unknown> | undefined, Options> {
+    const options = 'next' in others ? yield* others : others;
+    if (!this.planDrive || !this.drives(options)) return options;
+    yield options;
+    const { to } = this.state!;
+    try {
+      const drives = yield* this.planDrive({ from: endpoint(from), to: endpoint(to), leave: at, until: to.until });
+      return { ...options, drives, drive: drives.kind === 'ready' ? drives.routes[0] : undefined };
+    } catch {
+      this.state = { ...this.state!, driveFailed: true };
+      return options;
+    }
+  }
+
+  private run(work: Generator<Options | Promise<unknown> | undefined, Options>, reroute?: Fix) {
+    this.stop();
+    const { turn } = this;
+    this.state = { ...this.state!, busy: true, driveFailed: false };
     const run = () => {
       const until = performance.now() + 6;
-      while (this.state) {
-        const { value: options, done } = work.next();
-        if (options && (done || !reroute)) {
-          const mode = done ? this.modeFor(options, !!reroute) : this.state.mode;
-          this.state = { ...this.state, options, mode, busy: !done, route: options[mode], step: 0, awaySince: undefined,
-            following: !!this.state.following && !!options[mode] };
+      while (this.state && turn === this.turn) {
+        const { value, done } = work.next();
+        if (value && 'then' in value) {
+          void value.then(run, run);
+          return;
+        }
+        if (value && (done || !reroute)) {
+          const mode = done ? this.modeFor(value, !!reroute) : this.state.mode;
+          this.state = { ...this.state, options: value, mode, busy: !done, route: value[mode], step: 0, awaySince: undefined,
+            following: !!this.state.following && !!value[mode] };
         }
         if (done) return;
         if (performance.now() >= until) {

@@ -1,21 +1,14 @@
-import { campusPlaces } from '@/features/map/campus-places';
-
 import type { DrivePlan, DrivePlanner, DriveRequest, ParkingSource } from '../../../../web/src/routing/drive-types';
 import { roadFile, roadIndex } from './road-files';
 
-/** The lots of the map without their rules, for a build without the parking data. */
-export const unknownParking: ParkingSource = {
-  lots: () => campusPlaces.filter((p) => p.kind === 'parking').map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lon })),
-  parkingAt: () => ({ kind: 'unknown', label: 'Check the sign' }),
-  canPark: () => false,
-};
-
 export type PlanDrive = (request: Omit<DriveRequest, 'permit'>) => Generator<Promise<unknown> | undefined, DrivePlan>;
 
-/** Plans drives with this person's [permit]. The roads load with the first one. */
+/** Plans drives with this person's [permit]. The roads load with the first one, and a new plan ends the one before. */
 export function drivesWith(parking: ParkingSource, permit: () => string | null): PlanDrive {
   let planner: DrivePlanner | undefined;
-  return (request) => {
+  let latest = 0;
+  return function* (request) {
+    const mine = ++latest;
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- the router uses the web project’s compiler settings
     planner ??= require('../../../../web/src/routing/drive').createDrivePlanner(
       {
@@ -26,7 +19,14 @@ export function drivesWith(parking: ParkingSource, permit: () => string | null):
       },
       parking,
     ) as DrivePlanner;
-    return planner({ ...request, permit: permit() });
+    const work = planner({ ...request, permit: permit() });
+    for (;;) {
+      // Both would write on the same roads.
+      if (mine !== latest) throw new Error('A new plan began');
+      const { value, done } = work.next();
+      if (done) return value;
+      yield value;
+    }
   };
 }
 

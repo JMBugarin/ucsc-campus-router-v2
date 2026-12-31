@@ -1,9 +1,10 @@
 import type { DriveFiles, DrivePlan, DrivePlanner, DriveRoute, Lot, ParkingSource, SpeedFactor } from './drive-types'
+import { driveDistance } from './distances'
 import { buildGraph, type Graph } from './graph'
 import { steps as walkSteps } from './phone'
 import { planRoute, walkSeconds } from './plan'
 import { FREEWAY, PRIVATE, addRoads, drives, emptyRoads, inArea, linkRoads, roadsNear, snap, tilesNear, type RoadSpot, type Roads } from './roads'
-import { driveDistance, driveSteps } from './turns'
+import { driveSteps } from './turns'
 
 /** From the lot's entrance to standing beside a parked car. */
 export const PARK_MS = 4 * 60_000
@@ -107,11 +108,12 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
       const plan = planRoute(graph, { id: 'lot', name: lot.name, lat: lot.lat, lon: lot.lng }, { ...to, id: 'to' })
       yield
       const onFoot = 'error' in plan ? [{ text: 'Walk to ' + to.name, line: [[lot.lng, lot.lat], [to.lon, to.lat]] as [number, number][] }] : walkSteps(plan, to.name)
+      const walkS = 'error' in plan ? walk : plan.seconds
       const turns = driveSteps(r, drive, lot.name)
       yield
       routes.push({
-        lot, parking: rule, allowed, parked, drive: turns, walk: onFoot, metres: drive.metres, leave,
-        arrive: begin + Math.round(('error' in plan ? walk : plan.seconds) * 1000),
+        lot, parking: rule, allowed, parked, drive: turns, walk: onFoot, walkSeconds: walkS, metres: drive.metres, leave,
+        arrive: begin + Math.round(walkS * 1000),
         steps: [
           ...turns.map((s) => ({ text: s.turn === 'arrive' ? s.text : `${s.text} · ${driveDistance(s.metres)}`, line: s.line, color: DRIVE_COLOR })),
           ...onFoot,

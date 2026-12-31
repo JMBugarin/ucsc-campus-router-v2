@@ -7,6 +7,8 @@ import { GlassSurface } from '@/components/glass';
 import { usePanel } from '@/components/panel';
 import { panelLayout } from '@/components/panel-layout';
 import { Shortcuts, useFloatingShortcuts } from '@/features/directions/shortcuts';
+import { DriveWatch } from '@/features/driving/drive-watch';
+import { TurnBanner, useFloatingBanner } from '@/features/driving/turn-banner';
 import { useSelectTab } from '@/features/navigation/tabs';
 import { placeFor, type Place } from '@/features/search/place';
 import { dayPlanOf } from '@/features/today/today-controller';
@@ -52,6 +54,8 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
   const window = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const session = useStore(s.directions);
+  const drive = useStore(s.driving);
+  const banner = useFloatingBanner();
   const floating = useFloatingShortcuts();
   const place = useStore(s.focusedPlace);
   const { text, category } = useStore(s.mapSearch);
@@ -67,6 +71,8 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
   const covered = !layout.side && detent === 'full';
 
   const open = (chosen: Place) => {
+    // A tap on the map does not end a drive.
+    if (marks === 'place' && drive) return;
     s.directions.close();
     Keyboard.dismiss();
     // A marker of the category that the Map page lists is a place of that list.
@@ -81,8 +87,8 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
       importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
       <CampusMap
         page={[page, text, category, day && isoDate(day)].join()}
-        route={marks === 'place' ? session?.route : undefined}
-        position={marks === 'place' ? session?.position : undefined}
+        route={marks === 'place' ? (drive ?? session)?.route : undefined}
+        position={marks === 'place' ? (drive ? drive.car : session?.position) : undefined}
         selected={marks === 'place' ? place : null}
         classPins={marks === 'classes' ? classPins : []}
         category={marks === 'place' ? category : null}
@@ -95,7 +101,13 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
         }}>
         <MapCredit />
       </CampusMap>
-      {floating && marks === 'place' && !session && !place && !text.trim() && !category && (
+      <DriveWatch />
+      {drive && banner && marks === 'place' && (
+        <GlassSurface strong style={{ position: 'absolute', top, left: safe.left + space.sm, right: safe.right + 72 }} contentStyle={styles.banner}>
+          <TurnBanner drive={drive} />
+        </GlassSurface>
+      )}
+      {floating && marks === 'place' && !session && !drive && !place && !text.trim() && !category && (
         <GlassSurface style={{ position: 'absolute', top, left: safe.left + space.sm, maxWidth: window.width - safe.left - safe.right - 84 }} contentStyle={styles.shortcuts}>
           <Shortcuts />
         </GlassSurface>
@@ -113,5 +125,6 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
 
 const styles = StyleSheet.create({
   shortcuts: { paddingHorizontal: space.xs },
+  banner: { padding: space.sm },
   veil: { position: 'absolute', top: 0, left: 0, right: 0 },
 });

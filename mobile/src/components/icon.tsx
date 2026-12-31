@@ -44,6 +44,16 @@ export const iconPaths = {
   sync: 'M20 11a8 8 0 0 0-14.3-4M4 13a8 8 0 0 0 14.3 4M5.5 3.5V7H9M18.5 20.5V17H15',
   wait: 'M7 3.5h10M7 20.5h10M8 3.5v4l4 4.5 4-4.5v-4M8 20.5v-4l4-4.5 4 4.5v4',
   down: 'M6 9l6 6 6-6',
+  car: 'M4 16.5v-4l2-5.5h12l2 5.5v4zM4 12.5h16M6.5 16.5V19M17.5 16.5V19M7.5 14.5h.01M16.5 14.5h.01',
+  sound: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11',
+  soundOff: 'M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5',
+  straight: 'M12 20V4M7 9l5-5 5 5',
+  left: 'M18 20v-7a4 4 0 0 0-4-4H5M9.5 4.5L5 9l4.5 4.5',
+  right: 'M6 20v-7a4 4 0 0 1 4-4h9M14.5 4.5L19 9l-4.5 4.5',
+  slightLeft: 'M16 20v-6.5L7 5M7 11.5V5h6.5',
+  slightRight: 'M8 20v-6.5L17 5M17 11.5V5h-6.5',
+  uTurn: 'M18 20V9a5.5 5.5 0 0 0-11 0v8M3 13l4 4 4-4',
+  roundabout: 'M12 20v-5M12 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM15 8.2L19 4.5M15.5 4H19.5V8',
 } as const;
 
 export type IconName = keyof typeof iconPaths;

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { BACK, FORWARD, LOCAL, PRIVATE, ROUNDABOUT, SERVICE, addRoads, drives, emptyRoads, linkRoads, nameOf, roadsNear, snap, type Drive, type Start } from '../src/routing/roads'
-import { driveDistance, driveSteps, spokenDistance } from '../src/routing/turns'
+import { driveDistance, spokenDistance } from '../src/routing/distances'
+import { driveSteps } from '../src/routing/turns'
 import type { SpeedFactor } from '../src/routing/drive-types'
 
 type Way = [from: number, to: number, name: string, o?: { flags?: number; kmh?: number; ref?: string }]

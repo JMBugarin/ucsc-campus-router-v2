@@ -1,4 +1,5 @@
 import { metres, worthKeeping, type Fix } from '../../../../web/src/state/tracking';
+import { spokenDistance } from '../../../../web/src/routing/distances';
 import type { DriveRoute, DriveStep } from '../../../../web/src/routing/drive-types';
 import type { WalkTarget } from '@/features/directions/directions';
 import { PrefTypeError, type Prefs } from '@/lib/storage/prefs';
@@ -14,6 +15,8 @@ const offMs = 4000;
 const retryMs = 20_000;
 /** From here the lot is in view. */
 const nearMetres = 120;
+/** Somebody who gets this far from the lot looks for it again. */
+const leftMetres = 350;
 const roughMetres = 100;
 
 export type Voice = { say: (text: string) => void; hush: () => void };
@@ -71,12 +74,7 @@ export class Driving extends Store<DrivingState | null> {
   /** What the voice has said of the next step. */
   private told: { step: number; early: boolean; now: boolean } = { step: -1, early: false, now: false };
 
-  constructor(
-    prefs: Prefs,
-    private readonly plan: PlanDrive,
-    private readonly voice: Voice,
-    private readonly spoken: (metres: number) => string,
-  ) {
+  constructor(prefs: Prefs, private readonly plan: PlanDrive, private readonly voice: Voice) {
     super(null);
     this.muted = new Muted(prefs);
   }
@@ -127,8 +125,9 @@ export class Driving extends Store<DrivingState | null> {
     if (off) {
       this.offSince ??= fix.at;
       const car = { lat: fix.lat, lon: fix.lon, bearing: heading ?? s.car?.bearing ?? 0 };
-      this.state = { ...s, fix, car, lost: false };
-      if (fix.at - this.offSince >= offMs && !s.near && !s.busy && fix.at - this.triedAt >= retryMs) void this.again(fix, heading);
+      const near = s.near && metres(fix, { lat: s.route.lot.lat, lon: s.route.lot.lng }) <= leftMetres;
+      this.state = { ...s, fix, car, near, lost: false };
+      if (fix.at - this.offSince >= offMs && !near && !s.busy && fix.at - this.triedAt >= retryMs) void this.again(fix, heading);
       return;
     }
     this.offSince = undefined;
@@ -198,7 +197,7 @@ export class Driving extends Store<DrivingState | null> {
       this.say(last ? `${text}. Tap I parked when you stop.` : `${text}.`);
     } else if (!this.told.early && toNext <= early) {
       this.told.early = true;
-      this.say(`In ${this.spoken(toNext)}, ${text.charAt(0).toLowerCase()}${text.slice(1)}.`);
+      this.say(`In ${spokenDistance(toNext)}, ${text.charAt(0).toLowerCase()}${text.slice(1)}.`);
     }
   }
 

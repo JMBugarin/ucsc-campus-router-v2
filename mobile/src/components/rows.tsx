@@ -33,6 +33,7 @@ export function ListRow({
   flagged = false,
   quiet = false,
   flush = false,
+  selected,
   onPress,
 }: {
   icon?: IconName;
@@ -45,6 +46,8 @@ export function ListRow({
   quiet?: boolean;
   /** Without space at the sides, for a row in a card that has its own. */
   flush?: boolean;
+  /** Whether it is the chosen one, for a list to choose from. */
+  selected?: boolean;
   onPress?: () => void;
 }) {
   const { colors: c } = useTheme();
@@ -61,7 +64,7 @@ export function ListRow({
           </View>
         )}
       </View>
-      {trailing ?? (onPress === undefined ? null : <Icon name="chevron" size={18} color={c.labelTertiary} />)}
+      {trailing ?? (onPress === undefined || selected === false ? null : selected ? <Icon name="check" size={18} color={c.accentLine} /> : <Icon name="chevron" size={18} color={c.labelTertiary} />)}
     </>
   );
   if (onPress === undefined) return <View style={layout}>{content}</View>;
@@ -69,6 +72,7 @@ export function ListRow({
     <Pressable
       accessible
       accessibilityRole="button"
+      accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => [layout, styles.touch, pressed && { backgroundColor: c.fill }]}>
       {content}

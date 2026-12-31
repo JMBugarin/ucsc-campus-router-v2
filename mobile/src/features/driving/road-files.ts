@@ -1,10 +1,11 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Metro finds a file only by a require with its full name */
 import { requireNativeModule } from 'expo';
 import { File } from 'expo-file-system';
 import { Image } from 'react-native';
 
 import type { RoadIndex } from '../../../../web/src/routing/drive-types';
 
-/** What `data-pipeline/build_road_graph.py` wrote. Metro needs each name in full. */
+/** What `data-pipeline/build_road_graph.py` wrote. */
 const files: Record<string, () => number> = {
   a2: () => require('../../../assets/roads/a2.bin'),
   a3: () => require('../../../assets/roads/a3.bin'),

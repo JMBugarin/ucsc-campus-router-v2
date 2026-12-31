@@ -61,6 +61,7 @@ export interface DriveRoute extends Route {
   drive: DriveStep[]
   /** the walk from the lot; `steps` has it after the drive */
   walk: Step[]
+  walkSeconds: number
   /** when the car reaches the lot */
   parked: number
   metres: number

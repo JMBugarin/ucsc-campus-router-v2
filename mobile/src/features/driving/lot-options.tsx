@@ -1,0 +1,53 @@
+import { Platform, View } from 'react-native';
+
+import { useServices } from '@/app-services';
+import { OutlinedButton } from '@/components/buttons';
+import { ListRow } from '@/components/rows';
+import { Text } from '@/components/text';
+import type { WalkTarget } from '@/features/directions/directions';
+import { useOpenDirections } from '@/features/directions/go-buttons';
+import { GeoPoint } from '@/lib/campus/geo';
+import { timeText } from '@/lib/time/pacific';
+
+import type { DrivePlan, DriveRoute, Lot } from '../../../../web/src/routing/drive-types';
+
+export const lotTarget = ({ name, lat, lng, entrance }: Lot): WalkTarget => ({ label: name, point: new GeoPoint(entrance?.lat ?? lat, entrance?.lng ?? lng) });
+
+export const parkingText = ({ parking }: DriveRoute) => [parking.label, parking.detail].filter(Boolean).join(' · ');
+
+const minutes = (ms: number) => Math.max(1, Math.round(ms / 60_000));
+
+/** What a drive takes: "Drive 12 min · Park 4 min · Walk 6 min". */
+function partsText({ leave, parked, arrive, walkSeconds }: DriveRoute) {
+  const walk = walkSeconds * 1000;
+  return `Drive ${minutes(parked - leave)} min · Park ${minutes(arrive - parked - walk)} min · Walk ${minutes(walk)} min`;
+}
+
+/** The lots to drive to, or why there is none. */
+export function LotOptions({ plan, chosen }: { plan: DrivePlan; chosen?: DriveRoute }) {
+  const s = useServices();
+  const { drive } = useOpenDirections();
+  if (plan.kind === 'none') return <Text color="labelSecondary">No parking lot is close enough to walk from</Text>;
+  if (plan.kind === 'outside') {
+    return (
+      <View>
+        <Text>Your start is outside the roads of this app. Your maps app can take you to {plan.lot.name}.</Text>
+        <OutlinedButton label={Platform.OS === 'android' ? 'Drive with Google Maps' : 'Drive with Apple Maps'} icon="car" onPress={() => void drive(lotTarget(plan.lot))} />
+      </View>
+    );
+  }
+  if (!chosen) return null;
+  const paid = plan.routes.some(({ parking }) => parking.kind === 'pay');
+  const none = plan.noneAllowed || plan.routes.every(({ parking }) => parking.kind === 'pay');
+  return (
+    <View>
+      <Text variant="labelLarge">{partsText(chosen)}</Text>
+      {none && <Text>{paid ? 'No free lot fits your stay. The nearest paid one is first.' : 'No lot here fits your stay. Check the signs.'}</Text>}
+      {plan.routes.map((route) => (
+        <ListRow key={route.lot.id} flush icon="parking" category="parking" title={route.lot.name} selected={route.lot.id === chosen.lot.id}
+          subtitle={`${parkingText(route)}\n${minutes(route.walkSeconds * 1000)} min walk · Arrive ${timeText(route.arrive)}`} onPress={() => s.directions.chooseLot(route)} />
+      ))}
+      <Text variant="labelMedium">The sign at the lot decides.</Text>
+    </View>
+  );
+}

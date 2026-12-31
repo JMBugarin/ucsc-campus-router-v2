@@ -60,3 +60,10 @@ export function transitDirectionsUri(target: WalkTarget, android: boolean): stri
     ? dartHttpsUri('www.google.com', '/maps/dir/', { api: '1', destination: destination(target), travelmode: 'transit' })
     : dartHttpsUri('maps.apple.com', '/', { daddr: destination(target), dirflg: 'r' });
 }
+
+/** A link that opens driving directions to [target] in the phone's maps app. */
+export function drivingDirectionsUri(target: WalkTarget, android: boolean): string {
+  return android
+    ? dartHttpsUri('www.google.com', '/maps/dir/', { api: '1', destination: destination(target), travelmode: 'driving' })
+    : dartHttpsUri('maps.apple.com', '/', { daddr: destination(target), dirflg: 'd' });
+}

@@ -9,7 +9,7 @@ import { tabPaths } from '@/features/navigation/tabs';
 import { GeoPoint } from '@/lib/campus/geo';
 import type { Start } from './planner';
 
-export type Position = { lat: number; lon: number; accuracy: number; at: number; heading: number | null };
+export type Position = { lat: number; lon: number; accuracy: number; at: number; heading: number | null; speed?: number | null };
 
 export function foregroundWatch(following: boolean, receive: (fix: Position) => void, failed: () => void) {
   let generation = 0;
@@ -30,7 +30,7 @@ export function foregroundWatch(following: boolean, receive: (fix: Position) => 
       following ? { accuracy: Location.Accuracy.High, distanceInterval: 3, timeInterval: 1000 } : { accuracy: Location.Accuracy.Balanced },
       ({ coords, timestamp }) => {
         if (current !== generation) return;
-        receive({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy ?? Infinity, heading: coords.heading, at: timestamp });
+        receive({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy ?? Infinity, heading: coords.heading, speed: coords.speed, at: timestamp });
       },
       error,
     ).then((sub) => {
