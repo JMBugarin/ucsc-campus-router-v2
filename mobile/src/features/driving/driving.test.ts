@@ -377,24 +377,58 @@ test('a late start and a stationary fix both keep the midnight warning', async (
   }
 });
 
-test('neither a long light nor silence at the entrance ends the watch', () => {
-  const { length } = trackOf(route);
-  for (const left of [80, 0]) {
-    const { driving, go, put, wait } = rig();
-    go(route, 0, length - left);
-    const { lat, lon } = driving.state!.car!;
-    expect(driving.state!.near).toBe(true);
-    wait(184000);
-    expect(driving.state).toMatchObject({ lost: true, stopped: false });
+test('a long light or silence on the approach keeps the watch', () => {
+  const { driving, go, put, wait } = rig();
+  go(route, 0, trackOf(route).length - 80);
+  const { lat, lon } = driving.state!.car!;
+  expect(driving.state!.near).toBe(true);
+  wait(184000);
+  expect(driving.state).toMatchObject({ lost: true, stopped: false });
+  put(lat, lon, { speed: 0 });
+  wait(184000);
+  expect(driving.state!.stopped).toBe(false);
+  for (let i = 0; i < 25; i++) {
     put(lat, lon, { speed: 0 });
-    wait(184000);
-    expect(driving.state!.stopped).toBe(false);
-    if (left) {
-      for (let i = 0; i < 25; i++) {
-        put(lat, lon, { speed: 0 });
-        wait(7000);
-      }
-      expect(driving.state!.stopped).toBe(false);
-    }
+    wait(7000);
   }
+  expect(driving.state!.stopped).toBe(false);
+});
+
+test.each(['entrance', 'lot'])('three silent minutes at the %s end the watch', (where) => {
+  const { driving, go, put, wait } = rig();
+  go(route, 0, Infinity);
+  wait(120000);
+  expect(driving.state!.stopped).toBe(false);
+  if (where === 'lot') {
+    put(route.lot.lat, route.lot.lng, { speed: 3 });
+    wait(120000);
+    expect(driving.state!.stopped).toBe(false);
+  }
+  wait(60000);
+  expect(driving.state!.stopped).toBe(true);
+});
+
+test.each(['throws', 'rematch', 'outside'])('a search that %s retries on a later position', async (how) => {
+  let shut = false;
+  const rule: RuleOf = (lot, arrive, until) => (shut && lot.id === route.lot.id ? { parking: { kind: 'closed', label: 'No parking at night' }, allowed: false } : rules(lot, arrive, until));
+  const { driving, said, plan, go, wait } = rig({}, { rule });
+  plan.mockImplementationOnce(function* () {
+    if (how === 'throws') throw new Error('no network');
+    if (how === 'outside') return { kind: 'outside', lot: route.lot, arrivalUnknown: true };
+    return { kind: 'rematch' };
+  });
+  go(route, 0, 300);
+  shut = true;
+  go(route, 312, 330);
+  await settled(driving);
+  go(route, 340, 450);
+  expect(plan).toHaveBeenCalledTimes(1);
+  wait(21000);
+  await settled(driving);
+  expect(plan).toHaveBeenCalledTimes(1);
+  expect(said.join()).not.toContain('No other lot');
+  go(route, 460, 900);
+  await settled(driving);
+  expect(plan).toHaveBeenCalledTimes(2);
+  expect(driving.state!.route.lot.id).not.toBe(route.lot.id);
 });

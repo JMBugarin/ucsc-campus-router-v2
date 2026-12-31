@@ -93,7 +93,7 @@ export function MyLocation({ auto, onStart }: { auto: boolean; onStart: (start: 
       cancel.current = findPosition((fix) => {
         if (fix === null) return setStatus('failed');
         if (fix.accuracy > roughMetres) return setStatus('imprecise');
-        onStart({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon), rough: fix.accuracy > goodMetres, heading: fix.heading, accuracy: fix.accuracy });
+        onStart({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon), rough: fix.accuracy > goodMetres, heading: fix.heading, speed: fix.speed, accuracy: fix.accuracy });
       });
     };
     permission.then(({ granted }) => answered(granted), () => answered(false));
