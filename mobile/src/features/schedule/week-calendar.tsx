@@ -79,7 +79,7 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
   const next = all.length === 0 ? nextOccurrence(meetings, now, holidays) : null;
 
   const scale = Math.min(fontScale, largest);
-  const hour = 60 * scale;
+  const hour = 64 * scale;
   const line = type.caption.lineHeight! * scale;
   const head = 4 * line;
   const from = Math.floor(Math.min(...all.map((b) => b.start)) / 60);
@@ -124,7 +124,7 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
               const isToday = isoDate(day) === isoDate(today);
               const holiday = holidays.has(isoDate(day));
               return (
-                <View key={day.weekday} style={[styles.grow, { minWidth: 48 * scale }]}>
+                <View key={day.weekday} style={[styles.grow, { minWidth: 58 * scale }]}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={[...(isToday ? ['Today'] : []), dayLabel(day), ...(holiday ? ['Holiday'] : [])].join(', ')}

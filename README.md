@@ -24,7 +24,7 @@ The phone app and the web app share one design: the same campus map behind every
 
 ## What it does
 
-- **Schedule**: a card for each quarter with its classes. Open one to see it by week or by day: the times, rooms and buildings, the break between classes, and what is on now and next. Add classes, or your own events, once or every week.
+- **Schedule**: a card for each quarter with its classes. Open one to see it by week, as a list or a calendar, or by day: the times, rooms and buildings, the break between classes, and what is on now and next. Add classes, or your own events, once or every week.
 - **Map**: pins the rooms of your current quarter. Search a room or building ("BE 152", "kresge 3201", "thimann 101"; typos and abbreviations are fine), or look through the colleges, libraries, dining halls, bus stops, parking lots and dorms. No schedule needed.
 - **Directions**: **Next** and **Home** open them in one tap. It lets you start at Home, a chosen place or My location. Walk, take the bus, or drive to a parking lot that fits your permit and your class and walk from there. Follow the route on the map, with spoken turns in the car, or open the destination in Apple Maps or Google Maps.
 - **Adding classes**: paste your MyUCSC class schedule, import a calendar (`.ics`) file, read a screenshot or photo of it, or add a class by hand. The phone reads the picture itself, with Apple's Vision framework or Google's ML Kit. You can skip a single day.
