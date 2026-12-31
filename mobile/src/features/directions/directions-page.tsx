@@ -13,10 +13,10 @@ import { useSaveSetting } from '@/features/settings/use-save-setting';
 import { clock12 } from '@/lib/format';
 import { pacificTime } from '@/lib/time/pacific';
 
-import { walkTarget, type WalkTarget } from './directions';
+import { walkTarget } from './directions';
 import { useOpenDirections } from './go-buttons';
 import { foregroundWatch, MyLocation } from './location';
-import type { Directions } from './planner';
+import type { Directions, Start } from './planner';
 
 function time(ms: number) {
   const t = pacificTime(ms);
@@ -40,7 +40,7 @@ export function DirectionsPage({ session, results }: {
   useEffect(() => {
     if (following) return foregroundWatch(true, fix => s.directions.update(fix), () => s.directions.follow(false, true));
   }, [following, s]);
-  const start = (target: WalkTarget, live = false) => {
+  const start = (target: Start, live = false) => {
     Keyboard.dismiss();
     setQuery('');
     s.directions.start(target, s.clock(), live);
@@ -61,7 +61,8 @@ export function DirectionsPage({ session, results }: {
         {session.lost && <Text accessibilityRole="alert">Location unavailable. Following stopped.</Text>}
         {session.live && route && !busy && <OutlinedButton label={following ? 'Stop following' : 'Follow route'}
           onPress={() => s.directions.follow(!following)} />}
-        <TextButton label={'From ' + from.label + ' · Change'} onPress={() => s.directions.open(to)} />
+        <TextButton label={'From ' + from.label + ' · Change'} onPress={() => s.directions.changeStart()} />
+        {from.rough && <Text>Your location is rough</Text>}
         <SideBySide primary={<OutlinedButton label={mode === 'walk' ? '✓ Walk' : 'Walk'} onPress={session.options?.walk ? () => save(s.directions.choose('walk')) : null} />}
           secondary={<OutlinedButton label={mode === 'bus' ? '✓ Bus' : 'Bus'} onPress={session.options?.bus ? () => save(s.directions.choose('bus')) : null} />} />
         {!busy && !session.options?.bus && <Text color="labelSecondary">{session.options?.busSavesNothing ? 'No bus saves walking here' : 'No buses running'}{session.options?.nextBus
@@ -73,7 +74,7 @@ export function DirectionsPage({ session, results }: {
         </> : <Text>{busy ? 'Planning…' : 'No route found'}</Text>}
       </> : <>
         <Text>Start from</Text>
-        <MyLocation onStart={target => start(target, true)} />
+        <MyLocation auto={!session.choosing} onStart={target => start(target, true)} />
         {home && <OutlinedButton label="Home" onPress={() => start({ label: home.name, point: home.point })} />}
         <GlassSearchField value={query} onChangeText={setQuery} onClear={() => setQuery('')} onFocus={() => show('full')} />
         {query.trim() && results(query.trim(), choose)}

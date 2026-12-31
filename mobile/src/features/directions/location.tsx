@@ -1,13 +1,13 @@
 import * as Location from 'expo-location';
 import { usePathname } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { OutlinedButton } from '@/components/buttons';
 import { Text } from '@/components/text';
 import { tabPaths } from '@/features/navigation/tabs';
 import { GeoPoint } from '@/lib/campus/geo';
-import type { WalkTarget } from './directions';
+import type { Start } from './planner';
 
 export type Position = { lat: number; lon: number; accuracy: number; at: number; heading: number | null };
 
@@ -46,36 +46,75 @@ export function foregroundWatch(following: boolean, receive: (fix: Position) => 
   };
 }
 
-export function MyLocation({ onStart }: { onStart: (target: WalkTarget) => void }) {
-  const [status, setStatus] = useState<'idle' | 'waiting' | 'failed'>('idle');
-  const page = usePathname();
+const goodMetres = 100;
+const roughMetres = 500;
+
+/** The best position of the first eight seconds, or the first good one. */
+export function findPosition(done: (fix: Position | null) => void): () => void {
+  let best: Position | null = null;
+  const end = () => {
+    clearTimeout(timer);
+    stop();
+  };
+  const finish = () => {
+    end();
+    done(best);
+  };
+  const timer = setTimeout(finish, 8000);
+  const stop = foregroundWatch(false, (fix) => {
+    // A phone can first repeat where it was hours ago.
+    if (Date.now() - fix.at > 60_000) return;
+    if (best === null || fix.accuracy < best.accuracy) best = fix;
+    if (fix.accuracy <= goodMetres) finish();
+  }, finish);
+  return end;
+}
+
+const problems = {
+  failed: 'Location unavailable. Choose a start below.',
+  imprecise: 'Precise location is off. Choose a start below.',
+};
+
+/** Starts from where the phone is. With [auto] it does so by itself, if the student allowed that before. */
+export function MyLocation({ auto, onStart }: { auto: boolean; onStart: (start: Start) => void }) {
+  const [status, setStatus] = useState<'idle' | 'waiting' | keyof typeof problems>('idle');
+  const shown = usePathname() === tabPaths.map;
   const cancel = useRef<() => void>(undefined);
-  useEffect(() => () => cancel.current?.(), [page]);
-  const locate = async () => {
-    if (page !== tabPaths.map) return;
-    setStatus('waiting');
-    let live = true;
-    let stop: (() => void) | undefined;
-    const finish = (failed: boolean) => {
-      live = false;
-      stop?.();
-      setStatus(failed ? 'failed' : 'idle');
+  /** Goes up with each tap and each hide, so that a late answer about the permission counts for nothing. */
+  const turn = useRef(0);
+  const locate = (permission: Promise<Location.LocationPermissionResponse>, refused: 'idle' | 'failed') => {
+    const mine = ++turn.current;
+    const answered = (granted: boolean) => {
+      if (mine !== turn.current) return;
+      if (!granted) return setStatus(refused);
+      setStatus('waiting');
+      cancel.current = findPosition((fix) => {
+        if (fix === null) return setStatus('failed');
+        if (fix.accuracy > roughMetres) return setStatus('imprecise');
+        onStart({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon), rough: fix.accuracy > goodMetres });
+      });
     };
-    cancel.current = () => finish(false);
-    try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (!live) return;
-      if (!permission.granted) return finish(true);
-      stop = foregroundWatch(false, ({ lat, lon }) => {
-        finish(false);
-        onStart({ label: 'My location', point: new GeoPoint(lat, lon) });
-      }, () => finish(true));
-    } catch {
-      if (live) finish(true);
-    }
+    permission.then(({ granted }) => answered(granted), () => answered(false));
+  };
+  const begin = useEffectEvent(() => {
+    if (auto) locate(Location.getForegroundPermissionsAsync(), 'idle');
+  });
+  const end = useEffectEvent(() => {
+    turn.current++;
+    cancel.current?.();
+    setStatus('idle');
+  });
+  useEffect(() => {
+    if (!shown) return;
+    begin();
+    return () => end();
+  }, [shown]);
+  const press = () => {
+    setStatus('waiting');
+    locate(Location.requestForegroundPermissionsAsync(), 'failed');
   };
   return <>
-    <OutlinedButton label={status === 'waiting' ? 'Finding location…' : 'My location'} onPress={status === 'waiting' ? null : locate} />
-    {status === 'failed' && <Text accessibilityRole="alert">Location unavailable. Choose a start below.</Text>}
+    <OutlinedButton label={status === 'waiting' ? 'Finding location…' : 'My location'} onPress={status === 'waiting' ? null : press} />
+    {status in problems && <Text accessibilityRole="alert">{problems[status as keyof typeof problems]}</Text>}
   </>;
 }

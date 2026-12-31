@@ -25,9 +25,13 @@ export function initialMode(preferred: Mode, options: Options): Mode {
   if (options[preferred]) return preferred;
   return walk || !options.bus ? 'walk' : 'bus';
 }
+/** [rough] is a position that can be some hundred metres off. */
+export type Start = WalkTarget & { rough?: boolean };
 type Session = {
   to: WalkTarget;
-  from?: WalkTarget;
+  from?: Start;
+  /** The student wants another start than the one that the app would take. */
+  choosing?: boolean;
   options?: Options;
   busy?: boolean;
   mode: Mode;
@@ -55,6 +59,13 @@ export class Directions extends Store<Session | null> {
   open(to: WalkTarget) {
     this.close();
     this.state = { to, mode: this.prefs.getString(key) === 'bus' ? 'bus' : 'walk' };
+  }
+
+  changeStart() {
+    if (!this.state) return;
+    const { to } = this.state;
+    this.open(to);
+    this.state = { ...this.state, choosing: true };
   }
 
   async choose(mode: Mode) {
@@ -93,7 +104,7 @@ export class Directions extends Store<Session | null> {
     this.state = { ...s, position: fix, step };
   }
 
-  start(from: WalkTarget, at: number, live = false, reroute?: Fix) {
+  start(from: Start, at: number, live = false, reroute?: Fix) {
     if (!this.state) return;
     clearTimeout(this.timer);
     const work = (plan ??= loadPlanner())(endpoint(from), endpoint(this.state.to), at);
