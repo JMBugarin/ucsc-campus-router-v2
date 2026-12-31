@@ -115,8 +115,13 @@ class HoursTest(unittest.TestCase):
         banner = ('<h2><strong>Winter Break special hours</strong></h2><p>Dining locations will operate special hours during '
                   'Winter Break, January 10, 2027 – January 15, 2027.</p>')
         self.assertEqual(announcement(banner + dated, TODAY)['end'], '2027-01-15')
-        with self.assertRaises(ValueError):
-            announcement(banner, TODAY)
+        for index in [banner, banner + dated.replace('January 10', 'January 13'), banner + dated.replace('January 15', 'January 14'),
+                      banner.replace('January 10, 2027 – ', 'January 10 to ') + dated,
+                      banner.replace('January 15, 2027.', 'January 15, 2027 and January 20, 2027.') + dated,
+                      banner.replace('Winter', 'Spring') + dated]:
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                announcement(index, TODAY)
+        self.assertEqual(announcement(banner + dated, date(2027, 1, 20))['end'], '2027-01-15')
         expired = '<h2>Fall Break special hours</h2> (November 25, 2026 – November 29, 2026)'
         for undated in ['<h2>Storm special hours</h2>', '<h4>Special hours for the storm</h4>',
                         '<h3>Upcoming special hours</h3>', '<H2>Fall Break special hours</H2>']:

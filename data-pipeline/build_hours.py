@@ -164,33 +164,44 @@ def holidays(year):
     return days
 
 
+SPAN = r'([A-Za-z]+ \d+(?:, \d{4})?)(?: [–-] ([A-Za-z]+ \d+, \d{4}))?'
+
+
+def span(start, end):
+    end = datetime.strptime(end or start, '%B %d, %Y').date()
+    start = datetime.strptime(start if ',' in start else f'{start}, {end.year}', '%B %d, %Y').date()
+    if start > end:
+        raise ValueError('special hours end before they start')
+    return str(start), str(end)
+
+
 def announcement(index, today):
     found = []
-    banners = set()
+    banners = []
     for section in re.split(r'<h[1-6]\b[^>]*>', index, flags=re.I)[1:]:
         heading = plain(re.split(r'</h[1-6]\s*>', section, maxsplit=1, flags=re.I)[0])
         if 'special hours' not in heading.lower():
             continue
         text = plain(section)
-        dated = re.match(r'(.{1,60}?) special hours \(([A-Za-z]+ \d+(?:, \d{4})?)(?: [–-] ([A-Za-z]+ \d+, \d{4}))?\)', text, re.I)
+        dated = re.match(rf'(.{{1,60}}?) special hours \({SPAN}\)', text, re.I)
         if not dated:
-            # The banner on top says the dates in its own sentence. A notice below repeats them.
+            # The banner on top can say the dates in a sentence. A notice below has the same ones.
             banner = re.fullmatch(r'(.+?) special hours', heading, re.I)
-            if not banner or text[len(heading):].lstrip().startswith('('):
+            rest = text[len(heading):].strip()
+            dates = re.search(SPAN, rest)
+            if not banner or rest.startswith('(') or re.search(r'\d', rest.replace(dates[0], '', 1) if dates else rest):
                 raise ValueError('unreadable special hours notice')
-            banners.add(banner[1].lower())
+            banners.append((banner[1].lower(), dates and span(*dates.groups())))
             continue
-        name, start, end = dated.groups()
-        end = datetime.strptime(end or start, '%B %d, %Y').date()
-        start = datetime.strptime(start if ',' in start else f'{start}, {end.year}', '%B %d, %Y').date()
-        if start > end:
-            raise ValueError('special hours end before they start')
+        name = dated[1]
+        start, end = span(*dated.groups()[1:])
         name = re.sub(r'\b(Winter|Spring|Summer|Fall|Finals|Week|Weekend|Break|Quarter|Holidays?)\b', lambda m: m[0].lower(), name)
-        found.append(dict(name=name, start=str(start), end=str(end)))
+        found.append(dict(name=name, start=start, end=end))
     current = [n for n in found if n['end'] >= str(today)]
-    if current:
-        banners -= {'check', 'upcoming'}
-    if banners - {n['name'].lower() for n in current} or (not found and 'special hours' in plain(index).lower()):
+    unmatched = [name for name, dates in banners if not any(
+        name in (n['name'].lower(), 'check', 'upcoming') and dates in (None, (n['start'], n['end']))
+        for n in (found if dates else current))]
+    if unmatched or (not found and 'special hours' in plain(index).lower()):
         raise ValueError('unreadable special hours notice')
     if not found:
         return None
