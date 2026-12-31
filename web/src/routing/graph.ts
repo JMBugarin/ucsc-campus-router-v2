@@ -264,7 +264,7 @@ class MinHeap {
   }
 }
 
-/** The town extension has no elevation measurements. */
+/** The town network has no heights. */
 export const elevationChange = (g: Graph, a: number, b: number) =>
   a < g.ele.length && b < g.ele.length ? g.ele[b] - g.ele[a] : 0
 

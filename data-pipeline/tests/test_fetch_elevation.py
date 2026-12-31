@@ -1,6 +1,8 @@
 """fetch_elevation batches its requests and refuses incomplete answers (no network is used)."""
 
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -40,6 +42,18 @@ class TestFetchElevation(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             fe.fetch_elevations([(37.0, -122.0)], post=lambda u, f: {
                 "status": "OK", "results": [{"elevation": None, "location": {"lat": 37.0, "lng": -122.0}}]})
+
+    def test_lower_campus_gets_the_nodes_after_the_core(self):
+        with tempfile.TemporaryDirectory() as folder:
+            graph = Path(folder) / "graph" / "ucsc"
+            data = Path(folder) / "web" / "public" / "data"
+            graph.mkdir(parents=True)
+            data.mkdir(parents=True)
+            (graph / "nodes.csv").write_text("id,osm,lat,lon,elev_m\n0,1,37.0,-122.0,5.0\n")
+            (data / "graph.json").write_text(json.dumps(dict(lat=[37.0, 36.98, 36.97], lon=[-122.0, -122.05, -122.06])))
+            fe.lower_campus(graph, post=fake_post([]))
+            self.assertEqual((graph / "lower_campus.csv").read_text(),
+                             "lat,lon,elev_m\n36.97000,-122.06000,100.0\n36.98000,-122.05000,101.0\n")
 
 
 if __name__ == "__main__":
