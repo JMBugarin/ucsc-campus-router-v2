@@ -168,6 +168,7 @@ function ClassTile({ occurrence, role, canSkip }: { occurrence: Occurrence; role
           label: `Show ${label} on the map`,
           spoken: [meeting.location, ...(building !== null && building !== meeting.location ? [building] : [])].join(' · '),
           onPress: () => {
+            s.directions.close();
             s.focusedPlace.focus(place);
             selectTab('map');
           },
@@ -193,7 +194,10 @@ function ClassTile({ occurrence, role, canSkip }: { occurrence: Occurrence; role
       }
       action={
         unknown ? (
-          <TextButton label="Search the map" icon="search" onPress={() => selectTab('map')} style={styles.start} />
+          <TextButton label="Search the map" icon="search" onPress={() => {
+            s.directions.close();
+            selectTab('map');
+          }} style={styles.start} />
         ) : role === 'next' && target !== null ? (
           <FilledButton label="Directions" icon="route" onPress={() => directionsTo({ ...target, until: end.millisecondsSinceEpoch })} />
         ) : null

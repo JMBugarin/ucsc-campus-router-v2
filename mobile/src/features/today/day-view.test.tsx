@@ -75,6 +75,16 @@ describe('Today', () => {
     expect(rig.urls.opened).toEqual([]);
   });
 
+  it('the room of a class shows on the map while directions are still open', async () => {
+    const services = await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }));
+    await tapText('Directions');
+    await goToTab('Schedule');
+    await tapLabel('Show XYZ 10 Lecture on the map');
+    mapTabShowing();
+    expect(services.directions.state).toBeNull();
+    expect(screen.getByRole('header', { name: 'Kresge College Academic Building 3201' })).toBeOnTheScreen();
+  });
+
   it('the class that is on now, and one later in the week, have a small button for the way', async () => {
     const services = await openApp(new TestRig({ stored: [everyDay()], now: utcMs(2026, 10, 12, 22) }));
     expect(screen.getByText('Now')).toBeOnTheScreen();
