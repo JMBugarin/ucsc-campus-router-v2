@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { DRIVE_COLOR, PARK_MS, createDrivePlanner } from '../src/routing/drive'
 import type { DrivePlan, DriveRequest, Lot, Parking, ParkingSource, SpeedFactor } from '../src/routing/drive-types'
 import { haversine } from '../src/routing/graph'
-import { BACK, FORWARD, FREEWAY, PRIVATE, addRoads, after, drives, emptyRoads, headOf, lineOf, linkRoads, mayTurn, roadsNear, snap, startsOf, tailOf, tilesNear } from '../src/routing/roads'
+import { BACK, FORWARD, FREEWAY, LOCAL, PRIVATE, addRoads, after, drives, emptyRoads, headOf, lineOf, linkRoads, mayTurn, roadsNear, snap, startsOf, tailOf, tilesNear } from '../src/routing/roads'
 import { canPark, clockOf, lotsOf, parkingAt } from '../src/data/parking'
 import demanded from './fixtures/demanded-turns.json'
 import pairs from './fixtures/drive-pairs.json'
@@ -285,4 +285,30 @@ it('keeps every bundled ban on approaches up to sixty metres long', () => {
     }
   }
   expect(checked).toBeGreaterThan(50000)
+}, 60000)
+
+it('does not cross bundled visitor roads for a second, public destination', () => {
+  const index = files.index()
+  const r = emptyRoads(index)
+  function finish<T>(work: Generator<undefined, T>): T {
+    for (;;) {
+      const step = work.next()
+      if (step.done) return step.value
+    }
+  }
+  for (const id of ['frame', ...index.tiles.map((t: { id: string }) => t.id)]) finish(addRoads(r, id, file(id)))
+  finish(linkRoads(r))
+  const publicAt = (n: number) => r.out.slice(r.off[n], r.off[n + 1]).find((x) => !(r.flags[x >> 1] & (PRIVATE | LOCAL)))
+  const spot = (d: number) => [{ segment: d >> 1, metres: 0, t: 0.5 }]
+  let checked = 0
+  for (const d of r.out) {
+    if (!(r.flags[d >> 1] & LOCAL)) continue
+    const a = publicAt(tailOf(r, d))
+    const b = publicAt(headOf(r, d))
+    if (a === undefined || b === undefined || a >> 1 === b >> 1) continue
+    const [, through] = finish(drives(r, { spots: spot(a) }, [spot(d), spot(b)], { leave }))
+    expect(through?.segments.some((x) => r.flags[x >> 1] & LOCAL) ?? false).toBe(false)
+    if (++checked === 12) break
+  }
+  expect(checked).toBe(12)
 }, 60000)

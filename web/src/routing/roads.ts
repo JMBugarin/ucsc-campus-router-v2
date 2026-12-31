@@ -530,25 +530,6 @@ export function startsOf(r: Roads, { spots, heading }: Start) {
 /** Without the visitor roads beside a place on a public road. */
 const honest = (r: Roads, spots: RoadSpot[]) => (spots.length && !(r.flags[spots[0].segment] & LOCAL) ? spots.filter((s) => !(r.flags[s.segment] & LOCAL)) : spots)
 
-/** The visitor areas that a drive from these roads may leave: its own, and one that its private road leads to. */
-function zonesFrom(r: Roads, starts: number[]): Set<number> {
-  const zones = new Set<number>()
-  const seen = new Set(starts)
-  const stack = [...starts]
-  while (stack.length) {
-    const d = stack.pop()!
-    if (r.flags[d >> 1] & LOCAL) zones.add(r.zone.get(r.a[d >> 1])!)
-    if (!(r.flags[d >> 1] & PRIVATE)) continue
-    const node = headOf(r, d)
-    for (let i = r.off[node]; i < r.off[node + 1]; i++) {
-      if (seen.has(r.out[i])) continue
-      seen.add(r.out[i])
-      stack.push(r.out[i])
-    }
-  }
-  return zones
-}
-
 /**
  * The fastest drives from one place to each of several, null where no road leads there. One search serves them all.
  * `ends[i]` are the road spots of place i.
@@ -556,7 +537,14 @@ function zonesFrom(r: Roads, starts: number[]): Set<number> {
 export function* drives(r: Roads, start: Start, places: RoadSpot[][], travel: Travel): Generator<undefined, (Drive | null)[]> {
   const ends = places.map((spots) => honest(r, spots))
   const clock = clockOf(travel.leave)
-  const { best, prev, off, out, lat, lon } = r
+  const { off, out, lat, lon } = r
+  const starts = startsOf(r, start)
+  // Keep a separate state while leaving visitor roads. Entry from a public road never gains that right.
+  const offset = r.best.length
+  const leavingHome = starts.some(({ d }) => r.flags[d >> 1] & (LOCAL | PRIVATE))
+  const best = leavingHome ? new Float64Array(2 * offset) : r.best
+  const prev = leavingHome ? new Int32Array(2 * offset) : r.prev
+  const state = (x: number) => x >= offset ? x - offset : x
   best.fill(Infinity)
   prev.fill(-1)
   const goals = new Map<number, { place: number; t: number; extra: number }[]>()
@@ -599,25 +587,17 @@ export function* drives(r: Roads, start: Start, places: RoadSpot[][], travel: Tr
     }
   }
   const from = new Map<number, number>()
-  const starts = startsOf(r, start)
-  const mine = zonesFrom(r, starts.map((s) => s.d))
   const theirs = new Set(ends.flat().filter((s) => r.flags[s.segment] & LOCAL).map((s) => r.zone.get(r.a[s.segment])!))
   for (const { d, t, begin } of starts) {
     const seconds = driveSeconds(r, d, 0, travel)
     reach(d, -1, begin, seconds, t)
     const cost = begin + (1 - t) * seconds
-    if (cost < best[d]) {
-      best[d] = cost
-      from.set(d, t)
-      heap.push(cost + least(headOf(r, d)), d)
+    const x = r.flags[d >> 1] & LOCAL ? offset + d : d
+    if (cost < best[x]) {
+      best[x] = cost
+      from.set(x, t)
+      heap.push(cost + least(headOf(r, d)), x)
     }
-  }
-  /** Visitor roads are for a drive that starts or ends in their area. */
-  const open = (d: number, next: number) => {
-    const inside = r.flags[d >> 1] & LOCAL
-    if (inside === (r.flags[next >> 1] & LOCAL)) return true
-    const zone = r.zone.get(headOf(r, d))!
-    return inside ? mine.has(zone) : theirs.has(zone) || (r.flags[d >> 1] & PRIVATE) !== 0
   }
   const done = new Uint8Array(best.length)
   let count = 0
@@ -626,7 +606,9 @@ export function* drives(r: Roads, start: Start, places: RoadSpot[][], travel: Tr
     const x = heap.pop()
     if (done[x]) continue
     done[x] = 1
-    const d = segOf(r, x)
+    const d = segOf(r, state(x))
+    const local = r.flags[d >> 1] & LOCAL
+    const exiting = x >= offset || (r.flags[d >> 1] & PRIVATE) !== 0
     const node = headOf(r, d)
     const first = off[node]
     const last = off[node + 1]
@@ -634,10 +616,13 @@ export function* drives(r: Roads, start: Start, places: RoadSpot[][], travel: Tr
       const next = out[i]
       // Turning round is for dead ends.
       if (next === (d ^ 1) && last - first > 1) continue
-      if (!open(d, next) || !mayTurn(r, x, next, clock + best[x] / 60)) continue
+      const visitor = r.flags[next >> 1] & LOCAL
+      if (local && !visitor && !exiting) continue
+      if (!local && visitor && !exiting && !theirs.has(r.zone.get(node)!)) continue
+      if (!mayTurn(r, state(x), next, clock + best[x] / 60)) continue
       const begin = best[x] + turnSeconds(r, d, next, last - first) + detour(r, d, next)
       const seconds = driveSeconds(r, next, begin, travel)
-      const y = after(r, x, next)
+      const y = after(r, state(x), next) + (visitor && exiting ? offset : 0)
       reach(next, x, begin, seconds, 0)
       const cost = begin + seconds
       if (!done[y] && cost < best[y]) {
@@ -653,7 +638,7 @@ export function* drives(r: Roads, start: Start, places: RoadSpot[][], travel: Tr
     const path = [f.last]
     for (let x = f.before; x >= 0; x = prev[x]) path.push(x)
     path.reverse()
-    return measured(r, path.map((x) => segOf(r, x)), path.length === 1 ? (starts.find((s) => s.d === f.last && s.t <= f.t)?.t ?? 0) : (from.get(path[0]) ?? 0), f.t, travel)
+    return measured(r, path.map((x) => segOf(r, state(x))), path.length === 1 ? (starts.find((s) => s.d === f.last && s.t <= f.t)?.t ?? 0) : (from.get(path[0]) ?? 0), f.t, travel)
   })
 }
 

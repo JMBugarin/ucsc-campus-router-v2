@@ -250,3 +250,29 @@ it('does not switch to a parallel road or drive against traffic', () => {
     expect(finish(drives(r, { spots: spots.slice(1), heading: 270 }, [goal], { leave: 0 }))).toEqual([null])
   }
 })
+
+it('grants an exit only along the path from home, independent of other goals', () => {
+  for (const flags of [both, FORWARD]) {
+    for (const depth of [1, 2, 3]) {
+      const nodes: [number, number][] = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0]]
+      const ways: Way[] = [[0, 1, 'A'], [1, 2, 'B', { flags: flags | LOCAL }], [2, 3, 'C'], [3, 4, 'D', { flags: flags | LOCAL }], [4, 5, 'E']]
+      let last = 1
+      for (let i = 1; i <= depth; i++) {
+        const home = nodes.push([1, i * 0.3]) - 1
+        ways.push([home, last, 'Home', { flags: flags | PRIVATE }])
+        last = home
+      }
+      const { r } = town(nodes, ways)
+      const spot = (segment: number) => [{ segment, t: 0.5, metres: 0 }]
+      for (const m of [1, 2, 6, 12, 25, 60]) {
+        const spots = snap(r, ways.map((_, i) => i), 37, -122 + 0.00112 * (1 - m / 100), 1000)
+        for (const goals of [[2], [1, 2, 3, 4], [4, 3, 2, 1]]) {
+          const paths = finish(drives(r, { spots }, goals.map(spot), { leave: 0 }))
+          expect(paths.map(Boolean)).toEqual(goals.map((g) => g === 1))
+        }
+      }
+      const paths = finish(drives(r, { spots: spot(ways.length - 1) }, [2, 3, 4].map(spot), { leave: 0 }))
+      expect(paths.map(Boolean)).toEqual([true, true, false])
+    }
+  }
+})
