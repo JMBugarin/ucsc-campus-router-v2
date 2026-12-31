@@ -26,7 +26,7 @@ The phone app and the web app share one design: the same campus map behind every
 
 - **Today**: the classes of the day with their times, rooms and buildings, the break between them, and what is on now and next. The map behind them pins each class. Step to any other day, or open the week.
 - **Map**: search a room or building ("BE 152", "kresge 3201", "thimann 101"; typos and abbreviations are fine), or look through the colleges, libraries, dining halls, bus stops, parking lots and dorms. No schedule needed.
-- **Directions** lets you start at Home, a chosen place or My location. Follow the route on the map or open the destination in Apple Maps or Google Maps.
+- **Directions** lets you start at Home, a chosen place or My location. Walk, take the bus, or drive to a parking lot that fits your permit and your class and walk from there. Follow the route on the map, with spoken turns in the car, or open the destination in Apple Maps or Google Maps.
 - **Schedule**: paste your MyUCSC class schedule, import a calendar (`.ics`) file, read a screenshot or photo of it, or add a class by hand. The phone reads the picture itself, with Apple's Vision framework or Google's ML Kit. You can skip a single day.
 - **Class reminders**: an optional notification a few minutes before each class over the next week.
 - **Bus stops**: search a campus stop to see its next buses, live where METRO has a prediction.
@@ -38,7 +38,7 @@ See [status](docs/status.md) for what is verified and what is not.
 
 ## What it does not do
 
-The phone app does not plan routes or know where you are. The web map plans walking and bus routes. Use Apple Maps, Google Maps or Transit to get to campus; this app tells you where on campus to go.
+The phone app does not know live traffic, closed roads or how full a parking lot is, and it does not follow you in the background. The web map plans walking and bus routes, but no drives.
 
 ## Run it
 
