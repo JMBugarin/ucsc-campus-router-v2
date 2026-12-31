@@ -230,7 +230,7 @@ describe('the Flutter app and the port give the same answer', () => {
 
   it('ending a repeating class with the term, for any term end', () =>
     expectSame('termEnds', (end: string) => {
-      const r = parseIcs(weekly, { name: 'Fall', start: '2026-09-01', end, holidays: [] });
+      const r = parseIcs(weekly, { start: '2026-09-01', end });
       return { meetings: r.meetings.map((m) => m.toJson()), notes: r.notes };
     }));
 

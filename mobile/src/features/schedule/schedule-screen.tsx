@@ -5,24 +5,26 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useServices, useStore } from '@/app-services';
 import { Banner } from '@/components/banner';
 import { FilledButton, OutlinedButton, TextButton } from '@/components/buttons';
+import { SegmentedControl } from '@/components/controls';
 import { OutlinedField } from '@/components/fields';
+import { Icon } from '@/components/icon';
 import { Dialog, dialogTextStyle, useAlone, useOverlay } from '@/components/overlay';
-import { PanelPage } from '@/components/panel';
+import { PanelPage, usePanel } from '@/components/panel';
 import { LinearProgress, Spinner } from '@/components/progress';
 import { useSnackbar } from '@/components/snackbar';
-import { Card, ClassLine, SectionLabel } from '@/components/surfaces';
+import { Card } from '@/components/surfaces';
 import { Text } from '@/components/text';
-import { dayLabel, occursOn, shortDayLabel } from '@/features/today/day-plan';
+import { dayOf } from '@/features/today/day-plan';
+import { DayView } from '@/features/today/day-view';
 import { shown, valueOf } from '@/lib/async-value';
-import { termFor } from '@/lib/campus/terms';
+import type { Dates } from '@/lib/campus/terms';
 import { dartErrorText, FormatException } from '@/lib/dart/errors';
-import { compareStr, dartSort } from '@/lib/dart/sort';
-import { dayNames } from '@/lib/format';
-import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
-import { space } from '@/theme/scale';
+import { isoDate, pacificTime } from '@/lib/time/pacific';
+import { edge, radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
+import { AddSheet, type Addition } from './add-sheet';
 import type { ParsedSchedule } from './ocr/parsed-row';
 import { PictureException } from './ocr/picture-reader';
 import { parseSchedule } from './ocr/schedule-parser';
@@ -30,9 +32,16 @@ import { ClassDraft } from './review/class-draft';
 import { ClassEditor, type Edit } from './review/class-editor';
 import { ImportReview } from './review/import-review';
 import { ScheduleError } from './import/clean';
-import type { LocationInfo, Meeting } from './meeting';
+import { eventType, type Meeting } from './meeting';
+import { currentSchedule, onlyIn, quarterToAdd, schedulesOf, termOf, type Quarter, type Schedule } from './quarter';
 import type { ImportSummary } from './schedule-controller';
 import { useStoreChange } from './use-store-change';
+import { WeekList } from './week-list';
+
+/** What an import added, or undefined if the student left it. */
+type Added = readonly Meeting[] | undefined;
+
+const clampDay = (iso: string, { start, end }: Dates) => (iso < start ? start : iso > end ? end : iso);
 
 export function fitsImportMessage(message: string, { width, height, fontScale }: { width: number; height: number; fontScale: number }) {
   const columns = Math.max(1, Math.floor((width - 56) / (8 * fontScale)));
@@ -50,6 +59,8 @@ export function ScheduleScreen() {
   const snackbar = useSnackbar();
   const schedule = useStore(s.schedule);
   const locations = valueOf(useStore(s.locations)) ?? [];
+  const page = useStore(s.schedulePage);
+  const panel = usePanel();
   const [busy, setBusy] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const say = (message: string) => snackbar.show({ message, durationMs: 8000 });
@@ -65,7 +76,7 @@ export function ScheduleScreen() {
     ));
   };
 
-  const run = (working: string, action: () => Promise<string | ImportSummary>) => store(async () => {
+  const run = (working: string, action: () => Promise<string | ImportSummary>) => store(async (): Promise<Added> => {
     setBusy(working);
     let message: string | ImportSummary;
     try {
@@ -76,11 +87,15 @@ export function ScheduleScreen() {
     } finally {
       setBusy(null);
     }
-    if (typeof message === 'string') say(message);
-    else await result(message);
+    if (typeof message === 'string') {
+      say(message);
+      return;
+    }
+    await result(message);
+    return message.meetings;
   });
 
-  const photo = async () => {
+  const photo = async (term: Dates | null): Promise<Added> => {
     const reader = s.pictures;
     if (!reader) return;
     let parsed: ParsedSchedule;
@@ -109,35 +124,58 @@ export function ScheduleScreen() {
       await result({ title: 'No classes found', message: [why, ...parsed.notes].join(' '), notes: parsed.notes }, why);
       return;
     }
-    const summary = await open<ImportSummary>((close) => <ImportReview parsed={parsed} close={close} />);
+    const summary = await open<ImportSummary>((close) => <ImportReview parsed={parsed} term={term} close={close} />);
     if (summary) await result(summary);
+    return summary?.meetings;
   };
 
-  const paste = async () => {
-    const text = await open<string>((close) => <PasteDialog close={close} />);
+  const paste = async (term: Dates): Promise<Added> => {
+    const text = await alone(() => open<string>((close) => <PasteDialog close={close} />));
     if (text === undefined || text.trim() === '') return;
-    await run('Reading your schedule…', () => s.schedule.importText(text));
+    if (/BEGIN:VCALENDAR/i.test(text)) return reviewCalendar(text, term);
+    return run('Reading your schedule…', () => s.schedule.importText(text, term));
   };
 
-  const calendar = async () => {
+  const calendar = async (term: Dates): Promise<Added> => {
     let text: string | null;
     try {
-      text = await s.pickCalendarText();
+      text = (await alone(() => s.pickCalendarText())) ?? null;
     } catch (error) {
       say(error instanceof FormatException ? error.message : "Couldn't open that file. Try again.");
       return;
     }
     if (text === null) return;
-    const picked = text;
-    await run('Reading your schedule…', () => s.schedule.importCalendar(picked));
+    return reviewCalendar(text, term);
   };
 
-  const add = async () => {
-    const term = termFor(s.terms, isoDate(pacificTime(s.clock())));
-    const draft = new ClassDraft({ id: 0, component: 'Lecture', startDate: term?.start, endDate: term?.end });
-    const result = await open<Edit>((close) => <ClassEditor title="Add a class" initial={draft} saveLabel="Add" onceAllowed close={close} />);
+  const reviewCalendar = async (text: string, term: Dates): Promise<Added> => {
+    setBusy('Reading your schedule…');
+    try {
+      const { meetings, notes } = await s.repository.importCalendar(text, term);
+      setBusy(null);
+      const checked = meetings.length === 0 ? meetings : await open<readonly Meeting[]>((close) => (
+        <CalendarReview meetings={meetings} close={close} />
+      ));
+      if (checked) return run('Saving your schedule…', () => s.schedule.addChecked(checked, notes));
+    } catch (error) {
+      setBusy(null);
+      say(error instanceof ScheduleError ? `${error.message.charAt(0).toUpperCase()}${error.message.slice(1)}.` : "Couldn't read that calendar. Try again.");
+    }
+  };
+
+  const byHand = async (way: 'class' | 'event', chosen: Quarter, suggested: boolean): Promise<Added> => {
+    const now = isoDate(pacificTime(s.clock()));
+    // The suggestion is for classes. An event is more likely soon.
+    const soon = way === 'event' && suggested;
+    const quarter = soon ? quarterToAdd([], s.terms, now) : chosen;
+    const term = termOf(quarter, s.terms);
+    const event = way === 'event';
+    const draft = event
+      ? new ClassDraft({ id: 0, component: eventType, once: true, startDate: soon ? now : clampDay(now, term ?? quarter), endDate: (term ?? quarter).end })
+      : new ClassDraft({ id: 0, component: 'Lecture', startDate: term?.start, endDate: term?.end });
+    const result = await alone(() => open<Edit>((close) => <ClassEditor title={event ? 'Add an event' : 'Add a class'} initial={draft} saveLabel="Add" onceAllowed close={close} />));
     if (result?.kind !== 'save') return;
-    await run('Checking the class…', () => s.schedule.add(result.draft.toMeeting()));
+    return run(event ? 'Checking the event…' : 'Checking the class…', () => s.schedule.add(result.draft.toMeeting()));
   };
 
   const change = async (row: Meeting) => {
@@ -145,35 +183,42 @@ export function ScheduleScreen() {
     const meeting = await s.schedule.asSaved(row);
     if (meeting === null || !navigation.isFocused()) return;
     const result = await open<Edit>((close) => (
-      <ClassEditor title="Edit class" initial={ClassDraft.fromMeeting(meeting)} saveLabel="Save" removeLabel="Delete class" saved onceAllowed close={close} />
+      <ClassEditor title={meeting.isEvent ? 'Edit event' : 'Edit class'} initial={ClassDraft.fromMeeting(meeting)} saveLabel="Save" removeLabel={meeting.isEvent ? 'Delete event' : 'Delete class'} saved onceAllowed close={close} />
     ));
     if (result === undefined) return;
     // An Undo from before looks for the class as it was.
     snackbar.hide();
     if (result.kind === 'remove') return remove(meeting);
     const edited = result.draft.toMeeting();
-    await run('Checking the class…', async () =>
+    await run(meeting.isEvent ? 'Checking the event…' : 'Checking the class…', async () =>
       (await s.schedule.edit(meeting, edited)) ? `Saved ${edited.label}.` : `${edited.label} is no longer in your schedule.`,
     );
   };
 
-  const confirmClear = async () => {
+  const confirmRemove = async (quarter: Schedule) => {
+    const here = onlyIn(quarter, schedules);
+    const stay = here.length < quarter.meetings.length;
     const ok = await open<boolean>((close) => (
       <Dialog
-        title="Remove all classes?"
+        title={`Remove ${quarter.name}?`}
         onDismiss={() => close()}
         actions={
           <>
             <TextButton label="Cancel" onPress={() => close(false)} />
-            <FilledButton label="Remove all" onPress={() => close(true)} />
+            <FilledButton label="Remove" onPress={here.length > 0 ? () => close(true) : null} />
           </>
         }>
-        <DialogText>This clears the schedule saved on this phone.</DialogText>
+        <DialogText>
+          {`This deletes its classes and events from this phone.${stay ? ' Entries that go on in another quarter stay. Delete those one by one.' : ''}`}
+        </DialogText>
       </Dialog>
     ));
     if (ok !== true) return;
     snackbar.hide();
-    await store(() => s.schedule.clear());
+    await store(async () => {
+      await s.schedule.removeAll(here);
+      if (!stay) s.schedulePage.close();
+    });
   };
 
   const remove = (meeting: Meeting) => store(async () => {
@@ -187,16 +232,50 @@ export function ScheduleScreen() {
 
   const view = shown(schedule);
   const idle = busy === null && !reading;
-  const today = isoDate(pacificTime(s.clock()));
-  const PasteButton = s.pictures ? OutlinedButton : FilledButton;
+  const today = isoDate(pacificTime(useStore(s.now)));
+  const meetings = view.kind === 'data' ? view.value : [];
+  const schedules = schedulesOf(meetings, today);
+  const current = currentSchedule(schedules, today);
+  const places = new Map((valueOf(schedule) ?? []).map((m, i) => [m, locations[i] ?? null]));
+
+  const openCard = (quarter: Schedule) => {
+    const day = quarter === current ? null : quarter.meetings.map((m) => m.startDate).filter((d) => d >= quarter.start).sort()[0] ?? quarter.start;
+    if (day === null) s.viewedDay.backToToday();
+    else s.viewedDay.show(dayOf(day));
+    s.schedulePage.open(quarter.name);
+    if (navigation.isFocused()) panel.show('full');
+  };
+
+  const add = async (to?: Quarter) => {
+    const suggested = quarterToAdd(schedules, s.terms, today);
+    const choice = await alone(() => open<Addition>((close) => <AddSheet pictures={s.pictures !== null} quarter={to} suggested={suggested} close={close} />));
+    if (choice === undefined) return;
+    const term = termOf(choice.quarter, s.terms);
+    let added: Added;
+    switch (choice.way) {
+      case 'picture':
+        added = await photo(term);
+        break;
+      case 'paste':
+        added = await paste(term ?? choice.quarter);
+        break;
+      case 'calendar':
+        added = await calendar(term ?? choice.quarter);
+        break;
+      default:
+        added = await byHand(choice.way, choice.quarter, to === undefined && choice.quarter.name === suggested.name);
+    }
+    if (added === undefined || added.length === 0) return;
+    const has = (q: Schedule) => q.meetings.some((m) => added.includes(m));
+    const now = schedulesOf(valueOf(s.schedule.state) ?? [], today);
+    const card = now.find((q) => q.name === choice.quarter.name && has(q)) ?? now.find((q) => q.meetings.includes(added[0]!));
+    if (card !== undefined) openCard(card);
+  };
+
+  const canAdd = idle && view.kind === 'data';
   return (
     <PanelPage title="Schedule">
-      {s.pictures && <FilledButton label="Read a picture" icon="camera" onPress={idle ? () => void photo() : null} />}
-      <View style={styles.actions}>
-        <PasteButton label="Paste from MyUCSC" icon="paste" style={styles.action} onPress={idle ? () => void alone(paste) : null} />
-        <OutlinedButton label="Calendar file" icon="calendar" style={styles.action} onPress={idle ? () => void alone(calendar) : null} />
-        <OutlinedButton label="Add a class" icon="plus" style={styles.action} onPress={idle ? () => void alone(add) : null} />
-      </View>
+      <FilledButton label="Add schedule" icon="plus" onPress={canAdd ? () => void add() : null} />
       {reading ? (
         <Working label="Reading your picture…" note="The picture stays on this phone." />
       ) : busy !== null ? (
@@ -211,48 +290,67 @@ export function ScheduleScreen() {
           <Text style={type.subhead}>{dartErrorText(view.error)}</Text>
           <FilledButton label="Try again" style={styles.start} onPress={() => void s.schedule.reload()} />
         </Banner>
-      ) : view.value.length === 0 ? (
-        <Banner icon="calendar" title="No classes yet" style={styles.gap}>
+      ) : schedules.length === 0 ? (
+        <Banner icon="calendar" title="No schedules yet" style={styles.gap}>
           <Text style={type.subhead}>
-            {s.pictures
-              ? 'Take a screenshot of your Class Schedule page in MyUCSC, paste the page, import a calendar file, or add each class by hand.'
-              : 'Paste your Class Schedule page from MyUCSC, import a calendar file, or add each class by hand.'}
+            Add your classes from MyUCSC, or your own events. They stay on this phone.
           </Text>
         </Banner>
       ) : (
-        <>
-          {weekOf(view.value).map(({ name, classes }) => (
-            <View key={name}>
-              <SectionLabel>{name}</SectionLabel>
-              {classes.map(({ meeting, index }) => (
-                <ClassRow key={index} day={name} meeting={meeting} location={locations[index] ?? null} today={today} onPress={() => void alone(() => change(meeting))} />
-              ))}
+        schedules.map((quarter) => {
+          const opened = page.open === quarter.name;
+          return (
+            <View key={quarter.name} style={styles.gap}>
+              <ScheduleCard schedule={quarter} now={quarter === current} opened={opened} onPress={() => (opened ? s.schedulePage.close() : openCard(quarter))} />
+              {opened ? (
+                <>
+                  <View style={styles.view}>
+                    <SegmentedControl options={views} selected={page.view} onSelected={(v) => s.schedulePage.show(v)} />
+                  </View>
+                  {page.view === 'day' ? (
+                    <DayView meetings={quarter.meetings} />
+                  ) : (
+                    <WeekList meetings={quarter.meetings} locationOf={(m) => places.get(m) ?? null} today={today} onPress={(m) => void alone(() => change(m))} />
+                  )}
+                  <View style={styles.actions}>
+                    <OutlinedButton label={`Add to ${quarter.name}`} icon="plus" style={styles.action} onPress={canAdd ? () => void add(quarter) : null} />
+                    <TextButton label="Remove" accessibilityLabel={`Remove ${quarter.name}`} icon="trash" onPress={canAdd ? () => void alone(() => confirmRemove(quarter)) : null} />
+                  </View>
+                </>
+              ) : null}
             </View>
-          ))}
-          <SectionLabel flush>Your data</SectionLabel>
-        </>
-      )}
-      <Text variant="bodySmall" style={styles.footnote}>
-        Your classes are saved on this phone. Instructor names are never kept.
-      </Text>
-      {(valueOf(schedule) ?? []).length > 0 && (
-        <OutlinedButton label="Remove all classes" icon="clearAll" style={styles.start} onPress={() => void alone(confirmClear)} />
+          );
+        })
       )}
     </PanelPage>
   );
 }
 
-type Listed = { meeting: Meeting; index: number };
+const views = [
+  { value: 'week', label: 'Week' },
+  { value: 'day', label: 'Day' },
+] as const;
 
-/** The classes under each weekday they meet on, by time; then those that meet once, by date. */
-function weekOf(meetings: readonly Meeting[]): { name: string; classes: Listed[] }[] {
-  const all = meetings.map((meeting, index) => ({ meeting, index }));
-  const by = (key: (m: Meeting) => string) => (a: Listed, b: Listed) => compareStr(key(a.meeting), key(b.meeting));
-  const time = (m: Meeting) => `${m.start} ${m.end}`;
-  return [
-    ...dayNames.map((name, day) => ({ name, classes: dartSort(all.filter(({ meeting }) => meeting.days.includes(day)), by(time)) })),
-    { name: 'One-off', classes: dartSort(all.filter(({ meeting }) => meeting.days.length === 0), by((m) => `${m.startDate} ${time(m)}`)) },
-  ].filter(({ classes }) => classes.length > 0);
+/** A quarter in the list: its name, and its classes on a small line. */
+function ScheduleCard({ schedule, now, opened, onPress }: { schedule: Schedule; now: boolean; opened: boolean; onPress: () => void }) {
+  const { colors: c } = useTheme();
+  const names = [...new Set(schedule.meetings.map((m) => m.course))].join(' · ');
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${schedule.name}, ${names}`}
+      accessibilityState={{ expanded: opened }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, { backgroundColor: pressed ? c.fillPress : c.fill }, now ? edge(c.accentLine) : null]}>
+      <View style={styles.grow}>
+        <Text style={type.title2}>{schedule.name}</Text>
+        <Text style={type.footnote} color="labelSecondary" numberOfLines={opened ? undefined : 2}>{names}</Text>
+      </View>
+      <View style={opened ? styles.turned : null}>
+        <Icon name="down" size={18} color={c.labelTertiary} />
+      </View>
+    </Pressable>
+  );
 }
 
 function Working({ label, note }: { label: string; note?: string }) {
@@ -265,65 +363,34 @@ function Working({ label, note }: { label: string; note?: string }) {
   );
 }
 
-const dayOf = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return utcDay(y!, m!, d!);
-};
-
-const unplaced = "Not recognised, so it can't be shown on the map";
-
-/** What the campus data makes of a room. */
-const placeOf = (info: LocationInfo | null, meeting: Meeting): string | null => {
-  switch (info?.kind) {
-    case 'building':
-      return info.buildingName ?? meeting.location;
-    case 'online':
-      return 'Online';
-    case 'tba':
-      return 'No room yet';
-    case 'unknown':
-      return unplaced;
-    default:
-      return null;
-  }
-};
-
-/** The days from [today] on that the class skips. A change can leave some on which it doesn't meet any more. */
-function skippedDays(meeting: Meeting, today: string): string[] {
-  const unskipped = meeting.copyWith({ skipDates: [] });
-  return meeting.skipDates.filter((d) => d >= today && occursOn(unskipped, dayOf(d), new Set())).map((d) => shortDayLabel(dayOf(d)));
-}
-
-/** A class in the list of a [day] with its time, or its date if it meets once. A tap opens the form. */
-function ClassRow({ day, meeting, location, today, onPress }: {
-  day: string;
-  meeting: Meeting;
-  location: LocationInfo | null;
-  today: string;
-  onPress: () => void;
-}) {
-  const once = meeting.days.length === 0;
-  const place = placeOf(location, meeting);
-  const unknown = location?.kind === 'unknown';
-  const title = meeting.label === '' ? '(untitled)' : meeting.label;
-  const when = once ? dayLabel(dayOf(meeting.startDate)) : meeting.timeLabel;
-  const room = meeting.location || (place ?? 'No room');
-  const skipped = skippedDays(meeting, today);
-  const lines = (...where: string[]) => [...(once ? [meeting.timeLabel] : []), ...where, ...(skipped.length > 0 ? [`Skipping ${skipped.join(', ')}`] : [])];
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={[title, once ? when : `${day}, ${when}`, ...lines(meeting.location === '' || place === null ? room : `${room} (${place})`)].join(', ')}
-      accessibilityHint="Opens the class to change it"
-      onPress={onPress}>
-      {({ pressed }) => <ClassLine when={when} title={title} lines={unknown ? lines(room, unplaced) : lines(room)} pressed={pressed} flagged={unknown} />}
-    </Pressable>
-  );
-}
-
 function DialogText({ children }: { children: string }) {
   const { colors: c } = useTheme();
   return <Text style={[dialogTextStyle, { color: c.labelPrimary }]}>{children}</Text>;
+}
+
+function CalendarReview({ meetings, close }: { meetings: readonly Meeting[]; close: (checked?: readonly Meeting[]) => void }) {
+  const [checked, setChecked] = useState(meetings);
+  return (
+    <Dialog title="Check your calendar" onDismiss={() => close()} actions={<>
+      <TextButton label="Cancel" onPress={() => close()} />
+      <FilledButton label="Save" onPress={() => close(checked)} />
+    </>}>
+      {meetings.map((m, i) => (
+        <View key={i}>
+          <DialogText>{`${m.label} · ${m.whenLabel} · ${m.timeLabel}`}</DialogText>
+          <SegmentedControl
+            options={[{ label: 'Class', value: false }, { label: 'Event', value: true }]}
+            selected={checked[i]!.isEvent}
+            onSelected={(event) => setChecked((all) => all.map((entry, index) => {
+              if (index !== i) return entry;
+              if (event === m.isEvent) return m;
+              return m.copyWith({ course: m.label.slice(0, 40), component: event ? eventType : '' });
+            }))}
+          />
+        </View>
+      ))}
+    </Dialog>
+  );
 }
 
 const pasteSteps = [
@@ -364,12 +431,14 @@ function PasteDialog({ close }: { close: (text?: string) => void }) {
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.xxs, paddingTop: space.xxs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.xxs, paddingTop: space.sm },
   action: { flexGrow: 1 },
   working: { padding: space.sm, marginTop: space.xs },
   workingLabel: { marginTop: space.xs },
   gap: { marginTop: space.sm },
-  footnote: { marginVertical: space.xs },
+  card: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radii.card, paddingHorizontal: space.sm, paddingVertical: space.xs },
+  turned: { transform: [{ rotate: '180deg' }] },
+  view: { marginTop: space.xs },
   center: { alignItems: 'center', padding: space.lg },
   start: { alignSelf: 'flex-start' },
   number: { fontVariant: ['tabular-nums'] },

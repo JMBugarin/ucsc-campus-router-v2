@@ -10,17 +10,15 @@ import type { Detent } from '@/components/panel-layout';
 import { TabBar, type TabDestination } from '@/components/tab-bar';
 import { MapBehind } from '@/features/map/map-behind';
 
-type TabRoute = 'index' | '(today)' | 'schedule' | 'settings';
+type TabRoute = 'schedule' | 'index' | 'settings';
 
 const destinations: Record<TabRoute, TabDestination> = {
-  index: { label: 'Map', icon: 'map' },
-  '(today)': { label: 'Today', icon: 'today' },
   schedule: { label: 'Schedule', icon: 'calendar' },
+  index: { label: 'Map', icon: 'map' },
   settings: { label: 'Settings', icon: 'settings' },
 };
 
-/** What the map marks behind each tab. */
-const marks = { index: 'place', '(today)': 'classes', schedule: null, settings: null } as const;
+export const unstable_settings = { anchor: 'index' };
 
 /**
  * The map, and over it the panel with the pages and the tab bar. Each tab keeps the height that the student gave it. Large
@@ -35,7 +33,7 @@ export default function TabsLayout() {
     if (focusedPlace.state !== null) return half;
     return text !== '' ? 'full' : category !== null ? half : 'peek';
   };
-  const [heights, setHeights] = useState<Record<TabRoute, Detent>>(() => ({ index: mapHeight(), '(today)': half, schedule: 'full', settings: half }));
+  const [heights, setHeights] = useState<Record<TabRoute, Detent>>(() => ({ index: mapHeight(), schedule: half, settings: half }));
   const setHeight = (of: TabRoute, detent: Detent) => setHeights((all) => ({ ...all, [of]: detent }));
   const placeChanged = useEffectEvent(() => setHeight('index', mapHeight()));
   useEffect(() => focusedPlace.subscribe(() => placeChanged()), [focusedPlace]);
@@ -47,11 +45,10 @@ export default function TabsLayout() {
     <Panel
       detent={heights[tab]}
       onDetent={(detent) => setHeight(tab, detent)}
-      behind={<MapBehind marks={marks[tab]} onMove={() => setHeight(tab, 'peek')} />}>
-      <Tabs tabBar={(props) => <PanelTabs {...props} />} screenOptions={{ headerShown: false, lazy: false, sceneStyle: styles.clear }}>
-        <Tabs.Screen name="index" options={{ title: 'Map' }} />
-        <Tabs.Screen name="(today)" options={{ title: 'Today', popToTopOnBlur: true }} />
+      behind={<MapBehind page={tab} onMove={() => setHeight(tab, 'peek')} />}>
+      <Tabs backBehavior="initialRoute" tabBar={(props) => <PanelTabs {...props} />} screenOptions={{ headerShown: false, lazy: false, sceneStyle: styles.clear }}>
         <Tabs.Screen name="schedule" options={{ title: 'Schedule' }} />
+        <Tabs.Screen name="index" options={{ title: 'Map' }} />
         <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
       </Tabs>
     </Panel>

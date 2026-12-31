@@ -22,7 +22,7 @@ import { useTheme } from '@/theme/use-theme';
 void SplashScreen.preventAutoHideAsync();
 showRemindersInForeground();
 
-type Start = { kind: 'opening' } | { kind: 'failed'; invalidSetting: boolean } | { kind: 'ready'; services: AppServices; hasClasses: boolean };
+type Start = { kind: 'opening' } | { kind: 'failed'; invalidSetting: boolean } | { kind: 'ready'; services: AppServices };
 
 export default function RootLayout() {
   return (
@@ -45,8 +45,8 @@ function Starting() {
         const prefs = await loadDevicePrefs();
         if (live) {
           const services = createAppServices({ prefs, scheduler: new ExpoReminderScheduler(), pictures: devicePictureReader() });
-          const classes = await services.schedule.meetings().catch(() => []);
-          if (live) setStart({ kind: 'ready', services, hasClasses: classes.length > 0 });
+          await services.schedule.meetings().catch(() => []);
+          if (live) setStart({ kind: 'ready', services });
         }
       } catch (error) {
         if (!live) return;
@@ -81,7 +81,7 @@ function Starting() {
   if (start.kind === 'failed') return <OpenFailed invalidSetting={start.invalidSetting} onRetry={retry} />;
   return (
     <ServicesProvider services={start.services}>
-      <AppShell openToday={start.hasClasses} />
+      <AppShell />
     </ServicesProvider>
   );
 }

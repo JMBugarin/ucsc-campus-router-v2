@@ -1,16 +1,10 @@
-import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
-import { Banner } from '@/components/banner';
-import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/components/buttons';
-import { GlassIconButton } from '@/components/controls';
-import { Icon, type IconName } from '@/components/icon';
+import { IconButton, TextButton } from '@/components/buttons';
+import { Icon } from '@/components/icon';
 import { PopupMenuButton, useAlone } from '@/components/overlay';
-import { PanelPage } from '@/components/panel';
 import { usePickers } from '@/components/pickers';
-import { Spinner } from '@/components/progress';
 import { ListRow } from '@/components/rows';
 import { useSnackbar } from '@/components/snackbar';
 import { Card, ClassCard, nameInset, type ClassRole, type ClassRoom } from '@/components/surfaces';
@@ -18,62 +12,26 @@ import { SpokenHeading, Text } from '@/components/text';
 import { walkTarget } from '@/features/directions/directions';
 import { GoButtons, useOpenDirections } from '@/features/directions/go-buttons';
 import { useChooseHome, useSelectTab } from '@/features/navigation/tabs';
+import type { Meeting } from '@/features/schedule/meeting';
 import { useStoreChange } from '@/features/schedule/use-store-change';
 import { isRoom, placeFor } from '@/features/search/place';
-import { valueOf } from '@/lib/async-value';
+import { holidaysOf } from '@/lib/campus/terms';
 import { clock12, durationText } from '@/lib/format';
 import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
-import { secondLine, type Tone } from '@/theme/colors';
+import { secondLine } from '@/theme/colors';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
-import { dayLabel, daySummary, type Day, type DayPlan, type Occurrence } from './day-plan';
-import { dayPlanOf } from './today-controller';
+import { dayLabel, daySummary, planDay, type Day, type Occurrence } from './day-plan';
 import { scheduleSpan } from './week';
 
-export function TodayScreen() {
+/** One day of a schedule, with the way to each class. It opens on today. */
+export function DayView({ meetings }: { meetings: readonly Meeting[] }) {
   const s = useServices();
-  const schedule = useStore(s.schedule);
   const viewDay = useStore(s.viewedDay);
   const now = useStore(s.now);
-  const plan = dayPlanOf(schedule, s.terms, viewDay, now);
-  const meetings = valueOf(schedule) ?? [];
-  return (
-    <PanelPage title="Today" head={<DayHead viewDay={viewDay} />}>
-      {plan.kind === 'loading' ? (
-        <View style={styles.loading}>
-          <Spinner />
-        </View>
-      ) : plan.kind === 'error' ? (
-        <Message tone="danger" title="Couldn't load your day" body="Something went wrong reading your saved schedule.">
-          <FilledButton label="Try again" onPress={() => void s.schedule.reload()} />
-        </Message>
-      ) : (
-        <TodayBody plan={plan.value} hasSchedule={meetings.length > 0} />
-      )}
-    </PanelPage>
-  );
-}
-
-function TodayBody({ plan, hasSchedule }: { plan: DayPlan; hasSchedule: boolean }) {
-  const s = useServices();
-  const selectTab = useSelectTab();
-  const now = useStore(s.now);
-  if (!hasSchedule) {
-    return (
-      <Message
-        icon="calendar"
-        title="Add your classes"
-        body={
-          'Paste your schedule from MyUCSC, import a calendar file, or add classes by hand. They stay on this phone. ' +
-          'Without a schedule you can still find any room on the map.'
-        }>
-        <FilledButton label="Go to Schedule" onPress={() => selectTab('schedule')} />
-        <OutlinedButton label="Find a room" onPress={() => selectTab('map')} />
-      </Message>
-    );
-  }
+  const plan = planDay({ meetings, now, holidays: holidaysOf(s.terms), viewDay });
   const viewing = !plan.isToday;
   const here = pacificTime(now);
   const roleOf = (occurrence: Occurrence): ClassRole => {
@@ -84,9 +42,10 @@ function TodayBody({ plan, hasSchedule }: { plan: DayPlan; hasSchedule: boolean 
   };
   const last = plan.classes[plan.classes.length - 1];
   return (
-    <View>
+    <View style={styles.page}>
+      <DayHead viewDay={viewDay} meetings={meetings} />
       <Text style={[type.body, styles.summary]}>{daySummary(plan, now)}</Text>
-      {plan.classes.length > 0 ? <SpokenHeading>{viewing ? `Classes on ${dayLabel(plan.day)}` : "Today's classes"}</SpokenHeading> : null}
+      {plan.classes.length > 0 ? <SpokenHeading>{viewing ? dayLabel(plan.day) : 'Today'}</SpokenHeading> : null}
       {plan.classes.map((occurrence, i) => (
         <View key={`${occurrence.label}|${occurrence.start.millisecondsSinceEpoch}|${i}`} style={styles.class}>
           <Break minutes={plan.breakBefore(i)} />
@@ -131,13 +90,11 @@ function HeadHome({ last }: { last: Occurrence }) {
 const localDate = (d: Day) => new Date(d.year, d.month - 1, d.day);
 
 /** The day on the page between the buttons for the day before and after it. A tap on the date opens a calendar. */
-function DayHead({ viewDay }: { viewDay: Day | null }) {
+function DayHead({ viewDay, meetings }: { viewDay: Day | null; meetings: readonly Meeting[] }) {
   const s = useServices();
-  const router = useRouter();
   const { colors: c } = useTheme();
   const { pickDate } = usePickers();
   const alone = useAlone();
-  const meetings = valueOf(useStore(s.schedule)) ?? [];
   const nowPacific = pacificTime(useStore(s.now));
   const today = utcDay(nowPacific.year, nowPacific.month, nowPacific.day);
   const shown = viewDay ?? today;
@@ -184,7 +141,6 @@ function DayHead({ viewDay }: { viewDay: Day | null }) {
         )}
       </View>
       <IconButton icon="chevron" tooltip="Next day" onPress={shown.isBefore(last) ? () => s.viewedDay.show(step(1)) : null} />
-      <GlassIconButton icon="week" tooltip="Week" onPress={meetings.length === 0 ? null : () => router.navigate('/week')} />
     </View>
   );
 }
@@ -199,11 +155,12 @@ function ClassTile({ occurrence, role, canSkip }: { occurrence: Occurrence; role
   const resolved = campus.resolve(meeting.location);
   const building = resolved.buildingId === null ? null : (campus.buildings.get(resolved.buildingId)?.name ?? null);
   const target = role === 'past' ? null : walkTarget(campus, meeting.location);
-  const unknown = resolved.kind === 'unknown';
-  const place = unknown ? null : placeFor(campus, meeting.location);
+  const unplaced = resolved.kind === 'unknown';
+  const unknown = unplaced && !meeting.isEvent;
+  const place = unplaced ? null : placeFor(campus, meeting.location);
   const room: ClassRoom =
     place === null
-      ? { text: meeting.location || 'No room' }
+      ? { text: meeting.location || (meeting.isEvent ? '' : 'No room') }
       : {
           text: place.label,
           icon: isRoom(place) ? 'door' : 'academic',
@@ -267,17 +224,8 @@ export function useSkipClassDay(): (occurrence: Occurrence) => Promise<void> {
   });
 }
 
-function Message({ tone, icon, title, body, children }: { tone?: Tone; icon?: IconName; title: string; body: string; children: ReactNode }) {
-  return (
-    <Banner tone={tone} icon={icon} title={title}>
-      <Text style={type.subhead}>{body}</Text>
-      <View style={styles.messageButtons}>{children}</View>
-    </Banner>
-  );
-}
-
 const styles = StyleSheet.create({
-  loading: { padding: space.lg, alignItems: 'center' },
+  page: { marginTop: space.xs },
   summary: { marginBottom: space.xs },
   class: { marginBottom: 6 },
   break: { marginBottom: 6 },
@@ -289,5 +237,4 @@ const styles = StyleSheet.create({
   dayText: { flexShrink: 1, textAlign: 'center' },
   backToToday: { textDecorationLine: 'underline', textAlign: 'center' },
   start: { alignSelf: 'flex-start' },
-  messageButtons: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, marginTop: space.xs },
 });
