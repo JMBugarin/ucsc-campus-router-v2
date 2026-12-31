@@ -1,7 +1,7 @@
 import type { Prefs } from '@/lib/storage/prefs';
 import { Store } from '@/lib/store';
 
-import { isSnapshot, type Snapshot } from '../../../../web/src/data/hours';
+import { isSnapshot, newestHours, type Snapshot } from '../../../../web/src/data/hours';
 import { initialHours, setHoursSnapshot } from '../../../../web/src/data/placeHours';
 
 const url = 'https://jmbugarin.github.io/ucsc-campus-router-v2/data/hours.json';
@@ -14,9 +14,9 @@ class CampusHours extends Store<Snapshot> {
   }
 
   private accept(value: unknown): boolean {
-    if (!isSnapshot(value) || value.read < this.state.read || !Object.keys(initialHours.places).every(id => value.places[id])) return false;
-    this.state = value;
-    setHoursSnapshot(value);
+    if (!isSnapshot(value) || value.read < this.state.read) return false;
+    this.state = newestHours(this.state, value);
+    setHoursSnapshot(this.state);
     return true;
   }
 
@@ -29,7 +29,7 @@ class CampusHours extends Store<Snapshot> {
     }
     try {
       const last = prefs.getInt(attempted);
-      if (last !== null && now - last < 86400000) return;
+      if (last !== null && now >= last && now - last < 86400000) return;
       await prefs.setInt(attempted, now);
       const response = await request(url, { credentials: 'omit', referrerPolicy: 'no-referrer' });
       if (!response.ok) return;
