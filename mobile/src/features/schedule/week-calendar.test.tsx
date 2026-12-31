@@ -46,6 +46,7 @@ it('leaves out skipped days and holidays', async () => {
   await openApp(new TestRig({ stored: [skips], now: mondayNoon + 30 * 86_400_000, prefs: calendar }), 'week');
   expect(labels()).toEqual([expect.stringContaining('Mon, Nov 9')]);
   expect(screen.getByLabelText('Today, Wed, Nov 11, Holiday')).toBeOnTheScreen();
+  expect(screen.getByText('Holiday')).toBeOnTheScreen();
 });
 
 it('marks the time of now only in the week of today', async () => {
@@ -114,6 +115,13 @@ it('ends at midnight for an event just before it', async () => {
   expect(last.top).toBeGreaterThanOrEqual(first.top + first.height);
   const texts = (label: string) => screen.queryAllByText(label, { includeHiddenElements: true });
   expect([texts('11 PM').length, texts('12 AM').length, texts('1 AM').length]).toEqual([1, 1, 0]);
+});
+
+it('announces a holiday without squeezing its text into an empty weekend column', async () => {
+  const monday = meeting({ days: [0] }).copyWith({ startDate: '2027-01-04', endDate: '2027-03-12' });
+  await openApp(new TestRig({ stored: [monday], now: Date.UTC(2027, 0, 4, 20), prefs: calendar }), 'week');
+  expect(screen.getByLabelText('Sun, Jan 3, Holiday')).toBeOnTheScreen();
+  expect(screen.queryByText('Holiday')).toBeNull();
 });
 
 it('leaves out summer holidays, and keeps events on them', async () => {

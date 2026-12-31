@@ -143,7 +143,7 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
                     style={({ pressed }) => [styles.day, { height: head - space.xs }, pressed ? { backgroundColor: c.fillPress } : isToday ? { backgroundColor: c.accentTint } : null]}>
                     <Text maxFontSizeMultiplier={largest} style={type.caption}>{dayLabel(day).slice(0, 3)}</Text>
                     <Text maxFontSizeMultiplier={largest} style={[type.footnote, styles.bold]}>{String(day.day)}</Text>
-                    {holiday ? <Text numberOfLines={1} maxFontSizeMultiplier={largest} style={type.caption}>Holiday</Text> : null}
+                    {holiday && !slim ? <Text numberOfLines={1} maxFontSizeMultiplier={largest} style={type.caption}>Holiday</Text> : null}
                   </Pressable>
                   <View style={[styles.column, { marginTop: space.xs, height: gridHeight, borderColor: c.separator }]}>
                     {hours.map((h) => <View key={h} style={[styles.rule, { top: (h - from) * hour, backgroundColor: c.separator }]} />)}
