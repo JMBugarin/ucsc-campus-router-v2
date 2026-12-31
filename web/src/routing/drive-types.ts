@@ -9,6 +9,8 @@ export interface RoadIndex {
   nodes: number
   segments: number
   tiles: { id: string; box: number[] }[]
+  /** of each file, so that the phone knows an old copy */
+  md5?: Record<string, string>
 }
 
 /** The share of the free speed that traffic leaves on a road at a time; 1 is a free road. `ref` is a number such as "CA 17". */
@@ -45,9 +47,9 @@ export interface Parking {
 }
 /** Where a car can be left. The rules come from the parking data; nothing here knows them. */
 export interface ParkingSource {
-  lots: () => readonly Lot[]
-  parkingAt: (lot: Lot, arrive: Date, leave: Date, permit: string | null) => Parking
-  canPark: (parking: Parking) => boolean
+  lots(): readonly Lot[]
+  parkingAt(lot: Lot, arrive: Date, leave: Date, permit: string | null): Parking
+  canPark(parking: Parking): boolean
 }
 
 /** Drive, park and walk through one lot. */

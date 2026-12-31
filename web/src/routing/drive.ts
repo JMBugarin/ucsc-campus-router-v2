@@ -1,8 +1,8 @@
-import type { DriveFiles, DrivePlan, DrivePlanner, DriveRoute, Lot, Parking, ParkingSource, SpeedFactor } from './drive-types'
+import type { DriveFiles, DrivePlan, DrivePlanner, DriveRoute, Lot, ParkingSource, SpeedFactor } from './drive-types'
 import { buildGraph, type Graph } from './graph'
 import { steps as walkSteps } from './phone'
 import { planRoute, walkSeconds } from './plan'
-import { FREEWAY, PRIVATE, addRoads, drives, emptyRoads, inArea, linkRoads, roadsNear, snap, tilesNear, type Roads } from './roads'
+import { FREEWAY, PRIVATE, addRoads, drives, emptyRoads, inArea, linkRoads, roadsNear, snap, tilesNear, type RoadSpot, type Roads } from './roads'
 import { driveDistance, driveSteps } from './turns'
 
 /** From the lot's entrance to standing beside a parked car. */
@@ -16,8 +16,9 @@ const LOT_M = 250
 /** Unlike the blue of a walk in light and dark, and clear of the land in both. */
 export const DRIVE_COLOR = '#A855F7'
 
-/** The end of the stay: the end of the class when that is still ahead, else two hours. */
-const leaveLot = (arrive: number, until?: number) => (until !== undefined && until > arrive ? until : arrive + STAY_MS)
+const LONGEST_STAY_MS = 8 * 60 * 60_000
+/** The end of the stay: the end of the class when that is ahead on the same day, else two hours. */
+const leaveLot = (arrive: number, until?: number) => (until !== undefined && until > arrive && until - arrive <= LONGEST_STAY_MS ? until : arrive + STAY_MS)
 
 export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, speedFactor?: SpeedFactor): DrivePlanner {
   let roads: Roads | undefined
@@ -65,7 +66,7 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
         file = f
       })
       if (!file) throw new Error('Road file ' + id + ' did not load')
-      addRoads(r, id, file)
+      yield* addRoads(r, id, file)
       yield
     }
     if (r.linked < r.loaded.size) yield* linkRoads(r)
@@ -77,8 +78,11 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
     const lats = tried.map(({ at }) => at.lat)
     const lngs = tried.map(({ at }) => at.lng)
     const beside = yield* roadsNear(r, [Math.min(...lats), Math.min(...lngs), Math.max(...lats), Math.max(...lngs)], LOT_M, PRIVATE | FREEWAY)
-    const ends = tried.map(({ at }) => snap(r, beside, at.lat, at.lng, LOT_M))
-    yield
+    const ends: RoadSpot[][] = []
+    for (const { at } of tried) {
+      ends.push(snap(r, beside, at.lat, at.lng, LOT_M))
+      yield
+    }
     const found = yield* drives(r, { spots: start, heading }, ends, { leave, speedFactor })
     const reached = tried.flatMap((l, i) => {
       const drive = found[i]
@@ -119,9 +123,4 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
     routes.sort((a, b) => rank(a) - rank(b) || a.arrive - b.arrive)
     return { kind: 'ready', routes, noneAllowed: !mine.length }
   }
-}
-
-/** A short line for a lot: "Free now · until 5 PM" or "Pay with AMP Park · $11.00". */
-export function lotLine(p: Parking): string {
-  return [p.label, p.cost === undefined || p.cost === 0 ? '' : `$${p.cost.toFixed(2)}`, p.detail ?? ''].filter(Boolean).join(' · ')
 }

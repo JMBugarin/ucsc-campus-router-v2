@@ -27,6 +27,7 @@ from b to a) that a car may not drive in that order.
 """
 
 import argparse
+import hashlib
 import json
 import math
 import re
@@ -461,7 +462,8 @@ def build(osm, source, date):
                                            round(west + (col + 1) * size, 4), round(south + (row + 1) * size, 4)]})
         node += len(own[g])
         segment += len(groups[g])
-    index = {"source": source, "date": date, "area": AREA, "nodes": node, "segments": segment, "tiles": tiles}
+    index = {"source": source, "date": date, "area": AREA, "nodes": node, "segments": segment, "tiles": tiles,
+             "md5": {g: hashlib.md5(files[g]).hexdigest() for g in order}}
     return index, files, {"bans": len(bans), "skipped": dict(skipped), "signals": len(signal), "sizes": {g: (len(groups[g]), len(files[g])) for g in order}}
 
 

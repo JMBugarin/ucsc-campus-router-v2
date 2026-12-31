@@ -35,7 +35,7 @@ function town(nodes: [x: number, y: number][], ways: Way[], bans: number[][] = [
     o += p.byteLength
   }
   const r = emptyRoads({ source: '', date: '', area: [-123, 36, -121, 38], nodes: nodes.length, segments: n, tiles: [] })
-  addRoads(r, 'frame', file.buffer)
+  finish(addRoads(r, 'frame', file.buffer))
   finish(linkRoads(r))
   const segment = (name: string) => ways.findIndex((w) => w[2] === name)
   const go = (from: string, to: string, o: { t?: number; end?: number; heading?: number; speedFactor?: SpeedFactor; leave?: number } = {}): Drive | null => {
@@ -155,5 +155,5 @@ it('gives distances as road signs do', () => {
 
 it('refuses a damaged file', () => {
   const r = emptyRoads({ source: '', date: '', area: [], nodes: 1, segments: 1, tiles: [] })
-  expect(() => addRoads(r, 'frame', new ArrayBuffer(64))).toThrow('Bad road file')
+  expect(() => finish(addRoads(r, 'frame', new ArrayBuffer(64)))).toThrow('Bad road file')
 })

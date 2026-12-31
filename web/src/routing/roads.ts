@@ -69,7 +69,8 @@ export function emptyRoads(index: RoadIndex): Roads {
 const BAN = 1 << 20
 const banKey = (from: number, to: number) => from * BAN + to
 
-export function addRoads(r: Roads, id: string, file: ArrayBuffer) {
+/** Reads a file into the network. `linkRoads` joins it to the others. */
+export function* addRoads(r: Roads, id: string, file: ArrayBuffer): Generator<undefined, void> {
   if (r.loaded.has(id)) return
   const head = new Uint32Array(file, 0, 8)
   const [magic, nodes, segments, bends, banWords, nameBytes, firstNode, firstSegment] = head
@@ -96,9 +97,12 @@ export function addRoads(r: Roads, id: string, file: ArrayBuffer) {
   r.end.set(take(Uint8Array, segments, 1), firstSegment)
   r.signal.set(take(Uint8Array, nodes, 1), firstNode)
   const text = take(Uint8Array, nameBytes, 1)
+  yield undefined
   let json = ''
   for (let i = 0; i < text.length; i += 4096) json += String.fromCharCode(...text.subarray(i, i + 4096))
+  let count = 0
   for (let i = 0; i < ban.length; i += ban[i] + 1) {
+    if (++count % 512 === 0) yield undefined
     const turn = Array.from(ban.subarray(i + 1, i + 1 + ban[i]))
     const [from, to] = turn.splice(-2)
     const key = banKey(from, to)

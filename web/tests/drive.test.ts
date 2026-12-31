@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { DRIVE_COLOR, PARK_MS, createDrivePlanner, lotLine } from '../src/routing/drive'
+import { DRIVE_COLOR, PARK_MS, createDrivePlanner } from '../src/routing/drive'
 import type { DrivePlan, DriveRequest, Lot, Parking, ParkingSource, SpeedFactor } from '../src/routing/drive-types'
 import { haversine } from '../src/routing/graph'
 import { BACK, FORWARD, FREEWAY, PRIVATE, addRoads, drives, emptyRoads, headOf, linkRoads, mayTurn, roadsNear, snap, tailOf, tilesNear } from '../src/routing/roads'
@@ -93,6 +93,7 @@ it('asks for the stay from arrival to the end of the class, or two hours', async
   expect(stays).toContainEqual([r.parked, until])
   stays.length = 0
   await plan(source({}, rule), { until: leave + 60_000 })
+  await plan(source({}, rule), { until: leave + 24 * 3_600_000 })
   expect(stays.every(([a, b]) => b - a === 2 * 3_600_000)).toBe(true)
 })
 
@@ -148,11 +149,6 @@ it('plans the longest ride within a second, in short steps', async () => {
   expect(longest).toBeLessThan(process.env.CI ? 150 : 50)
 })
 
-it('writes a line for a lot', () => {
-  expect(lotLine(pay)).toBe('Pay with AMP Park · $11.00')
-  expect(lotLine({ kind: 'free', label: 'Free now', detail: 'until 7 AM', cost: 0 })).toBe('Free now · until 7 AM')
-})
-
 /** Longer than another free router by more than 15 percent, with the reason. */
 const known: Record<string, string> = {
   'Felton > Crown Merrill': 'as fast by Highway 17 as by Highway 9',
@@ -163,13 +159,13 @@ const known: Record<string, string> = {
 it.each(pairs)('$from > $to is legal, joined and about as long as another router says', ({ from, to, a, b, metres }) => {
   const index = files.index()
   const r = emptyRoads(index)
-  for (const id of new Set(['frame', ...tilesNear(index, a[0], a[1]), ...tilesNear(index, b[0], b[1])])) addRoads(r, id, file(id))
   const finish = <T>(work: Generator<undefined, T>): T => {
     for (;;) {
       const step = work.next()
       if (step.done) return step.value
     }
   }
+  for (const id of new Set(['frame', ...tilesNear(index, a[0], a[1]), ...tilesNear(index, b[0], b[1])])) finish(addRoads(r, id, file(id)))
   finish(linkRoads(r))
   const near = (p: number[], avoid: number) => snap(r, finish(roadsNear(r, [p[0], p[1], p[0], p[1]], 500, avoid)), p[0], p[1], 500)
   const [drive] = finish(drives(r, { spots: near(a, 0) }, [near(b, PRIVATE | FREEWAY)], { leave }))

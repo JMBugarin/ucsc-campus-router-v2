@@ -1,5 +1,6 @@
 """The road network from a small invented town (run: python -m unittest discover tests)."""
 
+import hashlib
 import json
 import struct
 import sys
@@ -116,6 +117,7 @@ class TestBundledRoads(unittest.TestCase):
         files = sorted(p.stem for p in roads.OUT.glob("*.bin"))
         self.assertEqual(files, sorted(["frame", *(t["id"] for t in index["tiles"])]))
         self.assertLess(sum(p.stat().st_size for p in roads.OUT.glob("*.bin")), 15e6)
+        self.assertEqual({p.stem: hashlib.md5(p.read_bytes()).hexdigest() for p in roads.OUT.glob("*.bin")}, index["md5"])
         heads = [struct.unpack("<8I", p.read_bytes()[:32]) for p in roads.OUT.glob("*.bin")]
         self.assertEqual(sum(h[1] for h in heads), index["nodes"])
         self.assertEqual(sum(h[2] for h in heads), index["segments"])
