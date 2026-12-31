@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { BACK, FORWARD, LINK, LOCAL, PRIVATE, ROUNDABOUT, SERVICE, addRoads, drives, emptyRoads, linkRoads, nameOf, roadsNear, snap, type Drive, type Start } from '../src/routing/roads'
+import { BACK, FORWARD, LINK, LOCAL, PRIVATE, ROUNDABOUT, SERVICE, addRoads, drives, emptyRoads, linkRoads, nameOf, roadsNear, snap, startsOf, type Drive, type Start } from '../src/routing/roads'
 import { driveDistance, spokenDistance } from '../src/routing/distances'
 import { driveSteps } from '../src/routing/turns'
 import type { SpeedFactor } from '../src/routing/drive-types'
@@ -275,4 +275,17 @@ it('grants an exit only along the path from home, independent of other goals', (
       expect(paths.map(Boolean)).toEqual([true, true, false])
     }
   }
+})
+
+it('keeps uncertain starts until a course separates them', () => {
+  const { r } = town([[0, 0], [1, 0], [1, 0.05], [0, 0.05]], [
+    [0, 1, 'East', { flags: FORWARD }], [2, 3, 'West', { flags: FORWARD }],
+  ])
+  const spots = [{ segment: 0, t: 0.5, metres: 1 }, { segment: 1, t: 0.5, metres: 4 }]
+  const directions = (accuracy: number, heading?: number) => startsOf(r, { spots, accuracy, heading }).map((m) => m.d)
+  expect(directions(5)).toEqual([0, 2])
+  expect(directions(5, 270)).toEqual([2])
+  expect(directions(5, 90)).toEqual([0])
+  expect(directions(2, 270)).toEqual([])
+  expect(directions(2)).toEqual([0])
 })

@@ -332,3 +332,49 @@ it('does not cross bundled visitor roads for a second, public destination', () =
   }
   expect(checked).toBe(12)
 }, 60000)
+
+it('keeps the true direction with noisy town and freeway positions', () => {
+  const index = files.index()
+  const r = emptyRoads(index)
+  function finish<T>(work: Generator<undefined, T>): T {
+    for (;;) {
+      const step = work.next()
+      if (step.done) return step.value
+    }
+  }
+  for (const id of ['frame', ...index.tiles.map((t: { id: string }) => t.id)]) finish(addRoads(r, id, file(id)))
+  finish(linkRoads(r))
+  const town: number[] = []
+  const freeway: number[] = []
+  for (let s = 0; s < r.flags.length; s++) {
+    const flags = r.flags[s]
+    if (!(flags & (FORWARD | BACK)) || flags & (PRIVATE | LOCAL) || r.metres[s] < 30) continue
+    const lat = r.lat[r.a[s]] / 1e5
+    const lon = r.lon[r.a[s]] / 1e5
+    if (flags & FREEWAY) freeway.push(s)
+    if (lat > 36.93 && lat < 37.06 && lon > -122.15 && lon < -121.9) town.push(s)
+  }
+  let seed = 7
+  const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
+  const noise = () => Math.sqrt(-2 * Math.log(random() + 1e-9)) * Math.cos(2 * Math.PI * random())
+  for (const roads of [town, freeway]) {
+    for (const error of [4, 8]) {
+      const misses = [0, 0]
+      for (let i = 0; i < 200; i++) {
+        const s = roads[Math.floor(random() * roads.length)]
+        const flags = r.flags[s]
+        const d = 2 * s + Number(!(flags & FORWARD) || ((flags & BACK) && random() < 0.5))
+        const [[x, y], [nextX, nextY]] = lineOf(r, d, 0.5)
+        const k = Math.cos(y * Math.PI / 180)
+        const bearing = Math.atan2((nextX - x) * k, nextY - y) * 180 / Math.PI
+        const lat = y + noise() * error / 111320
+        const lon = x + noise() * error / (111320 * k)
+        const spots = snap(r, finish(roadsNear(r, [lat, lon, lat, lon], 100, 0)), lat, lon, 100)
+        for (const [j, heading] of [bearing + noise() * 6, undefined].entries()) {
+          if (!startsOf(r, { spots, heading, accuracy: 1.5 * error }).some((m) => m.d === d)) misses[j]++
+        }
+      }
+      expect(Math.max(...misses)).toBeLessThanOrEqual(error === 4 ? 4 : 6)
+    }
+  }
+})

@@ -504,7 +504,7 @@ export interface Start {
 const between = (a: number, b: number) => Math.abs((((a - b) % 360) + 540) % 360 - 180)
 
 /** Match before looking at destinations. At a junction keep the approach until the car has crossed. */
-export function startsOf(r: Roads, { spots, heading }: Start) {
+export function startsOf(r: Roads, { spots, heading, accuracy = 0 }: Start) {
   if (!spots.length) return []
   const nearest = Math.min(...spots.map((s) => s.metres))
   const closest = spots.filter((s) => s.metres <= nearest + 1e-5)
@@ -525,14 +525,33 @@ export function startsOf(r: Roads, { spots, heading }: Start) {
     if (incoming.length > 1 || !tied.some((s) => s.segment === d >> 1)) return []
     return r.flags[d >> 1] & (d & 1 ? BACK : FORWARD) ? incoming : []
   }
-  return tied.flatMap((spot) => [0, 1].flatMap((back) => {
+  const restricted = tied.some(({ segment }) => r.banned[2 * segment] || r.banned[2 * segment + 1])
+  // The reported accuracy is a typical error. Allow for its tail when the fix is off the road.
+  const radius = nearest < 1e-5 ? accuracy : 1.8 * accuracy
+  const candidates = restricted ? tied : spots.filter((s) =>
+    s.metres <= Math.max(nearest + 1e-5, radius) && (!(r.flags[s.segment] & (PRIVATE | LOCAL)) || tied.includes(s)))
+  const matches = candidates.flatMap((spot) => [0, 1].flatMap((back) => {
     const flags = r.flags[spot.segment]
     if (!(flags & (back ? BACK : FORWARD))) return []
     const d = 2 * spot.segment + back
     const way = spot.bearing === undefined ? (leaving(r, d) * 360) / 256 : spot.bearing + 180 * back
-    if (heading != null && between(way, heading) > 60) return []
-    return [{ d, t: back ? 1 - spot.t : spot.t, begin: 0 }]
+    const t = back ? 1 - spot.t : spot.t
+    let angle = heading == null ? 0 : between(way, heading)
+    // A noisy fix can land just around a bend.
+    if (heading != null && angle > 30 && angle < 120 && accuracy > 0 && spot.bearing !== undefined) {
+      const span = accuracy / r.metres[spot.segment]
+      const line = lineOf(r, d, Math.max(0, t - span), Math.min(1, t + span))
+      for (let i = 1; i < line.length; i++) {
+        const [x, y] = line[i - 1]
+        const [lon, lat] = line[i]
+        if (lon === x && lat === y) continue
+        angle = Math.min(angle, between(Math.atan2((lon - x) * Math.cos(y * DEG), lat - y) / DEG, heading))
+      }
+    }
+    return [{ d, t, angle }]
   }))
+  const limit = Math.min(60, Math.min(...matches.map((m) => m.angle)) + 30)
+  return matches.filter((m) => m.angle <= limit).map(({ d, t }) => ({ d, t, begin: 0 }))
 }
 
 /** Without the visitor roads beside a place on a public road. */
