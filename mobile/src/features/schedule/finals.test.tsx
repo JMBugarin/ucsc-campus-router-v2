@@ -135,10 +135,11 @@ describe('on the Schedule page', () => {
     expect(screen.queryByText('XYZ 10 Final exam')).toBeNull();
   });
 
+  const own = meeting({ course: 'XYZ 10 final', component: eventType, days: [], start: '09:00', end: '11:00' })
+    .copyWith({ startDate: '2026-12-08', endDate: '2026-12-08' });
+
   it.each([false, true])('shows the entered final and preserves noFinal=%s', async (noFinal) => {
     const lecture = meeting().copyWith({ noFinal });
-    const own = meeting({ course: 'XYZ 10 final', component: eventType, days: [], start: '09:00', end: '11:00' })
-      .copyWith({ startDate: '2026-12-08', endDate: '2026-12-08' });
     const rig = new TestRig({ stored: [lecture, own], now: mondayNoon });
     await openApp(rig, 'week');
     await tap(screen.getByLabelText(/^XYZ 10 Lecture, Monday/));
@@ -146,6 +147,15 @@ describe('on the Schedule page', () => {
     expect(screen.getByText('Final exam, Tue, Dec 8, 9:00 AM–11:00 AM')).toBeOnTheScreen();
     await tapText('Save');
     expect(rig.schedule.stored).toContainEqual(lecture);
+  });
+
+  it('shows the entered final even when lectures predict different times', async () => {
+    const friday = meeting({ days: [4], start: '13:20', end: '14:25' });
+    await openApp(new TestRig({ stored: [meeting({ days: [0, 2] }), friday, own], now: mondayNoon }), 'week');
+    await tap(screen.getByLabelText(/^XYZ 10 Lecture, Friday/));
+    expect(screen.getByText('Final exam, Tue, Dec 8, 9:00 AM–11:00 AM')).toBeOnTheScreen();
+    expect(screen.queryByText(/can’t tell when its final is/)).toBeNull();
+    expect(screen.queryByRole('switch', { name: /^Final exam/ })).toBeNull();
   });
 
   it('the form says when lectures at different times leave the final open', async () => {

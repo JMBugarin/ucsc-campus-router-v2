@@ -19,7 +19,7 @@ import { isoDate, pacificTime } from '@/lib/time/pacific';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 
-import { examsOf, replacementOf, type ClassTime } from '../finals';
+import { examsOf, finalOf, replacementOf, type ClassTime } from '../finals';
 import { Meeting } from '../meeting';
 import type { ClassDraft, FormField, Issue } from './class-draft';
 import { DayPicker, FormPart, PartLabel, PickField } from './form-fields';
@@ -69,7 +69,8 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
   const self = draft.copyWith({ noFinal: initial.noFinal });
   const holidays = holidaysOf(terms, academic);
   const final = draft.once ? undefined : examsOf<ClassTime>([self, ...others], academic, holidays).get(self);
-  const replacement = final && replacementOf(self, final, others, academic);
+  const slot = final === null ? finalOf(self, academic, holidays) : final;
+  const replacement = slot && replacementOf(self, slot, others, academic);
   const [issue, setIssue] = useState<Issue | null>(null);
   useAnnouncement(issue?.text ?? null);
   const ownCheck = useRoomCheck();
