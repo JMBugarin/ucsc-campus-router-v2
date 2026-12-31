@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { hoursAt, isSnapshot, type Hours, type Snapshot } from '../src/data/hours'
+import { hoursAt, isSnapshot, newestHours, type Hours, type Snapshot } from '../src/data/hours'
 import bundled from '../public/data/hours.json'
 
 const place: Hours = { source: 'https://dining.ucsc.edu/', provider: 'UCSC Dining', exceptions: {}, week: Array(7).fill([[420, 720], [780, 1200]]) }
@@ -74,4 +74,23 @@ it('names the reopening day on a weekend that is always closed', () => {
     exceptions: { '2026-12-12': [] } }
   expect(at('2026-12-12T18:00Z', h)).toBe('Closed, opens 7 AM Monday')
   expect(at('2026-12-14T21:00Z', { ...place, week: [[[420, 720]], [], [], [], [], [], []] })).toBe('Closed, opens 7 AM next Monday')
+})
+it('keeps the read date and the end of an entry that an older read left', () => {
+  const kept = { ...place, read: '2026-02-01', through: '2026-02-14' }
+  const snapshot = { read: '2026-02-10', through: '2026-02-23', places: { kept, cafe: place } }
+  const status = (id: string, time: string) => hoursAt(snapshot, id, new Date(time))
+  expect(status('kept', '2026-02-14T18:00Z')).toMatchObject({ text: 'Open until 12 PM', credit: 'Hours from UCSC Dining, read Feb 1' })
+  expect(status('kept', '2026-02-15T18:00Z')?.text).toBe('Check hours')
+  expect(status('cafe', '2026-02-15T18:00Z')).toMatchObject({ text: 'Open until 12 PM', credit: 'Hours from UCSC Dining, read Feb 10' })
+  expect(isSnapshot(snapshot)).toBe(true)
+  expect(isSnapshot({ ...snapshot, places: { kept: { ...kept, read: 'soon' } } })).toBe(false)
+})
+it('takes each place from the snapshot that read it last', () => {
+  const base = { read: '2026-02-10', through: '2026-02-23', places: { a: place, b: place, c: place } }
+  const other = { read: '2026-02-12', through: '2026-02-25', places: { a: { ...place, closed: true }, b: { ...place, closed: true, read: '2026-02-01', through: '2026-02-14' }, x: place } }
+  const merged = newestHours(base, other)
+  expect(merged).toMatchObject({ read: '2026-02-12', through: '2026-02-25', places: { a: { closed: true, read: '2026-02-12' }, b: { read: '2026-02-10', through: '2026-02-23' }, c: { read: '2026-02-10' } } })
+  expect(Object.keys(merged.places)).toEqual(['a', 'b', 'c'])
+  expect(merged.places.b!.closed).toBeUndefined()
+  expect(isSnapshot(merged)).toBe(true)
 })

@@ -8,6 +8,7 @@ export interface Hours {
   exceptions: Record<string, Periods | null>
   notice?: { start: string; end: string; name: string } | null
   through?: string
+  read?: string
 }
 export interface Snapshot {
   read: string
@@ -29,11 +30,30 @@ export function isSnapshot(value: unknown): value is Snapshot {
     Object.keys(data.places).length > 0 && Object.values(data.places).every(h =>
       !!h && official(h.source) && typeof h.provider === 'string' && (!h.menu || official(h.menu)) &&
       (h.closed === undefined || typeof h.closed === 'boolean') && (!h.through || validDate(h.through)) &&
+      (!h.read || validDate(h.read)) &&
       Array.isArray(h.week) && h.week.length === 7 && h.week.every(day => day === null || periods(day)) &&
       !!h.exceptions && typeof h.exceptions === 'object' && !Array.isArray(h.exceptions) &&
       Object.entries(h.exceptions).every(([d, p]) => validDate(d) && (p === null || periods(p))) &&
       (h.notice == null || (validDate(h.notice.start) && validDate(h.notice.end) &&
         h.notice.start <= h.notice.end && typeof h.notice.name === 'string')))
+}
+
+/** The places of `base`, each from the snapshot that read it last. */
+export function newestHours(base: Snapshot, other: Snapshot): Snapshot {
+  const stamp = (data: Snapshot, id: string) => {
+    const h = Object.hasOwn(data.places, id) ? data.places[id] : undefined
+    return h && { ...h, read: h.read ?? data.read, through: h.through && h.through < data.through ? h.through : data.through }
+  }
+  const places = Object.keys(base.places).map((id): [string, Hours] => {
+    const mine = stamp(base, id)!
+    const theirs = stamp(other, id)
+    return [id, theirs && theirs.read >= mine.read ? theirs : mine]
+  })
+  return {
+    read: base.read > other.read ? base.read : other.read,
+    through: base.through > other.through ? base.through : other.through,
+    places: Object.fromEntries(places),
+  }
 }
 
 const zone = new Intl.DateTimeFormat('en-US', {
@@ -61,9 +81,10 @@ export function hoursAt(data: Snapshot, id: string, at: Date) {
   const h = data.places[id]
   if (!h || !Object.hasOwn(data.places, id)) return null
   const { date, minute } = pacific(at)
+  const lastRead = h.read ?? data.read
   const special = (d: string) => h.notice && d >= h.notice.start && d <= h.notice.end
   const get = (d: string) => {
-    if (d < data.read && !h.exceptions[d] && d !== shift(date, -1)) return null
+    if (d < lastRead && !h.exceptions[d] && d !== shift(date, -1)) return null
     if (d > data.through || (h.through && d > h.through)) return null
     if (h.closed) return []
     if (Object.hasOwn(h.exceptions, d)) return h.exceptions[d] ?? null
@@ -78,7 +99,7 @@ export function hoursAt(data: Snapshot, id: string, at: Date) {
     const d = shift(date, n)
     return { day: names[weekday(d)]!, hours: label(n === 0 ? displayed : get(d)) }
   })
-  const read = new Date(data.read).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+  const read = new Date(lastRead).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
   const status = (text: string, state: 'check' | 'closed' | 'open' | 'soon') => ({
     state, text, week, today: label(displayed), menu: h.menu, source: h.source, credit: `Hours from ${h.provider}, read ${read}`,
   })
