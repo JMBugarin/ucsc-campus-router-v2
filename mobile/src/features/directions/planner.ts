@@ -1,3 +1,5 @@
+import { GeoPoint } from '@/lib/campus/geo';
+import { distanceToLine, metres, replan, worthKeeping, type Fix } from '../../../../web/src/state/tracking';
 import type { Prefs } from '@/lib/storage/prefs';
 import type { Planner, Options, Route } from '../../../../web/src/routing/itinerary';
 import { Store } from '@/lib/store';
@@ -30,6 +32,12 @@ type Session = {
   busy?: boolean;
   mode: Mode;
   route?: Route;
+  live?: boolean;
+  following?: boolean;
+  position?: Fix;
+  step?: number;
+  arrived?: boolean;
+  lost?: boolean;
 };
 
 export class Directions extends Store<Session | null> {
@@ -50,22 +58,55 @@ export class Directions extends Store<Session | null> {
   }
 
   async choose(mode: Mode) {
-    if (this.state) this.state = { ...this.state, mode, route: this.state.options?.[mode] };
+    if (this.state) this.state = { ...this.state, mode, step: 0, route: this.state.options?.[mode] };
     await this.prefs.setString(key, mode);
   }
 
-  start(from: WalkTarget, at: number) {
+  follow(following: boolean, lost = false) {
+    if (this.state?.live && this.state.route) this.state = { ...this.state, following, lost, position: undefined, step: 0 };
+  }
+
+  update(fix: Fix) {
+    const s = this.state;
+    if (!s?.following || !s.route || !s.from || !worthKeeping(s.position ?? null, fix)) return;
+    if (fix.accuracy <= 50 && metres(fix, s.to.point) <= Math.max(20, Math.min(40, fix.accuracy))) {
+      clearTimeout(this.timer);
+      this.state = { to: s.to, mode: s.mode, arrived: true };
+      return;
+    }
+    const steps = s.route.steps;
+    const line = steps.flatMap(part => part.line);
+    const last = { lat: s.from.point.lat, lon: s.from.point.lon, at: s.route.leave };
+    if (!s.busy && replan(last, fix, line).offRoute) {
+      this.start({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon) }, fix.at, true, fix);
+      return;
+    }
+    let step = s.step ?? 0;
+    let nearest = distanceToLine(fix, steps[step]!.line);
+    for (let i = step + 1; i < steps.length; i++) {
+      const distance = distanceToLine(fix, steps[i]!.line);
+      if (distance + 3 < nearest) {
+        nearest = distance;
+        step = i;
+      }
+    }
+    this.state = { ...s, position: fix, step };
+  }
+
+  start(from: WalkTarget, at: number, live = false, reroute?: Fix) {
     if (!this.state) return;
     clearTimeout(this.timer);
     const work = (plan ??= loadPlanner())(endpoint(from), endpoint(this.state.to), at);
-    this.state = { to: this.state.to, from, mode: this.state.mode, busy: true };
+    this.state = { to: this.state.to, from, mode: this.state.mode, busy: true, live,
+      following: !!reroute, position: reroute, route: reroute ? this.state.route : undefined };
     const run = () => {
       const until = performance.now() + 6;
       while (this.state) {
         const { value: options, done } = work.next();
-        if (options) {
+        if (options && (done || !reroute)) {
           const mode = done ? initialMode(this.state.mode, options) : this.state.mode;
-          this.state = { ...this.state, options, busy: !done, route: options[mode] };
+          this.state = { ...this.state, options, busy: !done, route: options[mode],
+            following: !!this.state.following && !!options[mode] };
         }
         if (done) return;
         if (performance.now() >= until) {

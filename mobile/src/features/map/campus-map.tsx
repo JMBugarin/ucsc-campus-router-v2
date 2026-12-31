@@ -103,6 +103,7 @@ const zoomTime = 220;
 export function CampusMap({
   page,
   route,
+  position,
   selected,
   classPins,
   category = null,
@@ -115,6 +116,7 @@ export function CampusMap({
   /** What is open over the map: the page, and what the student typed or chose there. A tap counts only until it changes. */
   page: string;
   route?: Route;
+  position?: { lat: number; lon: number };
   selected: Place | null;
   classPins: readonly ClassPin[];
   /** Shows the places of one kind only, at every zoom. */
@@ -343,6 +345,13 @@ export function CampusMap({
               ))}
             </GeoJSONSource>
           ))}
+          {position && <GeoJSONSource id="position" data={{
+            type: 'Feature', geometry: { type: 'Point', coordinates: [position.lon, position.lat] }, properties: {},
+          }}>
+            <Layer id="position-dot" type="circle" paint={{
+              'circle-radius': 8, 'circle-color': '#1672DE', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 3,
+            }} />
+          </GeoJSONSource>}
         </Map>
       </View>
       <MapControls {...controls} onZoom={zoomBy} onNorth={turned ? () => turnTo({ bearing: 0, pitch: 0 }, CameraMotion.ease) : null}>

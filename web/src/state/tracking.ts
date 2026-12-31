@@ -28,12 +28,12 @@ export function distanceToLine(p: { lat: number; lon: number }, line: [number, n
   const ky = 110540
   let best = Infinity
   for (let i = 0; i < line.length; i++) {
-    const ax = (line[i][0] - p.lon) * kx
-    const ay = (line[i][1] - p.lat) * ky
+    const ax = (line[i]![0] - p.lon) * kx
+    const ay = (line[i]![1] - p.lat) * ky
     if (i === 0) best = Math.hypot(ax, ay)
     if (i + 1 >= line.length) break
-    const bx = (line[i + 1][0] - p.lon) * kx
-    const by = (line[i + 1][1] - p.lat) * ky
+    const bx = (line[i + 1]![0] - p.lon) * kx
+    const by = (line[i + 1]![1] - p.lat) * ky
     const dx = bx - ax
     const dy = by - ay
     const l2 = dx * dx + dy * dy

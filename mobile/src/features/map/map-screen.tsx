@@ -1,13 +1,14 @@
+import { useOpenDirections } from '@/features/directions/go-buttons';
 import { Shortcuts } from '@/features/directions/shortcuts';
 import { useSaveSetting } from '@/features/settings/use-save-setting';
-import { MyLocation } from '@/features/directions/location';
+import { foregroundWatch, MyLocation } from '@/features/directions/location';
 import { walkTarget, type WalkTarget } from '@/features/directions/directions';
 import type { Directions } from '@/features/directions/planner';
 import { clock12 } from '@/lib/format';
 import { pacificTime } from '@/lib/time/pacific';
 import { usePathname } from 'expo-router';
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { BackHandler, Keyboard, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Keyboard, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
 import { Banner } from '@/components/banner';
@@ -311,10 +312,16 @@ function DirectionsPage({ session }: { session: NonNullable<Directions['state']>
   const home = s.housing().byId(useStore(s.home));
   const save = useSaveSetting();
   const { route, from, to, mode, busy } = session;
-  const start = (target: WalkTarget) => {
+  const external = useOpenDirections();
+  const visible = usePathname() === tabPaths.map;
+  const following = visible && session.following;
+  useEffect(() => {
+    if (following) return foregroundWatch(true, fix => s.directions.update(fix), () => s.directions.follow(false, true));
+  }, [following, s]);
+  const start = (target: WalkTarget, live = false) => {
     Keyboard.dismiss();
     setQuery('');
-    s.directions.start(target, s.clock());
+    s.directions.start(target, s.clock(), live);
     show('half');
   };
   const choose = (p: Place) => {
@@ -325,7 +332,13 @@ function DirectionsPage({ session }: { session: NonNullable<Directions['state']>
   return (
     <PanelPage title="Directions" onBack={() => s.directions.close()}>
       <Text variant="labelLarge">To {to.label}</Text>
-      {from ? <>
+      {session.arrived ? <Text accessibilityRole="alert">You’ve arrived</Text> : from ? <>
+        {following && route && <Text accessibilityLiveRegion="polite" variant="labelLarge">
+          {busy ? 'Updating route…' : 'Now · ' + route.steps[session.step ?? 0]?.text}
+        </Text>}
+        {session.lost && <Text accessibilityRole="alert">Location unavailable. Following stopped.</Text>}
+        {session.live && route && !busy && <OutlinedButton label={following ? 'Stop following' : 'Follow route'}
+          onPress={() => s.directions.follow(!following)} />}
         <TextButton label={'From ' + from.label + ' · Change'} onPress={() => s.directions.open(to)} />
         <SideBySide primary={<OutlinedButton label={mode === 'walk' ? '✓ Walk' : 'Walk'} onPress={session.options?.walk ? () => save(s.directions.choose('walk')) : null} />}
           secondary={<OutlinedButton label={mode === 'bus' ? '✓ Bus' : 'Bus'} onPress={session.options?.bus ? () => save(s.directions.choose('bus')) : null} />} />
@@ -338,11 +351,13 @@ function DirectionsPage({ session }: { session: NonNullable<Directions['state']>
         </> : <Text>{busy ? 'Planning…' : 'No route found'}</Text>}
       </> : <>
         <Text>Start from</Text>
-        <MyLocation onStart={start} />
+        <MyLocation onStart={target => start(target, true)} />
         {home && <OutlinedButton label="Home" onPress={() => start({ label: home.name, point: home.point })} />}
         <GlassSearchField value={query} onChangeText={setQuery} onClear={() => setQuery('')} onFocus={() => show('full')} />
         {query.trim() && <SearchResults query={query.trim()} onChoose={choose} />}
       </>}
+      <TextButton label={Platform.OS === 'android' ? 'Open in Google Maps' : 'Open in Apple Maps'}
+        onPress={() => void external[mode](to)} />
     </PanelPage>
   );
 }

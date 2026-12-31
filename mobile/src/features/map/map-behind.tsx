@@ -49,7 +49,7 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
   const page = usePathname();
   const window = useWindowDimensions();
   const safe = useSafeAreaInsets();
-  const route = useStore(s.directions)?.route;
+  const session = useStore(s.directions);
   const place = useStore(s.focusedPlace);
   const { text, category } = useStore(s.mapSearch);
   const day = useStore(s.viewedDay);
@@ -78,7 +78,8 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
       importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
       <CampusMap
         page={[page, text, category, day && isoDate(day)].join()}
-        route={marks === 'place' ? route : undefined}
+        route={marks === 'place' ? session?.route : undefined}
+        position={marks === 'place' ? session?.position : undefined}
         selected={marks === 'place' ? place : null}
         classPins={marks === 'classes' ? classPins : []}
         category={marks === 'place' ? category : null}

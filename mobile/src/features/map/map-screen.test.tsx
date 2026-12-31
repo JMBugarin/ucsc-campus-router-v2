@@ -87,6 +87,28 @@ describe('Map tab', () => {
     expect(rig.urls.opened).toEqual([]);
   });
 
+  it.each([320, 360])('routes from home and offers a destination-only link at %i points', async (width) => {
+    Dimensions.set({ window: { width, height: 680, scale: 3, fontScale: 3.57 }, screen: device });
+    const rig = new TestRig({
+      prefs: { home_place: 'college-nine-apartment-building-2', appearance: 'dark' },
+      now: Date.parse('2027-01-11T03:00:00-08:00'),
+    });
+    await openApp(rig, 'map');
+    await tapText('McHenry Library');
+    await tapText('Directions');
+    await tapText('Home');
+    await settle();
+    expect(screen.getByText(/min · Leave .* · Arrive/)).toBeOnTheScreen();
+    expect(screen.getByText(/No buses running/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Bus', disabled: true })).toBeOnTheScreen();
+    expect(screen.getByTestId('source-directions', { includeHiddenElements: true }).props.data.features.length).toBeGreaterThan(0);
+    expect(rig.urls.opened).toHaveLength(0);
+    await tapText('Open in Apple Maps');
+    const url = new URL(rig.urls.opened[0]!);
+    expect(url.searchParams.has('daddr')).toBe(true);
+    expect(url.searchParams.has('saddr')).toBe(false);
+  });
+
   it('without a home it lists every home under its college', async () => {
     const rig = new TestRig();
     await openApp(rig, 'map');
