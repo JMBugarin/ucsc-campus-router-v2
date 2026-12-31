@@ -30,6 +30,9 @@ def get(url):
 
 def ring_centroid(ring):
     """Area-weighted centroid of a lon/lat ring (planar, fine at building scale)."""
+    # From the first corner: whole degrees would leave too few digits for a small area.
+    ox, oy = ring[0]
+    ring = [(x - ox, y - oy) for x, y in ring]
     a = cx = cy = 0.0
     for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
         cross = x0 * y1 - x1 * y0
@@ -38,8 +41,8 @@ def ring_centroid(ring):
         cy += (y0 + y1) * cross
     if abs(a) < 1e-18:
         xs, ys = [p[0] for p in ring], [p[1] for p in ring]
-        return sum(xs) / len(xs), sum(ys) / len(ys)
-    return cx / (3 * a), cy / (3 * a)
+        return ox + sum(xs) / len(xs), oy + sum(ys) / len(ys)
+    return ox + cx / (3 * a), oy + cy / (3 * a)
 
 
 def split_names(text):
