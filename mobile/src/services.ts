@@ -66,7 +66,7 @@ export function createServices(o: ServiceOptions) {
     locations: new LocationInfoStore(schedule, repository),
     settings,
     home: new HomePlace(o.prefs),
-    schedulePage: new SchedulePage(),
+    schedulePage: new SchedulePage(o.prefs),
     parkingPermit: new ParkingPermit(o.prefs),
     viewedDay: new ViewedDay(clock),
     now: new MinuteClock(clock, o.refreshIntervalMs === undefined ? 60_000 : o.refreshIntervalMs),

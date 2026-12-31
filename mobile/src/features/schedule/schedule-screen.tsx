@@ -36,6 +36,7 @@ import { eventType, type Meeting } from './meeting';
 import { currentSchedule, onlyIn, quarterToAdd, schedulesOf, termOf, type Quarter, type Schedule } from './quarter';
 import type { ImportSummary } from './schedule-controller';
 import { useStoreChange } from './use-store-change';
+import { WeekCalendar } from './week-calendar';
 import { WeekList } from './week-list';
 
 /** What an import added, or undefined if the student left it. */
@@ -306,9 +307,12 @@ export function ScheduleScreen() {
                 <>
                   <View style={styles.view}>
                     <SegmentedControl options={views} selected={page.view} onSelected={(v) => s.schedulePage.show(v)} />
+                    {page.view === 'week' ? <SegmentedControl options={weekViews} selected={page.week} onSelected={(v) => void s.schedulePage.showWeek(v)} /> : null}
                   </View>
                   {page.view === 'day' ? (
                     <DayView meetings={quarter.meetings} />
+                  ) : page.week === 'calendar' ? (
+                    <WeekCalendar meetings={quarter.meetings} onPress={(m) => void alone(() => change(m))} />
                   ) : (
                     <WeekList meetings={quarter.meetings} locationOf={(m) => places.get(m) ?? null} today={today} onPress={(m) => void alone(() => change(m))} />
                   )}
@@ -329,6 +333,11 @@ export function ScheduleScreen() {
 const views = [
   { value: 'week', label: 'Week' },
   { value: 'day', label: 'Day' },
+] as const;
+
+const weekViews = [
+  { value: 'list', label: 'List' },
+  { value: 'calendar', label: 'Calendar' },
 ] as const;
 
 /** A quarter in the list: its name, and its classes on a small line. */
@@ -438,7 +447,7 @@ const styles = StyleSheet.create({
   gap: { marginTop: space.sm },
   card: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radii.card, paddingHorizontal: space.sm, paddingVertical: space.xs },
   turned: { transform: [{ rotate: '180deg' }] },
-  view: { marginTop: space.xs },
+  view: { marginTop: space.xs, gap: space.xs },
   center: { alignItems: 'center', padding: space.lg },
   start: { alignSelf: 'flex-start' },
   number: { fontVariant: ['tabular-nums'] },
