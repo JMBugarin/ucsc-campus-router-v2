@@ -132,11 +132,22 @@ class HoursTest(unittest.TestCase):
     def test_closure_of_one_day_keeps_the_last_entry(self):
         last, _ = self.run_refresh(Site(), today=date(2027, 1, 11))
         page = Site().page(DINING + 'oakes-cafe/')[1]
-        data, failed = self.run_refresh(Site(oakes_cafe='<p>We will be closed due to maintenance on Friday.</p>' + page), last)
-        self.assertEqual(len(failed), 1)
-        cafe = data['places']['oakes-caf-n2187585342']
-        self.assertNotIn('closed', cafe)
-        self.assertEqual((cafe['read'], cafe['week']), ('2027-01-11', last['places']['oakes-caf-n2187585342']['week']))
+        for text in ['We will be closed due to maintenance on Friday.', 'Temporarily closed January 15 only.',
+                     'Temporarily closed for lunch.', 'Lunch service is temporarily closed.',
+                     'Closed until further notice <strong>for repairs on Friday</strong>.',
+                     'Closed due to lunch until further notice.']:
+            with self.subTest(text=text):
+                data, failed = self.run_refresh(Site(oakes_cafe=f'<p>{text}</p>' + page), last)
+                self.assertEqual(len(failed), 1)
+                cafe = data['places']['oakes-caf-n2187585342']
+                self.assertNotIn('closed', cafe)
+                self.assertEqual((cafe['read'], cafe['week']), ('2027-01-11', last['places']['oakes-caf-n2187585342']['week']))
+
+    def test_iveta_closure_overrides_regular_text(self):
+        last, _ = self.run_refresh(Site(), today=date(2027, 1, 11))
+        data, failed = self.run_refresh(Site(iveta='<p>Temporarily closed for lunch.</p>' + Site().page(IVETA)[1]), last)
+        self.assertTrue(failed)
+        self.assertEqual(data['places']['cafe-iveta-n395037306']['read'], '2027-01-11')
 
     def test_holidays_match_the_campus_calendar(self):
         for day in ['2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06']:

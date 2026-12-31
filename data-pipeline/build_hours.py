@@ -189,21 +189,19 @@ def announcement(index, today):
 
 
 SEASON = '(fall|winter|spring|summer)'
-CLOSED = re.compile(rf'\btemporarily closed\b|\bclosed (due to [^.!?|]{{1,60}} )?until (further notice|{SEASON} (quarter )?\d{{4}})\b|'
-                    rf'\bclosed for (the )?({SEASON} )?(quarter|term|season|summer|year)\b', re.I)
-# A closure of one day or of one part of the place.
-PARTIAL = re.compile(r'\b((mon|tues|wednes|thurs|fri|satur|sun)days?|today|tomorrow|tonight|weekends?|will|on|from|at|after|before|early|'
-                     r'patio|seating|room|counter|station|window|entrance|kitchen|grill|bar)\b', re.I)
+CLOSED = re.compile(r'(?:we are |this (?:caf[eé]|location|venue|dining hall) is )?'
+                    r'(?:temporarily closed|closed (?:due to (?:construction|maintenance|renovations) )?'
+                    rf'until (?:further notice|{SEASON} (quarter )?\d{{4}})|'
+                    rf'closed for (the )?({SEASON} )?(quarter|term|season|summer|year))[.!]?', re.I)
 
 
 def is_closed(page):
     """Closed until further notice. Raise on any other closure, because the hours table would still say open."""
-    text = plain(re.sub(r'<(script|style)\b.*?</\1>', ' ', page, flags=re.S))
-    for closure in CLOSED.finditer(text):
-        before = re.split(r'[.!?|]', text[max(0, closure.start() - 60):closure.start()])[-1]
-        after = re.split(r'[.!?|]', text[closure.end():closure.end() + 25])[0]
-        if not PARTIAL.search(before + closure[0] + after):
-            return True
+    page = re.sub(r'<(script|style)\b.*?</\1>', ' ', page, flags=re.S | re.I)
+    blocks = re.split(r'</?(?:p|div|h[1-6]|li|section|article|aside)\b[^>]*>', page, flags=re.I)
+    if any(CLOSED.fullmatch(plain(block)) for block in blocks):
+        return True
+    text = plain(page)
     if re.search(r'\bclosed\b', text, re.I):
         raise ValueError('review closure text')
     return False
@@ -420,7 +418,7 @@ def build(get, today, last):
         if not announced:
             raise ValueError('special hours are unknown')
         page = get(IVETA)
-        if 'Monday - Friday 8a-7p Saturdays 9a-3p' not in plain(page):
+        if is_closed(page) or 'Monday - Friday 8a-7p Saturdays 9a-3p' not in plain(page):
             raise ValueError('review hours')
         item = dict(source=IVETA, provider='Ivéta', exceptions={}, week=[[[480, 1140]]]*5 + [[[540, 900]], None], notice=notice)
         if f'href="{IVETA_MENU}"' in page:
