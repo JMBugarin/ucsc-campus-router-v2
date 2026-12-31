@@ -80,6 +80,12 @@ describe('lower campus', () => {
     expect(path.seconds).toBeGreaterThan(0)
   })
 
+  it('counts as flat, by as much as the document says', () => {
+    const [gate, library] = [endpointOf(places.find(p => p.name === 'Main Entrance')!), P('mchenry-library')]
+    const minutes = [planRoute(g, gate, library), planRoute(g, library, gate)].map(p => 'error' in p ? 0 : Math.round(p.seconds / 60))
+    expect(readFileSync('../docs/web-app.md', 'utf8')).toContain(`the walk shows ${minutes[0]} minutes where 39 is right, and ${minutes[1]} on the way down`)
+  })
+
   it('preserves 250 distinct core building walks', () => {
     const n = gf.ele.length
     const core = buildGraph({ ...gf, lat: gf.lat.slice(0, n), lon: gf.lon.slice(0, n), edges: gf.edges.slice(0, 5188 * 4),

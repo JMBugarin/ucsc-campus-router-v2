@@ -64,7 +64,9 @@ Use the synthetic checklist schedule below. Don't collect real schedules.
 | Persisted schedule after force quit | |
 | Directions shows a dotted walk and a solid bus ride to the right door | |
 | Decline My location and plan from Home or a chosen start | |
-| Follow from My location, leave the line, background the app and arrive | |
+| Next or Home starts from the phone's position without a second question | |
+| Follow from My location, drag the map, tap Follow my location, leave the line, background the app and arrive | |
+| Follow a bus trip to the stop, on the bus and to the door | |
 | Open in Apple Maps passes the right door and travel mode | |
 | A bus stop shows its next buses | |
 | Notification permission + one reminder delivered | |

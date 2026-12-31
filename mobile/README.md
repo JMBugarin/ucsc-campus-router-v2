@@ -69,9 +69,11 @@ The map asks two hosts: `tiles.openfreemap.org` for map tiles and label fonts, a
 
 ## How it behaves
 
-**Directions** opens on the Map tab from a place, Next or Home. Choose a start, use Home or tap My location for a foreground fix. Follow route tracks your progress while the map is in front. Leaving the line replans from the new position. Arrival ends the watch. Denying permission leaves the start picker available.
+**Directions** opens on the Map tab from a place, Next or Home. The first tap on My location asks for permission. After that, directions start from the phone's position at once, and Change gives the list of starts back: Home, or any place that the search finds. The app waits up to 8 seconds for a position good to 100 m. It uses one good to 500 m and says that it is rough, and it takes nothing worse. Without permission the list stays as it is.
 
-Walk and Bus share the website’s planner. Metro bundles the campus graph, town graph and METRO timetable from `web/public/data`. Planning reads them locally on demand. Rebuild the app to ship a new timetable or native location module. Times are Pacific and scheduled. A gap over 90 minutes shows the next available bus when known. Your last manual mode is saved, with Walk for trips under five minutes or when a bus is unavailable.
+**Follow route** keeps your position on the map and names the current step while the map is in front. A drag frees the map, and Follow my location holds it again. Off the line by 35 m on foot, or by 150 m for 20 seconds on a bus, the app plans again from where you are. Arrival ends the watch.
+
+Walk and Bus share the website’s planner. Metro bundles the campus graph, town graph and METRO timetable from `web/public/data`. Planning reads them locally on demand. Rebuild the app to ship a new timetable or native location module. Times are Pacific and scheduled. If no bus comes within 90 minutes, Bus is gray with "No buses running" and the time of the next one, if the timetable has one. If buses run but save no walking, it says that instead. The app saves your last tap on Walk or Bus. A walk under five minutes opens on Walk, and so does a trip without a bus, and neither changes what is saved. A tap holds until you close directions. The lower campus has no heights, so its walks count as flat.
 
 **The walk** ends at the door checked for the room in `data/rooms.json`. Without one it takes the door nearest the room, then the main entrance, then any entrance, then the room, then the middle of the building. The optional Apple Maps or Google Maps link and Today’s external shortcuts pass only the destination and mode.
 
