@@ -92,7 +92,7 @@ export function DirectionsPage({ session, results }: {
           {busy ? 'Updating route…' : 'Now · ' + route.steps[session.step ?? 0]?.text}
         </Text>}
         {session.lost && <Text accessibilityRole="alert">Location unavailable. Following stopped.</Text>}
-        <TextButton label={'From ' + from.label + ' · Change'} onPress={() => s.directions.changeStart()} />
+        <TextButton label={'From ' + from.label + ' · Change'} onPress={() => s.directions.changeStart()} style={styles.from} />
         {(following ? session.rough : from.rough) && <Text accessibilityLiveRegion="polite">Your location is rough</Text>}
         <View key={fontScale} style={styles.modes}>
           {modes.map((way) => (
@@ -138,6 +138,7 @@ export function DirectionsPage({ session, results }: {
 const styles = StyleSheet.create({
   modes: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs },
   mode: { flexGrow: 1 },
+  from: { alignSelf: 'flex-start', paddingHorizontal: 0 },
   steps: { paddingVertical: 0, paddingHorizontal: space.sm },
   summary: { marginTop: space.xs, marginBottom: space.xs },
   step: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs },

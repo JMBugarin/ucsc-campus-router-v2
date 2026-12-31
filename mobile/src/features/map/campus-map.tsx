@@ -366,9 +366,10 @@ export function CampusMap({
             <GeoJSONSource id="directions" data={{ type: 'FeatureCollection', features: route.steps.map(step => ({
               type: 'Feature', geometry: { type: 'LineString', coordinates: step.line }, properties: { color: step.color ?? '' },
             })) }}>
-              <Layer id="foot" type="line" filter={['==', 'color', '']} layout={{ 'line-cap': 'round' }}
-                paint={{ 'line-width': 5, 'line-dasharray': [0.1, 1.8], 'line-color': theme === 'dark' ? '#88CAFF' : '#125FC0' }} />
               <Layer id="ride" type="line" filter={['!=', 'color', '']} layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-width': 6, 'line-color': ['get', 'color'] }} />
+              {/* Beside the ride, because a walk can go back along the same road. */}
+              <Layer id="foot" type="line" filter={['==', 'color', '']} layout={{ 'line-cap': 'round' }}
+                paint={{ 'line-width': 5, 'line-offset': route.steps.some(step => step.color) ? 7 : 0, 'line-dasharray': [0.1, 1.8], 'line-color': theme === 'dark' ? '#88CAFF' : '#125FC0' }} />
             </GeoJSONSource>
           )}
           {sources.map((source) => (
