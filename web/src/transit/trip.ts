@@ -3,7 +3,7 @@ import { haversine, nearestOnEdges } from '../routing/graph'
 import { MAX_SNAP_M, planRoute, routeGeoJSON, walkSeconds, type Endpoint, type Plan, type RouteFeature } from '../routing/plan'
 import { smoothLine } from '../routing/smooth'
 import { arriveBy, leaveAt, leaving, stopsNear, DETOUR, WALK_SPEED, type Day, type Journey, type Network } from './raptor'
-import { pacificClock, shiftDay } from './schedule'
+import { pacificClock, pacificMoment, shiftDay } from './schedule'
 
 /** `now` keeps arrive-by from offering buses that have already left. */
 export type When = { kind: 'leave'; at: number } | { kind: 'arrive'; by: number; now: number }
@@ -115,29 +115,29 @@ export function* tripSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint
   const at = when.kind === 'leave' ? when.at : when.by
   const clock = pacificClock(new Date(at))
   const day: Day = { date: clock.date, dow: clock.dow }
-  let midnight = at - clock.secs * 1000
+  let service = clock
   let journeys: Journey[]
   if (when.kind === 'leave') {
     journeys = []
     for (let offset = 0; ; offset++) {
-      const service = shiftDay(clock, offset)
+      service = shiftDay(clock, offset)
       if (offset && service.date > net.file.feed.end) break
       for (const result of leaving(net, service, offset ? 0 : clock.secs, access.secs, egress.secs, count, mustRide)) {
         journeys.push(result)
         yield
       }
       if (journeys.length || !findNext || offset >= 7) break
-      midnight += 86_400_000
       yield
     }
   } else {
-    const nowSecs = Math.floor((when.now - midnight) / 1000)
+    const nowSecs = clock.secs - Math.ceil((at - when.now) / 1000)
     journeys = arriveBy(net, day, clock.secs, access.secs, egress.secs, count, nowSecs, mustRide)
     // nothing makes it in time any more: the soonest trips from now, which will be late
     if (!journeys.length) journeys = leaveAt(net, day, Math.max(nowSecs, 0), access.secs, egress.secs, count, mustRide)
   }
   const deadline = when.kind === 'arrive' ? when.by : Infinity
   const f = net.file
+  const moment = (secs: number) => pacificMoment(service, secs)
   const options = journeys.map((j): TripOption => {
     const parts: (WalkPart | BusPart)[] = []
     for (let i = 0; i < j.legs.length; i++) {
@@ -155,8 +155,8 @@ export function* tripSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint
           boardName: f.stops[b][1],
           alightStop: f.stops[a][0],
           alightName: f.stops[a][1],
-          departs: midnight + l.departs * 1000,
-          arrives: midnight + l.arrives * 1000,
+          departs: moment(l.departs),
+          arrives: moment(l.arrives),
           stops: p.s.slice(l.board, l.alight + 1).map((s) => [f.stops[s][2], f.stops[s][3]] as [number, number]),
           line: busLine(net, l.pattern, l.board, l.alight),
         })
@@ -180,8 +180,8 @@ export function* tripSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint
       if (l.seconds < 1 && i > 0 && i < j.legs.length - 1) continue
       parts.push({ kind: 'walk', seconds: l.seconds, approximate: !plan, on, plan, from: fromPt, to: toPt, toName: l.to === null ? to.name : f.stops[l.to][1] })
     }
-    const arrive = midnight + j.arrives * 1000
-    return { leave: midnight + j.departs * 1000, arrive, late: arrive > deadline, parts, transfers: j.transfers }
+    const arrive = moment(j.arrives)
+    return { leave: moment(j.departs), arrive, late: arrive > deadline, parts, transfers: j.transfers }
   })
   if (!ride) return options
   // the same bus caught from a nearer stop is the same trip: keep the one that leaves latest
