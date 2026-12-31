@@ -64,7 +64,7 @@ python3 -m unittest discover -s data-pipeline/tests    # the data tools
 |---|---|
 | `mobile/` | The phone app for iPhone and Android, in Expo (React Native and TypeScript). See [mobile/README.md](mobile/README.md) and the [screen checks](docs/screenshots/mobile/README.md). |
 | `web/` | The web map, in React and TypeScript. See [web/README.md](web/README.md). |
-| `data/` | The campus data the app ships: 32 hand-checked buildings with their doors, 53 more teaching buildings from the campus map (outline centre, no door), the 87 general-assignment classrooms, search aliases, term dates and holidays. Copied into `mobile/assets/data` by `scripts/sync_app_data.sh`; a test fails if they differ. |
+| `data/` | The campus data the app ships: 32 hand-checked buildings with their doors, 54 more teaching buildings from the campus map (outline centre, no door), the 87 general-assignment classrooms, search aliases, term dates and holidays. Copied into `mobile/assets/data` by `scripts/sync_app_data.sh`; a test fails if they differ. |
 | `data-pipeline/`, `graph/` | The tools that built the data from public sources, and the OpenStreetMap walking graph they use to place doors. Run rarely. |
 | `docs/` | [Status](docs/status.md), [developer notes](docs/developer-notes.md), [data sources](docs/data-sources.md), [photo import](docs/photo-import.md). |
 

@@ -11,8 +11,8 @@
    "primary_use": null,
    "region": null,
    "floors": null,
-   "lat": 36.9490957,
-   "lon": -122.0629205
+   "lat": 36.9495742,
+   "lon": -122.0645015
   },
   {
    "asset": "NoInfo",
@@ -24,8 +24,8 @@
    "primary_use": null,
    "region": null,
    "floors": null,
-   "lat": 36.9514601,
-   "lon": -122.0702194
+   "lat": 36.9497508,
+   "lon": -122.0645727
   },
   {
    "asset": "7299",
@@ -37,8 +37,8 @@
    "primary_use": null,
    "region": null,
    "floors": null,
-   "lat": 37.3422921,
-   "lon": -121.6314765
+   "lat": 37.3433153,
+   "lon": -121.6348094
   },
   {
    "asset": "7433",
@@ -52,8 +52,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Arboretum Neighborhood",
    "floors": 1,
-   "lat": 36.9846233,
-   "lon": -122.0643067
+   "lat": 36.9837427,
+   "lon": -122.0614001
   },
   {
    "asset": "7646",
@@ -65,8 +65,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Arboretum Neighborhood",
    "floors": 1,
-   "lat": 36.9879492,
-   "lon": -122.0766551
+   "lat": 36.983324,
+   "lon": -122.0613902
   },
   {
    "asset": "7647",
@@ -78,8 +78,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Arboretum Neighborhood",
    "floors": 1,
-   "lat": 36.9846793,
-   "lon": -122.0653189
+   "lat": 36.9834348,
+   "lon": -122.0612115
   },
   {
    "asset": "7648",
@@ -91,8 +91,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Arboretum Neighborhood",
    "floors": 1,
-   "lat": 36.981305,
-   "lon": -122.0542143
+   "lat": 36.9834763,
+   "lon": -122.0613804
   },
   {
    "asset": "7735",
@@ -108,8 +108,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Arboretum Neighborhood",
    "floors": 1,
-   "lat": 36.9826395,
-   "lon": -122.061773
+   "lat": 36.9825032,
+   "lon": -122.0613232
   },
   {
    "asset": "7434",
@@ -123,8 +123,8 @@
    "primary_use": "OFF - Office",
    "region": "Arboretum Neighborhood",
    "floors": 1,
-   "lat": 36.9833267,
-   "lon": -122.0598
+   "lat": 36.983647,
+   "lon": -122.0608573
   },
   {
    "asset": "7734",
@@ -138,8 +138,8 @@
    "primary_use": "LIB - Library / Study",
    "region": "Arboretum Neighborhood",
    "floors": 1,
-   "lat": 36.9840398,
-   "lon": -122.0614443
+   "lat": 36.9838727,
+   "lon": -122.0608929
   },
   {
    "asset": "7283",
@@ -151,8 +151,8 @@
    "primary_use": "SUP - Support",
    "region": "Arboretum Neighborhood",
    "floors": 1,
-   "lat": 36.9835656,
-   "lon": -122.0653692
+   "lat": 36.9823955,
+   "lon": -122.0615072
   },
   {
    "asset": "7278",
@@ -166,8 +166,8 @@
    "primary_use": "GEN - General Use",
    "region": "Arboretum Neighborhood",
    "floors": 1,
-   "lat": 36.9834718,
-   "lon": -122.0598706
+   "lat": 36.9837736,
+   "lon": -122.0608665
   },
   {
    "asset": "7290",
@@ -179,8 +179,8 @@
    "primary_use": "SUP - Support",
    "region": "Arboretum Neighborhood",
    "floors": 1,
-   "lat": 36.984248,
-   "lon": -122.062944
+   "lat": 36.9838612,
+   "lon": -122.0616675
   },
   {
    "asset": "7097",
@@ -194,8 +194,8 @@
    "primary_use": "SUP - Support",
    "region": "Arboretum Neighborhood",
    "floors": 1,
-   "lat": 36.9794159,
-   "lon": -122.0574829
+   "lat": 36.9795337,
+   "lon": -122.0578717
   },
   {
    "asset": "7754",
@@ -210,8 +210,8 @@
    "primary_use": "OFF - Office",
    "region": "Central Core",
    "floors": 2,
-   "lat": 36.994398,
-   "lon": -122.0596905
+   "lat": 36.9943068,
+   "lon": -122.0593895
   },
   {
    "asset": "7755",
@@ -227,8 +227,8 @@
    "primary_use": "GEN - General Use",
    "region": "Central Core",
    "floors": 1,
-   "lat": 36.9942001,
-   "lon": -122.0592213
+   "lat": 36.9941164,
+   "lon": -122.0589452
   },
   {
    "asset": "7376",
@@ -268,8 +268,8 @@
    "primary_use": "OFF - Office",
    "region": "Central Core",
    "floors": 5,
-   "lat": 36.9969294,
-   "lon": -122.0617463
+   "lat": 36.9969959,
+   "lon": -122.0619657
   },
   {
    "asset": "7145",
@@ -299,8 +299,8 @@
    "primary_use": "LIB - Library / Study",
    "region": "Central Core",
    "floors": 5,
-   "lat": 36.9957245,
-   "lon": -122.0589354
+   "lat": 36.9957215,
+   "lon": -122.0589254
   },
   {
    "asset": "7920",
@@ -328,8 +328,8 @@
    "primary_use": "OFF - Office",
    "region": "College Nine",
    "floors": 5,
-   "lat": 37.0023582,
-   "lon": -122.0583544
+   "lat": 37.0022717,
+   "lon": -122.0580693
   },
   {
    "asset": "7130",
@@ -351,8 +351,8 @@
    "primary_use": "GEN - General Use",
    "region": "Cowell College",
    "floors": 2,
-   "lat": 36.9970072,
-   "lon": -122.0525039
+   "lat": 36.9973343,
+   "lon": -122.0535831
   },
   {
    "asset": "7132",
@@ -366,8 +366,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Cowell College",
    "floors": 1,
-   "lat": 36.9967583,
-   "lon": -122.0522417
+   "lat": 36.9972061,
+   "lon": -122.0537191
   },
   {
    "asset": "7134",
@@ -396,8 +396,8 @@
    "primary_use": "GEN - General Use",
    "region": "Cowell College",
    "floors": 3,
-   "lat": 36.9970235,
-   "lon": -122.0528747
+   "lat": 36.9970366,
+   "lon": -122.052918
   },
   {
    "asset": "7566",
@@ -414,8 +414,8 @@
    "primary_use": "OFF - Office",
    "region": "Cowell College",
    "floors": 2,
-   "lat": 36.996731,
-   "lon": -122.053528
+   "lat": 36.9967103,
+   "lon": -122.0534598
   },
   {
    "asset": "7133",
@@ -436,8 +436,8 @@
    "primary_use": "OFF - Office",
    "region": "Cowell College",
    "floors": 2,
-   "lat": 36.9980498,
-   "lon": -122.0554921
+   "lat": 36.9975211,
+   "lon": -122.0537479
   },
   {
    "asset": "7131",
@@ -454,8 +454,8 @@
    "primary_use": "LIB - Library / Study",
    "region": "Cowell College",
    "floors": 1,
-   "lat": 36.9967692,
-   "lon": -122.0531561
+   "lat": 36.9968896,
+   "lon": -122.0535533
   },
   {
    "asset": "7678",
@@ -467,8 +467,8 @@
    "primary_use": "OFF - Office",
    "region": "Cowell College",
    "floors": 1,
-   "lat": 36.9962563,
-   "lon": -122.0551425
+   "lat": 36.9959595,
+   "lon": -122.0541631
   },
   {
    "asset": "7679",
@@ -480,8 +480,8 @@
    "primary_use": "OFF - Office",
    "region": "Cowell College",
    "floors": 1,
-   "lat": 36.9967877,
-   "lon": -122.0570201
+   "lat": 36.995864,
+   "lon": -122.0539728
   },
   {
    "asset": "7159",
@@ -496,8 +496,8 @@
    "primary_use": "OFF - Office",
    "region": "Crown College",
    "floors": 2,
-   "lat": 37.0002673,
-   "lon": -122.0548166
+   "lat": 37.0002553,
+   "lon": -122.0547771
   },
   {
    "asset": "7155",
@@ -515,8 +515,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Crown College",
    "floors": 3,
-   "lat": 36.9998856,
-   "lon": -122.0542806
+   "lat": 37.0000416,
+   "lon": -122.0547953
   },
   {
    "asset": "7156",
@@ -538,8 +538,8 @@
    "primary_use": "OFF - Office",
    "region": "Crown College",
    "floors": 2,
-   "lat": 37.0003078,
-   "lon": -122.055972
+   "lat": 36.9998491,
+   "lon": -122.0544588
   },
   {
    "asset": "7158",
@@ -556,8 +556,8 @@
    "primary_use": "OFF - Office",
    "region": "Crown College",
    "floors": 1,
-   "lat": 37.0022438,
-   "lon": -122.0610674
+   "lat": 37.0002642,
+   "lon": -122.0545372
   },
   {
    "asset": "7162",
@@ -573,8 +573,8 @@
    "primary_use": "LIB - Library / Study",
    "region": "Crown College",
    "floors": 4,
-   "lat": 36.9995611,
-   "lon": -122.0541817
+   "lat": 36.9997717,
+   "lon": -122.0548764
   },
   {
    "asset": "7404",
@@ -588,8 +588,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Crown-Merrill Neighborhood",
    "floors": 1,
-   "lat": 37.0018545,
-   "lon": -122.0556859
+   "lat": 37.0018369,
+   "lon": -122.0556279
   },
   {
    "asset": "7163",
@@ -608,8 +608,8 @@
    "primary_use": "OFF - Office",
    "region": "Crown-Merrill Neighborhood",
    "floors": 2,
-   "lat": 37.0004475,
-   "lon": -122.0534653
+   "lat": 37.0006494,
+   "lon": -122.0541314
   },
   {
    "asset": "7717",
@@ -631,8 +631,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 3,
-   "lat": 36.9939546,
-   "lon": -122.0606619
+   "lat": 36.9939065,
+   "lon": -122.0605031
   },
   {
    "asset": "7493",
@@ -646,8 +646,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 1,
-   "lat": 36.9937828,
-   "lon": -122.0576296
+   "lat": 36.9948427,
+   "lon": -122.0611268
   },
   {
    "asset": "7494",
@@ -661,8 +661,8 @@
    "primary_use": "OFF - Office",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 1,
-   "lat": 36.9945854,
-   "lon": -122.0599804
+   "lat": 36.9948784,
+   "lon": -122.0609471
   },
   {
    "asset": "7495",
@@ -679,8 +679,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 2,
-   "lat": 36.9939299,
-   "lon": -122.0579515
+   "lat": 36.9948013,
+   "lon": -122.0608264
   },
   {
    "asset": "7496",
@@ -695,8 +695,8 @@
    "primary_use": "SUP - Support",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 2,
-   "lat": 36.9944907,
-   "lon": -122.0597397
+   "lat": 36.994741,
+   "lon": -122.0605655
   },
   {
    "asset": "7497",
@@ -711,8 +711,8 @@
    "primary_use": "OFF - Office",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 1,
-   "lat": 36.9946989,
-   "lon": -122.0614428
+   "lat": 36.9945686,
+   "lon": -122.0610131
   },
   {
    "asset": "7498",
@@ -726,8 +726,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 1,
-   "lat": 36.9953329,
-   "lon": -122.0632148
+   "lat": 36.994571,
+   "lon": -122.0607006
   },
   {
    "asset": "7499",
@@ -741,8 +741,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 1,
-   "lat": 36.9942325,
-   "lon": -122.0599933
+   "lat": 36.9943972,
+   "lon": -122.0605368
   },
   {
    "asset": "7784",
@@ -756,8 +756,8 @@
    "primary_use": "OFF - Office",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 2,
-   "lat": 36.9948807,
-   "lon": -122.060369
+   "lat": 36.9950726,
+   "lon": -122.0610023
   },
   {
    "asset": "7815",
@@ -771,8 +771,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 2,
-   "lat": 36.9951702,
-   "lon": -122.0620152
+   "lat": 36.9945916,
+   "lon": -122.0601064
   },
   {
    "asset": "7822",
@@ -786,8 +786,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 1,
-   "lat": 36.9945372,
-   "lon": -122.0608844
+   "lat": 36.9943367,
+   "lon": -122.0602229
   },
   {
    "asset": "7833",
@@ -801,8 +801,8 @@
    "primary_use": "SUP - Support",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 1,
-   "lat": 36.9934214,
-   "lon": -122.0570157
+   "lat": 36.9944322,
+   "lon": -122.0603509
   },
   {
    "asset": "7926",
@@ -816,8 +816,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 1,
-   "lat": 36.9936273,
-   "lon": -122.0586415
+   "lat": 36.9944124,
+   "lon": -122.0612319
   },
   {
    "asset": "7927",
@@ -831,8 +831,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 1,
-   "lat": 36.9944558,
-   "lon": -122.0606217
+   "lat": 36.9946493,
+   "lon": -122.0612601
   },
   {
    "asset": "7928",
@@ -844,8 +844,8 @@
    "primary_use": "SUP - Support",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 1,
-   "lat": 36.9935266,
-   "lon": -122.0570965
+   "lat": 36.9948026,
+   "lon": -122.0613065
   },
   {
    "asset": "7929",
@@ -859,8 +859,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Elena Baskin Visual Arts Center",
    "floors": 1,
-   "lat": 36.9948623,
-   "lon": -122.0606674
+   "lat": 36.9950482,
+   "lon": -122.0612807
   },
   {
    "asset": "7710",
@@ -886,8 +886,8 @@
    "primary_use": "OFF - Office",
    "region": "Humanities Center",
    "floors": 5,
-   "lat": 36.9981112,
-   "lon": -122.0538974
+   "lat": 36.9984104,
+   "lon": -122.0548846
   },
   {
    "asset": "7711",
@@ -901,8 +901,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Humanities Center",
    "floors": 2,
-   "lat": 36.9987229,
-   "lon": -122.0554907
+   "lat": 36.9984117,
+   "lon": -122.0544642
   },
   {
    "asset": "7706",
@@ -930,8 +930,8 @@
    "primary_use": "OFF - Office",
    "region": "Humanities Center",
    "floors": 7,
-   "lat": 36.9982836,
-   "lon": -122.055634
+   "lat": 36.9979916,
+   "lon": -122.0546706
   },
   {
    "asset": "7704",
@@ -943,8 +943,8 @@
    "primary_use": "GEN - General Use",
    "region": "Humanities Center",
    "floors": 1,
-   "lat": 36.9988243,
-   "lon": -122.055616
+   "lat": 36.998518,
+   "lon": -122.0546057
   },
   {
    "asset": "7200",
@@ -963,8 +963,8 @@
    "primary_use": "SUP - Support",
    "region": "John R. Lewis College Neighborhood",
    "floors": 3,
-   "lat": 36.9995704,
-   "lon": -122.0578885
+   "lat": 36.9994809,
+   "lon": -122.0575932
   },
   {
    "asset": "7201",
@@ -984,8 +984,8 @@
    "primary_use": "SUP - Support",
    "region": "John R. Lewis College Neighborhood",
    "floors": 2,
-   "lat": 36.9995312,
-   "lon": -122.0569742
+   "lat": 36.9996094,
+   "lon": -122.0572324
   },
   {
    "asset": "7921",
@@ -1012,8 +1012,8 @@
    "primary_use": "OFF - Office",
    "region": "John R. Lewis College Neighborhood",
    "floors": 5,
-   "lat": 37.0015504,
-   "lon": -122.0584947
+   "lat": 37.001663,
+   "lon": -122.0588663
   },
   {
    "asset": "7377",
@@ -1029,8 +1029,8 @@
    "primary_use": "OFF - Office",
    "region": "Kresge College",
    "floors": 3,
-   "lat": 36.9975387,
-   "lon": -122.0670244
+   "lat": 36.9973547,
+   "lon": -122.0664173
   },
   {
    "asset": "7393",
@@ -1050,8 +1050,8 @@
    "primary_use": "OFF - Office",
    "region": "Kresge College",
    "floors": 2,
-   "lat": 36.9969188,
-   "lon": -122.0656728
+   "lat": 36.9972482,
+   "lon": -122.0667597
   },
   {
    "asset": "7874",
@@ -1066,8 +1066,8 @@
    "primary_use": "GEN - General Use",
    "region": "Kresge College",
    "floors": 2,
-   "lat": 36.9987024,
-   "lon": -122.0652444
+   "lat": 36.9989921,
+   "lon": -122.0662002
   },
   {
    "asset": "7807",
@@ -1081,8 +1081,8 @@
    "primary_use": "OFF - Office",
    "region": "Kresge College",
    "floors": 1,
-   "lat": 36.9972048,
-   "lon": -122.0659293
+   "lat": 36.9972309,
+   "lon": -122.0660153
   },
   {
    "asset": "7808",
@@ -1096,8 +1096,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Kresge College",
    "floors": 1,
-   "lat": 36.9978062,
-   "lon": -122.0674334
+   "lat": 36.9972163,
+   "lon": -122.0654874
   },
   {
    "asset": "7378",
@@ -1112,8 +1112,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Kresge College",
    "floors": 2,
-   "lat": 36.9975358,
-   "lon": -122.0646841
+   "lat": 36.9978667,
+   "lon": -122.0657758
   },
   {
    "asset": "7380",
@@ -1128,8 +1128,8 @@
    "primary_use": "LIB - Library / Study",
    "region": "Kresge College",
    "floors": 2,
-   "lat": 36.9985337,
-   "lon": -122.067382
+   "lat": 36.9979804,
+   "lon": -122.0655568
   },
   {
    "asset": "7397",
@@ -1146,8 +1146,8 @@
    "primary_use": "GEN - General Use",
    "region": "Kresge College",
    "floors": 2,
-   "lat": 36.9970848,
-   "lon": -122.0657308
+   "lat": 36.997456,
+   "lon": -122.0669555
   },
   {
    "asset": "7110",
@@ -1169,8 +1169,8 @@
    "primary_use": "OFF - Office",
    "region": "Main Entrance Area",
    "floors": 2,
-   "lat": 36.9805038,
-   "lon": -122.0527981
+   "lat": 36.9804433,
+   "lon": -122.0525987
   },
   {
    "asset": "7114",
@@ -1187,8 +1187,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9810088,
-   "lon": -122.0538295
+   "lat": 36.9809304,
+   "lon": -122.053571
   },
   {
    "asset": "7323",
@@ -1203,8 +1203,8 @@
    "primary_use": "OFF - Office",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9804792,
-   "lon": -122.0548808
+   "lat": 36.9799612,
+   "lon": -122.0531714
   },
   {
    "asset": "7324",
@@ -1216,8 +1216,8 @@
    "primary_use": "SUP - Support",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9792864,
-   "lon": -122.051458
+   "lat": 36.9796272,
+   "lon": -122.0525825
   },
   {
    "asset": "7108",
@@ -1234,8 +1234,8 @@
    "primary_use": "OFF - Office",
    "region": "Main Entrance Area",
    "floors": 2,
-   "lat": 36.9789875,
-   "lon": -122.0500336
+   "lat": 36.9794346,
+   "lon": -122.0515091
   },
   {
    "asset": "7106",
@@ -1257,8 +1257,8 @@
    "primary_use": "OFF - Office",
    "region": "Main Entrance Area",
    "floors": 2,
-   "lat": 36.9797418,
-   "lon": -122.0509602
+   "lat": 36.980057,
+   "lon": -122.0520007
   },
   {
    "asset": "7109",
@@ -1272,8 +1272,8 @@
    "primary_use": "OFF - Office",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9729207,
-   "lon": -122.0301988
+   "lat": 36.979458,
+   "lon": -122.0517754
   },
   {
    "asset": "7105",
@@ -1289,8 +1289,8 @@
    "primary_use": "OFF - Office",
    "region": "Main Entrance Area",
    "floors": 2,
-   "lat": 36.9788232,
-   "lon": -122.0541824
+   "lat": 36.978923,
+   "lon": -122.0545117
   },
   {
    "asset": "7073",
@@ -1302,8 +1302,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.979789,
-   "lon": -122.0546181
+   "lat": 36.9797525,
+   "lon": -122.0544976
   },
   {
    "asset": "7099",
@@ -1315,8 +1315,8 @@
    "primary_use": "GEN - General Use",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9728248,
-   "lon": -122.0316036
+   "lat": 36.9792211,
+   "lon": -122.0527148
   },
   {
    "asset": "7100",
@@ -1330,8 +1330,8 @@
    "primary_use": "GEN - General Use",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.982185,
-   "lon": -122.0624793
+   "lat": 36.9791818,
+   "lon": -122.0525669
   },
   {
    "asset": "7096",
@@ -1352,8 +1352,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Main Entrance Area",
    "floors": 2,
-   "lat": 36.9793669,
-   "lon": -122.0527836
+   "lat": 36.979178,
+   "lon": -122.05216
   },
   {
    "asset": "7113",
@@ -1370,8 +1370,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9810335,
-   "lon": -122.0543835
+   "lat": 36.9809935,
+   "lon": -122.0542512
   },
   {
    "asset": "7533",
@@ -1388,8 +1388,8 @@
    "primary_use": "OFF - Office",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9792416,
-   "lon": -122.0480936
+   "lat": 36.9806397,
+   "lon": -122.0527079
   },
   {
    "asset": "7565",
@@ -1405,8 +1405,8 @@
    "primary_use": "OFF - Office",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9808596,
-   "lon": -122.0534846
+   "lat": 36.9806067,
+   "lon": -122.0526501
   },
   {
    "asset": "7787",
@@ -1422,8 +1422,8 @@
    "primary_use": "OFF - Office",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9800185,
-   "lon": -122.0524028
+   "lat": 36.9800023,
+   "lon": -122.0523495
   },
   {
    "asset": "7745",
@@ -1439,8 +1439,8 @@
    "primary_use": "OFF - Office",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9784036,
-   "lon": -122.0469392
+   "lat": 36.9801109,
+   "lon": -122.0525742
   },
   {
    "asset": "7785",
@@ -1456,8 +1456,8 @@
    "primary_use": "OFF - Office",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9779576,
-   "lon": -122.0456973
+   "lat": 36.9799405,
+   "lon": -122.0522417
   },
   {
    "asset": "7786",
@@ -1474,8 +1474,8 @@
    "primary_use": "OFF - Office",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9784937,
-   "lon": -122.0475752
+   "lat": 36.9798709,
+   "lon": -122.0521208
   },
   {
    "asset": "7371",
@@ -1489,8 +1489,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9816425,
-   "lon": -122.0530813
+   "lat": 36.98164,
+   "lon": -122.0530729
   },
   {
    "asset": "7111",
@@ -1511,8 +1511,8 @@
    "primary_use": "SUP - Support",
    "region": "Main Entrance Area",
    "floors": 3,
-   "lat": 36.9795427,
-   "lon": -122.0534809
+   "lat": 36.9795455,
+   "lon": -122.0534899
   },
   {
    "asset": "7227",
@@ -1527,8 +1527,8 @@
    "primary_use": "SUP - Support",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9808877,
-   "lon": -122.055547
+   "lat": 36.9800183,
+   "lon": -122.0526773
   },
   {
    "asset": "7475",
@@ -1540,8 +1540,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9792147,
-   "lon": -122.0514829
+   "lat": 36.979475,
+   "lon": -122.052342
   },
   {
    "asset": "7228",
@@ -1553,8 +1553,8 @@
    "primary_use": "SUP - Support",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9806674,
-   "lon": -122.0545545
+   "lat": 36.9800855,
+   "lon": -122.0526341
   },
   {
    "asset": "7064",
@@ -1570,8 +1570,8 @@
    "primary_use": "SUP - Support",
    "region": "Main Entrance Area",
    "floors": 1,
-   "lat": 36.9794308,
-   "lon": -122.0511957
+   "lat": 36.9797151,
+   "lon": -122.052134
   },
   {
    "asset": "7189",
@@ -1592,8 +1592,8 @@
    "primary_use": "OFF - Office",
    "region": "Merrill College",
    "floors": 2,
-   "lat": 36.9997593,
-   "lon": -122.0538802
+   "lat": 36.9996516,
+   "lon": -122.0535252
   },
   {
    "asset": "7190",
@@ -1610,8 +1610,8 @@
    "primary_use": "OFF - Office",
    "region": "Merrill College",
    "floors": 1,
-   "lat": 36.9996684,
-   "lon": -122.0529958
+   "lat": 36.9996857,
+   "lon": -122.0530527
   },
   {
    "asset": "7186",
@@ -1628,8 +1628,8 @@
    "primary_use": "GEN - General Use",
    "region": "Merrill College",
    "floors": 1,
-   "lat": 37.0012736,
-   "lon": -122.0572811
+   "lat": 37.0001709,
+   "lon": -122.0536437
   },
   {
    "asset": "7310",
@@ -1645,8 +1645,8 @@
    "primary_use": "GEN - General Use",
    "region": "Merrill College",
    "floors": 1,
-   "lat": 36.9998227,
-   "lon": -122.0549202
+   "lat": 36.9994512,
+   "lon": -122.0536947
   },
   {
    "asset": "7730",
@@ -1661,8 +1661,8 @@
    "primary_use": "OFF - Office",
    "region": "Merrill College",
    "floors": 2,
-   "lat": 36.9986292,
-   "lon": -122.0510555
+   "lat": 36.9993849,
+   "lon": -122.0535482
   },
   {
    "asset": "7309",
@@ -1683,8 +1683,8 @@
    "primary_use": "GEN - General Use",
    "region": "Merrill College",
    "floors": 2,
-   "lat": 36.9993448,
-   "lon": -122.0532131
+   "lat": 36.9993774,
+   "lon": -122.0533209
   },
   {
    "asset": "7415",
@@ -1696,8 +1696,8 @@
    "primary_use": "GEN - General Use",
    "region": "Merrill College",
    "floors": 3,
-   "lat": 37.0001344,
-   "lon": -122.0532558
+   "lat": 37.0001689,
+   "lon": -122.0533697
   },
   {
    "asset": "7375",
@@ -1716,8 +1716,8 @@
    "primary_use": "GEN - General Use",
    "region": "Merrill College",
    "floors": 2,
-   "lat": 37.0010801,
-   "lon": -122.0554595
+   "lat": 37.0005995,
+   "lon": -122.0538741
   },
   {
    "asset": "7169",
@@ -1735,8 +1735,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Merrill College",
    "floors": 1,
-   "lat": 36.9999396,
-   "lon": -122.0545701
+   "lat": 36.9989976,
+   "lon": -122.0514626
   },
   {
    "asset": "7664",
@@ -1748,8 +1748,8 @@
    "primary_use": "SUP - Support",
    "region": "Merrill College",
    "floors": 1,
-   "lat": 36.9996205,
-   "lon": -122.0512681
+   "lat": 37.0001731,
+   "lon": -122.0530909
   },
   {
    "asset": "7806",
@@ -1763,8 +1763,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Merrill College",
    "floors": 1,
-   "lat": 37.0002967,
-   "lon": -122.054219
+   "lat": 36.9997117,
+   "lon": -122.0522891
   },
   {
    "asset": "7925",
@@ -1780,8 +1780,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Music Center Neighborhood",
    "floors": 1,
-   "lat": 36.993523,
-   "lon": -122.0610008
+   "lat": 36.9933671,
+   "lon": -122.0604862
   },
   {
    "asset": "7922",
@@ -1800,8 +1800,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Music Center Neighborhood",
    "floors": 3,
-   "lat": 36.9929171,
-   "lon": -122.0604087
+   "lat": 36.9930127,
+   "lon": -122.0607239
   },
   {
    "asset": "7166",
@@ -1813,8 +1813,8 @@
    "primary_use": "SPC - Special Use",
    "region": "North Campus",
    "floors": 1,
-   "lat": 36.9962485,
-   "lon": -122.0631945
+   "lat": 36.9962358,
+   "lon": -122.0631525
   },
   {
    "asset": "7406",
@@ -1832,8 +1832,8 @@
    "primary_use": "SPC - Special Use",
    "region": "OPERS Eastside",
    "floors": 1,
-   "lat": 36.9938997,
-   "lon": -122.0551156
+   "lat": 36.9938143,
+   "lon": -122.0548339
   },
   {
    "asset": "7726",
@@ -1851,8 +1851,8 @@
    "primary_use": "SPC - Special Use",
    "region": "OPERS Eastside",
    "floors": 2,
-   "lat": 36.9936703,
-   "lon": -122.0548175
+   "lat": 36.9935911,
+   "lon": -122.0545561
   },
   {
    "asset": "7743",
@@ -1870,8 +1870,8 @@
    "primary_use": "OFF - Office",
    "region": "OPERS Eastside",
    "floors": 2,
-   "lat": 36.9949712,
-   "lon": -122.0539328
+   "lat": 36.9950129,
+   "lon": -122.0540701
   },
   {
    "asset": "7753",
@@ -1886,8 +1886,8 @@
    "primary_use": "SPC - Special Use",
    "region": "OPERS Eastside",
    "floors": 1,
-   "lat": 36.9955127,
-   "lon": -122.0576938
+   "lat": 36.994539,
+   "lon": -122.0544813
   },
   {
    "asset": "7119",
@@ -1902,8 +1902,8 @@
    "primary_use": "SPC - Special Use",
    "region": "OPERS Eastside",
    "floors": 4,
-   "lat": 36.9944947,
-   "lon": -122.054996
+   "lat": 36.9944734,
+   "lon": -122.0549258
   },
   {
    "asset": "7425",
@@ -1918,8 +1918,8 @@
    "primary_use": "SUP - Support",
    "region": "Oakes College",
    "floors": 1,
-   "lat": 36.9901182,
-   "lon": -122.0657593
+   "lat": 36.9891841,
+   "lon": -122.062677
   },
   {
    "asset": "7416",
@@ -1943,8 +1943,8 @@
    "primary_use": "OFF - Office",
    "region": "Oakes College",
    "floors": 3,
-   "lat": 36.9900138,
-   "lon": -122.0634513
+   "lat": 36.9898137,
+   "lon": -122.0627911
   },
   {
    "asset": "7419",
@@ -1966,8 +1966,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Oakes College",
    "floors": 2,
-   "lat": 36.9893633,
-   "lon": -122.0635174
+   "lat": 36.9892922,
+   "lon": -122.0632826
   },
   {
    "asset": "7075",
@@ -1979,8 +1979,8 @@
    "primary_use": null,
    "region": "Porter College",
    "floors": null,
-   "lat": 36.9927357,
-   "lon": -122.0625798
+   "lat": 36.9937032,
+   "lon": -122.0657724
   },
   {
    "asset": "7306",
@@ -2009,8 +2009,8 @@
    "primary_use": "OFF - Office",
    "region": "Porter College",
    "floors": 3,
-   "lat": 36.994269,
-   "lon": -122.0655384
+   "lat": 36.9941406,
+   "lon": -122.0651146
   },
   {
    "asset": "7305",
@@ -2036,8 +2036,8 @@
    "primary_use": "RES - Residential",
    "region": "Porter College",
    "floors": 3,
-   "lat": 36.9942896,
-   "lon": -122.0657622
+   "lat": 36.9943488,
+   "lon": -122.0659573
   },
   {
    "asset": "7300",
@@ -2053,8 +2053,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Quarry Plaza",
    "floors": 3,
-   "lat": 36.9979046,
-   "lon": -122.0552218
+   "lat": 36.9979907,
+   "lon": -122.0555058
   },
   {
    "asset": "7301",
@@ -2074,8 +2074,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Quarry Plaza",
    "floors": 3,
-   "lat": 36.9980211,
-   "lon": -122.0571273
+   "lat": 36.9979284,
+   "lon": -122.0568216
   },
   {
    "asset": "7302",
@@ -2094,8 +2094,8 @@
    "primary_use": "GEN - General Use",
    "region": "Quarry Plaza",
    "floors": 2,
-   "lat": 36.9981542,
-   "lon": -122.0557776
+   "lat": 36.9981623,
+   "lon": -122.0558044
   },
   {
    "asset": "7115",
@@ -2123,8 +2123,8 @@
    "primary_use": "OFF - Office",
    "region": "Quarry Plaza",
    "floors": 3,
-   "lat": 36.9960974,
-   "lon": -122.0570764
+   "lat": 36.9960793,
+   "lon": -122.0570167
   },
   {
    "asset": "7399",
@@ -2139,8 +2139,8 @@
    "primary_use": "SUP - Support",
    "region": "Quarry Plaza",
    "floors": 1,
-   "lat": 36.9987914,
-   "lon": -122.0554178
+   "lat": 36.9989977,
+   "lon": -122.0560983
   },
   {
    "asset": "7373",
@@ -2155,8 +2155,8 @@
    "primary_use": "GEN - General Use",
    "region": "Quarry Plaza",
    "floors": 2,
-   "lat": 36.9980608,
-   "lon": -122.0564892
+   "lat": 36.9978967,
+   "lon": -122.0559478
   },
   {
    "asset": "7182",
@@ -2173,8 +2173,8 @@
    "primary_use": "OFF - Office",
    "region": "Quarry Plaza",
    "floors": 2,
-   "lat": 36.9975798,
-   "lon": -122.0560548
+   "lat": 36.9975591,
+   "lon": -122.0559865
   },
   {
    "asset": "7435",
@@ -2191,8 +2191,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Rachel Carson College",
    "floors": 2,
-   "lat": 36.9915725,
-   "lon": -122.0646822
+   "lat": 36.9914033,
+   "lon": -122.064124
   },
   {
    "asset": "7766",
@@ -2212,8 +2212,8 @@
    "primary_use": "OFF - Office",
    "region": "Rachel Carson College",
    "floors": 3,
-   "lat": 36.9918499,
-   "lon": -122.064691
+   "lat": 36.9917902,
+   "lon": -122.0644941
   },
   {
    "asset": "7756",
@@ -2230,8 +2230,8 @@
    "primary_use": "GEN - General Use",
    "region": "Rachel Carson College",
    "floors": 2,
-   "lat": 36.9920006,
-   "lon": -122.0653188
+   "lat": 36.9919154,
+   "lon": -122.0650376
   },
   {
    "asset": "7474",
@@ -2248,8 +2248,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Rachel Carson College",
    "floors": 2,
-   "lat": 36.9916059,
-   "lon": -122.0617712
+   "lat": 36.9925127,
+   "lon": -122.0647634
   },
   {
    "asset": "7171",
@@ -2267,8 +2267,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0015344,
-   "lon": -122.0616355
+   "lat": 37.0014579,
+   "lon": -122.0613831
   },
   {
    "asset": "7172",
@@ -2286,8 +2286,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0016892,
-   "lon": -122.0610496
+   "lat": 37.0016956,
+   "lon": -122.0610708
   },
   {
    "asset": "7947",
@@ -2311,8 +2311,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 6,
-   "lat": 36.9998405,
-   "lon": -122.0612691
+   "lat": 36.9997869,
+   "lon": -122.0610924
   },
   {
    "asset": "7693",
@@ -2331,8 +2331,8 @@
    "primary_use": "OFF - Office",
    "region": "Science and Engineering Hill",
    "floors": 2,
-   "lat": 36.9978575,
-   "lon": -122.0593849
+   "lat": 36.99819,
+   "lon": -122.060482
   },
   {
    "asset": "7816",
@@ -2344,8 +2344,8 @@
    "primary_use": "OFF - Office",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0015227,
-   "lon": -122.0617208
+   "lat": 37.0012145,
+   "lon": -122.0607039
   },
   {
    "asset": "7146",
@@ -2364,8 +2364,8 @@
    "primary_use": "SUP - Support",
    "region": "Science and Engineering Hill",
    "floors": 2,
-   "lat": 37.0010239,
-   "lon": -122.0607204
+   "lat": 37.0010656,
+   "lon": -122.060858
   },
   {
    "asset": "7939",
@@ -2381,8 +2381,8 @@
    "primary_use": "SUP - Support",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0004705,
-   "lon": -122.0600079
+   "lat": 37.0006011,
+   "lon": -122.0604387
   },
   {
    "asset": "7206",
@@ -2397,8 +2397,8 @@
    "primary_use": "SUP - Support",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0005001,
-   "lon": -122.0588005
+   "lat": 37.001004,
+   "lon": -122.0604628
   },
   {
    "asset": "7175",
@@ -2416,8 +2416,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 3,
-   "lat": 37.0007179,
-   "lon": -122.0610013
+   "lat": 37.000847,
+   "lon": -122.0614272
   },
   {
    "asset": "7529",
@@ -2434,8 +2434,8 @@
    "primary_use": "GEN - General Use",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0026564,
-   "lon": -122.0669956
+   "lat": 37.0010454,
+   "lon": -122.0616814
   },
   {
    "asset": "7727",
@@ -2452,8 +2452,8 @@
    "primary_use": "GEN - General Use",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.000553,
-   "lon": -122.0599045
+   "lat": 37.0010604,
+   "lon": -122.0615784
   },
   {
    "asset": "7487",
@@ -2473,8 +2473,8 @@
    "primary_use": "OFF - Office",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0011924,
-   "lon": -122.0611056
+   "lat": 37.0013842,
+   "lon": -122.0617383
   },
   {
    "asset": "7396",
@@ -2489,8 +2489,8 @@
    "primary_use": "SUP - Support",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0008112,
-   "lon": -122.0592121
+   "lat": 37.0012293,
+   "lon": -122.0605912
   },
   {
    "asset": "7067",
@@ -2502,8 +2502,8 @@
    "primary_use": "SUP - Support",
    "region": "Science and Engineering Hill",
    "floors": 2,
-   "lat": 36.998061,
-   "lon": -122.058757
+   "lat": 36.9981412,
+   "lon": -122.0590218
   },
   {
    "asset": "7935",
@@ -2518,8 +2518,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Science and Engineering Hill",
    "floors": 6,
-   "lat": 36.9991449,
-   "lon": -122.0637314
+   "lat": 36.9991151,
+   "lon": -122.0636333
   },
   {
    "asset": "7775",
@@ -2548,8 +2548,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 7,
-   "lat": 36.9978945,
-   "lon": -122.0597752
+   "lat": 36.9978618,
+   "lon": -122.0596671
   },
   {
    "asset": "7940",
@@ -2581,8 +2581,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 6,
-   "lat": 37.0009583,
-   "lon": -122.0629593
+   "lat": 37.0009714,
+   "lon": -122.0630026
   },
   {
    "asset": "7813",
@@ -2599,8 +2599,8 @@
    "primary_use": "OFF - Office",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0017072,
-   "lon": -122.0620173
+   "lat": 37.0016232,
+   "lon": -122.0617402
   },
   {
    "asset": "7164",
@@ -2614,8 +2614,8 @@
    "primary_use": "SUP - Support",
    "region": "Science and Engineering Hill",
    "floors": 2,
-   "lat": 37.0008878,
-   "lon": -122.0607026
+   "lat": 37.0008087,
+   "lon": -122.0604418
   },
   {
    "asset": "7098",
@@ -2639,8 +2639,8 @@
    "primary_use": "OFF - Office",
    "region": "Science and Engineering Hill",
    "floors": 5,
-   "lat": 36.9984494,
-   "lon": -122.0591798
+   "lat": 36.998654,
+   "lon": -122.0598546
   },
   {
    "asset": "7942",
@@ -2659,8 +2659,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0003591,
-   "lon": -122.0628417
+   "lat": 37.0002137,
+   "lon": -122.0623619
   },
   {
    "asset": "7194",
@@ -2704,8 +2704,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 6,
-   "lat": 37.0003529,
-   "lon": -122.0630789
+   "lat": 37.0003874,
+   "lon": -122.0631926
   },
   {
    "asset": "7180",
@@ -2725,8 +2725,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Science and Engineering Hill",
    "floors": 2,
-   "lat": 36.9984245,
-   "lon": -122.0608289
+   "lat": 36.9985061,
+   "lon": -122.0610982
   },
   {
    "asset": "7179",
@@ -2750,8 +2750,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 5,
-   "lat": 36.9985812,
-   "lon": -122.0605461
+   "lat": 36.9985564,
+   "lon": -122.0604645
   },
   {
    "asset": "7781",
@@ -2765,8 +2765,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0012461,
-   "lon": -122.060696
+   "lat": 37.0015306,
+   "lon": -122.0616346
   },
   {
    "asset": "7481",
@@ -2784,8 +2784,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0018805,
-   "lon": -122.0621118
+   "lat": 37.0017071,
+   "lon": -122.0615399
   },
   {
    "asset": "7478",
@@ -2802,8 +2802,8 @@
    "primary_use": "SUP - Support",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0016801,
-   "lon": -122.0611556
+   "lat": 37.00185,
+   "lon": -122.0617163
   },
   {
    "asset": "7783",
@@ -2817,8 +2817,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 37.0021731,
-   "lon": -122.0630394
+   "lat": 37.0018651,
+   "lon": -122.0620235
   },
   {
    "asset": "7919",
@@ -2846,8 +2846,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 5,
-   "lat": 36.9996038,
-   "lon": -122.0619117
+   "lat": 36.9996016,
+   "lon": -122.0619045
   },
   {
    "asset": "7782",
@@ -2869,8 +2869,8 @@
    "primary_use": "LIB - Library / Study",
    "region": "Science and Engineering Hill",
    "floors": 4,
-   "lat": 36.9990019,
-   "lon": -122.0603428
+   "lat": 36.9991295,
+   "lon": -122.0607637
   },
   {
    "asset": "7744",
@@ -2900,8 +2900,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 6,
-   "lat": 36.9988059,
-   "lon": -122.0618977
+   "lat": 36.9987501,
+   "lon": -122.0617137
   },
   {
    "asset": "7116",
@@ -2935,8 +2935,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 4,
-   "lat": 36.9981337,
-   "lon": -122.0619676
+   "lat": 36.9981508,
+   "lon": -122.062024
   },
   {
    "asset": "7117",
@@ -2951,8 +2951,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 36.9981775,
-   "lon": -122.061783
+   "lat": 36.9980385,
+   "lon": -122.0613241
   },
   {
    "asset": "7118",
@@ -2969,8 +2969,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Science and Engineering Hill",
    "floors": 1,
-   "lat": 36.9978962,
-   "lon": -122.0622498
+   "lat": 36.9979884,
+   "lon": -122.0625538
   },
   {
    "asset": "7199",
@@ -2986,8 +2986,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Stevenson College",
    "floors": 1,
-   "lat": 36.9981178,
-   "lon": -122.0534012
+   "lat": 36.9978999,
+   "lon": -122.0526821
   },
   {
    "asset": "7143",
@@ -3013,8 +3013,8 @@
    "primary_use": "OFF - Office",
    "region": "Stevenson College",
    "floors": 3,
-   "lat": 36.9974045,
-   "lon": -122.0522417
+   "lat": 36.9972993,
+   "lon": -122.0518946
   },
   {
    "asset": "7144",
@@ -3044,8 +3044,8 @@
    "primary_use": "GEN - General Use",
    "region": "Stevenson College",
    "floors": 1,
-   "lat": 36.9970738,
-   "lon": -122.0521968
+   "lat": 36.997122,
+   "lon": -122.0523558
   },
   {
    "asset": "7197",
@@ -3060,8 +3060,8 @@
    "primary_use": "LIB - Library / Study",
    "region": "Stevenson College",
    "floors": 2,
-   "lat": 36.9977751,
-   "lon": -122.0536704
+   "lat": 36.9971068,
+   "lon": -122.0514656
   },
   {
    "asset": "7430",
@@ -3079,8 +3079,8 @@
    "primary_use": "LIB - Library / Study",
    "region": "Stevenson College",
    "floors": 1,
-   "lat": 36.9944561,
-   "lon": -122.0391651
+   "lat": 36.9979851,
+   "lon": -122.0508067
   },
   {
    "asset": "7311",
@@ -3097,8 +3097,8 @@
    "primary_use": "GEN - General Use",
    "region": "Theater Arts Center",
    "floors": 4,
-   "lat": 36.9947412,
-   "lon": -122.0623758
+   "lat": 36.9947572,
+   "lon": -122.0624286
   },
   {
    "asset": "7312",
@@ -3114,8 +3114,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Theater Arts Center",
    "floors": 2,
-   "lat": 36.9946192,
-   "lon": -122.0613568
+   "lat": 36.9950187,
+   "lon": -122.0626747
   },
   {
    "asset": "7313",
@@ -3131,8 +3131,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Theater Arts Center",
    "floors": 2,
-   "lat": 36.9950746,
-   "lon": -122.0620686
+   "lat": 36.995169,
+   "lon": -122.0623802
   },
   {
    "asset": "7314",
@@ -3148,8 +3148,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Theater Arts Center",
    "floors": 2,
-   "lat": 36.9943575,
-   "lon": -122.0599905
+   "lat": 36.9950491,
+   "lon": -122.0622725
   },
   {
    "asset": "7315",
@@ -3165,8 +3165,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Theater Arts Center",
    "floors": 2,
-   "lat": 36.9948607,
-   "lon": -122.0613863
+   "lat": 36.9950786,
+   "lon": -122.0621052
   },
   {
    "asset": "7316",
@@ -3182,8 +3182,8 @@
    "primary_use": "OFF - Office",
    "region": "Theater Arts Center",
    "floors": 1,
-   "lat": 36.9939167,
-   "lon": -122.0586037
+   "lat": 36.9949675,
+   "lon": -122.0620708
   },
   {
    "asset": "7405",
@@ -3197,8 +3197,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Theater Arts Center",
    "floors": 1,
-   "lat": 36.9953834,
-   "lon": -122.0620806
+   "lat": 36.9954602,
+   "lon": -122.062334
   },
   {
    "asset": "7317",
@@ -3212,8 +3212,8 @@
    "primary_use": "SUP - Support",
    "region": "Theater Arts Center",
    "floors": 1,
-   "lat": 36.9941657,
-   "lon": -122.0605619
+   "lat": 36.9946345,
+   "lon": -122.0621088
   },
   {
    "asset": "7318",
@@ -3229,8 +3229,8 @@
    "primary_use": "LAB - Lab / Research",
    "region": "Theater Arts Center",
    "floors": 2,
-   "lat": 36.9946193,
-   "lon": -122.0617431
+   "lat": 36.9946468,
+   "lon": -122.0618338
   },
   {
    "asset": "7319",
@@ -3244,8 +3244,8 @@
    "primary_use": "SUP - Support",
    "region": "Theater Arts Center",
    "floors": 1,
-   "lat": 36.9941738,
-   "lon": -122.0606679
+   "lat": 36.9945015,
+   "lon": -122.061749
   },
   {
    "asset": "7320",
@@ -3261,8 +3261,8 @@
    "primary_use": "OFF - Office",
    "region": "Theater Arts Center",
    "floors": 2,
-   "lat": 36.9942703,
-   "lon": -122.0616268
+   "lat": 36.9943819,
+   "lon": -122.0619952
   },
   {
    "asset": "7534",
@@ -3278,8 +3278,8 @@
    "primary_use": "SPC - Special Use",
    "region": "Theater Arts Center",
    "floors": 3,
-   "lat": 36.9940157,
-   "lon": -122.0605954
+   "lat": 36.9945203,
+   "lon": -122.0622603
   },
   {
    "asset": "7923",
@@ -3295,8 +3295,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Theater Arts Center",
    "floors": 4,
-   "lat": 36.9952947,
-   "lon": -122.0620923
+   "lat": 36.9952516,
+   "lon": -122.0619503
   },
   {
    "asset": "7924",
@@ -3312,8 +3312,8 @@
    "primary_use": "CLS - Classroom",
    "region": "Theater Arts Center",
    "floors": 2,
-   "lat": 36.9952574,
-   "lon": -122.0618103
+   "lat": 36.9952065,
+   "lon": -122.0616425
   },
   {
    "asset": "7321",
@@ -3327,8 +3327,8 @@
    "primary_use": "SUP - Support",
    "region": "West Entrance",
    "floors": 1,
-   "lat": 36.9820299,
-   "lon": -122.048203
+   "lat": 36.9881184,
+   "lon": -122.0682962
   }
  ]
 }

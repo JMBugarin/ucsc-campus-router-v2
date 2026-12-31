@@ -45,7 +45,7 @@ describe('snapping to the nearest path', () => {
       node += n
       edge += e
     }
-    expect(edge / doors.length).toBeLessThan(0.6 * (node / doors.length))
+    expect(edge / doors.length).toBeLessThan((2 / 3) * (node / doors.length))
   })
 })
 

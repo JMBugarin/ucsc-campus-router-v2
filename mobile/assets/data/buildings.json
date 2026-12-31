@@ -2151,13 +2151,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9942001,
-        "lon": -122.0592213
+        "lat": 36.9941164,
+        "lon": -122.0589452
       },
       "entrances": [
         {
-          "lat": 36.9942001,
-          "lon": -122.0592213,
+          "lat": 36.9941164,
+          "lon": -122.0589452,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2185,13 +2185,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9970235,
-        "lon": -122.0528747
+        "lat": 36.9970366,
+        "lon": -122.052918
       },
       "entrances": [
         {
-          "lat": 36.9970235,
-          "lon": -122.0528747,
+          "lat": 36.9970366,
+          "lon": -122.052918,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2229,13 +2229,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9967692,
-        "lon": -122.0531561
+        "lat": 36.9968896,
+        "lon": -122.0535533
       },
       "entrances": [
         {
-          "lat": 36.9967692,
-          "lon": -122.0531561,
+          "lat": 36.9968896,
+          "lon": -122.0535533,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2264,13 +2264,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9995611,
-        "lon": -122.0541817
+        "lat": 36.9997717,
+        "lon": -122.0548764
       },
       "entrances": [
         {
-          "lat": 36.9995611,
-          "lon": -122.0541817,
+          "lat": 36.9997717,
+          "lon": -122.0548764,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2300,13 +2300,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9937828,
-        "lon": -122.0576296
+        "lat": 36.9948427,
+        "lon": -122.0611268
       },
       "entrances": [
         {
-          "lat": 36.9937828,
-          "lon": -122.0576296,
+          "lat": 36.9948427,
+          "lon": -122.0611268,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2335,13 +2335,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9939299,
-        "lon": -122.0579515
+        "lat": 36.9948013,
+        "lon": -122.0608264
       },
       "entrances": [
         {
-          "lat": 36.9939299,
-          "lon": -122.0579515,
+          "lat": 36.9948013,
+          "lon": -122.0608264,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2369,13 +2369,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9953329,
-        "lon": -122.0632148
+        "lat": 36.994571,
+        "lon": -122.0607006
       },
       "entrances": [
         {
-          "lat": 36.9953329,
-          "lon": -122.0632148,
+          "lat": 36.994571,
+          "lon": -122.0607006,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2403,13 +2403,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9942325,
-        "lon": -122.0599933
+        "lat": 36.9943972,
+        "lon": -122.0605368
       },
       "entrances": [
         {
-          "lat": 36.9942325,
-          "lon": -122.0599933,
+          "lat": 36.9943972,
+          "lon": -122.0605368,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2437,13 +2437,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9951702,
-        "lon": -122.0620152
+        "lat": 36.9945916,
+        "lon": -122.0601064
       },
       "entrances": [
         {
-          "lat": 36.9951702,
-          "lon": -122.0620152,
+          "lat": 36.9945916,
+          "lon": -122.0601064,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2471,13 +2471,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9945372,
-        "lon": -122.0608844
+        "lat": 36.9943367,
+        "lon": -122.0602229
       },
       "entrances": [
         {
-          "lat": 36.9945372,
-          "lon": -122.0608844,
+          "lat": 36.9943367,
+          "lon": -122.0602229,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2505,13 +2505,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9936273,
-        "lon": -122.0586415
+        "lat": 36.9944124,
+        "lon": -122.0612319
       },
       "entrances": [
         {
-          "lat": 36.9936273,
-          "lon": -122.0586415,
+          "lat": 36.9944124,
+          "lon": -122.0612319,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2539,13 +2539,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9944558,
-        "lon": -122.0606217
+        "lat": 36.9946493,
+        "lon": -122.0612601
       },
       "entrances": [
         {
-          "lat": 36.9944558,
-          "lon": -122.0606217,
+          "lat": 36.9946493,
+          "lon": -122.0612601,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2573,13 +2573,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9948623,
-        "lon": -122.0606674
+        "lat": 36.9950482,
+        "lon": -122.0612807
       },
       "entrances": [
         {
-          "lat": 36.9948623,
-          "lon": -122.0606674,
+          "lat": 36.9950482,
+          "lon": -122.0612807,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2607,13 +2607,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9987229,
-        "lon": -122.0554907
+        "lat": 36.9984117,
+        "lon": -122.0544642
       },
       "entrances": [
         {
-          "lat": 36.9987229,
-          "lon": -122.0554907,
+          "lat": 36.9984117,
+          "lon": -122.0544642,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2643,13 +2643,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9987024,
-        "lon": -122.0652444
+        "lat": 36.9989921,
+        "lon": -122.0662002
       },
       "entrances": [
         {
-          "lat": 36.9987024,
-          "lon": -122.0652444,
+          "lat": 36.9989921,
+          "lon": -122.0662002,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2679,13 +2679,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9978062,
-        "lon": -122.0674334
+        "lat": 36.9972163,
+        "lon": -122.0654874
       },
       "entrances": [
         {
-          "lat": 36.9978062,
-          "lon": -122.0674334,
+          "lat": 36.9972163,
+          "lon": -122.0654874,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2721,13 +2721,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9975358,
-        "lon": -122.0646841
+        "lat": 36.9978667,
+        "lon": -122.0657758
       },
       "entrances": [
         {
-          "lat": 36.9975358,
-          "lon": -122.0646841,
+          "lat": 36.9978667,
+          "lon": -122.0657758,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2756,13 +2756,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9985337,
-        "lon": -122.067382
+        "lat": 36.9979804,
+        "lon": -122.0655568
       },
       "entrances": [
         {
-          "lat": 36.9985337,
-          "lon": -122.067382,
+          "lat": 36.9979804,
+          "lon": -122.0655568,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2791,13 +2791,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9970848,
-        "lon": -122.0657308
+        "lat": 36.997456,
+        "lon": -122.0669555
       },
       "entrances": [
         {
-          "lat": 36.9970848,
-          "lon": -122.0657308,
+          "lat": 36.997456,
+          "lon": -122.0669555,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2827,13 +2827,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 37.0012736,
-        "lon": -122.0572811
+        "lat": 37.0001709,
+        "lon": -122.0536437
       },
       "entrances": [
         {
-          "lat": 37.0012736,
-          "lon": -122.0572811,
+          "lat": 37.0001709,
+          "lon": -122.0536437,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2860,13 +2860,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9998227,
-        "lon": -122.0549202
+        "lat": 36.9994512,
+        "lon": -122.0536947
       },
       "entrances": [
         {
-          "lat": 36.9998227,
-          "lon": -122.0549202,
+          "lat": 36.9994512,
+          "lon": -122.0536947,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2897,13 +2897,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9993448,
-        "lon": -122.0532131
+        "lat": 36.9993774,
+        "lon": -122.0533209
       },
       "entrances": [
         {
-          "lat": 36.9993448,
-          "lon": -122.0532131,
+          "lat": 36.9993774,
+          "lon": -122.0533209,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2933,13 +2933,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 37.0001344,
-        "lon": -122.0532558
+        "lat": 37.0001689,
+        "lon": -122.0533697
       },
       "entrances": [
         {
-          "lat": 37.0001344,
-          "lon": -122.0532558,
+          "lat": 37.0001689,
+          "lon": -122.0533697,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -2968,13 +2968,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 37.0010801,
-        "lon": -122.0554595
+        "lat": 37.0005995,
+        "lon": -122.0538741
       },
       "entrances": [
         {
-          "lat": 37.0010801,
-          "lon": -122.0554595,
+          "lat": 37.0005995,
+          "lon": -122.0538741,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3004,13 +3004,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9999396,
-        "lon": -122.0545701
+        "lat": 36.9989976,
+        "lon": -122.0514626
       },
       "entrances": [
         {
-          "lat": 36.9999396,
-          "lon": -122.0545701,
+          "lat": 36.9989976,
+          "lon": -122.0514626,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3036,13 +3036,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 37.0002967,
-        "lon": -122.054219
+        "lat": 36.9997117,
+        "lon": -122.0522891
       },
       "entrances": [
         {
-          "lat": 37.0002967,
-          "lon": -122.054219,
+          "lat": 36.9997117,
+          "lon": -122.0522891,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3068,13 +3068,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.993523,
-        "lon": -122.0610008
+        "lat": 36.9933671,
+        "lon": -122.0604862
       },
       "entrances": [
         {
-          "lat": 36.993523,
-          "lon": -122.0610008,
+          "lat": 36.9933671,
+          "lon": -122.0604862,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3100,13 +3100,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9962485,
-        "lon": -122.0631945
+        "lat": 36.9962358,
+        "lon": -122.0631525
       },
       "entrances": [
         {
-          "lat": 36.9962485,
-          "lon": -122.0631945,
+          "lat": 36.9962358,
+          "lon": -122.0631525,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3135,13 +3135,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9938997,
-        "lon": -122.0551156
+        "lat": 36.9938143,
+        "lon": -122.0548339
       },
       "entrances": [
         {
-          "lat": 36.9938997,
-          "lon": -122.0551156,
+          "lat": 36.9938143,
+          "lon": -122.0548339,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3170,13 +3170,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9936703,
-        "lon": -122.0548175
+        "lat": 36.9935911,
+        "lon": -122.0545561
       },
       "entrances": [
         {
-          "lat": 36.9936703,
-          "lon": -122.0548175,
+          "lat": 36.9935911,
+          "lon": -122.0545561,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3204,13 +3204,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9955127,
-        "lon": -122.0576938
+        "lat": 36.994539,
+        "lon": -122.0544813
       },
       "entrances": [
         {
-          "lat": 36.9955127,
-          "lon": -122.0576938,
+          "lat": 36.994539,
+          "lon": -122.0544813,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3235,13 +3235,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9944947,
-        "lon": -122.054996
+        "lat": 36.9944734,
+        "lon": -122.0549258
       },
       "entrances": [
         {
-          "lat": 36.9944947,
-          "lon": -122.054996,
+          "lat": 36.9944734,
+          "lon": -122.0549258,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3271,13 +3271,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9893633,
-        "lon": -122.0635174
+        "lat": 36.9892922,
+        "lon": -122.0632826
       },
       "entrances": [
         {
-          "lat": 36.9893633,
-          "lon": -122.0635174,
+          "lat": 36.9892922,
+          "lon": -122.0632826,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3304,13 +3304,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9979046,
-        "lon": -122.0552218
+        "lat": 36.9979907,
+        "lon": -122.0555058
       },
       "entrances": [
         {
-          "lat": 36.9979046,
-          "lon": -122.0552218,
+          "lat": 36.9979907,
+          "lon": -122.0555058,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3340,13 +3340,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9981542,
-        "lon": -122.0557776
+        "lat": 36.9981623,
+        "lon": -122.0558044
       },
       "entrances": [
         {
-          "lat": 36.9981542,
-          "lon": -122.0557776,
+          "lat": 36.9981623,
+          "lon": -122.0558044,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3371,13 +3371,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9980608,
-        "lon": -122.0564892
+        "lat": 36.9978967,
+        "lon": -122.0559478
       },
       "entrances": [
         {
-          "lat": 36.9980608,
-          "lon": -122.0564892,
+          "lat": 36.9978967,
+          "lon": -122.0559478,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3405,13 +3405,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9915725,
-        "lon": -122.0646822
+        "lat": 36.9914033,
+        "lon": -122.064124
       },
       "entrances": [
         {
-          "lat": 36.9915725,
-          "lon": -122.0646822,
+          "lat": 36.9914033,
+          "lon": -122.064124,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3436,13 +3436,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9916059,
-        "lon": -122.0617712
+        "lat": 36.9925127,
+        "lon": -122.0647634
       },
       "entrances": [
         {
-          "lat": 36.9916059,
-          "lon": -122.0617712,
+          "lat": 36.9925127,
+          "lon": -122.0647634,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3472,13 +3472,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 37.0007179,
-        "lon": -122.0610013
+        "lat": 37.000847,
+        "lon": -122.0614272
       },
       "entrances": [
         {
-          "lat": 37.0007179,
-          "lon": -122.0610013,
+          "lat": 37.000847,
+          "lon": -122.0614272,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3512,13 +3512,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 37.0018805,
-        "lon": -122.0621118
+        "lat": 37.0017071,
+        "lon": -122.0615399
       },
       "entrances": [
         {
-          "lat": 37.0018805,
-          "lon": -122.0621118,
+          "lat": 37.0017071,
+          "lon": -122.0615399,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3550,13 +3550,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9988059,
-        "lon": -122.0618977
+        "lat": 36.9987501,
+        "lon": -122.0617137
       },
       "entrances": [
         {
-          "lat": 36.9988059,
-          "lon": -122.0618977,
+          "lat": 36.9987501,
+          "lon": -122.0617137,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3595,13 +3595,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9981178,
-        "lon": -122.0534012
+        "lat": 36.9978999,
+        "lon": -122.0526821
       },
       "entrances": [
         {
-          "lat": 36.9981178,
-          "lon": -122.0534012,
+          "lat": 36.9978999,
+          "lon": -122.0526821,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3630,13 +3630,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9970738,
-        "lon": -122.0521968
+        "lat": 36.997122,
+        "lon": -122.0523558
       },
       "entrances": [
         {
-          "lat": 36.9970738,
-          "lon": -122.0521968,
+          "lat": 36.997122,
+          "lon": -122.0523558,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3673,13 +3673,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9977751,
-        "lon": -122.0536704
+        "lat": 36.9971068,
+        "lon": -122.0514656
       },
       "entrances": [
         {
-          "lat": 36.9977751,
-          "lon": -122.0536704,
+          "lat": 36.9971068,
+          "lon": -122.0514656,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3691,6 +3691,42 @@
       "departments": [
         "Linguistics Department",
         "Stevenson College Administration"
+      ]
+    },
+    {
+      "id": "stevenson-college-music-practice",
+      "name": "Stevenson College Music Practice",
+      "aliases": [
+        "Stevenson Music Practice",
+        "Music Practice",
+        "Stevenson College Study Rooms",
+        "Stevenson Study Rooms"
+      ],
+      "osm_name": null,
+      "facility_ids": [],
+      "known_rooms": [],
+      "exact_names": {},
+      "room_points": {},
+      "located_by": "ucsc-facilities",
+      "centroid": {
+        "lat": 36.9979851,
+        "lon": -122.0508067
+      },
+      "entrances": [
+        {
+          "lat": 36.9979851,
+          "lon": -122.0508067,
+          "kind": "approach",
+          "source": "ucsc-facilities"
+        }
+      ],
+      "source": "ucsc-facilities",
+      "asset": "7430",
+      "primary_use": "LIB",
+      "region": "Stevenson College",
+      "departments": [
+        "Linguistics Department",
+        "Stevenson College SLRS Administration"
       ]
     },
     {
@@ -3707,13 +3743,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9947412,
-        "lon": -122.0623758
+        "lat": 36.9947572,
+        "lon": -122.0624286
       },
       "entrances": [
         {
-          "lat": 36.9947412,
-          "lon": -122.0623758,
+          "lat": 36.9947572,
+          "lon": -122.0624286,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3741,13 +3777,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9946192,
-        "lon": -122.0613568
+        "lat": 36.9950187,
+        "lon": -122.0626747
       },
       "entrances": [
         {
-          "lat": 36.9946192,
-          "lon": -122.0613568,
+          "lat": 36.9950187,
+          "lon": -122.0626747,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3774,13 +3810,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9950746,
-        "lon": -122.0620686
+        "lat": 36.995169,
+        "lon": -122.0623802
       },
       "entrances": [
         {
-          "lat": 36.9950746,
-          "lon": -122.0620686,
+          "lat": 36.995169,
+          "lon": -122.0623802,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3807,13 +3843,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9943575,
-        "lon": -122.0599905
+        "lat": 36.9950491,
+        "lon": -122.0622725
       },
       "entrances": [
         {
-          "lat": 36.9943575,
-          "lon": -122.0599905,
+          "lat": 36.9950491,
+          "lon": -122.0622725,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3841,13 +3877,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9948607,
-        "lon": -122.0613863
+        "lat": 36.9950786,
+        "lon": -122.0621052
       },
       "entrances": [
         {
-          "lat": 36.9948607,
-          "lon": -122.0613863,
+          "lat": 36.9950786,
+          "lon": -122.0621052,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3871,13 +3907,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9953834,
-        "lon": -122.0620806
+        "lat": 36.9954602,
+        "lon": -122.062334
       },
       "entrances": [
         {
-          "lat": 36.9953834,
-          "lon": -122.0620806,
+          "lat": 36.9954602,
+          "lon": -122.062334,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3904,13 +3940,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9946193,
-        "lon": -122.0617431
+        "lat": 36.9946468,
+        "lon": -122.0618338
       },
       "entrances": [
         {
-          "lat": 36.9946193,
-          "lon": -122.0617431,
+          "lat": 36.9946468,
+          "lon": -122.0618338,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3937,13 +3973,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9940157,
-        "lon": -122.0605954
+        "lat": 36.9945203,
+        "lon": -122.0622603
       },
       "entrances": [
         {
-          "lat": 36.9940157,
-          "lon": -122.0605954,
+          "lat": 36.9945203,
+          "lon": -122.0622603,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
@@ -3971,13 +4007,13 @@
       "room_points": {},
       "located_by": "ucsc-facilities",
       "centroid": {
-        "lat": 36.9952947,
-        "lon": -122.0620923
+        "lat": 36.9952516,
+        "lon": -122.0619503
       },
       "entrances": [
         {
-          "lat": 36.9952947,
-          "lon": -122.0620923,
+          "lat": 36.9952516,
+          "lon": -122.0619503,
           "kind": "approach",
           "source": "ucsc-facilities"
         }
