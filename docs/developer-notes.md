@@ -48,6 +48,12 @@ The Flutter app is at the tag `baseline/flutter-app`, in `app/`.
 
 See [data/README.md](../data/README.md). To add a term: edit `data/holidays.json`, run `scripts/sync_app_data.sh`, run the tests. To correct a door: add an entry in `data/rooms.json`.
 
+## Highway traffic
+
+`web/src/routing/traffic.ts` gives the speed on Highways 1 and 17 as a share of the free speed: the usual one, or the last measured one fading into it (`fadeMinutes`). `data-pipeline/evaluate_traffic.py` scores this against free flow, averages, the last speed and small trained models on days they have not seen. In rolling validation no trained model beat it, and it had 24 percent less error than the averages alone. The final test on 14 unseen days (December 15 to 28, 2026, winter break, 7,217 trips) was run once: 31 percent less error than the averages (95 percent interval 22 to 40). The averages had 28 percent less error than free flow there, which is not certain on so few days (−10 to 49). Pass only the newest live file of each district, as the test did. The archive is not in the repository. Caltrans keeps about two months, so save it before a new build.
+
+The live feed (`readLiveSpeeds`) is late: District 5 by about 14 minutes, District 4 by about 21. It sends no cross-origin header, so a website cannot read it directly.
+
 ## Conventions
 
 Conventional commits, one logical change each; everything lands through a pull request.
