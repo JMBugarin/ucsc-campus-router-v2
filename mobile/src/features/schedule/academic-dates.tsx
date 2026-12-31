@@ -38,7 +38,7 @@ export function AcademicDates({ from, to, title }: { from: string; to: string; t
 }
 
 const styles = StyleSheet.create({
-  list: { gap: space.xxs },
+  list: { gap: space.xxs, marginBottom: space.xs },
   line: { flexDirection: 'row', gap: space.xs },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 5 },
   text: { flex: 1 },

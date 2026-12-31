@@ -103,6 +103,7 @@ describe('on the Schedule page', () => {
     await tapLabel('Next day');
     await tapLabel('Next day');
     expect(screen.getByText('XYZ 10 Final exam')).toBeOnTheScreen();
+    expect(screen.getByText('1 final exam, 4:00 PM to 7:00 PM.')).toBeOnTheScreen();
     expect(screen.queryByLabelText('More for XYZ 10 Final exam')).toBeNull();
     await tapLabel('Next day');
     await tapLabel('Next day');
