@@ -1095,6 +1095,15 @@
   "source": "osm"
  },
  {
+  "id": "merrill-market",
+  "name": "Merrill Market",
+  "kind": "dining",
+  "lat": 37.000134,
+  "lon": -122.053256,
+  "aliases": [],
+  "source": "ucsc-facilities"
+ },
+ {
   "id": "nine-and-ten-dining-commons-n497392046",
   "name": "Nine & Ten Dining Commons",
   "kind": "dining",
@@ -1112,6 +1121,17 @@
   "lon": -122.063269,
   "aliases": [],
   "source": "osm"
+ },
+ {
+  "id": "owls-nest",
+  "name": "Owl’s Nest",
+  "kind": "dining",
+  "lat": 36.998702,
+  "lon": -122.065244,
+  "aliases": [
+   "Owl's Nest Cafe"
+  ],
+  "source": "ucsc-facilities"
  },
  {
   "id": "perk-coffee-bar-n2315312284",
@@ -1153,6 +1173,15 @@
   "source": "osm"
  },
  {
+  "id": "porter-market",
+  "name": "Porter Market",
+  "kind": "dining",
+  "lat": 36.9942,
+  "lon": -122.065895,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
   "id": "porter-kresge-dining-hall-n1951380224",
   "name": "Porter/Kresge Dining Hall",
   "kind": "dining",
@@ -1186,6 +1215,15 @@
   "subtitle": "Café",
   "lat": 36.991565,
   "lon": -122.064404,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "slug-stop",
+  "name": "Slug Stop",
+  "kind": "dining",
+  "lat": 36.997738,
+  "lon": -122.055608,
   "aliases": [],
   "source": "osm"
  },
@@ -1225,6 +1263,29 @@
   "lat": 37.000346,
   "lon": -122.057947,
   "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "university-center-bistro",
+  "name": "University Center Bistro",
+  "kind": "dining",
+  "lat": 37.001028,
+  "lon": -122.05778,
+  "aliases": [
+   "UCen Bistro"
+  ],
+  "source": "osm"
+ },
+ {
+  "id": "university-center-cafe",
+  "name": "University Center Cafe",
+  "kind": "dining",
+  "lat": 37.001028,
+  "lon": -122.05778,
+  "aliases": [
+   "UCen Cafe",
+   "UCen Coffee Bar"
+  ],
   "source": "osm"
  },
  {
@@ -1320,6 +1381,17 @@
   "source": "ucsc-facilities"
  },
  {
+  "id": "baobab-lounge",
+  "name": "Baobab Lounge",
+  "kind": "landmark",
+  "lat": 37.000192,
+  "lon": -122.053634,
+  "aliases": [
+   "Merrill Baobab Lounge"
+  ],
+  "source": "osm"
+ },
+ {
   "id": "baskin-plaza",
   "name": "Baskin Plaza",
   "kind": "landmark",
@@ -1358,6 +1430,15 @@
   "source": "osm"
  },
  {
+  "id": "charles-merrill-lounge",
+  "name": "Charles E. Merrill Lounge",
+  "kind": "landmark",
+  "lat": 36.999448,
+  "lon": -122.053692,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
   "id": "cowell-college-commons",
   "name": "Cowell College Commons",
   "kind": "landmark",
@@ -1370,6 +1451,15 @@
    "Eloise Pickard Smith Gallery"
   ],
   "source": "ucsc-facilities"
+ },
+ {
+  "id": "cowell-fireside-lounge",
+  "name": "Cowell Fireside Lounge",
+  "kind": "landmark",
+  "lat": 36.99705,
+  "lon": -122.053148,
+  "aliases": [],
+  "source": "osm"
  },
  {
   "id": "cowell-student-health-center",
@@ -1443,6 +1533,17 @@
    "West Field House"
   ],
   "source": "ucsc-facilities"
+ },
+ {
+  "id": "crown-fireside-lounge",
+  "name": "Fireside Lounge",
+  "kind": "landmark",
+  "lat": 37.00013,
+  "lon": -122.054555,
+  "aliases": [
+   "Crown Fireside Lounge"
+  ],
+  "source": "osm"
  },
  {
   "id": "graduate-commons",
@@ -1524,6 +1625,17 @@
   "lat": 36.997378,
   "lon": -122.066761,
   "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "village-lounge",
+  "name": "Laundry/Lounge (F5)",
+  "kind": "landmark",
+  "lat": 36.988555,
+  "lon": -122.054791,
+  "aliases": [
+   "Village Lounge"
+  ],
   "source": "osm"
  },
  {
@@ -1620,6 +1732,17 @@
   "source": "ucsc-facilities"
  },
  {
+  "id": "namaste-lounge",
+  "name": "Namasté Lounge",
+  "kind": "landmark",
+  "lat": 37.000759,
+  "lon": -122.057194,
+  "aliases": [
+   "Namaste Lounge"
+  ],
+  "source": "osm"
+ },
+ {
   "id": "oakes-college-tutorial-commons",
   "name": "Oakes College Tutorial Commons",
   "kind": "landmark",
@@ -1641,6 +1764,17 @@
   "lat": 36.995035,
   "lon": -122.054089,
   "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "porter-i-lounge",
+  "name": "Porter \"I\" Building (Lounge)",
+  "kind": "landmark",
+  "lat": 36.996488,
+  "lon": -122.065302,
+  "aliases": [
+   "Porter I Lounge"
+  ],
   "source": "osm"
  },
  {
@@ -1800,6 +1934,17 @@
   "lat": 37.001028,
   "lon": -122.05778,
   "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "wagstaff-fireside-lounge",
+  "name": "Wagstaff Fireside Lounge",
+  "kind": "landmark",
+  "lat": 36.996886,
+  "lon": -122.051761,
+  "aliases": [
+   "Stevenson Fireside Lounge"
+  ],
   "source": "osm"
  },
  {

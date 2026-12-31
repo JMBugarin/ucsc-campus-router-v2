@@ -174,8 +174,8 @@ export function SettingsScreen() {
       <Heading>Data and credits</Heading>
       <Line>
         The map is OpenFreeMap with OpenMapTiles, and its hill shading comes from Mapzen terrain tiles. Building outlines, doors,
-        colleges, dining, parking, and some of the stops and landmarks are © OpenStreetMap contributors (ODbL). Room names and
-        positions, homes and the other landmarks come from the public UCSC classroom directory and campus map.
+        colleges, parking, most dining locations and some stops and landmarks are © OpenStreetMap contributors (ODbL). Room names and
+        positions, homes, the other dining locations and the other landmarks come from the public UCSC classroom directory and campus map.
       </Line>
       <Line>
         {buses ? 'Most bus stops and all bus times' : 'Most bus stops'} are open data from Santa Cruz METRO (CC BY 4.0), which does

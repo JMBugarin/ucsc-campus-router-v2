@@ -40,13 +40,14 @@ describe('Settings', () => {
   it('credits the sources of the places on the map in each build', async () => {
     const from = (kind: string, source: string) => campusPlaces.filter((p) => p.kind === kind && p.source === source).length;
     expect(['osm', 'metro-gtfs'].map((source) => from('transit', source))).toEqual([6, 12]);
-    expect(['osm', 'ucsc-facilities'].map((source) => from('landmark', source))).toEqual([27, 23]);
-    for (const kind of ['college', 'dining', 'parking']) expect(from(kind, 'osm')).toBe(campusPlaces.filter((p) => p.kind === kind).length);
+    expect(['osm', 'ucsc-facilities'].map((source) => from('landmark', source))).toEqual([35, 23]);
+    expect(['osm', 'ucsc-facilities'].map((source) => from('dining', source))).toEqual([29, 2]);
+    for (const kind of ['college', 'parking']) expect(from(kind, 'osm')).toBe(campusPlaces.filter((p) => p.kind === kind).length);
 
     for (const [transit, what] of [[null, 'Most bus stops'], [new FakeTransit(), 'Most bus stops and all bus times']] as const) {
       await openApp(new TestRig({ transit }), 'settings');
       expect(screen.getByText(`${what} are open data from Santa Cruz METRO (CC BY 4.0), which does not endorse this app.`)).toBeOnTheScreen();
-      expect(screen.getByText(/colleges, dining, parking, and some of the stops and landmarks are © OpenStreetMap contributors \(ODbL\)\..* the other landmarks come from the public UCSC/)).toBeOnTheScreen();
+      expect(screen.getByText(/colleges, parking, most dining locations and some stops and landmarks are © OpenStreetMap contributors \(ODbL\)\..* the other landmarks come from the public UCSC/)).toBeOnTheScreen();
       await screen.unmount();
     }
   });
