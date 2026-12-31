@@ -19,6 +19,7 @@ export type MeetingJson = {
   start_date: string;
   end_date: string;
   skip_dates?: string[];
+  no_final?: true;
 };
 
 type MeetingFields = {
@@ -34,6 +35,7 @@ type MeetingFields = {
   startDate: string;
   endDate: string;
   skipDates?: readonly string[];
+  noFinal?: boolean;
 };
 
 /**
@@ -56,6 +58,8 @@ export class Meeting {
   readonly startDate: string;
   readonly endDate: string;
   readonly skipDates: readonly string[];
+  /** The student said that this class has no final exam. */
+  readonly noFinal: boolean;
 
   constructor(f: MeetingFields) {
     this.course = f.course;
@@ -70,6 +74,7 @@ export class Meeting {
     this.startDate = f.startDate;
     this.endDate = f.endDate;
     this.skipDates = f.skipDates ?? [];
+    this.noFinal = f.noFinal ?? false;
   }
 
   /** Throws a TypeError for a value of the wrong type, as the Dart casts do. */
@@ -88,6 +93,7 @@ export class Meeting {
       startDate: text('start_date'),
       endDate: text('end_date'),
       skipDates: stringList(json.skip_dates, 'skip_dates'),
+      noFinal: asBoolOrNull(json.no_final, 'no_final') ?? false,
     });
   }
 
@@ -105,6 +111,7 @@ export class Meeting {
       start_date: this.startDate,
       end_date: this.endDate,
       ...(this.skipDates.length > 0 ? { skip_dates: [...this.skipDates] } : {}),
+      ...(this.noFinal ? { no_final: true } : {}),
     };
   }
 
@@ -126,6 +133,7 @@ export class Meeting {
       startDate: this.startDate,
       endDate: this.endDate,
       skipDates: this.skipDates,
+      noFinal: this.noFinal,
     };
   }
 

@@ -67,7 +67,8 @@ it('opens a day from its head, and the form from a class', async () => {
 it('leads from an empty week to the next classes', async () => {
   const winter = lab.copyWith({ startDate: '2027-01-04', endDate: '2027-03-12' });
   await openApp(new TestRig({ stored: [winter], now: Date.UTC(2026, 11, 31, 20), prefs: calendar }), 'week');
-  expect(screen.getByText('Nothing this week.')).toBeOnTheScreen();
+  expect(screen.getByText('No classes this week.')).toBeOnTheScreen();
+  expect(screen.getByText('Winter break')).toBeOnTheScreen();
   await tapText('Go to Tue, Jan 5');
   expect(screen.getByRole('header', { name: 'Jan 3 – Jan 9' })).toBeOnTheScreen();
   expect(labels()).toHaveLength(1);
@@ -84,7 +85,7 @@ it.each([
 
 it('lists Sunday first', async () => {
   await openApp(new TestRig({ stored: [meeting({ days: [0, 5, 6] })], now: mondayNoon }), 'week');
-  expect(screen.getAllByRole('header').map((h) => h.children.join(''))).toEqual(['Schedule', 'Sunday', 'Monday', 'Saturday']);
+  expect(screen.getAllByRole('header').map((h) => h.children.join(''))).toEqual(['Schedule', 'Sunday', 'Monday', 'Saturday', 'UCSC dates']);
 });
 
 it('says to use a MyUCSC screenshot', async () => {

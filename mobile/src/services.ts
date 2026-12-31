@@ -14,6 +14,7 @@ import { MinuteClock, ViewedDay } from '@/features/today/today-controller';
 import type { Campus } from '@/lib/campus/campus';
 import { bundledCampus, bundledHousing, bundledTerms } from '@/lib/campus/campus-data';
 import type { HousingIndex, NameIndex } from '@/lib/campus/housing';
+import { bundledCalendar, type AcademicCalendar } from '@/lib/campus/academic-calendar';
 import type { Term } from '@/lib/campus/terms';
 import type { Prefs } from '@/lib/storage/prefs';
 import { bundledBusStops, type BusStop } from '@/lib/transit/bus-stops';
@@ -27,6 +28,7 @@ export type ServiceOptions = {
   campus?: () => Campus;
   housing?: () => HousingIndex;
   terms?: readonly Term[];
+  academic?: AcademicCalendar;
   search?: SearchRepository;
   repository?: ScheduleRepository;
   /** Null is a build without the weekly count. */
@@ -46,6 +48,7 @@ const once = <T>(make: () => T): (() => T) => {
 export function createServices(o: ServiceOptions) {
   const clock = o.clock ?? Date.now;
   const terms = o.terms ?? bundledTerms();
+  const academic = o.academic ?? bundledCalendar();
   const campus = once(o.campus ?? bundledCampus);
   const housing = once(o.housing ?? bundledHousing);
   const repository =
@@ -58,6 +61,7 @@ export function createServices(o: ServiceOptions) {
     prefs: o.prefs,
     clock,
     terms,
+    academic,
     campus,
     housing,
     search: o.search ?? new LocalSearchRepository(async () => campus(), async () => housing()),
@@ -74,7 +78,7 @@ export function createServices(o: ServiceOptions) {
     busStops,
     easyRooms: new EasyRooms(o.prefs),
     scheduler: o.scheduler,
-    reminders: new ReminderController(schedule, settings, terms, new ReminderSync(o.scheduler, o.prefs), clock),
+    reminders: new ReminderController(schedule, settings, terms, academic, new ReminderSync(o.scheduler, o.prefs), clock),
     activity: new ActivityController(o.prefs, clock, o.activitySender === undefined ? defaultActivitySender() : o.activitySender),
   };
 }

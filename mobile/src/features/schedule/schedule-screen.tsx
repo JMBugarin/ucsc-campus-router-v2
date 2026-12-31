@@ -36,6 +36,8 @@ import { eventType, type Meeting } from './meeting';
 import { currentSchedule, onlyIn, quarterToAdd, schedulesOf, termOf, type Quarter, type Schedule } from './quarter';
 import type { ImportSummary } from './schedule-controller';
 import { useStoreChange } from './use-store-change';
+import { AcademicDates } from './academic-dates';
+import { finalsOf } from './finals';
 import { WeekCalendar } from './week-calendar';
 import { WeekList } from './week-list';
 
@@ -235,7 +237,9 @@ export function ScheduleScreen() {
   const idle = busy === null && !reading;
   const today = isoDate(pacificTime(useStore(s.now)));
   const meetings = view.kind === 'data' ? view.value : [];
-  const schedules = schedulesOf(meetings, today);
+  const finals = finalsOf(meetings, s.academic);
+  const classOf = (m: Meeting) => finals.get(m) ?? m;
+  const schedules = schedulesOf([...meetings, ...finals.keys()], today);
   const current = currentSchedule(schedules, today);
   const places = new Map((valueOf(schedule) ?? []).map((m, i) => [m, locations[i] ?? null]));
 
@@ -312,9 +316,12 @@ export function ScheduleScreen() {
                   {page.view === 'day' ? (
                     <DayView meetings={quarter.meetings} />
                   ) : page.week === 'calendar' ? (
-                    <WeekCalendar meetings={quarter.meetings} onPress={(m) => void alone(() => change(m))} />
+                    <WeekCalendar meetings={quarter.meetings} onPress={(m) => void alone(() => change(classOf(m)))} />
                   ) : (
-                    <WeekList meetings={quarter.meetings} locationOf={(m) => places.get(m) ?? null} today={today} onPress={(m) => void alone(() => change(m))} />
+                    <>
+                      <WeekList meetings={quarter.meetings} locationOf={(m) => places.get(classOf(m)) ?? null} today={today} onPress={(m) => void alone(() => change(classOf(m)))} />
+                      <AcademicDates title="UCSC dates" from={quarter.start > today ? quarter.start : today} to={quarter.end} />
+                    </>
                   )}
                   <View style={styles.actions}>
                     <OutlinedButton label={`Add to ${quarter.name}`} icon="plus" style={styles.action} onPress={canAdd ? () => void add(quarter) : null} />

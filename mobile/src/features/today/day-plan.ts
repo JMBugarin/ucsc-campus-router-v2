@@ -238,11 +238,11 @@ export function nextClassText(next: Occurrence, now: TZDateTime): string {
   return `${day} ${clock(next.start)}, ${next.label}`;
 }
 
-/** The headline for the day. */
-export function daySummary(plan: DayPlan, nowUtcInstant: number): string {
+/** The headline for the day. [period] is the break or finals week that the day is in. */
+export function daySummary(plan: DayPlan, nowUtcInstant: number, period: string | null = null): string {
   const now = pacificTime(nowUtcInstant);
   if (!plan.isToday) {
-    if (plan.classes.length === 0) return noClassesOnOtherDayText(plan.reason);
+    if (plan.classes.length === 0) return period === null || plan.reason === 'no_schedule' ? noClassesOnOtherDayText(plan.reason) : `${period}.`;
     return classCountText(plan.classes.length, clock(plan.classes[0]!.start), clock(plan.classes[plan.classes.length - 1]!.end));
   }
   const next = plan.next;
@@ -258,7 +258,7 @@ export function daySummary(plan: DayPlan, nowUtcInstant: number): string {
     case 'doneForToday':
       return next === null ? 'Done for today.' : `Done for today. Next class: ${nextClassText(next, now)}.`;
     case 'noClasses': {
-      const why = reasonText(noClassesReasons, plan.reason);
+      const why = period === null || plan.reason === 'no_schedule' ? reasonText(noClassesReasons, plan.reason) : `${period}.`;
       return next === null ? why : `${why} Next class: ${nextClassText(next, now)}.`;
     }
   }

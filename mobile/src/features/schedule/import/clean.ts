@@ -95,6 +95,7 @@ export function cleanMeetingJson(raw: Record<string, unknown>): Meeting {
     startDate,
     endDate,
     skipDates,
+    noFinal: raw.no_final === true,
   });
 }
 

@@ -1,0 +1,135 @@
+import { fireEvent, screen } from 'expo-router/testing-library';
+
+import { openApp, settle, tap, tapLabel, tapText } from '@/test/app';
+import { meeting, mondayNoon } from '@/test/helpers';
+import { TestRig } from '@/test/rig';
+import { bundledCalendar, datesIn } from '@/lib/campus/academic-calendar';
+
+import { finalOf, finalsOf } from './finals';
+import { cleanMeeting } from './import/clean';
+import { eventType, Meeting } from './meeting';
+
+const calendar = bundledCalendar();
+const winter = (days: number[], start: string, component = 'Lecture', course = 'CSE 101') =>
+  meeting({ course, component, days, start, end: '23:00' }).copyWith({ startDate: '2027-01-04', endDate: '2027-03-12' });
+const at = (m: Meeting) => {
+  const exam = finalOf(m, calendar);
+  return exam && Object.values(exam).join(' ');
+};
+
+describe('the calendar data', () => {
+  it('has an exam for each start time, three hours long, in finals week', () => {
+    for (const f of calendar.finals) {
+      expect([Object.keys(f.mwf), Object.keys(f.tuth)].map((k) => k.length)).toEqual([10, 8]);
+      for (const time of [...Object.values(f.mwf), ...Object.values(f.tuth)]) {
+        const [day, start, end] = time.split(' ') as [string, string, string];
+        expect(day >= f.start && day <= f.end).toBe(true);
+        expect(Number(end.slice(0, 2)) - Number(start.slice(0, 2))).toBe(3);
+      }
+    }
+  });
+
+  it('is in order, and each break runs to the day before classes or the quarter begin', () => {
+    expect(calendar.dates.map((d) => d.start)).toEqual(calendar.dates.map((d) => d.start).sort());
+    expect(calendar.dates.every((d) => d.end >= d.start)).toBe(true);
+    expect(calendar.dates.filter((d) => d.kind === 'break').map((d) => d.end)).toEqual(['2027-01-03', '2027-03-28', '2027-09-17']);
+    expect(datesIn(calendar, '2027-01-18', '2027-01-18').map((d) => d.name)).toEqual(['Martin Luther King, Jr. Day']);
+  });
+});
+
+describe('the exam of a class', () => {
+  // From the registrar's schedule for Winter 2027.
+  it.each([
+    [[0, 2, 4], '09:20', '2027-03-15 12:00 15:00'],
+    [[0, 2], '19:10', '2027-03-16 19:30 22:30'],
+    [[4], '14:40', '2027-03-18 08:00 11:00'],
+    [[0, 2], '09:00', '2027-03-18 19:30 22:30'],
+    [[1, 3], '09:50', '2027-03-18 12:00 15:00'],
+    [[1, 3], '19:10', '2027-03-17 08:00 11:00'],
+    [[3], '18:00', '2027-03-19 12:00 15:00'],
+  ])('goes by the days %j and the start %s', (days, start, exam) => expect(at(winter(days, start))).toBe(exam));
+
+  it.each([
+    ['a lab', winter([0], '09:20', 'Laboratory')],
+    ['a section', winter([0], '09:20', 'Discussion')],
+    ['an event', winter([0], '09:20', eventType)],
+    ['days of both kinds', winter([0, 1, 2, 3], '09:20')],
+    ['a weekend', winter([5], '09:20')],
+    ['no type and a start that is not listed', winter([0], '09:00', '')],
+    ['a class that ends in the middle of the quarter', winter([0], '09:20').copyWith({ endDate: '2027-02-05' })],
+    ['a summer class', winter([0], '09:20').copyWith({ startDate: '2027-06-21', endDate: '2027-07-23' })],
+  ])('there is none for %s', (_, m) => expect(at(m)).toBeNull());
+
+  it('is one for each course, by the class with the most days', () => {
+    const exams = [...finalsOf([winter([4], '13:20'), winter([0, 2], '09:20'), winter([1], '09:50', 'Lecture', 'ART 20')], calendar).keys()];
+    expect(exams.map((m) => `${m.label} ${m.startDate} ${m.start} ${m.location}`)).toEqual(['CSE 101 Final exam 2027-03-15 12:00 Kresge Acad 3201', 'ART 20 Final exam 2027-03-18 12:00 Kresge Acad 3201']);
+  });
+
+  it('gives way to one that the student entered, and to no final', () => {
+    const own = meeting({ course: 'CSE 101 final', component: eventType, days: [] }).copyWith({ startDate: '2027-03-17', endDate: '2027-03-17' });
+    expect(finalsOf([winter([0], '09:20'), own], calendar).size).toBe(0);
+    expect(finalsOf([winter([0], '09:20').copyWith({ noFinal: true })], calendar).size).toBe(0);
+  });
+
+  it('the answer that there is none is saved', () => {
+    const none = winter([0], '09:20').copyWith({ noFinal: true });
+    expect(Meeting.fromJson(none.toJson()).noFinal).toBe(true);
+    expect(cleanMeeting(none).noFinal).toBe(true);
+    expect(winter([0], '09:20').toJson()).not.toHaveProperty('no_final');
+  });
+});
+
+describe('on the Schedule page', () => {
+  const finalsWeek = Date.UTC(2026, 11, 8, 20);
+
+  it('a new class has its final, which opens the class and can be turned off', async () => {
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    await openApp(rig, 'week');
+    await tap(screen.getByLabelText(/^XYZ 10 Final exam, Thu, Dec 10, 4:00 PM–7:00 PM, Kresge Acad 3201/));
+    expect(screen.getByText('Edit class')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('switch', { name: /^Final exam, Thu, Dec 10, 4:00 PM–7:00 PM, usually in the same room/ }));
+    await tapText('Save');
+    expect(rig.schedule.stored).toEqual([meeting().copyWith({ noFinal: true })]);
+    expect(screen.queryByText('XYZ 10 Final exam')).toBeNull();
+  });
+
+  it('finals week shows the exams and not that the term is over', async () => {
+    const rig = new TestRig({ stored: [meeting()], now: finalsWeek, prefs: { week_view: 'calendar' } });
+    await openApp(rig, 'week');
+    expect(screen.getByText('Finals week')).toBeOnTheScreen();
+    expect(screen.getByLabelText('XYZ 10 Final exam, Thu, Dec 10, 4:00 PM–7:00 PM, Kresge Acad 3201')).toBeOnTheScreen();
+    await tapText('Day');
+    expect(screen.getByText('Finals week. Next class: Thu 4:00 PM, XYZ 10 Final exam.')).toBeOnTheScreen();
+    await tapLabel('Next day');
+    await tapLabel('Next day');
+    expect(screen.getByText('XYZ 10 Final exam')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('More for XYZ 10 Final exam')).toBeNull();
+    await tapLabel('Next day');
+    await tapLabel('Next day');
+    expect(screen.getByText('Winter break.')).toBeOnTheScreen();
+  });
+
+  it('removing a quarter leaves nothing of it', async () => {
+    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
+    await openApp(rig, 'week');
+    await tapLabel('Remove Fall 2026');
+    expect(screen.queryByText(/stay/)).toBeNull();
+    await tap(screen.getAllByText('Remove').at(-1)!);
+    expect(rig.schedule.stored).toEqual([]);
+    expect(screen.getByText('No schedules yet')).toBeOnTheScreen();
+  });
+
+  it('lists the dates that are left in the quarter', async () => {
+    await openApp(new TestRig({ stored: [winter([0], '09:20')], now: Date.UTC(2027, 0, 16, 20) }), 'week');
+    expect(screen.queryByText('Winter classes begin')).toBeNull();
+    for (const name of ['Martin Luther King, Jr. Day', 'Presidents Day', 'Spring enrollment, first pass', 'Finals week', 'Spring break']) expect(screen.getByText(name)).toBeOnTheScreen();
+  });
+});
+
+it('reminds of an exam', async () => {
+  const rig = new TestRig({ stored: [meeting()], now: Date.UTC(2026, 11, 8, 20), remindersOn: true });
+  const { reminders } = rig.appServices();
+  await reminders.settled();
+  await settle();
+  expect([...rig.scheduler.scheduled]).toEqual([['2026-12-10T16:00:00-08:00|class|XYZ 10 Final exam|Kresge Acad 3201', Date.UTC(2026, 11, 10, 23, 50)]]);
+});

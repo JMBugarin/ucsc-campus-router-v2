@@ -47,7 +47,7 @@ The Flutter app is at the tag `baseline/flutter-app`, in `app/`.
 
 ## Campus data
 
-See [data/README.md](../data/README.md). To add a term: edit `data/holidays.json`, run `scripts/sync_app_data.sh`, run the tests. To correct a door: add an entry in `data/rooms.json`.
+See [data/README.md](../data/README.md). To add a term: edit `data/holidays.json` and `data/academic_calendar.json`, run `scripts/sync_app_data.sh`, run the tests. To correct a door: add an entry in `data/rooms.json`.
 
 ## Highway traffic
 

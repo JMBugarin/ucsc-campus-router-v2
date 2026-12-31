@@ -13,6 +13,8 @@ import { radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
+import { AcademicDates } from './academic-dates';
+import { finalType } from './finals';
 import type { Meeting } from './meeting';
 
 const { academic, dining, library, college, housing, transit, landmark, parking } = categoryColors;
@@ -63,7 +65,7 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
   const sundayOf = (day: Day) => later(day, -(day.weekday % 7));
   const sunday = sundayOf(shown);
   const thisWeek = isoDate(sunday) === isoDate(sundayOf(today));
-  const { first, last } = scheduleSpan(meetings, today);
+  const { first, last } = scheduleSpan(meetings, today, s.academic);
   const go = (days: number) => {
     const day = later(shown, days);
     s.viewedDay.show(day.isBefore(first) ? first : day.isAfter(last) ? last : day);
@@ -104,9 +106,10 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
         </View>
         <IconButton icon="chevron" tooltip="Next week" onPress={later(sunday, 6).isBefore(last) ? () => go(7) : null} />
       </View>
+      <AcademicDates from={isoDate(sunday)} to={isoDate(later(sunday, 6))} />
       {all.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={type.subhead}>Nothing this week.</Text>
+          <Text style={type.subhead}>No classes this week.</Text>
           {next === null ? null : <TextButton label={`Go to ${dayLabel(next.start)}`} onPress={() => s.viewedDay.show(next.start)} />}
         </View>
       ) : (
@@ -158,7 +161,7 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
                           ]}>
                           <Text maxFontSizeMultiplier={largest} numberOfLines={Math.max(1, Math.floor((height - 2) / line))} style={type.caption}>
                             <Text style={[type.caption, styles.bold]}>{meeting.course || '(untitled)'}</Text>
-                            {[time, meeting.location].filter((part) => part !== '').map((part) => `\n${part}`).join('')}
+                            {[...(meeting.component === finalType ? ['Final'] : []), time, meeting.location].filter((part) => part !== '').map((part) => `\n${part}`).join('')}
                           </Text>
                         </Pressable>
                       );

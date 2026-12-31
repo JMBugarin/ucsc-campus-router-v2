@@ -19,6 +19,7 @@ import { isoDate, pacificTime } from '@/lib/time/pacific';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 
+import { finalOf } from '../finals';
 import { Meeting } from '../meeting';
 import type { ClassDraft, FormField, Issue } from './class-draft';
 import { DayPicker, FormPart, PartLabel, PickField } from './form-fields';
@@ -55,13 +56,14 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
   check?: CheckRoom;
   close: (edit?: Edit) => void;
 }) {
-  const { clock, terms } = useServices();
+  const { clock, terms, academic } = useServices();
   const { open } = useOverlay();
   const alone = useAlone();
   const { pickDate, pickTime } = usePickers();
   const { width, fontScale } = useWindowDimensions();
   const [draft, setDraft] = useState(initial);
   const event = initial.isEvent;
+  const final = draft.once ? null : finalOf(draft, academic);
   const [issue, setIssue] = useState<Issue | null>(null);
   useAnnouncement(issue?.text ?? null);
   const ownCheck = useRoomCheck();
@@ -176,6 +178,10 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
           first={<PickField label={draft.once ? 'Date' : 'First day'} icon="calendar" value={draft.startDate && dateLabel(draft.startDate)} invalid={wrong('dates')} onPress={() => void date('startDate')} />}
           second={draft.once ? undefined : <PickField label="Last day" icon="calendar" value={draft.endDate && dateLabel(draft.endDate)} invalid={wrong('dates')} onPress={() => void date('endDate')} />} />
       </FormPart>
+      {final !== null && (
+        <SwitchRow title="Final exam" value={!draft.noFinal} onValueChange={(on) => update({ noFinal: !on })}
+          subtitle={`${dayLabel(dayOf(final.date))}, ${clockFromHhmm(final.start)}–${clockFromHhmm(final.end)}, usually in the same room. Check your syllabus. If it differs, turn this off and add an event.`} />
+      )}
       {saved && (!draft.once || draft.skipped.length > 0) && (
         <FormPart {...part('skipDates')}>
           <View style={styles.group}>
