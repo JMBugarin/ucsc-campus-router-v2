@@ -53,7 +53,8 @@ const clock = (m: number) => {
   const h = Math.floor(m / 60) % 24
   return `${h % 12 || 12}${m % 60 ? ':' + String(m % 60).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`
 }
-const label = (p: Periods | null) => p === null ? 'Check hours' : p.length === 0 ? 'Closed' :
+const allDay = ([a, b]: [number, number]) => a === 0 && b === 1440
+const label = (p: Periods | null) => p === null ? 'Check hours' : p.length === 0 ? 'Closed' : p.some(allDay) ? 'Open 24 hours' :
   p.map(([a, b]) => clock(a) + ' – ' + clock(b) + (b > 1440 ? ' next day' : '')).join(', ')
 
 export function hoursAt(data: Snapshot, id: string, at: Date) {
@@ -70,7 +71,7 @@ export function hoursAt(data: Snapshot, id: string, at: Date) {
   }
   const today = get(date)
   const prior = shift(date, -1)
-  const carry = Object.hasOwn(h.exceptions, date) || special(date) ? [] : (get(prior) ?? [])
+  const carry = (get(prior) ?? [])
     .filter(pair => pair[1] > 1440).map(([, end]): [number, number] => [0, end - 1440])
   const displayed = today && [...carry, ...today]
   const week = Array.from({ length: 7 }, (_, n) => {
@@ -81,22 +82,35 @@ export function hoursAt(data: Snapshot, id: string, at: Date) {
   const status = (text: string, state: 'check' | 'closed' | 'open' | 'soon') => ({
     state, text, week, today: label(displayed), menu: h.menu, source: h.source, credit: `Hours from ${h.provider}, read ${read}`,
   })
+  const running = [...carry, ...(today ?? [])].find(([a, b]) => minute >= a && minute < b)
+  if (running) {
+    let end = running[1]
+    let n = 0
+    // A place that stays open past midnight can close on a later day.
+    while (end === 1440 && n < 7) {
+      const next = get(shift(date, n + 1))?.[0]
+      if (next?.[0] !== 0) break
+      end = next[1]
+      n++
+    }
+    if (n === 7) return status('Open 24 hours', 'open')
+    const later = pacific(new Date(at.getTime() + 3600000))
+    if (end + n * 1440 <= later.minute + (later.date === date ? 0 : 1440)) return status('Closes soon, ' + clock(end), 'soon')
+    if (n > 0 && end === 1440) n++
+    const day = n === 0 || (n === 1 && end % 1440 <= minute) ? '' : n === 1 ? ' tomorrow' : ' ' + names[weekday(shift(date, n))]
+    return status('Open until ' + clock(end) + day, 'open')
+  }
   if (!today) return status('Check hours', 'check')
   if (h.closed) return status('Temporarily closed', 'closed')
-  if (!today.length && special(date)) return status('Closed for ' + h.notice!.name, 'closed')
-  for (const [a, b] of displayed ?? []) {
-    if (minute >= a && minute < b) {
-      const later = pacific(new Date(at.getTime() + 3600000))
-      const soon = b <= later.minute + (later.date === date ? 0 : 1440)
-      return soon ? status('Closes soon, ' + clock(b), 'soon') : status('Open until ' + clock(b), 'open')
-    }
-  }
   for (let n = 0; n <= 7; n++) {
     const d = shift(date, n)
     const times = get(d)
     if (!times) break
     const next = times.find(pair => n > 0 || pair[0] > minute)
-    if (next) return status('Closed, opens ' + clock(next[0]) + (n === 0 ? '' : n === 1 ? ' tomorrow' : ' ' + names[weekday(d)]), 'closed')
+    if (!next) continue
+    const usual = h.week[weekday(date)]?.length === 0
+    if (!today.length && special(date) && !usual && n > 1 && d > h.notice!.end) break
+    return status('Closed, opens ' + clock(next[0]) + (n === 0 ? '' : n === 1 ? ' tomorrow' : (n === 7 ? ' next ' : ' ') + names[weekday(d)]), 'closed')
   }
-  return status('Closed', 'closed')
+  return status(!today.length && special(date) ? 'Closed for ' + h.notice!.name : 'Closed', 'closed')
 }

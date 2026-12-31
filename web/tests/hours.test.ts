@@ -16,16 +16,22 @@ it('uses Pacific hours across both daylight changes', () => {
   expect(at('2026-11-01T20:00Z')).toBe('Closed, opens 1 PM')
   expect(at('2026-11-02T04:00Z')).toBe('Closed, opens 7 AM tomorrow')
 })
-it('carries overnight service unless an exception overrides it', () => {
+it('carries overnight service into a day with other hours', () => {
   const h: Hours = { ...place, week: Array(7).fill([[1200, 1560]]) }
   expect(at('2026-02-04T08:30Z', h)).toBe('Open until 2 AM')
-  expect(at('2026-02-04T08:30Z', { ...h, exceptions: { '2026-02-04': [] } })).toBe('Closed, opens 8 PM tomorrow')
+  expect(at('2026-02-04T08:30Z', { ...h, exceptions: { '2026-02-04': [] } })).toBe('Open until 2 AM')
+  expect(at('2026-02-04T08:30Z', { ...h, exceptions: { '2026-02-04': null } })).toBe('Open until 2 AM')
+  expect(at('2026-02-04T10:30Z', { ...h, exceptions: { '2026-02-04': [] } })).toBe('Closed, opens 8 PM tomorrow')
+  expect(at('2026-02-04T08:30Z', { ...h, exceptions: { '2026-02-03': [] } })).toBe('Closed, opens 8 PM')
 })
 it('gives dated hours precedence and never fills gaps during a break', () => {
   const h: Hours = { ...place, notice: { name: 'winter break', start: '2026-12-16', end: '2026-12-20' },
     exceptions: { '2026-12-16': [], '2026-12-17': [[480, 960]] } }
   expect(at('2026-12-15T18:00Z', h)).toBe('Open until 12 PM')
-  expect(at('2026-12-16T18:00Z', h)).toBe('Closed for winter break')
+  expect(at('2026-12-16T18:00Z', h)).toBe('Closed, opens 8 AM tomorrow')
+  const shut = { ...h, exceptions: Object.fromEntries([16, 17, 18, 19, 20].map(d => ['2026-12-' + d, []])) }
+  expect(at('2026-12-16T18:00Z', shut)).toBe('Closed for winter break')
+  expect(at('2026-12-20T18:00Z', shut)).toBe('Closed, opens 7 AM tomorrow')
   expect(at('2026-12-17T18:00Z', h)).toBe('Open until 4 PM')
   expect(at('2026-12-18T18:00Z', h)).toBe('Check hours')
   expect(at('2027-01-01T18:00Z')).toBe('Check hours')
@@ -51,4 +57,21 @@ it('warns only when an open place is closed at arrival', async () => {
 
 it('does not substitute regular hours for an explicitly unknown date', () => {
   expect(at('2026-12-15T18:00Z', { ...place, exceptions: { '2026-12-15': null } })).toBe('Check hours')
+})
+
+it('follows a place that stays open through midnight in finals week', () => {
+  const h: Hours = { ...place, week: Array(7).fill(null), notice: { name: 'finals week', start: '2026-12-07', end: '2026-12-11' },
+    exceptions: { '2026-12-07': [[450, 1440]], '2026-12-08': [[0, 1440]], '2026-12-09': [[0, 1200]], '2026-12-10': [[450, 1440]], '2026-12-11': [[0, 120]] } }
+  expect(at('2026-12-08T07:30Z', h)).toBe('Open until 8 PM Wednesday')
+  expect(at('2026-12-08T18:00Z', h)).toBe('Open until 8 PM tomorrow')
+  expect(at('2026-12-10T03:30Z', h)).toBe('Closes soon, 8 PM')
+  expect(at('2026-12-11T07:30Z', h)).toBe('Open until 2 AM')
+  expect(at('2026-12-08T18:00Z', { ...place, week: Array(7).fill([[0, 1440]]) })).toBe('Open 24 hours')
+  expect(hoursAt({ ...data, places: { cafe: h } }, 'cafe', new Date('2026-12-08T18:00Z'))?.today).toBe('Open 24 hours')
+})
+it('names the reopening day on a weekend that is always closed', () => {
+  const h: Hours = { ...place, week: [...Array(5).fill([[420, 720]]), [], []], notice: { name: 'finals week', start: '2026-12-07', end: '2026-12-12' },
+    exceptions: { '2026-12-12': [] } }
+  expect(at('2026-12-12T18:00Z', h)).toBe('Closed, opens 7 AM Monday')
+  expect(at('2026-12-14T21:00Z', { ...place, week: [[[420, 720]], [], [], [], [], [], []] })).toBe('Closed, opens 7 AM next Monday')
 })
