@@ -199,3 +199,17 @@ test('a measured jam on Highway 1 makes the drive longer, and an old one does no
   expect(await minutes(15)).toBeGreaterThan(usual + 10);
   expect(await minutes(50)).toBe(usual);
 });
+
+test('a new route on the way does not wait for a slow speed service', async () => {
+  const request = { from: { name: '', lat: eastside.point.lat, lon: eastside.point.lon }, to: { name: '', lat: science.point.lat, lon: science.point.lon }, leave: noon };
+  const hang = jest.fn(() => new Promise<Response>(() => {}));
+  const slow = drivesWith({ lots: () => lots, parkingAt, canPark }, () => null, new LiveTraffic(hang, () => noon));
+  const waits = (heading?: null) => {
+    const work = slow({ ...request, heading });
+    const first = work.next().value;
+    return first === undefined ? false : Promise.race([(first as Promise<unknown>).then(() => 'later'), Promise.resolve('waits')]);
+  };
+  expect(waits(null)).toBe(false);
+  expect(hang).toHaveBeenCalledTimes(1);
+  expect(await waits()).toBe('waits');
+});
