@@ -8,7 +8,8 @@ export interface Hours { days: Days; from: number; to: number }
 /** AMP Park in a lot: the longest stay by the hour in minutes, the day price, and the flat price from 4:30 PM and on weekends. */
 export interface Pay { hours: Hours; hourly?: number; daily?: true; flat?: true }
 interface Price { hour: number; day: number; flat: number }
-export interface Rules { holidays: readonly string[]; rates: { ucsc: Price; visitor: Price; fee: number } }
+/** Holidays are known up to and with the day `holidaysTo`. */
+export interface Rules { holidays: readonly string[]; holidaysTo: string; rates: { ucsc: Price; visitor: Price; fee: number } }
 type SpaceKind = 'permit' | 'pay' | 'disabled' | 'medical' | 'motorcycle'
 export interface Lot {
   id: string
@@ -42,7 +43,8 @@ export interface Parking {
   permitted?: true
 }
 
-export const lotsOf = ({ holidays, rates, lots }: ParkingFile): Lot[] => lots.map((lot) => ({ ...lot, rules: { holidays, rates } }))
+export const lotsOf = ({ holidays, holidaysTo, rates, lots }: ParkingFile): Lot[] =>
+  lots.map((lot) => ({ ...lot, rules: { holidays, holidaysTo, rates } }))
 
 export const PERMITS: readonly { value: Permit; label: string }[] = [
   { value: null, label: 'None' },
@@ -144,16 +146,23 @@ function permitStart(lot: Lot, permit: string): number | null {
   return accepted === undefined ? null : Math.max(NIGHT_PERMITS[permit] ?? 0, lot.permitFrom?.[accepted] ?? 0)
 }
 
+/** The real minutes of a block of the stay, also on a day when the clocks change. */
+function minutesOf({ day, from, to }: Block, arrive: Date, leave: Date): number {
+  const start = Math.max(arrive.getTime(), instantOf(day * DAY + from).getTime())
+  const end = day * DAY + to >= clockOf(leave.getTime()) ? leave.getTime() : instantOf(day * DAY + to).getTime()
+  return Math.max(1 / MINUTE, (end - start) / MINUTE)
+}
+
 /** What AMP Park costs for [blocks], or null when its time limit or its hours do not allow the stay. */
-function priceOf(pay: Pay, price: Price, fee: number, blocks: readonly Block[]): number | null {
+function priceOf(pay: Pay, price: Price, fee: number, blocks: readonly Block[], arrive: Date, leave: Date): number | null {
   const { hours, hourly = 0, daily = false, flat = false } = pay
   // Midnight does not start a new stay.
-  if (always(hours) && !daily && blocks.reduce((sum, b) => sum + b.to - b.from, 0) > hourly) return null
+  if (always(hours) && !daily && blocks.reduce((sum, b) => sum + minutesOf(b, arrive, leave), 0) > hourly) return null
   let total = 0
   for (const { day, from, to } of blocks) {
     if (from < hours.from || to > hours.to || (hours.days === 'weekdays' && isWeekend(day))) return null
     const evening = flat ? (isWeekend(day) ? 0 : EVENING) : DAY
-    const minutes = Math.max(0, Math.min(to, evening) - from)
+    const minutes = from < evening ? minutesOf({ day, from, to: Math.min(to, evening) }, arrive, leave) : 0
     let cost = to > evening ? price.flat + fee : 0
     if (minutes > hourly) cost = Infinity
     else if (minutes > 0) cost += (Math.ceil(minutes / 30) / 2) * price.hour + fee
@@ -164,8 +173,19 @@ function priceOf(pay: Pay, price: Price, fee: number, blocks: readonly Block[]):
   return Math.ceil(total * 100 - 1e-6) / 100
 }
 
+const isRider = (permit: Permit) => permit === 'MC' || permit === 'RMC'
+/** Permits for one space, that of the user's apartment. */
+const isAssigned = (permit: Permit) => permit === 'FSH' || permit === 'GRAD'
+
 /** What parking in the lot takes from [arrive] to [leave]. The same time twice asks about that moment. */
 export function parkingAt(lot: Lot, arrive: Date, leave: Date, permit: Permit): Parking {
+  const parking = byTheRules(lot, arrive, leave, permit)
+  if (parking.permitted || (parking.kind !== 'pay' && parking.kind !== 'permit') || always(lot.hours)) return parking
+  const last = isoOf(dayOf(clockOf(Math.max(arrive.getTime(), leave.getTime()))))
+  return last > lot.rules.holidaysTo ? { ...parking, detail: `${parking.detail} Holidays then are not known yet.` } : parking
+}
+
+function byTheRules(lot: Lot, arrive: Date, leave: Date, permit: Permit): Parking {
   const unknown = (detail: string): Parking => ({ kind: 'unknown', label: 'Check the sign', detail })
   const start = clockOf(arrive.getTime())
   const now = leave <= arrive
@@ -183,18 +203,35 @@ export function parkingAt(lot: Lot, arrive: Date, leave: Date, permit: Permit): 
   if (night && blocksIn(night, allDays, start, end).length > 0)
     return { kind: 'closed', label: 'No parking at night', detail: `Nobody may park here from ${clockText(night.from)} to ${clockText(night.to)}.` }
 
-  const { pay, rules } = lot
-  const open = isOpen(lot)
+  const { rules } = lot
+  const rider = isRider(permit)
+  // Regulation 27: motorcycles use motorcycle and paid spaces only.
+  const pay = rider && !lot.spaces.pay ? undefined : lot.pay
+  const open = rider ? Boolean(lot.spaces.motorcycle) && (isOpen(lot) || lot.permits.includes(permit!)) : isOpen(lot)
+  if (rider && !lot.spaces.motorcycle && !pay)
+    return { kind: 'permit', label: 'No motorcycle spaces', detail: 'Motorcycles need a motorcycle or paid space.' }
+
   const enforced = blocksIn(lot.hours, rules, start, end)
+  const works = (code: string) => {
+    if (isRider(code) && !lot.spaces.motorcycle) return false
+    const from = permitStart(lot, code)
+    return from !== null && enforced.every((b) => b.from >= from)
+  }
+  const permitted = permit !== null && enforced.length > 0 && !isAssigned(permit) && works(permit)
+  // Nobody says if the paid spaces of a lot that never opens to all are free on a holiday.
+  const holidayRules = open || isOpen(lot) ? rules : allDays
+  if (pay && holidayRules === allDays && !permitted && !always(lot.hours) &&
+    blocksIn(lot.hours, allDays, start, end).some((b) => rules.holidays.includes(isoOf(b.day))))
+    return unknown('The rules for paid spaces on a holiday are not known.')
   if (enforced.length === 0) {
-    const holiday = blocksIn(lot.hours, allDays, start, end).length > 0
-    if (!open && (!pay || holiday)) return unknown(pay ? 'The rules for paid spaces on a holiday are not known.' : 'Reserved, medical and disabled spaces only.')
-    const next = [blocksIn(lot.hours, rules, end, end + 21 * DAY)[0], night ? blocksIn(night, allDays, end, end + 2 * DAY)[0] : undefined]
+    if (!open && !pay) return unknown('Reserved, medical and disabled spaces only.')
+    const next = [blocksIn(lot.hours, holidayRules, end, end + 21 * DAY)[0], night ? blocksIn(night, allDays, end, end + 2 * DAY)[0] : undefined]
       .flatMap((b) => (b ? [b.day * DAY + b.from] : []))
     const label = now ? 'Free now' : 'Free'
-    if (next.length === 0) return { kind: 'free', label }
+    const only = !open ? 'Paid spaces only' : !rider ? null : pay && isOpen(lot) ? 'Motorcycle and paid spaces only' : 'Motorcycle spaces only'
+    if (next.length === 0) return { kind: 'free', label, ...(only && { detail: `${only}.` }) }
     const until = Math.min(...next)
-    return { kind: 'free', label, detail: `${open ? 'Until' : 'Paid spaces only, until'} ${whenText(until, start)}.`, until: instantOf(until) }
+    return { kind: 'free', label, detail: `${only ? `${only}, until` : 'Until'} ${whenText(until, start)}.`, until: instantOf(until) }
   }
 
   const first = enforced[0]!
@@ -204,17 +241,16 @@ export function parkingAt(lot: Lot, arrive: Date, leave: Date, permit: Permit): 
   const until = free === null ? {} : { until: instantOf(free) }
   const after = free === null ? '' : ` Free after ${whenText(free, start)}.`
 
-  const works = (code: string) => {
-    const from = permitStart(lot, code)
-    return from !== null && enforced.every((b) => b.from >= from)
-  }
-  if (permit !== null && works(permit))
-    return { kind: 'permit', label: 'Your permit works here', detail: `${permitName(permit)} permit.${after}`, permitted: true, ...until }
+  if (permitted)
+    return { kind: 'permit', label: 'Your permit works here', detail: `${permitName(permit)} permit${rider ? ', motorcycle spaces only' : ''}.${after}`, permitted: true, ...until }
 
-  const cost = pay ? priceOf(pay, rules.rates.ucsc, rules.rates.fee, enforced) : null
+  const assigned = isAssigned(permit) && lot.permits.includes(permit!)
+  const cost = pay ? priceOf(pay, rules.rates.ucsc, rules.rates.fee, enforced, arrive, leave) : null
   if (pay && cost !== null) {
     const { ucsc, visitor, fee } = rules.rates
-    if (!now) return { kind: 'pay', label: 'Pay with AMP Park', detail: `About ${dollars(cost)}, visitors ${dollars(priceOf(pay, visitor, fee, enforced)!)}.`, cost }
+    const own = assigned ? ' Or use the space of your apartment.' : ''
+    if (!now)
+      return { kind: 'pay', label: 'Pay with AMP Park', detail: `About ${dollars(cost)}, visitors ${dollars(priceOf(pay, visitor, fee, enforced, arrive, leave)!)}.${own}`, cost }
     const flat = pay.flat && (isWeekend(first.day) || first.from >= EVENING)
     const ways = flat
       ? [`${dollars(ucsc.flat)} flat (visitors ${dollars(visitor.flat)})`]
@@ -222,18 +258,22 @@ export function parkingAt(lot: Lot, arrive: Date, leave: Date, permit: Permit): 
           ...(pay.hourly ? [`${dollars(ucsc.hour)} an hour (visitors ${dollars(visitor.hour)}), ${lengthText(pay.hourly)} at most`] : []),
           ...(pay.daily ? [`${dollars(ucsc.day)} a day (visitors ${dollars(visitor.day)})`] : []),
         ]
-    return { kind: 'pay', label: 'Pay with AMP Park', detail: `${ways.join(', or ')}.${after}`, ...until }
+    return { kind: 'pay', label: 'Pay with AMP Park', detail: `${ways.join(', or ')}, plus ${dollars(fee)} per payment.${own}${after}`, ...until }
   }
 
-  const from = permit === null ? null : permitStart(lot, permit)
+  if (assigned) return { kind: 'permit', label: 'Assigned space only', detail: 'Your permit is for the space of your apartment.' }
+
+  const from = permit === null || (rider && !lot.spaces.motorcycle) ? null : permitStart(lot, permit)
   const others = lot.permits.filter((p) => !/^(MC|RMC|Medical)$/.test(p) && works(p)).map(permitName)
   const who =
     permit !== null && from !== null ? `${permitName(permit)} permits work here from ${clockText(from)}.`
     : others.length > 0 ? `Permits: ${others.join(', ')}.`
     : open ? 'No permit covers the whole stay.'
     : 'Reserved, medical and disabled spaces only.'
+  const early = pay && first.from < pay.hours.from && (pay.hours.days === 'all' || !isWeekend(first.day))
   const paid =
-    pay?.hourly && !now ? ` Paid spaces allow ${lengthText(pay.hourly)} at most.`
+    early ? ` AMP Park from ${clockText(pay.hours.from)}.`
+    : pay?.hourly && !now ? ` Paid spaces allow ${lengthText(pay.hourly)} at most.`
     : pay?.flat && !isWeekend(first.day) && first.from < EVENING ? ` AMP Park from ${clockText(EVENING)}.`
     : ''
   return { kind: 'permit', label: 'Permit needed', detail: who + paid + after, ...until }
