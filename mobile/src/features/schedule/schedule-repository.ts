@@ -1,5 +1,5 @@
 import type { Campus } from '@/lib/campus/campus';
-import { termFor, type Term } from '@/lib/campus/terms';
+import { termFor, type Dates, type Term } from '@/lib/campus/terms';
 import { asList, asMap, jsonDecode } from '@/lib/dart/json';
 import type { Prefs } from '@/lib/storage/prefs';
 import { isoDate, pacificTime } from '@/lib/time/pacific';
@@ -17,9 +17,9 @@ export interface ScheduleRepository {
   load(): Promise<Meeting[]>;
   save(meetings: readonly Meeting[]): Promise<void>;
   /** Reads a schedule pasted from MyUCSC, or calendar text if that is what was pasted. Throws `ScheduleError`. */
-  importText(text: string): Promise<ImportResult>;
-  /** Reads the text of an `.ics` calendar file. */
-  importCalendar(text: string): Promise<ImportResult>;
+  importText(text: string, term?: Dates): Promise<ImportResult>;
+  /** Reads the text of an `.ics` calendar file. [term] is for events without an end. */
+  importCalendar(text: string, term?: Dates): Promise<ImportResult>;
   /** Validates these meetings and says what each location is. */
   clean(meetings: readonly Meeting[]): Promise<ImportResult>;
 }
@@ -48,17 +48,19 @@ export class LocalScheduleRepository implements ScheduleRepository {
     return this.prefs.setString(scheduleKey, JSON.stringify(meetings.map((m) => m.toJson())));
   }
 
-  async importText(text: string): Promise<ImportResult> {
-    if (/BEGIN:VCALENDAR/i.test(text)) return this.importCalendar(text);
+  async importText(text: string, term?: Dates): Promise<ImportResult> {
+    if (/BEGIN:VCALENDAR/i.test(text)) return this.importCalendar(text, term);
     const campus = await this.campus();
     const read = parsePasted(text, campus);
     return result(campus, read.meetings, read.notes);
   }
 
-  async importCalendar(text: string): Promise<ImportResult> {
+  async importCalendar(text: string, term?: Dates): Promise<ImportResult> {
     const campus = await this.campus();
     const terms = await this.terms();
-    const read = parseIcs(text, termFor(terms, isoDate(pacificTime(this.now()))));
+    const chosen = term ?? termFor(terms, isoDate(pacificTime(this.now())));
+    // An event that starts after the chosen term belongs to a later one.
+    const read = parseIcs(text, (start) => (chosen === null || start <= chosen.end ? chosen : (terms.find((t) => start <= t.end) ?? null)));
     return result(campus, read.meetings, read.notes);
   }
 

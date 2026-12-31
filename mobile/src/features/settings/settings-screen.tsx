@@ -93,7 +93,7 @@ export function SettingsScreen() {
         subtitle={
           home === null
             ? 'Not set. Pick your dorm or apartment, then tap Set as home.'
-            : `${home.short ?? home.name} · ${home.area}. The map and Today offer the walk home.`
+            : `${home.short ?? home.name} · ${home.area}. Your schedule offers the walk home.`
         }>
         {home === null ? (
           <OutlinedButton label="Choose" icon="home" onPress={chooseHome} />

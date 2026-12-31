@@ -12,10 +12,10 @@ import { hhmm, isoOf, localDateOf, usePickers } from '@/components/pickers';
 import { SwitchRow } from '@/components/rows';
 import { Text } from '@/components/text';
 import type { Place } from '@/features/search/place';
-import { dayLabel, shortDayLabel } from '@/features/today/day-plan';
+import { dayLabel, dayOf, shortDayLabel } from '@/features/today/day-plan';
 import { holidaysOf } from '@/lib/campus/terms';
 import { clockFromHhmm } from '@/lib/format';
-import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
+import { isoDate, pacificTime } from '@/lib/time/pacific';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 
@@ -26,12 +26,8 @@ import { RoomFinder, RoomNote, useRoomCheck, useRooms, type CheckRoom } from './
 
 export type Edit = { kind: 'remove' } | { kind: 'save'; draft: ClassDraft };
 
-const types = ['Not shown', 'Lecture', 'Discussion', 'Laboratory', 'Seminar', 'Studio', 'Tutorial', 'Event'];
+const types = ['Not shown', 'Lecture', 'Discussion', 'Laboratory', 'Seminar', 'Studio', 'Tutorial'];
 
-const dayOf = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return utcDay(y!, m!, d!);
-};
 /** `Oct 12, 2026`. */
 export const dateLabel = (iso: string) => `${shortDayLabel(dayOf(iso))}, ${dayOf(iso).year}`;
 
@@ -65,6 +61,7 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
   const { pickDate, pickTime } = usePickers();
   const { width, fontScale } = useWindowDimensions();
   const [draft, setDraft] = useState(initial);
+  const event = initial.isEvent;
   const [issue, setIssue] = useState<Issue | null>(null);
   useAnnouncement(issue?.text ?? null);
   const ownCheck = useRoomCheck();
@@ -101,8 +98,8 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
     const picked = await alone(() => pickDate({ title: 'Day to skip', initial: now < first ? first : now > last ? last : now, first, last: last < first ? first : last }));
     if (!picked) return;
     const iso = isoOf(picked);
-    if (!draft.days.includes(dayOf(iso).weekday - 1) || holidaysOf(terms).has(iso)) {
-      setIssue({ field: 'skipDates', text: `This class doesn't meet on ${dayLabel(dayOf(iso))}.` });
+    if (!draft.days.includes(dayOf(iso).weekday - 1) || (!event && holidaysOf(terms).has(iso))) {
+      setIssue({ field: 'skipDates', text: `${event ? 'This event isn\'t' : 'This class doesn\'t meet'} on ${dayLabel(dayOf(iso))}.` });
       return;
     }
     const skipDates = [...new Set([...draft.skipDates.filter((d) => d >= today), iso])].sort();
@@ -114,12 +111,12 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
     const found = edited.issue;
     if (found === null) return close({ kind: 'save', draft: edited });
     Keyboard.dismiss();
-    setIssue(found.field === 'days' && onceAllowed ? { ...found, text: 'Pick the days it meets, or turn on "One-time event".' } : found);
+    setIssue(found.field === 'days' && onceAllowed && !event ? { ...found, text: 'Pick the days it meets, or turn on "Meets only once".' } : found);
   };
 
   const course = (
     <FormPart {...part('course')}>
-      <OutlinedField label="Course" placeholder="CSE 130" autoCapitalize="characters" value={draft.course} invalid={wrong('course')}
+      <OutlinedField label={event ? 'Name' : 'Course'} placeholder={event ? 'Chess club' : 'CSE 130'} autoCapitalize={event ? 'sentences' : 'characters'} value={draft.course} invalid={wrong('course')}
         onChangeText={(text) => update({ course: text })} inputProps={{ maxLength: 40 }} />
     </FormPart>
   );
@@ -141,12 +138,16 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
         </>
       }>
       {draft.flagged && <Banner tone="warning"><Text style={type.subhead}>{`Check this one: ${draft.reasons.join(' ')}`}</Text></Banner>}
-      {width >= 360 * fontScale ? <TwoUp first={course} second={kind} /> : <>{course}{kind}</>}
-      <FormPart {...part('title')}>
+      {event ? course : width >= 360 * fontScale ? <TwoUp first={course} second={kind} /> : <>{course}{kind}</>}
+      {!event && <FormPart {...part('title')}>
         <OutlinedField label="Title (optional)" placeholder="Principles of Computer System Design" autoCapitalize="words" value={draft.title} invalid={wrong('title')}
           onChangeText={(text) => update({ title: text })} inputProps={{ maxLength: 80 }} />
-      </FormPart>
-      {onceAllowed && <SwitchRow title="One-time event" value={draft.once} onValueChange={(once) => update({ once })} />}
+      </FormPart>}
+      {event ? (
+        <SwitchRow title="Repeats every week" value={!draft.once} onValueChange={(weekly) => update({ once: !weekly, days: weekly && draft.days.length === 0 && draft.startDate ? [dayOf(draft.startDate).weekday - 1] : draft.days })} />
+      ) : onceAllowed ? (
+        <SwitchRow title="Meets only once" value={draft.once} onValueChange={(once) => update({ once })} />
+      ) : null}
       {!draft.once && (
         <FormPart {...part('days')}>
           <View style={styles.group}>
@@ -161,14 +162,14 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
           second={<PickField label="Ends" icon="clock" value={draft.end && clockFromHhmm(draft.end)} invalid={wrong('times')} onPress={() => void time('end')} />} />
       </FormPart>
       <FormPart {...part('location')}>
-        <OutlinedField label="Room" placeholder="Thim Lecture 003" value={draft.location} invalid={wrong('location')}
+        <OutlinedField label={event ? 'Place' : 'Room'} placeholder={event ? 'McHenry Library' : 'Thim Lecture 003'} value={draft.location} invalid={wrong('location')}
           onChangeText={(text) => update({ location: text })} inputProps={{ maxLength: 80 }} />
       </FormPart>
       <View style={styles.room}>
         <View style={styles.roomNote}>
-          {location === '' ? <Text style={type.subhead} color="labelSecondary">No room yet.</Text> : <RoomNote room={room ?? { state: 'checking' }} />}
+          {location === '' ? <Text style={type.subhead} color="labelSecondary">{event ? 'No place yet.' : 'No room yet.'}</Text> : <RoomNote room={room ?? { state: 'checking' }} />}
         </View>
-        <OutlinedButton icon="search" label="Find the room" onPress={() => void find()} />
+        <OutlinedButton icon="search" label={event ? 'Find a place' : 'Find the room'} onPress={() => void find()} />
       </View>
       <FormPart {...part('dates')}>
         <TwoUp

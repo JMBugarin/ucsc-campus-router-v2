@@ -114,7 +114,7 @@ describe('Settings', () => {
 
     const saved = new TestRig({ prefs: { home_place: 'crown-college-galileo-house' } });
     await openApp(saved, 'settings');
-    expect(screen.getByText(/Galileo House · .*\. The map and Today offer the walk home/)).toBeOnTheScreen();
+    expect(screen.getByText(/Galileo House · .*\. Your schedule offers the walk home/)).toBeOnTheScreen();
     await tapText('Remove');
     expect(saved.prefs.getString('home_place')).toBeNull();
     expect(screen.getByText('Choose')).toBeOnTheScreen();

@@ -13,4 +13,4 @@ export const MOVED: Partial<Record<string, string>> = {
 }
 
 /** The id a place has now, for links shared before it changed. */
-export const currentId = (id: string): string => MOVED[id] ?? /^(lot-\d{3})-[wr]\d+$/.exec(id)?.[1] ?? id
+export const currentId = (id: string): string => (Object.hasOwn(MOVED, id) ? MOVED[id] : undefined) ?? /^(lot-\d{3})-[wr]\d+$/.exec(id)?.[1] ?? id

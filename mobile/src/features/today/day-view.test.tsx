@@ -34,21 +34,6 @@ const kresge = () => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('Today', () => {
-  it('with no classes it points to the schedule', async () => {
-    await openApp(new TestRig({ now: mondayNoon }));
-    expect(screen.getByText('Add your classes')).toBeOnTheScreen();
-
-    await tapText('Go to Schedule');
-    expect(screen.getByRole('header', { name: 'Schedule' })).toBeOnTheScreen();
-    expect(screen.queryByText('Add your classes')).toBeNull();
-  });
-
-  it('with no classes it still offers the map', async () => {
-    await openApp(new TestRig({ now: mondayNoon }));
-    await tapText('Find a room');
-    mapTabShowing();
-  });
-
   it('shows what is on today: the headline, each class, its room, and the break between them', async () => {
     const rig = new TestRig({
       stored: [
@@ -60,7 +45,7 @@ describe('Today', () => {
     await openApp(rig);
 
     expect(screen.getByText('Next: ABC 20 Lecture at 2:40 PM in 2 h 40 min.')).toBeOnTheScreen();
-    expect(screen.getByText("Today's classes")).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Today' })).toBeOnTheScreen();
     expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
     expect(screen.getByText('ABC 20 Lecture')).toBeOnTheScreen();
     expect(screen.getByLabelText('Show ABC 20 Lecture on the map')).toHaveAccessibilityValue({ text: 'Cowell Acad 113 · Cowell College Academic Building' });
@@ -195,11 +180,11 @@ describe('Today', () => {
     expect(screen.getByRole('button', { name: 'Tue, Oct 13' })).toBeOnTheScreen();
     expect(screen.queryByText('Walk there')).toBeNull();
     expect(screen.getByText('1 class, 2:40 PM to 3:45 PM.')).toBeOnTheScreen();
-    expect(screen.getByText('Classes on Tue, Oct 13')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Tue, Oct 13' })).toBeOnTheScreen();
 
     await tapText('Back to today');
     expect(screen.getAllByLabelText('Today, Mon, Oct 12')).toHaveLength(1);
-    expect(screen.getByText("Today's classes")).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Today' })).toBeOnTheScreen();
   });
 
   it('after the last class it says so and names the next one', async () => {
@@ -215,9 +200,9 @@ describe('Today', () => {
   it('keeps its place when another tab is opened and closed', async () => {
     await openApp(new TestRig({ stored: [everyDay()], now: mondayNoon }));
     await tapLabel('Next day');
+    await goToTab('Settings');
     await goToTab('Schedule');
-    await goToTab('Today');
-    expect(screen.getByText('Classes on Tue, Oct 13')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Tue, Oct 13' })).toBeOnTheScreen();
   });
 
   it('puts the buttons of a class under it on a narrow phone, and the name under the time with large text', async () => {
@@ -242,6 +227,6 @@ describe('Today', () => {
 
   it('gives the spoken headings a color that Android does not draw in black', async () => {
     await openApp(new TestRig({ stored: [everyDay()], now: mondayNoon }));
-    expect(screen.getByText("Today's classes")).toHaveStyle({ color: '#00000001' });
+    expect(screen.getByRole('header', { name: 'Today' })).toHaveStyle({ color: '#00000001' });
   });
 });

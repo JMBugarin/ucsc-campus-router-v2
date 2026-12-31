@@ -16,6 +16,7 @@ describe('hash routes', () => {
     expect(parseHash('#/p/lot-107-w188686286')).toEqual({ name: 'place', id: 'lot-107' })
     expect(parseHash('#/r/lot-111-w66444009/hahn-student-services-parking-r12540499')).toEqual({ name: 'directions', from: 'lot-111b', to: 'lot-101' })
     expect(parseHash('#/p/stevenson-library')).toEqual({ name: 'place', id: 'stevenson-college-library' })
+    expect(parseHash('#/p/constructor')).toEqual({ name: 'place', id: 'constructor' })
     expect(parseHash('#/r//me')).toEqual({ name: 'directions', from: undefined, to: 'me' })
     const ids = new Set((JSON.parse(readFileSync('public/data/places.json', 'utf8')) as { places: { id: string }[] }).places.map((p) => p.id))
     for (const id of Object.values(MOVED)) expect(ids.has(id!), id).toBe(true)

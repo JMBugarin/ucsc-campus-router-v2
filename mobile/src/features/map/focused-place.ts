@@ -31,7 +31,7 @@ export class FocusedPlace extends Store<Place | null> {
     super(null);
   }
 
-  /** Opens a place from outside of the search, such as a pin or a class on Today. */
+  /** Opens a place from outside of the search, such as a pin or a class of the schedule. */
   focus(place: Place): void {
     const { text, category } = this.search.state;
     if (text !== '' || category !== null) this.search.clear();

@@ -162,7 +162,7 @@ describe('asking again', () => {
 
   it('stops when the place closes or another tab opens', async () => {
     const { transit } = await openKresge(platform([{ minutes: 9 }]), platform([]));
-    await goToTab('Today');
+    await goToTab('Schedule');
     const asked = transit.asked.length;
     await settle(pollMs * 3);
     expect(transit.asked).toHaveLength(asked);
