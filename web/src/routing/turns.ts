@@ -100,12 +100,13 @@ export function driveSteps(r: Roads, drive: Drive, to: string): DriveStep[] {
     const [a, b] = share(i)
     const line: Point[] = lineOf(r, d, a, b)
     step.metres += (b - a) * r.metres[d >> 1]
+    step.seconds += ((b - a) * r.metres[d >> 1]) / r.kmh[d >> 1]
     step.line.push(...(step.line.length ? line.slice(1) : line))
     if (!step.text) step.text = 'Enter the roundabout'
   })
-  // The time of each stretch, with its lights and turns.
-  const total = steps.reduce((sum, s) => sum + s.metres, 0) || 1
-  for (const s of steps) s.seconds = (drive.seconds * s.metres) / total
+  // The lights, turns and traffic count for each stretch by its time on a free road.
+  const free = steps.reduce((sum, s) => sum + s.seconds, 0) || 1
+  for (const s of steps) s.seconds *= drive.seconds / free
   const end = steps[steps.length - 1].line
   add('arrive', `Park at ${to}`, '')
   steps[steps.length - 1].line = [end[end.length - 1], end[end.length - 1]]
