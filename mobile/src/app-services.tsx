@@ -1,6 +1,7 @@
 import { Directions } from '@/features/directions/planner';
 import { Driving } from '@/features/driving/driving';
 import { drivesWith, rulesWith } from '@/features/driving/drives';
+import type { LiveTraffic } from '@/features/driving/live-traffic';
 import { phoneVoice } from '@/features/driving/voice';
 import { lots } from '@/features/parking/parking-lots';
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
@@ -31,13 +32,13 @@ export const openExternally = async (url: string): Promise<boolean> => {
 };
 
 export function createAppServices(
-  o: ServiceOptions & { pictures?: PictureReader | null; openUrl?: (url: string) => Promise<boolean>; pickCalendarText?: () => Promise<string | null> },
+  o: ServiceOptions & { pictures?: PictureReader | null; liveTraffic?: LiveTraffic; openUrl?: (url: string) => Promise<boolean>; pickCalendarText?: () => Promise<string | null> },
 ): AppServices {
   const services = createServices(o);
   const mapSearch = new MapSearch();
   const parking = { lots: () => lots, parkingAt, canPark };
   const permit = () => services.parkingPermit.state;
-  const planDrive = drivesWith(parking, permit);
+  const planDrive = drivesWith(parking, permit, o.liveTraffic);
   return {
     ...services,
     pictures: o.pictures ?? null,

@@ -37,6 +37,11 @@ describe('Settings', () => {
     expect(screen.queryByText(/bus service|bus times/)).toBeNull();
   });
 
+  it('says what a drive asks from Caltrans', async () => {
+    await openApp(new TestRig(), 'settings');
+    expect(screen.getByText(/from Caltrans \(pems\.dot\.ca\.gov\)\. It sees your network address, never where you go\./)).toBeOnTheScreen();
+  });
+
   it('credits the sources of the places on the map in each build', async () => {
     const from = (kind: string, source: string) => campusPlaces.filter((p) => p.kind === kind && p.source === source).length;
     expect(['osm', 'metro-gtfs'].map((source) => from('transit', source))).toEqual([6, 12]);

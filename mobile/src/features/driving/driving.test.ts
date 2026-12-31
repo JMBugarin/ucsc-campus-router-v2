@@ -432,3 +432,10 @@ test.each(['throws', 'rematch', 'outside'])('a search that %s retries on a later
   expect(plan).toHaveBeenCalledTimes(2);
   expect(driving.state!.route.lot.id).not.toBe(route.lot.id);
 });
+
+test('a new route on the way says that the car drives already', () => {
+  const { plan, put, go } = rig();
+  go(route, 0, 300);
+  for (let i = 0; i < 6; i++) put(36.9871, -121.9846);
+  expect(plan).toHaveBeenCalledWith(expect.objectContaining({ enRoute: true }));
+});

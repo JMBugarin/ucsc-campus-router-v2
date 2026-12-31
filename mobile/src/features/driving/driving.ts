@@ -288,7 +288,7 @@ export class Driving extends Store<DrivingState | null> {
         const plan = await finish(
           this.plan({
             from: { name: 'My location', lat: fix.lat, lon: fix.lon }, to: { name: to.label, lat: to.point.lat, lon: to.point.lon },
-            leave: this.clock(), until: to.until, lot, heading, accuracy: fix.accuracy,
+            leave: this.clock(), until: to.until, lot, heading, accuracy: fix.accuracy, enRoute: true,
           }),
           () => turn === this.turn,
         );

@@ -93,6 +93,8 @@ export interface DriveRequest {
   heading?: number | null
   /** of the position, in metres */
   accuracy?: number
+  /** the car drives already, so that the plan can't wait for live speeds */
+  enRoute?: boolean
 }
 
 export interface DriveFiles {
