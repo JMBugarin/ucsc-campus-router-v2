@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Metro finds a file only by a require with its full name */
 import { requireNativeModule } from 'expo';
+import { CryptoDigestAlgorithm, digest } from 'expo-crypto';
 import { File } from 'expo-file-system';
 import { Image } from 'react-native';
 
@@ -40,10 +41,21 @@ export const roadIndex = (): RoadIndex => require('../../../assets/roads/index.j
 
 type AssetModule = { downloadAsync: (uri: string, md5: string | null, type: string) => Promise<string> };
 
-/** A road file of the app. Android keeps it inside the app's package, so its first use makes a copy that can be read. */
+const hex = (hash: ArrayBuffer) => Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * A road file of the app, checked against the index. Android keeps it inside the app's package, so its first use makes a
+ * copy that can be read. A damaged copy is made once more.
+ */
 export async function roadFile(id: string): Promise<ArrayBuffer> {
   const { uri } = Image.resolveAssetSource(files[id]!())!;
-  const local = await requireNativeModule<AssetModule>('ExpoAsset').downloadAsync(uri, roadIndex().md5?.[id] ?? null, 'bin');
-  const { buffer, byteOffset, byteLength } = await new File(local).bytes();
-  return buffer.slice(byteOffset, byteOffset + byteLength) as ArrayBuffer;
+  const md5 = roadIndex().md5![id]!;
+  for (let again = false; ; again = true) {
+    const local = await requireNativeModule<AssetModule>('ExpoAsset').downloadAsync(uri, md5, 'bin');
+    const file = new File(local);
+    const bytes = await file.bytes();
+    if (hex(await digest(CryptoDigestAlgorithm.MD5, bytes)) === md5) return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    if (again || local === uri) throw new Error('Damaged road file ' + id);
+    file.delete();
+  }
 }

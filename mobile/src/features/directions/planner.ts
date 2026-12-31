@@ -140,6 +140,13 @@ export class Directions extends Store<Session | null> {
     this.start({ label: 'Your car', point: new GeoPoint(car.lat, car.lon) }, car.at, true, car);
   }
 
+  /** The walk from a lot where the student says the car is. */
+  walkFrom(to: WalkTarget, lot: Start, at: number) {
+    this.stop();
+    this.state = { to, mode: 'walk', picked: 'walk' };
+    this.start(lot, at);
+  }
+
   follow(following: boolean, lost = false) {
     if (!this.state || (following && !(this.state.live && this.state.route))) return;
     this.latestAt = 0;
