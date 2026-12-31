@@ -19,6 +19,7 @@ OUTPUT = Path(__file__).resolve().parents[1] / 'web/public/data/hours.json'
 DINING = 'https://dining.ucsc.edu/locations-hours/'
 AJAX = 'https://dining.ucsc.edu/wp-admin/admin-ajax.php'
 IVETA = 'https://iveta.com/pages/iveta-campus'
+MENUS = 'https://nutrition.sa.ucsc.edu/'
 GRID = 'https://calendar.library.ucsc.edu/widget/hours/grid?iid=181&format=json&weeks=2&systemTime=0'
 # Each building and its dining marker can both appear in search.
 LOCATIONS = {
@@ -41,6 +42,25 @@ LOCATIONS = {
     'porter-market': 'porter-market',
     'slug-stop': 'slug-stop',
 }
+# Names on the menu site. Its deep links need a session, so every link goes to its start page.
+MENU_NAMES = {
+    'John R. Lewis & College Nine Dining Hall': ['nine-jrl'],
+    'Cowell & Stevenson Dining Hall': ['cowell-stevenson'],
+    'Crown & Merrill Dining Hall': ['crown-merrill'],
+    'Porter & Kresge Dining Hall': ['porter-kresge'],
+    'Rachel Carson & Oakes Dining Hall': ['rcc-oakes'],
+    "Banana Joe's": ['banana-joes'],
+    'Oakes Cafe': ['oakes-cafe'],
+    'Global Village Cafe': ['global-village'],
+    "Owl's Nest Cafe": ['owls-nest'],
+    'UCen Coffee Bar': ['ucen-cafe'],
+    'Stevenson Coffee House': ['stevenson-coffee'],
+    'Perk Coffee Bar': ['perk-baskin', 'perk-earth-marine', 'perk-physical-sciences'],
+    'Porter Market': ['porter-market'],
+    'Merrill Market': ['merrill-market'],
+}
+# These pages carry their own menu.
+OWN_MENU = {'ucen-cafe': 'Pizza Menu', 'ucen-bistro': 'id="menu"'}
 
 
 def fetch(url):
@@ -174,6 +194,14 @@ def is_closed(page):
     if re.search(r'\bclosed\b', text, re.I):
         raise ValueError('review closure text')
     return False
+
+
+def menu_slugs(page):
+    """The places on the menu site, and the names that are new there."""
+    names = [plain(n) for n in re.findall(r'<a href="shortmenu\.aspx[^"]*">(.*?)</a>', page, re.S)]
+    if not names:
+        raise ValueError('missing menu list')
+    return {slug for n in names for slug in MENU_NAMES.get(n, [])}, set(names) - MENU_NAMES.keys()
 
 
 def libraries(get, today):
@@ -340,7 +368,14 @@ def build(get, today, last):
             raise ValueError('missing dining locations')
         return announcement(index, today), True
 
+    def menu_index():
+        slugs, new = menu_slugs(get(MENUS))
+        if new:
+            failed.append(f'new places on the menu site: {sorted(new)}')
+        return slugs
+
     notice, announced = attempt('dining index', dining_index, (None, False))
+    listed = attempt('menu site', menu_index)
 
     def dining(slug, ids):
         if not announced:
@@ -356,8 +391,13 @@ def build(get, today, last):
                 raise ValueError('missing notice dates')
             if notice:
                 item['notice'] = notice
-        if slug in ('ucen-cafe', 'ucen-bistro') and 'enu' in page:
+        if slug in OWN_MENU and OWN_MENU[slug] in page:
             item['menu'] = url
+        elif listed is None:
+            if menu := last['places'].get(ids[0], {}).get('menu'):
+                item['menu'] = menu
+        elif slug in listed:
+            item['menu'] = MENUS
         return dict.fromkeys(ids, item)
 
     def iveta():
@@ -367,6 +407,10 @@ def build(get, today, last):
         if 'Monday - Friday 8a-7p Saturdays 9a-3p' not in plain(page):
             raise ValueError('review hours')
         item = dict(source=IVETA, provider='Ivéta', exceptions={}, week=[[[480, 1140]]]*5 + [[[540, 900]], None], notice=notice)
+        if menu := re.search(r'href="(https://order\.toasttab\.com/online/iveta-campus[a-z0-9-]*)"', page):
+            item['menu'] = menu[1]
+        else:
+            failed.append('Ivéta: missing menu link')
         return {'cafe-iveta-n395037306': item}
 
     for slug, ids in LOCATIONS.items():

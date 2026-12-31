@@ -11,4 +11,7 @@ it('shows a week, source and menu for a supported place only', () => {
   expect(card).toContain('<summary>Today')
   expect(card).toContain('Sunday')
   expect(render('unknown')).toBe('')
+  expect(render('cafe-iveta-n395037306')).toContain('href="https://order.toasttab.com/online/iveta-campus')
+  expect(render('banana-joe-s-n497392843')).toContain('href="https://nutrition.sa.ucsc.edu/"')
+  expect(render('slug-stop')).not.toContain('Menu</a>')
 })

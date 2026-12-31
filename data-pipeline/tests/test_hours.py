@@ -9,8 +9,8 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import build_hours
-from build_hours import (AJAX, BASIC, DINING, GRID, IVETA, LOCATIONS, SPORT, announcement, holidays, is_closed,
-                         ranges, refresh, rows)
+from build_hours import (AJAX, BASIC, DINING, GRID, IVETA, LOCATIONS, MENUS, SPORT, announcement, holidays, is_closed,
+                         menu_slugs, ranges, refresh, rows)
 
 TODAY = date(2027, 1, 12)
 DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -51,6 +51,9 @@ class Site:
             slug = url.split('/')[-2]
             return slug.replace('-', '_'), (AJAX + shortcode(slug, 'false', 'false') + shortcode(slug, 'true', 'false')
                                             + shortcode(slug, 'false', 'true') + '<p>Pizza Menu</p><h2 id="menu">Menu</h2>')
+        if url == MENUS:
+            return 'menus', ''.join(f'<a href="shortmenu.aspx?locationNum=1">{name.replace("&", "&amp;")}</a>'
+                                    for name in build_hours.MENU_NAMES)
         if url == IVETA:
             return 'iveta', ('<p>Monday - Friday 8a-7p</p><p>Saturdays 9a-3p</p>'
                              '<a href="https://order.toasttab.com/online/iveta-campus-llc-1156-high-st">Order Online</a>')
@@ -167,6 +170,18 @@ class HoursTest(unittest.TestCase):
             self.assertEqual(file.read_text(), text)
         with self.assertRaises(ValueError):
             rows('<table></table>')
+
+    def test_menu_links(self):
+        data, _ = self.run_refresh(Site())
+        menu = {key: item.get('menu') for key, item in data['places'].items() if item['provider'] in ('UCSC Dining', 'Ivéta')}
+        own = {'university-center-cafe': DINING + 'ucen-cafe/', 'university-center-bistro': DINING + 'ucen-bistro/',
+               'cafe-iveta-n395037306': 'https://order.toasttab.com/online/iveta-campus-llc-1156-high-st', 'slug-stop': None}
+        self.assertEqual(menu, {key: own.get(key, MENUS) for key in menu})
+        kept, failed = self.run_refresh(Site(menus='error page'), data)
+        self.assertEqual(len(failed), 1)
+        self.assertEqual({key: item.get('menu') for key, item in kept['places'].items() if key in menu}, menu)
+        self.assertEqual(menu_slugs('<a href="shortmenu.aspx?x">Oakes Cafe</a><a href="shortmenu.aspx?y">Slug Stop</a>'),
+                         ({'oakes-cafe'}, {'Slug Stop'}))
 
 
 if __name__ == '__main__':

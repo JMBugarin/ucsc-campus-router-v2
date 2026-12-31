@@ -21,7 +21,7 @@ const validDate = (d: string) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.te
 const periods = (p: unknown) => Array.isArray(p) && p.every(pair => Array.isArray(pair) && pair.length === 2 &&
   pair.every(Number.isInteger) && pair[0] >= 0 && pair[0] < 1440 && pair[1] > pair[0] && pair[1] <= pair[0] + 1440)
 const official = (url: string) => typeof url === 'string' &&
-  /^https:\/\/(basicneeds\.ucsc\.edu|dining\.ucsc\.edu|library\.ucsc\.edu|goslugs\.com|iveta\.com|nutrition\.sa\.ucsc\.edu)\//.test(url)
+  /^https:\/\/((basicneeds\.ucsc\.edu|dining\.ucsc\.edu|library\.ucsc\.edu|goslugs\.com|iveta\.com|nutrition\.sa\.ucsc\.edu)\/|order\.toasttab\.com\/online\/iveta-campus)/.test(url)
 
 export function isSnapshot(value: unknown): value is Snapshot {
   const data = value as Snapshot

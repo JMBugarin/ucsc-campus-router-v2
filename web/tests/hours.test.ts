@@ -8,7 +8,7 @@ const at = (time: string, h = place) => hoursAt({ ...data, places: { cafe: h } }
 it('validates the bundle and rejects damaged or unsafe data', () => {
   expect(isSnapshot(bundled)).toBe(true)
   for (const bad of [null, {}, { ...data, places: { cafe: { ...place, week: [] } } },
-    { ...data, places: { cafe: { ...place, menu: 'javascript:bad' } } }]) expect(isSnapshot(bad)).toBe(false)
+    { ...data, places: { cafe: { ...place, menu: 'javascript:bad' } } }, { ...data, places: { cafe: { ...place, menu: 'https://order.toasttab.com/online/other' } } }]) expect(isSnapshot(bad)).toBe(false)
 })
 it('uses Pacific hours across both daylight changes', () => {
   for (const time of ['2026-03-08T14:00Z', '2026-11-01T15:00Z']) expect(at(time)).toBe('Open until 12 PM')
