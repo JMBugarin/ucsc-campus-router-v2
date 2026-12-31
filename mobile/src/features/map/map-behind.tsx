@@ -3,8 +3,10 @@ import { Keyboard, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useServices, useStore } from '@/app-services';
+import { GlassSurface } from '@/components/glass';
 import { usePanel } from '@/components/panel';
 import { panelLayout } from '@/components/panel-layout';
+import { Shortcuts, useFloatingShortcuts } from '@/features/directions/shortcuts';
 import { useSelectTab } from '@/features/navigation/tabs';
 import { placeFor, type Place } from '@/features/search/place';
 import { dayPlanOf } from '@/features/today/today-controller';
@@ -50,6 +52,7 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
   const window = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const session = useStore(s.directions);
+  const floating = useFloatingShortcuts();
   const place = useStore(s.focusedPlace);
   const { text, category } = useStore(s.mapSearch);
   const day = useStore(s.viewedDay);
@@ -92,6 +95,11 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
         }}>
         <MapCredit />
       </CampusMap>
+      {floating && marks === 'place' && !session && !place && !text.trim() && !category && (
+        <GlassSurface style={{ position: 'absolute', top, left: safe.left + space.sm, maxWidth: window.width - safe.left - safe.right - 84 }} contentStyle={styles.shortcuts}>
+          <Shortcuts />
+        </GlassSurface>
+      )}
       {/* The clock and the battery stay readable over the names on the map. */}
       {safe.top > 0 ? (
         <View
@@ -104,5 +112,6 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
 }
 
 const styles = StyleSheet.create({
+  shortcuts: { paddingHorizontal: space.xs },
   veil: { position: 'absolute', top: 0, left: 0, right: 0 },
 });

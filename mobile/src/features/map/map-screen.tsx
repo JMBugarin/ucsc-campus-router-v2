@@ -1,5 +1,5 @@
 import { useOpenDirections } from '@/features/directions/go-buttons';
-import { Shortcuts } from '@/features/directions/shortcuts';
+import { Shortcuts, useFloatingShortcuts } from '@/features/directions/shortcuts';
 import { useSaveSetting } from '@/features/settings/use-save-setting';
 import { foregroundWatch, MyLocation } from '@/features/directions/location';
 import { walkTarget, type WalkTarget } from '@/features/directions/directions';
@@ -81,6 +81,7 @@ export function MapScreen() {
   const { fontScale } = useWindowDimensions();
   const place = useStore(s.focusedPlace);
   const route = useStore(s.directions);
+  const floating = useFloatingShortcuts();
   const { text, category } = useStore(s.mapSearch);
   const query = text.trim();
   const page = usePathname() === tabPaths.map;
@@ -143,7 +144,7 @@ export function MapScreen() {
         scrollIndicatorInsets={{ bottom: layout.covered }}
         style={place === null ? styles.fill : styles.gone}
         contentContainerStyle={{ paddingBottom: layout.covered + space.sm }}>
-        {!query && !category && <View style={styles.search}><Shortcuts /></View>}
+        {!query && !category && !floating && <View style={styles.search}><Shortcuts /></View>}
         {chips ? <Chips selected={category} onPick={pick} /> : null}
         <View style={styles.list}>
           {query !== '' ? (

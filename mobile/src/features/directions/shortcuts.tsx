@@ -1,25 +1,50 @@
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+
 import { useServices, useStore } from '@/app-services';
 import { OutlinedButton } from '@/components/buttons';
 import { SideBySide } from '@/components/controls';
+import { usePanel } from '@/components/panel';
 import { Text } from '@/components/text';
 import { useChooseHome } from '@/features/navigation/tabs';
 import { dayPlanOf } from '@/features/today/today-controller';
 import { valueOf } from '@/lib/async-value';
-import { walkTarget } from './directions';
+import { space } from '@/theme/scale';
+
+import { walkTarget, type WalkTarget } from './directions';
+
+/** Whether the shortcuts are on the map: a low panel hides its own copy, and large text needs the panel's width. */
+export function useFloatingShortcuts() {
+  const { detent, layout } = usePanel();
+  return useWindowDimensions().fontScale <= 1.5 && detent === 'peek' && !layout.side;
+}
 
 export function Shortcuts() {
+  const { show } = usePanel();
+  const floating = useFloatingShortcuts();
+  const { fontScale } = useWindowDimensions();
   const s = useServices();
   const chooseHome = useChooseHome();
+  const open = (destination: WalkTarget) => {
+    s.directions.open(destination);
+    show(fontScale > 1.5 ? 'full' : 'half');
+  };
   const home = s.housing().byId(useStore(s.home));
   const next = valueOf(dayPlanOf(useStore(s.schedule), s.terms, null, useStore(s.now)))?.next?.meeting;
   const homeButton = home
-    ? <OutlinedButton icon="home" label="Home" onPress={() => s.directions.open({ label: home.name, point: home.point })} />
+    ? <OutlinedButton icon="home" label="Home" onPress={() => open({ label: home.name, point: home.point })} />
     : <OutlinedButton icon="home" label="Set home" onPress={chooseHome} />;
   if (!next) return homeButton;
   const room = s.campus().resolve(next.location);
-  const target = room.roomKnown === true ? walkTarget(s.campus(), next.location) : null;
+  const target = room.room !== null && room.roomKnown !== false ? walkTarget(s.campus(), next.location) : null;
   const label = 'Next: ' + next.course;
-  return <SideBySide primary={target
-    ? <OutlinedButton label={label} onPress={() => s.directions.open(target)} />
-    : <Text>{label} · Room unknown</Text>} secondary={homeButton} />;
+  const nextButton = target
+    ? <OutlinedButton label={label} onPress={() => open(target)} />
+    : <Text>{label} · Room unknown</Text>;
+  return floating
+    ? <View style={styles.row}>{nextButton}{homeButton}</View>
+    : <SideBySide primary={nextButton} secondary={homeButton} />;
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs },
+});
