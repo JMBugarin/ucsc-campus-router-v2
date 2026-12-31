@@ -32,3 +32,19 @@ it('gives dated hours precedence and never fills gaps during a break', () => {
   expect(at('2026-12-15T18:00Z', { ...place, closed: true })).toBe('Temporarily closed')
   expect(hoursAt(data, 'other', new Date())).toBeNull()
 })
+
+it('warns only when an open place is closed at arrival', async () => {
+  const { statusAt, initialHours } = await import('../src/data/placeHours')
+  const id = 'test-cafe'
+  initialHours.places[id] = { ...place, week: Array(7).fill([[420, 720]]) }
+  try {
+    const day = initialHours.read
+    const start = new Date(day + 'T17:50Z')
+    const arrival = new Date(day + 'T20:00Z')
+    expect(statusAt(id, arrival, start)?.text).toBe('Closes before you arrive')
+    expect(statusAt(id, start, start)?.text).toContain('Open until')
+    expect(statusAt('missing', arrival)).toBeNull()
+  } finally {
+    delete initialHours.places[id]
+  }
+})
