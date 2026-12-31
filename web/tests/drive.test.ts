@@ -116,11 +116,11 @@ it('drives to the entrance of a lot', async () => {
   expect(haversine(lat, lon, entrance.lat, entrance.lng)).toBeLessThan(15)
 })
 
-it('says when a start is outside the roads, and names a lot that fits', async () => {
+it('names a map reference without promising parking outside the roads', async () => {
   const parking = source({ crown: pay })
   for (const from of [{ name: '', lat: 34.05, lon: -118.24 }, { name: '', lat: 36.9, lon: -122.5 }]) {
     const p = await plan(parking, { from })
-    expect(p.kind === 'outside' && p.lot.id).toBe('crown')
+    expect(p).toMatchObject({ kind: 'outside', lot: { id: 'crown' }, arrivalUnknown: true })
   }
 })
 
@@ -243,7 +243,10 @@ it('never drives to a closed lot', async () => {
   const closed: Parking = { kind: 'closed', label: 'No parking at night' }
   expect(await plan(source({}, closed))).toEqual({ kind: 'none', near: true })
   expect(await plan(source({ crown: closed }, pay), { lot: 'crown' })).toEqual({ kind: 'none', near: true })
-  expect(await plan(source({}, closed), { from: { name: '', lat: 34.05, lon: -118.24 } })).toEqual({ kind: 'none', near: true })
+  const from = { name: '', lat: 34.05, lon: -118.24 }
+  expect(await plan(source({}, closed), { from })).toEqual({ kind: 'none', near: true, current: 'closed' })
+  expect(await plan(source({}, permit), { from })).toEqual({ kind: 'none', near: true, current: 'no-match' })
+  expect(await plan(source({ crown: permit }, closed), { from })).toEqual({ kind: 'none', near: true, current: 'no-match' })
 })
 
 it('says to park only where this person may', async () => {
