@@ -99,7 +99,7 @@ export class Driving extends Store<DrivingState | null> {
   /** What the voice has said of the next step, and whether it said the one after it too. */
   private told = { step: -1, early: false, now: false, both: false };
 
-  constructor(prefs: Prefs, private readonly plan: PlanDrive, private readonly voice: Voice, private readonly rule: RuleOf) {
+  constructor(prefs: Prefs, private readonly plan: PlanDrive, private readonly voice: Voice, private readonly rule: RuleOf, private readonly clock = Date.now) {
     super(null);
     this.muted = new Muted(prefs);
   }
@@ -112,7 +112,8 @@ export class Driving extends Store<DrivingState | null> {
     this.speed = 0;
     this.jump = undefined;
     this.take(to, route);
-    this.say(this.first());
+    this.judge(undefined, null);
+    if (this.state!.route.allowed || this.state!.route.parking.kind === 'unknown') this.say(this.first());
   }
 
   end() {
@@ -147,7 +148,7 @@ export class Driving extends Store<DrivingState | null> {
   /** What time alone changes: a silent phone, the rule of the lot, and a car that stands there. */
   tick(now: number) {
     const s = this.state;
-    if (!s?.fix || this.paused) return;
+    if (!s || this.paused || s.stopped) return;
     if (!s.lost && this.speed > 2 && now - this.heard > silentMs) return this.lose();
     if (s.near && now - this.moved > standingMs) {
       this.state = { ...s, stopped: true };
@@ -199,7 +200,7 @@ export class Driving extends Store<DrivingState | null> {
       const car = { lat: fix.lat, lon: fix.lon, bearing: heading ?? s.car?.bearing ?? 0 };
       const near = s.near && metres(fix, { lat: s.route.lot.lat, lon: s.route.lot.lng }) <= leftMetres;
       this.state = { ...s, fix, car, near, lost: false };
-      if (fix.at - this.offSince >= offMs && !near && !s.busy && fix.at - this.triedAt >= retryMs) void this.again(fix, heading);
+      if (fix.at - this.offSince >= offMs && !near && !s.busy && this.clock() - this.triedAt >= retryMs) void this.again(fix, heading);
       return;
     }
     this.offSince = undefined;
@@ -209,7 +210,7 @@ export class Driving extends Store<DrivingState | null> {
     const step = nextStep(track, along);
     const toNext = Math.max(0, track.starts[step]! - along);
     const left = Math.max(0, track.length - along);
-    const parked = fix.at + secondsLeft(track, along) * 1000;
+    const parked = this.clock() + secondsLeft(track, along) * 1000;
     const near = left <= nearMetres;
     this.state = {
       ...s, fix, near, left, toNext, parked, lost: false, next: track.steps[step]!,
@@ -217,11 +218,11 @@ export class Driving extends Store<DrivingState | null> {
       arrive: parked + (s.route.arrive - s.route.parked),
     };
     this.judge(fix, heading);
-    if (!this.state.busy) this.tell(nextStep(track, along), toNext, speed);
+    if (!this.state.busy && (this.state.route.allowed || this.state.route.parking.kind === 'unknown')) this.tell(nextStep(track, along), toNext, speed);
   }
 
   /** Keeps the rule of the lot true for when the car comes there, and looks for another lot when it no longer fits. */
-  private judge(fix: Fix, heading: number | null) {
+  private judge(fix: Fix | undefined, heading: number | null) {
     const s = this.state!;
     const { route } = s;
     const rule = this.rule(route.lot, s.parked, s.to.until);
@@ -234,12 +235,14 @@ export class Driving extends Store<DrivingState | null> {
       if (!this.kinds.has(kind)) this.say(`${route.lot.name}: ${label}.`);
       this.kinds.add(kind);
     }
-    if (!rule.allowed && this.fits && !s.busy && fix.at - this.triedAt >= retryMs) void this.again(fix, heading, true);
+    if (fix && !rule.allowed && this.fits && !s.busy) void this.again(fix, heading, true);
   }
 
-  private take(to: WalkTarget, route: DriveRoute) {
+  private take(to: WalkTarget, route: DriveRoute, same = false) {
     this.fits = route.allowed;
-    this.kinds = new Set([route.parking.kind]);
+    if (!same) this.kinds.clear();
+    this.kinds.add(route.parking.kind);
+    const delay = this.clock() - route.leave;
     this.moved = Infinity;
     this.track = trackOf(route);
     this.along = 0;
@@ -248,7 +251,7 @@ export class Driving extends Store<DrivingState | null> {
     const next = nextStep(this.track, 0);
     this.state = {
       to, route, next: route.drive[next]!, toNext: this.track.starts[next]!, left: this.track.length,
-      parked: route.parked, arrive: route.arrive, near: false, busy: false, lost: false, stopped: false,
+      parked: route.parked + delay, arrive: route.arrive + delay, near: false, busy: false, lost: false, stopped: false,
     };
   }
 
@@ -266,7 +269,7 @@ export class Driving extends Store<DrivingState | null> {
     const { to, route } = this.state!;
     const { fits } = this;
     const turn = this.turn;
-    this.triedAt = fix.at;
+    this.triedAt = this.clock();
     this.state = { ...this.state!, busy: true };
     let found: DriveRoute | undefined;
     try {
@@ -274,17 +277,23 @@ export class Driving extends Store<DrivingState | null> {
         const plan = await finish(
           this.plan({
             from: { name: 'My location', lat: fix.lat, lon: fix.lon }, to: { name: to.label, lat: to.point.lat, lon: to.point.lon },
-            leave: fix.at, until: to.until, lot, heading, accuracy: fix.accuracy,
+            leave: this.clock(), until: to.until, lot, heading, accuracy: fix.accuracy,
           }),
           () => turn === this.turn,
         );
-        return plan?.kind === 'ready' ? plan.routes[0] : undefined;
+        if (turn !== this.turn || plan?.kind !== 'ready') return;
+        for (const candidate of plan.routes) {
+          const parked = this.clock() + (candidate.parked - candidate.leave);
+          const rule = this.rule(candidate.lot, parked, to.until);
+          if (!rule.allowed && !(lot && !fits && rule.parking.kind === 'unknown')) continue;
+          const drive = [...candidate.drive.slice(0, -1), { ...candidate.drive.at(-1)!, text: arrivalText(candidate.lot, rule) }];
+          return { ...candidate, ...rule, drive };
+        }
       };
       if (!another) found = await first(route.lot.id);
-      if (turn === this.turn && (another || !found || (fits && !found.allowed))) {
-        const other = await first();
-        if (other?.allowed) found = other;
-        else if (another) this.fits = false;
+      if (turn === this.turn && !found) {
+        another = true;
+        found = await first();
       }
     } catch {
       // The old route stays, and a later position tries again.
@@ -292,10 +301,14 @@ export class Driving extends Store<DrivingState | null> {
     if (turn !== this.turn || !this.state) return;
     if (!found) {
       this.state = { ...this.state, busy: false };
+      if (another && !this.state.route.allowed && this.fits) {
+        this.fits = false;
+        this.say('No other lot fits your permit or stay.');
+      }
       return;
     }
     const { fix: last, car } = this.state;
-    this.take(to, found);
+    this.take(to, found, found.lot.id === route.lot.id);
     this.state = { ...this.state, fix: last, car };
     this.say((found.lot.id === route.lot.id ? 'New route. ' : `New route to ${found.lot.name}. `) + this.first());
   }
