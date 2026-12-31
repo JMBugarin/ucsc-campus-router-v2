@@ -265,3 +265,27 @@ test('a new plan begins at its first step, whatever step came in while it was ma
     jest.useRealTimers();
   }
 });
+
+test.each(['rough', 'rough first', 'stationary'])('rejects delayed arrival after a %s fix', (kind) => {
+  jest.useFakeTimers();
+  try {
+    const d = new Directions(new MapPrefs({ directions_mode: 'walk' }));
+    d.open({ label: crown.name, point: new GeoPoint(crown.lat, crown.lon) });
+    d.start({ label: oakes.name, point: new GeoPoint(oakes.lat, oakes.lon) }, noon, true);
+    jest.runAllTimers();
+    d.follow(true);
+    const near = { lat: 36.99998, lon: crown.lon, accuracy: 5, heading: null };
+    const stationary = kind === 'stationary';
+    if (kind !== 'rough first') d.update({ ...near, at: noon + (stationary ? 11_200 : 1000) });
+    d.update({ ...near, at: noon + 12_000, accuracy: stationary ? 5 : 120 });
+    const before = d.state;
+    const door = { ...near, lat: 37.0001 };
+    d.update({ ...door, at: noon + (stationary ? 11_500 : 9000) });
+    expect(d.state).toBe(before);
+    expect(d.state?.rough).toBe(!stationary);
+    d.update({ ...door, at: noon + 12_000 });
+    expect(d.state?.arrived).toBe(true);
+  } finally {
+    jest.useRealTimers();
+  }
+});

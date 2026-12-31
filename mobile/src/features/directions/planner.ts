@@ -60,6 +60,7 @@ type Session = {
 
 export class Directions extends Store<Session | null> {
   private timer?: ReturnType<typeof setTimeout>;
+  private latestAt = 0;
 
   constructor(private readonly prefs: Prefs) {
     super(null);
@@ -103,12 +104,14 @@ export class Directions extends Store<Session | null> {
 
   follow(following: boolean, lost = false) {
     if (!this.state || (following && !(this.state.live && this.state.route))) return;
+    this.latestAt = 0;
     this.state = { ...this.state, following, lost, position: undefined, step: 0, awaySince: undefined, atStop: false, rough: false };
   }
 
   update(fix: Fix) {
     const s = this.state;
-    if (!s?.following || !s.route || !s.from || fix.at < (s.position?.at ?? 0)) return;
+    if (!s?.following || !s.route || !s.from || fix.at < this.latestAt) return;
+    this.latestAt = fix.at;
     // Too rough to tell the line from the next road.
     if (fix.accuracy > 100) {
       if (!s.rough) this.state = { ...s, rough: true };
