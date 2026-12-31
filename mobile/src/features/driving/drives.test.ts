@@ -223,16 +223,14 @@ test('the first drive uses the direction and accuracy of the location', async ()
   expect(plan).toHaveBeenCalledWith(expect.objectContaining({ heading: 90, accuracy: 5 }));
 });
 
-test('a walking or missing speed gives the same drive as no heading', async () => {
+test.each([undefined, null, 0, 1.5, 4])('a speed of %s gives the same drive as no heading', async (speed) => {
   const plan = jest.fn(planDrive);
   const d = new Directions(new MapPrefs({ directions_mode: 'drive' }), plan);
-  for (const speed of [undefined, null, 0, 1.5, 4]) {
-    d.open(science);
-    d.start({ ...eastside, accuracy: 12, heading: speed ? 217 : 0, speed }, noon, true);
-    await done();
-    expect(plan).toHaveBeenLastCalledWith(expect.objectContaining({ heading: null, accuracy: 12 }));
-    expect(d.state?.options?.drive).toBeDefined();
-  }
+  d.open(science);
+  d.start({ ...eastside, accuracy: 12, heading: speed ? 217 : 0, speed }, noon, true);
+  await done();
+  expect(plan).toHaveBeenLastCalledWith(expect.objectContaining({ heading: null, accuracy: 12 }));
+  expect(d.state?.options?.drive).toBeDefined();
 });
 
 test.each([1, 5])('switching from a followed walk uses the current speed of %i', async (speed) => {
