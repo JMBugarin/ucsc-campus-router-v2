@@ -126,6 +126,12 @@ describe('Add schedule', () => {
     expect(screen.getByRole('button', { name: /^Career fair, Thu, Oct 15, 5:00 PM–6:00 PM/ })).toBeOnTheScreen();
   });
 
+  it('starts an event today, also when the next quarter is suggested for classes', async () => {
+    await openApp(new TestRig({ stored: [fall], now: mondayNoon }), 'schedule');
+    await addBy('Add an event');
+    expect(screen.getByLabelText('Date, Oct 12, 2026')).toBeOnTheScreen();
+  });
+
   it('adds an event that repeats, which meets on a holiday too, and changes it', async () => {
     const rig = new TestRig({ now: mondayNoon });
     await openApp(rig, 'schedule');

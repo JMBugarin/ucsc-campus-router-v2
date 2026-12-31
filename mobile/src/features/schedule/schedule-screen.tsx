@@ -140,11 +140,15 @@ export function ScheduleScreen() {
     await run('Reading your schedule…', () => s.schedule.importCalendar(picked, term));
   };
 
-  const byHand = async (way: 'class' | 'event', quarter: Quarter) => {
+  const byHand = async (way: 'class' | 'event', chosen: Quarter, suggested: boolean) => {
+    const now = isoDate(pacificTime(s.clock()));
+    // The suggestion is for classes. An event is more likely soon.
+    const soon = way === 'event' && suggested;
+    const quarter = soon ? quarterToAdd([], s.terms, now) : chosen;
     const term = termOf(quarter, s.terms);
     const event = way === 'event';
     const draft = event
-      ? new ClassDraft({ id: 0, component: eventType, once: true, startDate: clampDay(isoDate(pacificTime(s.clock())), term ?? quarter), endDate: (term ?? quarter).end })
+      ? new ClassDraft({ id: 0, component: eventType, once: true, startDate: soon ? now : clampDay(now, term ?? quarter), endDate: (term ?? quarter).end })
       : new ClassDraft({ id: 0, component: 'Lecture', startDate: term?.start, endDate: term?.end });
     const result = await alone(() => open<Edit>((close) => <ClassEditor title={event ? 'Add an event' : 'Add a class'} initial={draft} saveLabel="Add" onceAllowed close={close} />));
     if (result?.kind !== 'save') return;
@@ -220,7 +224,8 @@ export function ScheduleScreen() {
   };
 
   const add = async (to?: Quarter) => {
-    const choice = await alone(() => open<Addition>((close) => <AddSheet pictures={s.pictures !== null} quarter={to} suggested={quarterToAdd(schedules, s.terms, today)} close={close} />));
+    const suggested = quarterToAdd(schedules, s.terms, today);
+    const choice = await alone(() => open<Addition>((close) => <AddSheet pictures={s.pictures !== null} quarter={to} suggested={suggested} close={close} />));
     if (choice === undefined) return;
     const before = new Set(valueOf(s.schedule.state) ?? []);
     const term = termOf(choice.quarter, s.terms);
@@ -235,7 +240,7 @@ export function ScheduleScreen() {
         await calendar(term ?? choice.quarter);
         break;
       default:
-        await byHand(choice.way, choice.quarter);
+        await byHand(choice.way, choice.quarter, to === undefined && choice.quarter.name === suggested.name);
     }
     const added = (valueOf(s.schedule.state) ?? []).find((m) => !before.has(m));
     if (added === undefined) return;
