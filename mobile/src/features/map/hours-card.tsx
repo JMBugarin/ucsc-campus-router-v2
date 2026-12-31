@@ -22,9 +22,16 @@ export function HoursCard({ id }: { id: string }) {
   const [expanded, setExpanded] = useState(false);
   const h = usePlaceHours()(id);
   if (!h) return null;
+  const openSource = () => void openUrl(h.source).catch(() => false);
   return (
     <View>
-      <Text style={type.headline} color={h.state === 'open' ? 'success' : h.state === 'soon' ? 'warning' : 'labelPrimary'}>{h.text}</Text>
+      {h.state === 'check' ? (
+        <Pressable accessibilityRole="link" accessibilityHint="Opens the page with the hours" onPress={openSource} style={{ minHeight: space.tapMin, justifyContent: 'center' }}>
+          <Text style={[type.headline, { textDecorationLine: 'underline' }]}>{h.text}</Text>
+        </Pressable>
+      ) : (
+        <Text style={type.headline} color={h.state === 'open' ? 'success' : h.state === 'soon' ? 'warning' : 'labelPrimary'}>{h.text}</Text>
+      )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
           style={{ flexGrow: 1, maxWidth: '100%', minHeight: space.tapMin, justifyContent: 'center' }}>
@@ -34,7 +41,7 @@ export function HoursCard({ id }: { id: string }) {
         {h.menu ? <OutlinedButton label="Menu" onPress={() => void openUrl(h.menu!).catch(() => false)} /> : null}
       </View>
       {expanded ? h.week.map(row => <Text key={row.day}>{row.day} · {row.hours}</Text>) : null}
-      <Pressable accessibilityRole="link" onPress={() => void openUrl(h.source).catch(() => false)} style={{ minHeight: space.tapMin, justifyContent: 'center' }}>
+      <Pressable accessibilityRole="link" onPress={openSource} style={{ minHeight: space.tapMin, justifyContent: 'center' }}>
         <Text variant="bodySmall" style={{ textDecorationLine: 'underline' }}>{h.credit}</Text>
       </Pressable>
     </View>

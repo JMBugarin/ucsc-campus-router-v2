@@ -17,3 +17,10 @@ it('expands the week and links to the menu and source', async () => {
   await fireEvent.press(screen.getByText('Show week'));
   expect(screen.getByText(/Sunday/)).toBeOnTheScreen();
 });
+
+it('makes the status the link to the source when the hours are not known', async () => {
+  const rig = new TestRig({ now: Date.UTC(2030, 0, 1, 20) });
+  await render(<ServicesProvider services={rig.appServices()}><HoursCard id="oakes-caf-n2187585342" /></ServicesProvider>);
+  await fireEvent.press(screen.getByRole('link', { name: 'Check hours' }));
+  expect(rig.urls.opened).toEqual(['https://dining.ucsc.edu/locations-hours/oakes-cafe/']);
+});

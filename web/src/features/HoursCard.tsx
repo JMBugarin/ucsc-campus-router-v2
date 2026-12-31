@@ -17,7 +17,9 @@ export function HoursCard({ id }: { id: string }) {
   return (
     <section aria-label="Hours" style={{ overflowWrap: 'anywhere' }}>
       <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <strong style={{ color }}>{h.text}</strong>
+        {h.state === 'check'
+          ? <a className="linkbtn" style={{ fontWeight: 700 }} href={h.source} target="_blank" rel="noreferrer">{h.text}</a>
+          : <strong style={{ color }}>{h.text}</strong>}
         {h.menu && <a className="gbtn gbtn--s" href={h.menu} target="_blank" rel="noreferrer">Menu</a>}
       </div>
       <details className="more">
