@@ -17,6 +17,9 @@ describe('search', () => {
     expect(top('S&E Library')[0]).toBe('Science & Engineering Library')
     expect(top('Kresge')[0]).toMatch(/Kresge/)
   })
+  it('does not need an apostrophe', () => {
+    for (const q of ['owls nest', "owl's nest", 'owl’s nest']) expect(idx.search(q)[0]?.name).toBe('Owl’s Nest')
+  })
   it('tolerates typos', () => {
     expect(top('mchenery library')[0]).toBe('McHenry Library')
     expect(top('Thimman')[0]).toMatch(/Thimann/)

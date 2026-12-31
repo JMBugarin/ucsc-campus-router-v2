@@ -1,7 +1,7 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AppShell } from '@/app-shell';
@@ -10,6 +10,7 @@ import { FilledButton } from '@/components/buttons';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
 import { LiveTraffic } from '@/features/driving/live-traffic';
+import { campusHours } from '@/features/map/refresh-hours';
 import { ExpoReminderScheduler, showRemindersInForeground } from '@/features/reminders/expo-scheduler';
 import { devicePictureReader } from '@/features/schedule/ocr/device-picture-reader';
 import { loadDevicePrefs } from '@/lib/storage/device-prefs';
@@ -61,6 +62,15 @@ function Starting() {
       live = false;
     };
   }, [attempt]);
+  useEffect(() => {
+    if (start.kind !== 'ready') return;
+    const refresh = () => void campusHours.refresh(start.services.prefs);
+    refresh();
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') refresh();
+    });
+    return () => listener.remove();
+  }, [start]);
   const retry = () => {
     setStart({ kind: 'opening' });
     setAttempt((n) => n + 1);

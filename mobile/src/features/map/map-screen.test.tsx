@@ -14,6 +14,7 @@ import { TestRig } from '@/test/rig';
 
 import { mapCredits, mapStyles } from './map-style';
 import { checkedText, fromDoor } from './place-page';
+import { searchMapPlaces } from './campus-places';
 
 async function type(text: string) {
   await fireEvent.changeText(screen.getByPlaceholderText('Search a room or building'), text);
@@ -241,6 +242,11 @@ describe('Map tab', () => {
       await settle();
       expect(screen.getByText('Directions')).toBeOnTheScreen();
     });
+  });
+
+  it.each(['owls nest', "owl's nest"])('finds %s with or without the apostrophe', async (query) => {
+    const services = await openApp(new TestRig(), 'map');
+    expect(searchMapPlaces(services, query)[0]?.label).toBe('Owl’s Nest');
   });
 
   it('a café on the map opens with a walk there, and does not count as a room found', async () => {

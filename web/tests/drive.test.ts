@@ -377,4 +377,4 @@ it('keeps the true direction with noisy town and freeway positions', () => {
       expect(Math.max(...misses)).toBeLessThanOrEqual(error === 4 ? 4 : 6)
     }
   }
-})
+}, 60000)

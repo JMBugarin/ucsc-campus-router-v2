@@ -60,9 +60,7 @@
   },
   "jest": {
     "preset": "jest-expo",
-    "moduleNameMapper": {
-      "^@babel/runtime/(.*)$": "<rootDir>/node_modules/@babel/runtime/$1"
-    },
+    "modulePaths": ["<rootDir>/node_modules"],
     "resolver": "react-native-reanimated/jest/resolver.js",
     "setupFiles": [
       "./jest.setup.js",

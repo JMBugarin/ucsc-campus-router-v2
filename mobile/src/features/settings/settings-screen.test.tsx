@@ -37,6 +37,11 @@ describe('Settings', () => {
     expect(screen.queryByText(/bus service|bus times/)).toBeNull();
   });
 
+  it('says what the daily download of the opening hours sends', async () => {
+    await openApp(new TestRig(), 'settings');
+    expect(screen.getByText('Opening hours come once a day from jmbugarin.github.io. It sees your network address, never your location, searches or schedule.')).toBeOnTheScreen();
+  });
+
   it('says what a drive asks from Caltrans', async () => {
     await openApp(new TestRig(), 'settings');
     expect(screen.getByText(/from Caltrans \(pems\.dot\.ca\.gov\)\. It sees your network address, never where you go\./)).toBeOnTheScreen();
@@ -45,14 +50,15 @@ describe('Settings', () => {
   it('credits the sources of the places on the map in each build', async () => {
     const from = (kind: string, source: string) => campusPlaces.filter((p) => p.kind === kind && p.source === source).length;
     expect(['osm', 'metro-gtfs'].map((source) => from('transit', source))).toEqual([6, 12]);
-    expect(['osm', 'ucsc-facilities'].map((source) => from('landmark', source))).toEqual([29, 23]);
-    for (const [kind, source] of [['college', 'osm'], ['dining', 'osm'], ['parking', 'taps']] as const)
+    expect(['osm', 'ucsc-facilities'].map((source) => from('landmark', source))).toEqual([37, 23]);
+    expect(['osm', 'ucsc-facilities'].map((source) => from('dining', source))).toEqual([29, 2]);
+    for (const [kind, source] of [['college', 'osm'], ['parking', 'taps']] as const)
       expect(from(kind, source)).toBe(campusPlaces.filter((p) => p.kind === kind).length);
 
     for (const [transit, what] of [[null, 'Most bus stops'], [new FakeTransit(), 'Most bus stops and all bus times']] as const) {
       await openApp(new TestRig({ transit }), 'settings');
       expect(screen.getByText(`${what} are open data from Santa Cruz METRO (CC BY 4.0), which does not endorse this app.`)).toBeOnTheScreen();
-      expect(screen.getByText(/colleges, dining, and some of the stops and landmarks are © OpenStreetMap contributors \(ODbL\)\..* the other landmarks come from the public UCSC/)).toBeOnTheScreen();
+      expect(screen.getByText(/colleges, most dining locations and some stops and landmarks are © OpenStreetMap contributors \(ODbL\)\..* the other landmarks come from the public UCSC/)).toBeOnTheScreen();
       expect(screen.getByText(/^Parking lots, permits and prices come from UCSC Transportation and Parking Services, read \w{3} \d+, 20\d\d\.$/)).toBeOnTheScreen();
       await screen.unmount();
     }
