@@ -1,7 +1,7 @@
 import { GeoPoint } from '@/lib/campus/geo';
-import { distanceToLine, metres, replan, worthKeeping, type Fix } from '../../../../web/src/state/tracking';
+import { distanceToLine, metres, OFF_ROUTE_M, replan, worthKeeping, type Fix } from '../../../../web/src/state/tracking';
 import type { Prefs } from '@/lib/storage/prefs';
-import type { Planner, Options, Route } from '../../../../web/src/routing/itinerary';
+import type { Planner, Options, Route, Step } from '../../../../web/src/routing/itinerary';
 import { Store } from '@/lib/store';
 import type { WalkTarget } from './directions';
 
@@ -22,6 +22,8 @@ const key = 'directions_mode';
 /** A bus takes other roads for a while. A new plan would start from the road and lose the ride. */
 const rideOffMetres = 150;
 const rideOffMs = 20_000;
+/** So near the stop where the ride ends, the student can have left the bus. */
+const stopMetres = 35;
 
 export function initialMode(preferred: Mode, options: Options): Mode {
   const { walk } = options;
@@ -48,6 +50,8 @@ type Session = {
   step?: number;
   /** Since when the bus has been off its line. */
   awaySince?: number;
+  /** The bus of this step came to the stop where the ride ends. */
+  atStop?: boolean;
   /** The phone knows its position too roughly to follow the route. */
   rough?: boolean;
   arrived?: boolean;
@@ -90,17 +94,21 @@ export class Directions extends Store<Session | null> {
   }
 
   async choose(mode: Mode) {
-    if (this.state) this.state = { ...this.state, mode, picked: mode, step: 0, awaySince: undefined, route: this.state.options?.[mode] };
+    // While a new plan is made on the way, the old route stays until the plan has this mode.
+    const chosen = { mode, picked: mode };
+    if (this.state?.options) this.state = { ...this.state, ...chosen, step: 0, awaySince: undefined, atStop: false, route: this.state.options[mode] };
+    else if (this.state) this.state = { ...this.state, ...chosen };
     await this.prefs.setString(key, mode);
   }
 
   follow(following: boolean, lost = false) {
-    if (this.state?.live && this.state.route) this.state = { ...this.state, following, lost, position: undefined, step: 0, awaySince: undefined, rough: false };
+    if (!this.state || (following && !(this.state.live && this.state.route))) return;
+    this.state = { ...this.state, following, lost, position: undefined, step: 0, awaySince: undefined, atStop: false, rough: false };
   }
 
   update(fix: Fix) {
     const s = this.state;
-    if (!s?.following || !s.route || !s.from) return;
+    if (!s?.following || !s.route || !s.from || fix.at < (s.position?.at ?? 0)) return;
     // Too rough to tell the line from the next road.
     if (fix.accuracy > 100) {
       if (!s.rough) this.state = { ...s, rough: true };
@@ -110,20 +118,29 @@ export class Directions extends Store<Session | null> {
     const steps = s.route.steps;
     let step = s.step ?? 0;
     let nearest = distanceToLine(fix, steps[step]!.line);
+    const endOf = ({ line }: Step) => ({ lat: line[line.length - 1]![1], lon: line[line.length - 1]![0] });
+    const stopReached = (at: number) => (at === s.step && !!s.atStop) || metres(fix, endOf(steps[at]!)) <= stopMetres;
+    let slept = false;
     for (let i = step + 1; i < steps.length; i++) {
       // Nobody is on a bus that has not come yet, though the walk to it can be along its road.
       if (steps[i]!.departs !== undefined && fix.at < steps[i]!.departs! - 60_000) break;
+      // A ride ends at its stop, or for a phone that slept there, on the walk after it once the bus is due.
+      const { color: ride, arrives } = steps[i - 1]!;
+      if (ride && !stopReached(i - 1)) {
+        if (arrives === undefined || fix.at < arrives) break;
+        slept = true;
+      }
       const distance = distanceToLine(fix, steps[i]!.line);
+      if (slept && distance > OFF_ROUTE_M) continue;
       if (distance + 3 < nearest) {
         nearest = distance;
         step = i;
       }
     }
-    const { color, line } = steps[step]!;
-    const riding = color !== undefined;
-    const [lon, lat] = line[line.length - 1]!;
+    const riding = steps[step]!.color !== undefined;
+    const atStop = riding && stopReached(step);
     // A bus can pass the door before it stops.
-    const passing = riding && step < steps.length - 1 && metres(fix, { lat, lon }) > 40;
+    const passing = riding && step < steps.length - 1 && metres(fix, endOf(steps[step]!)) > 40;
     if (!passing && fix.accuracy <= 50 && metres(fix, s.to.point) <= Math.max(20, Math.min(40, fix.accuracy))) {
       clearTimeout(this.timer);
       this.state = { to: s.to, mode: s.mode, arrived: true };
@@ -137,7 +154,7 @@ export class Directions extends Store<Session | null> {
       this.start({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon) }, fix.at, true, fix);
       return;
     }
-    this.state = { ...s, position: fix, step, awaySince, rough: false };
+    this.state = { ...s, position: fix, step, awaySince, atStop, rough: false };
   }
 
   start(from: Start, at: number, live = false, reroute?: Fix) {
@@ -152,7 +169,7 @@ export class Directions extends Store<Session | null> {
         const { value: options, done } = work.next();
         if (options && (done || !reroute)) {
           const mode = done ? this.modeFor(options, !!reroute) : this.state.mode;
-          this.state = { ...this.state, options, mode, busy: !done, route: options[mode], step: 0, awaySince: undefined,
+          this.state = { ...this.state, options, mode, busy: !done, route: options[mode], step: 0, awaySince: undefined, atStop: false,
             following: !!this.state.following && !!options[mode] };
         }
         if (done) return;

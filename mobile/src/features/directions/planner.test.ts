@@ -115,6 +115,36 @@ describe('following a bus trip', () => {
     expect(d.state?.busy).toBe(true);
   });
 
+  test('one position near the walk after the ride does not end the ride', () => {
+    for (const [lat, lon] of [[37.001356, -122.058311], [37.000256, -122.058311]] as const) {
+      const { d, at, go } = ride();
+      go([-122.06358, 36.99671], 60);
+      expect(d.state?.step).toBe(at);
+      const { route } = d.state!;
+      go([lon, lat], 100);
+      expect(d.state).toMatchObject({ route, step: at });
+      expect(d.state?.busy).toBeFalsy();
+    }
+  });
+
+  test('the walk after the ride begins at its stop, or for a phone that slept there once the bus is due', () => {
+    const { d, at, line, go } = ride();
+    go(line[Math.floor(line.length / 2)]!, 60);
+    const { steps } = d.state!.route!;
+    const walk = steps[at + 1]!.line;
+    const [lon, lat] = walk[Math.floor(walk.length / 2)]!;
+    go([lon, lat], 90);
+    expect(d.state?.step).toBe(at);
+    go([lon, lat], (steps[at]!.arrives! - steps[at]!.departs!) / 1000 + 5);
+    expect(d.state?.step).toBeGreaterThan(at);
+    expect(d.state?.busy).toBeFalsy();
+
+    const second = ride();
+    second.go(line.at(-1)!, 80);
+    second.go([lon, lat], 82);
+    expect(second.d.state?.step).toBeGreaterThan(at);
+  });
+
   test('does not end while the bus passes the door', () => {
     const { d, line, go } = ride();
     const middle = line[Math.floor(line.length / 2)]!;
@@ -138,6 +168,49 @@ describe('following a bus trip', () => {
     go(line[0]!, 64);
     expect(d.state?.rough).toBe(false);
   });
+});
+
+test('a tap during a new plan keeps the old route, and Stop always ends the following', async () => {
+  jest.useFakeTimers();
+  try {
+    const d = new Directions(new MapPrefs());
+    d.open({ label: crown.name, point: new GeoPoint(crown.lat, crown.lon) });
+    d.start({ label: oakes.name, point: new GeoPoint(oakes.lat, oakes.lon) }, noon, true);
+    jest.runAllTimers();
+    d.follow(true);
+    const old = d.state!.route;
+    d.update({ lat: 37.000381, lon: -122.063202, accuracy: 5, heading: null, at: noon + 1000 });
+    expect(d.state?.busy).toBe(true);
+    await d.choose('bus');
+    expect(d.state).toMatchObject({ route: old, mode: 'bus', following: true });
+    d.follow(false);
+    expect(d.state?.following).toBe(false);
+    jest.runAllTimers();
+    expect(d.state).toMatchObject({ following: false, mode: 'bus', route: d.state?.options?.bus });
+
+    d.start({ label: oakes.name, point: new GeoPoint(oakes.lat, oakes.lon) }, noon, true);
+    d.follow(true);
+    expect(d.state?.following).toBe(false);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('a position from before the last one changes nothing', () => {
+  jest.useFakeTimers();
+  try {
+    const d = new Directions(new MapPrefs());
+    d.open({ label: crown.name, point: new GeoPoint(crown.lat, crown.lon) });
+    d.start({ label: oakes.name, point: new GeoPoint(oakes.lat, oakes.lon) }, noon, true);
+    jest.runAllTimers();
+    d.follow(true);
+    d.update({ ...oakes, accuracy: 5, heading: null, at: noon + 5000 });
+    const before = d.state;
+    d.update({ ...crown, accuracy: 5, heading: null, at: noon + 4000 });
+    expect(d.state).toBe(before);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test('a new plan begins at its first step, whatever step came in while it was made', () => {
