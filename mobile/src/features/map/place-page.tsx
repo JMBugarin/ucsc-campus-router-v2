@@ -110,7 +110,7 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
           </Text>
         </View>
       </View>
-      {target !== null ? <FilledButton label="Directions" icon="route" onPress={() => s.directions.open(target)} /> : null}
+      {target !== null ? <FilledButton label="Directions" icon="route" onPress={() => s.directions.open(place.until === undefined ? target : { ...target, until: place.until })} /> : null}
       {!isRoom(place) ? <HoursCard key={place.buildingId} id={place.buildingId} /> : null}
       <ParkingCard id={place.buildingId} />
       {place.isHousing ? (

@@ -366,9 +366,10 @@ export function CampusMap({
             <GeoJSONSource id="directions" data={{ type: 'FeatureCollection', features: route.steps.map(step => ({
               type: 'Feature', geometry: { type: 'LineString', coordinates: step.line }, properties: { color: step.color ?? '' },
             })) }}>
-              <Layer id="foot" type="line" filter={['==', 'color', '']} layout={{ 'line-cap': 'round' }}
-                paint={{ 'line-width': 5, 'line-dasharray': [0.1, 1.8], 'line-color': theme === 'dark' ? '#88CAFF' : '#125FC0' }} />
               <Layer id="ride" type="line" filter={['!=', 'color', '']} layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-width': 6, 'line-color': ['get', 'color'] }} />
+              {/* Beside the ride, because a walk can go back along the same road. */}
+              <Layer id="foot" type="line" filter={['==', 'color', '']} layout={{ 'line-cap': 'round' }}
+                paint={{ 'line-width': 5, 'line-offset': route.steps.some(step => step.color) ? 7 : 0, 'line-dasharray': [0.1, 1.8], 'line-color': theme === 'dark' ? '#88CAFF' : '#125FC0' }} />
             </GeoJSONSource>
           )}
           {sources.map((source) => (
@@ -383,6 +384,16 @@ export function CampusMap({
               ))}
             </GeoJSONSource>
           ))}
+          {route && (
+            <GeoJSONSource id="route-ends" data={{ type: 'FeatureCollection', features: [spots[0], spots.at(-1)].flatMap((at, i) => at ? [{
+              type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: at }, properties: { end: i },
+            }] : []) }}>
+              <Layer id="route-end" type="circle" paint={{
+                'circle-radius': ['case', ['==', ['get', 'end'], 1], 8, 6], 'circle-color': ['case', ['==', ['get', 'end'], 1], '#D92D20', '#FFFFFF'],
+                'circle-stroke-color': ['case', ['==', ['get', 'end'], 1], '#FFFFFF', '#1672DE'], 'circle-stroke-width': 3,
+              }} />
+            </GeoJSONSource>
+          )}
           {position && <GeoJSONSource id="position" data={{
             type: 'Feature', geometry: { type: 'Point', coordinates: [position.lon, position.lat] }, properties: {},
           }}>

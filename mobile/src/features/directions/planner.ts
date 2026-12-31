@@ -35,6 +35,10 @@ export function initialMode(preferred: Mode, options: Options): Mode {
 }
 /** [rough] is a position that can be some hundred metres off. */
 export type Start = WalkTarget & { rough?: boolean; heading?: number | null; speed?: number | null; accuracy?: number };
+const locationStart = ({ lat, lon, accuracy, heading, speed }: Fix): Start => ({
+  label: 'My location', point: new GeoPoint(lat, lon), accuracy, heading, speed,
+});
+
 type Session = {
   to: WalkTarget;
   from?: Start;
@@ -67,6 +71,8 @@ export class Directions extends Store<Session | null> {
   /** Goes up with each plan and when one is no longer needed, so that a file that loads late counts for nothing. */
   private turn = 0;
   private latestAt = 0;
+  /** The plan that runs has no drive, because it goes on with a route on foot or by bus. */
+  private again = false;
 
   constructor(private readonly prefs: Prefs, private readonly planDrive?: PlanDrive) {
     super(null);
@@ -116,15 +122,22 @@ export class Directions extends Store<Session | null> {
   async choose(mode: Mode, at?: number) {
     // While a new plan is made on the way, the old route stays until the plan has this mode.
     const chosen = { mode, picked: mode };
+    const position = this.state?.position;
+    const from = position ? locationStart(position) : this.state?.from;
     if (this.state?.options) {
-      const { options, position, busy } = this.state;
-      const from = position ? { label: 'My location', point: new GeoPoint(position.lat, position.lon), accuracy: position.accuracy, heading: position.heading, speed: position.speed } : this.state.from;
+      const { options, busy, live } = this.state;
       this.state = { ...this.state, ...chosen, step: 0, awaySince: undefined, atStop: false, route: options[mode] };
-      if (mode === 'drive' && at !== undefined && from && !busy && !options.drives) {
-        this.state = { ...this.state, from };
-        this.run(this.withDrive(options, from, at));
+      if (mode === 'drive') {
+        // Only Start driving follows a car.
+        this.state = { ...this.state, following: false };
+        if (at !== undefined && from && position) this.start(from, at, live);
+        else if (at !== undefined && from && !busy && !options.drives) this.run(this.withDrive(options, from, at));
       }
-    } else if (this.state) this.state = { ...this.state, ...chosen };
+    } else if (this.state) {
+      const { busy, live } = this.state;
+      this.state = { ...this.state, ...chosen };
+      if (mode === 'drive' && at !== undefined && from && busy && this.again) this.start(from, at, live);
+    }
     await this.prefs.setString(key, mode);
   }
 
@@ -199,7 +212,7 @@ export class Directions extends Store<Session | null> {
     const away = riding ? nearest > rideOffMetres : replan(last, fix, whole).offRoute;
     const awaySince = away ? (s.awaySince ?? fix.at) : undefined;
     if (!s.busy && away && (!riding || fix.at - awaySince! >= rideOffMs)) {
-      this.start({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon) }, fix.at, true, fix);
+      this.start(locationStart(fix), fix.at, true, fix);
       return;
     }
     this.state = { ...s, position: fix, step, awaySince, atStop, rough: false };
@@ -230,6 +243,7 @@ export class Directions extends Store<Session | null> {
 
   private run(work: Generator<Options | Promise<unknown> | undefined, Options>, reroute?: Fix) {
     this.stop();
+    this.again = reroute !== undefined;
     const { turn } = this;
     this.state = { ...this.state!, busy: true, driveFailed: false };
     const run = () => {

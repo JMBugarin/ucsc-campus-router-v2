@@ -1,9 +1,10 @@
-import { screen } from 'expo-router/testing-library';
+import { act, screen } from 'expo-router/testing-library';
 import { Dimensions, Platform } from 'react-native';
 
 import { nameInset } from '@/components/surfaces';
-import { transitDirectionsUri, walkingDirectionsUri, walkTarget } from '@/features/directions/directions';
+import { walkTarget } from '@/features/directions/directions';
 import { Meeting } from '@/features/schedule/meeting';
+import { placeFor } from '@/features/search/place';
 import { doubleTap, goToTab, openApp, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon, testCampus, testHousing } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
@@ -24,6 +25,9 @@ const everyDay = ({ course = 'XYZ 10', start = '14:40', end = '15:45', location 
 const onPlatform = (os: 'ios' | 'android') => jest.replaceProperty(Platform, 'OS', os);
 
 const mapTabShowing = () => expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();
+
+/** 3:45 PM on October [day]. */
+const classEnd = (day: number) => utcMs(2026, 10, day, 22, 45);
 
 const kresge = () => {
   const target = walkTarget(testCampus, 'Kresge Acad 3201');
@@ -53,79 +57,63 @@ describe('Today', () => {
     expect(screen.getAllByText('Next')).toHaveLength(1);
   });
 
-  it('offers the walk home after the last class once a home is saved', async () => {
+  it('offers the way home after the last class once a home is saved', async () => {
     onPlatform('android');
     const rig = new TestRig({ stored: [meeting()], now: mondayNoon, prefs: { home_place: 'crown-college-galileo-house' } });
-    await openApp(rig);
+    const services = await openApp(rig);
     expect(screen.getByText('Head home after XYZ 10 Lecture')).toBeOnTheScreen();
     expect(screen.getByText('Galileo House · Crown College')).toBeOnTheScreen();
 
-    await tapText('Walk home');
-    const home = testHousing.byId('crown-college-galileo-house');
-    if (home === null) throw new Error('no Galileo House in the test housing');
-    expect(rig.urls.opened).toHaveLength(1);
-    expect([...new URL(rig.urls.opened[0]!).searchParams.values()]).toContain(`${home.point.lat},${home.point.lon}`);
-
-    await tapLabel('Bus home');
-    expect(rig.urls.opened.at(-1)).toBe(transitDirectionsUri({ label: home.name, point: home.point }, true));
+    await tapText('Directions home');
+    mapTabShowing();
+    const home = testHousing.byId('crown-college-galileo-house')!;
+    expect(services.directions.state?.to).toEqual({ label: home.name, point: home.point });
   });
 
-  it('Walk there opens walking directions in Apple Maps on an iPhone', async () => {
-    onPlatform('ios');
+  it('Directions opens the ways to the room on the map, not another app', async () => {
     const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
-    await openApp(rig);
-    await tapText('Walk there');
-    expect(rig.urls.opened).toEqual([walkingDirectionsUri(kresge(), false)]);
-    const url = new URL(rig.urls.opened[0]!);
-    expect(url.host).toBe('maps.apple.com');
-    expect(url.searchParams.get('dirflg')).toBe('w');
+    const services = await openApp(rig);
+    await tapText('Directions');
+    mapTabShowing();
+    expect(services.directions.state?.to).toEqual({ ...kresge(), until: classEnd(12) });
+    expect(rig.urls.opened).toEqual([]);
   });
 
-  it('and in Google Maps on Android', async () => {
-    onPlatform('android');
-    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
-    await openApp(rig);
-    await tapText('Walk there');
-    expect(rig.urls.opened).toHaveLength(1);
-    const url = new URL(rig.urls.opened[0]!);
-    expect(url.host).toBe('www.google.com');
-    expect(url.searchParams.get('travelmode')).toBe('walking');
+  it('the room of a class shows on the map while directions are still open', async () => {
+    const services = await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }));
+    await tapText('Directions');
+    await goToTab('Schedule');
+    await tapLabel('Show XYZ 10 Lecture on the map');
+    mapTabShowing();
+    expect(services.directions.state).toBeNull();
+    expect(screen.getByRole('header', { name: 'Kresge College Academic Building 3201' })).toBeOnTheScreen();
+    await tapText('Directions');
+    expect(services.directions.state?.to).toEqual({ ...kresge(), until: classEnd(12) });
+    await act(async () => {
+      services.directions.close();
+      services.focusedPlace.focus(placeFor(testCampus, 'Kresge Acad 3201')!);
+    });
+    await tapText('Directions');
+    expect(services.directions.state!.to.until).toBeUndefined();
   });
 
-  it('Bus opens bus directions instead, for anyone who would rather ride', async () => {
-    onPlatform('ios');
-    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
-    await openApp(rig);
-    await tapText('Bus');
-    expect(rig.urls.opened).toEqual([transitDirectionsUri(kresge(), false)]);
-  });
-
-  it('when the maps app cannot be opened it says so', async () => {
-    const rig = new TestRig({ stored: [meeting()], now: mondayNoon });
-    rig.urls.succeeds = false;
-    await openApp(rig);
-    await tapText('Walk there');
-    expect(screen.getByText("Couldn't open your maps app.")).toBeOnTheScreen();
-  });
-
-  it('the class that is on now, and one later in the week, have a small button for the way and the bus in their menu', async () => {
-    onPlatform('ios');
-    const rig = new TestRig({ stored: [everyDay()], now: utcMs(2026, 10, 12, 22) });
-    await openApp(rig);
+  it('the class that is on now, and one later in the week, have a small button for the way', async () => {
+    const services = await openApp(new TestRig({ stored: [everyDay()], now: utcMs(2026, 10, 12, 22) }));
     expect(screen.getByText('Now')).toBeOnTheScreen();
-    expect(screen.queryByText('Walk there')).toBeNull();
-    await tapLabel('Walk to XYZ 10 Lecture');
-    await tapLabel('More for XYZ 10 Lecture');
-    await tapText('Bus there');
+    expect(screen.queryByText('Directions')).toBeNull();
+    await tapLabel('Directions to XYZ 10 Lecture');
+    mapTabShowing();
+    expect(services.directions.state?.to).toEqual({ ...kresge(), until: classEnd(12) });
+    await goToTab('Schedule');
     await tapLabel('Next day');
-    await tapLabel('Walk to XYZ 10 Lecture');
-    const walk = walkingDirectionsUri(kresge(), false);
-    expect(rig.urls.opened).toEqual([walk, transitDirectionsUri(kresge(), false), walk]);
+    await tapLabel('Directions to XYZ 10 Lecture');
+    mapTabShowing();
+    expect(services.directions.state?.to).toEqual({ ...kresge(), until: classEnd(13) });
   });
 
   it('a class that is over has no way to it, but its room still opens on the map', async () => {
     await openApp(new TestRig({ stored: [meeting({ start: '08:00', end: '09:00' })], now: mondayNoon }));
-    expect(screen.queryByLabelText('Walk to XYZ 10 Lecture')).toBeNull();
+    expect(screen.queryByLabelText('Directions to XYZ 10 Lecture')).toBeNull();
     await tapLabel('Show XYZ 10 Lecture on the map');
     mapTabShowing();
   });
@@ -146,7 +134,7 @@ describe('Today', () => {
   it('an online class has nothing to walk to', async () => {
     await openApp(new TestRig({ stored: [meeting({ location: 'Online' })], now: mondayNoon }));
     expect(screen.getByText('XYZ 10 Lecture')).toBeOnTheScreen();
-    expect(screen.queryByText('Walk there')).toBeNull();
+    expect(screen.queryByText('Directions')).toBeNull();
     expect(screen.queryByLabelText('Show XYZ 10 Lecture on the map')).toBeNull();
   });
 
@@ -154,7 +142,7 @@ describe('Today', () => {
     const rig = new TestRig({ stored: [meeting({ location: 'Mystery Hall 9' })], now: mondayNoon });
     const services = await openApp(rig);
     expect(screen.getByText("We can't find this room on the campus map.")).toBeOnTheScreen();
-    expect(screen.queryByText('Walk there')).toBeNull();
+    expect(screen.queryByText('Directions')).toBeNull();
 
     await tapText('Search the map');
     mapTabShowing();
@@ -173,12 +161,12 @@ describe('Today', () => {
   it('the day picker shows another day and goes back to today', async () => {
     await openApp(new TestRig({ stored: [everyDay()], now: mondayNoon }));
     expect(screen.getAllByLabelText('Today, Mon, Oct 12')).toHaveLength(1);
-    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    expect(screen.getByText('Directions')).toBeOnTheScreen();
 
     await tapLabel('Next day');
     expect(screen.queryByLabelText(/Today, /)).toBeNull();
     expect(screen.getByRole('button', { name: 'Tue, Oct 13' })).toBeOnTheScreen();
-    expect(screen.queryByText('Walk there')).toBeNull();
+    expect(screen.queryByText('Directions')).toBeNull();
     expect(screen.getByText('1 class, 2:40 PM to 3:45 PM.')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Tue, Oct 13' })).toBeOnTheScreen();
 
@@ -213,7 +201,7 @@ describe('Today', () => {
     for (const [width, scale, beside, row] of [[402, 1, true, true], [360, 1, true, true], [320, 1, false, true], [402, 3, false, false]] as const) {
       size(width, scale);
       await openApp(new TestRig({ stored: [everyDay()], now: utcMs(2026, 10, 12, 22) }));
-      expect([width, scale, has('Walk to XYZ 10 Lecture')]).toEqual([width, scale, beside]);
+      expect([width, scale, has('Directions to XYZ 10 Lecture')]).toEqual([width, scale, beside]);
       if (row) expect(time()).toHaveStyle({ flexDirection: 'row' });
       else expect(time()).not.toHaveStyle({ flexDirection: 'row' });
       await screen.unmount();

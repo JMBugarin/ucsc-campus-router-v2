@@ -23,6 +23,8 @@ export type Place = {
   readonly subtitle: string | null;
   /** METRO's ids for a bus stop, which shows its next buses. Like a dorm, it is walked to as a whole. */
   readonly stops?: readonly string[];
+  /** When the class ends that this room was opened from, for how long a car stays. */
+  readonly until?: number;
 };
 
 export function place(p: Pick<Place, 'buildingId' | 'buildingName' | 'label' | 'query'> & Partial<Place>): Place {

@@ -50,12 +50,13 @@ for (const [name, size] of Object.entries(phones)) {
     describe(`${name} at text size ${scale}x`, () => {
       beforeEach(() => phone(size, scale));
 
-      it('Today with its classes, a class on the map, and Walk there failing', async () => {
+      it('Today with its classes, a class on the map, and its directions', async () => {
         const r = rig();
         await openApp(r);
-        r.urls.succeeds = false;
-        await tapText('Walk there');
-        expect(screen.getByText("Couldn't open your maps app.")).toBeOnTheScreen();
+        await tapText('Directions');
+        expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();
+        expect(screen.getByRole('header', { name: 'Directions' })).toBeOnTheScreen();
+        await tapText('Schedule');
         await tapLabel('Show XYZ 10 Lecture on the map');
         expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();
       });
@@ -127,7 +128,6 @@ describe('Today for a screen reader', () => {
     await openApp(rig());
     expect(screen.getAllByText('Next')).toHaveLength(1);
     expect(screen.getByLabelText('Show XYZ 10 Lecture on the map')).toBeOnTheScreen();
-    expect(screen.getAllByLabelText(/Walk there/).length).toBeGreaterThan(0);
-    expect(screen.getAllByLabelText('Bus there').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Directions' })).toBeOnTheScreen();
   });
 });

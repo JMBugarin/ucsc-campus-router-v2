@@ -182,6 +182,77 @@ test('Highway 1 from Watsonville takes longer in the morning rush', async () => 
   expect(await minutes('2027-01-14T08:00:00-08:00')).toBeGreaterThan((await minutes('2027-01-14T12:00:00-08:00')) + 4);
 });
 
+describe('Drive on the way on foot', () => {
+  const walking = async () => {
+    const { d } = directions();
+    d.open(science);
+    d.start(eastside, noon, true);
+    await done();
+    await d.choose('drive', noon);
+    await done();
+    await d.choose('walk', noon);
+    d.follow(true);
+    return d;
+  };
+  const near = ({ route }: NonNullable<Directions['state']>, index: number) => {
+    const [lon, lat] = route!.steps[0]!.line[index]!;
+    return { lat, lon, accuracy: 5, heading: null };
+  };
+
+  test('ends the following, and plans from the last position', async () => {
+    const d = await walking();
+    const old = d.state!.options!.drive;
+    const fix = { ...near(d.state!, 2), at: noon + 60_000 };
+    d.update(fix);
+    expect(d.state).toMatchObject({ following: true, mode: 'walk' });
+    await d.choose('drive', noon + 61_000);
+    expect(d.state).toMatchObject({ following: false, busy: true, from: { label: 'My location', point: { lat: fix.lat, lon: fix.lon } } });
+    await done();
+    expect(d.state).toMatchObject({ following: false, busy: false, mode: 'drive', live: true });
+    expect(d.state!.route).not.toBe(old);
+    expect(d.state!.options!.drive!.leave).toBe(noon + 61_000);
+    await d.choose('walk', noon + 61_000);
+    expect(d.state!.route!.leave).toBe(noon + 61_000);
+  });
+
+  test('without a position it shows the drive that is there', async () => {
+    const d = await walking();
+    await d.choose('drive', noon);
+    expect(d.state).toMatchObject({ following: false, busy: false, route: d.state!.options!.drive });
+  });
+
+  describe.each(['one position', 'two positions', 'after Stop'])('while replanning with %s', (scenario) => {
+    test.each([{ speed: 5, heading: 90 }, { speed: 4, heading: null }])('uses the start at $speed m/s', async ({ speed, heading }) => {
+      const plan = jest.fn(planDrive);
+      const d = new Directions(new MapPrefs({}), plan);
+      d.open(science);
+      d.start(eastside, noon, true);
+      await done();
+      d.follow(true);
+      const first = { lat: 36.9871, lon: -122.0246, accuracy: 7, heading: 90, speed, at: noon + 1000 };
+      d.update(first);
+      expect(d.state).toMatchObject({ busy: true, following: true });
+      const second = { ...first, lat: 36.9872, accuracy: 6, at: noon + 1900 };
+      if (scenario !== 'one position') {
+        d.update(second);
+        expect(d.state?.position).toEqual(second);
+      }
+      if (scenario === 'after Stop') {
+        d.follow(false);
+        expect(d.state?.position).toBeUndefined();
+      }
+      await d.choose('drive', noon + 2000);
+      await done();
+      const { lat, accuracy } = scenario === 'two positions' ? second : first;
+      expect(plan).toHaveBeenCalledTimes(1);
+      expect(plan.mock.calls[0]![0]).toMatchObject({ from: { lat }, accuracy, heading });
+      expect(d.state).toMatchObject({ following: false, busy: false, mode: 'drive', from: { point: { lat }, speed } });
+      expect(d.state!.route).toBe(d.state!.options!.drive);
+      expect(d.state!.route).toBeDefined();
+    });
+  });
+});
+
 test('a measured jam on Highway 1 makes the drive longer, and an old one does not', async () => {
   const leave = Date.parse('2027-01-14T12:00:00-08:00');
   const minutes = async (age: number | null) => {
