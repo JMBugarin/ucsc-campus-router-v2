@@ -347,7 +347,7 @@ function DirectionsPage({ session }: { session: NonNullable<Directions['state']>
         <TextButton label={'From ' + from.label + ' · Change'} onPress={() => s.directions.open(to)} />
         <SideBySide primary={<OutlinedButton label={mode === 'walk' ? '✓ Walk' : 'Walk'} onPress={session.options?.walk ? () => save(s.directions.choose('walk')) : null} />}
           secondary={<OutlinedButton label={mode === 'bus' ? '✓ Bus' : 'Bus'} onPress={session.options?.bus ? () => save(s.directions.choose('bus')) : null} />} />
-        {!busy && !session.options?.bus && <Text color="labelSecondary">No buses running{session.options?.nextBus
+        {!busy && !session.options?.bus && <Text color="labelSecondary">{session.options?.busSavesNothing ? 'No bus saves walking here' : 'No buses running'}{session.options?.nextBus
           ? ' · Next ' + new Date(session.options.nextBus).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric', minute: '2-digit' })
           : ''}</Text>}
         {route ? <>

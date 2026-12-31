@@ -107,8 +107,13 @@ export function planTrips(net: Network, g: Graph, from: Endpoint, to: Endpoint, 
 
 /** A phone can yield to input between stop searches. */
 export function* tripSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint, when: When, avoidStairs = false, town: Graph | null = null, ride: { walkOnly: number } | null = null, findNext = false): Generator<void, TripOption[]> {
-  const mustRide = !!ride
-  const count = ride ? 6 : 3
+  const options = yield* rideSearch(net, g, from, to, when, avoidStairs, town, !!ride, findNext)
+  return ride ? savingWalks(options, ride.walkOnly, when) : options
+}
+
+/** Every bus trip found, also with `mustRide` the ones that save no walking. `findNext` looks up to a week ahead. */
+export function* rideSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint, when: When, avoidStairs = false, town: Graph | null = null, mustRide = false, findNext = false): Generator<void, TripOption[]> {
+  const count = mustRide ? 6 : 3
   const access = yield* walksToStops(net, g, from, true, avoidStairs, town)
   const egress = yield* walksToStops(net, g, to, false, avoidStairs, town)
   if (!access.secs.size || !egress.secs.size) return []
@@ -138,7 +143,7 @@ export function* tripSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint
   const deadline = when.kind === 'arrive' ? when.by : Infinity
   const f = net.file
   const moment = (secs: number) => pacificMoment(service, secs)
-  const options = journeys.map((j): TripOption => {
+  return journeys.map((j): TripOption => {
     const parts: (WalkPart | BusPart)[] = []
     for (let i = 0; i < j.legs.length; i++) {
       const l = j.legs[i]
@@ -183,10 +188,13 @@ export function* tripSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint
     const arrive = moment(j.arrives)
     return { leave: moment(j.departs), arrive, late: arrive > deadline, parts, transfers: j.transfers }
   })
-  if (!ride) return options
+}
+
+/** The rides with less walking than `walkOnly` seconds, the best three first. */
+export function savingWalks(options: TripOption[], walkOnly: number, when: When): TripOption[] {
   // the same bus caught from a nearer stop is the same trip: keep the one that leaves latest
   const byBus = new Map<string, TripOption>()
-  for (const t of options.filter((o) => walking(o) < ride.walkOnly)) {
+  for (const t of options.filter((o) => walking(o) < walkOnly)) {
     const key = t.parts.flatMap((p) => (p.kind === 'bus' ? [p.tripId] : [])).join('>')
     const prev = byBus.get(key)
     if (!prev || t.leave > prev.leave) byBus.set(key, t)

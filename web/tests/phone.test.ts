@@ -26,3 +26,17 @@ it.each([[a, b], [b, a]])('matches web times from $name', (from, to) => {
   expect(result.value.bus?.leave).toEqual(trip?.leave)
   expect(result.value.bus?.arrive).toEqual(trip?.arrive)
 })
+
+it('tells a useless bus from no bus', () => {
+  const plan = (time: string) => {
+    const work = phone(a, { ...b, lat: 36.9908, lon: -122.0641 }, Date.parse(wednesdayAt(time)))
+    let result = work.next()
+    while (!result.done) result = work.next()
+    return result.value
+  }
+  const noon = plan('12:00')
+  expect([noon.bus, noon.busSavesNothing, noon.nextBus]).toEqual([undefined, true, undefined])
+  const night = plan('03:00')
+  expect([night.bus, night.busSavesNothing]).toEqual([undefined, undefined])
+  expect(night.nextBus).toBeGreaterThan(Date.parse(wednesdayAt('05:00')))
+})

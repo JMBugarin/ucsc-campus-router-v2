@@ -1,7 +1,7 @@
 import { buildGraph, haversine, type Graph } from './graph'
 import { formatDistance, formatDuration, planRoute, type Plan } from './plan'
 import { prepareNetwork, type MetroFile, type Network } from '../transit/raptor'
-import { tripSearch } from '../transit/trip'
+import { rideSearch, savingWalks, type TripOption, type When } from '../transit/trip'
 import type { GraphFile } from '../data/types'
 import type { Planner, Point, Step } from './itinerary'
 
@@ -51,17 +51,21 @@ export function createPlanner(files: { campus: () => GraphFile; town: () => Grap
     yield
     town ??= buildGraph(files.town())
     yield
-    const work = tripSearch(metro, campus, from, to, { kind: 'leave', at }, false, town, 'error' in path ? null : { walkOnly: path.seconds }, true)
+    const when: When = { kind: 'leave', at }
+    const work = rideSearch(metro, campus, from, to, when, false, town, !!walk, true)
     let next = work.next()
     while (!next.done) {
       yield
       next = work.next()
     }
-    const trip = next.value[0]
-    if (!trip) return { walk }
-    const boarding = trip.parts.find(p => p.kind === 'bus')
+    const soon = (t: TripOption) => t.leave - at <= 90 * 60_000
+    const trip = ('error' in path ? next.value : savingWalks(next.value, path.seconds, when))[0]
+    if (!trip && next.value.some(soon)) return { walk, busSavesNothing: true }
+    const first = trip ?? next.value[0]
+    if (!first) return { walk }
+    const boarding = first.parts.find(p => p.kind === 'bus')
     if (!boarding) return { walk }
-    if (trip.leave - at > 90 * 60_000) return { walk, nextBus: boarding.departs }
+    if (!trip || !soon(trip)) return { walk, nextBus: boarding.departs }
     const ride = trip.parts.flatMap((p): Step[] => {
       if (p.kind === 'walk') return p.plan ? steps(p.plan, p.toName) : [{
         text: 'Walk to ' + p.toName + ' · about ' + formatDuration(p.seconds), line: [flip(p.from), flip(p.to)]
