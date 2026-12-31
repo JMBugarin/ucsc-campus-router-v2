@@ -168,6 +168,10 @@ export function SettingsScreen() {
         The map downloads its tiles and label fonts from OpenFreeMap (tiles.openfreemap.org) and its hill shading from Terrain
         Tiles on Amazon (s3.amazonaws.com). Both see the area you look at and your network address.
       </Line>
+      <Line>
+        A drive uses the measured speeds on Highway 1 and part of Highway 17 from Caltrans (pems.dot.ca.gov). It sees your
+        network address, never where you go.
+      </Line>
       {buses ? (
         <Line>
           Bus times come from the Classmap bus service. It sees which stop you open and your network address, never your schedule or

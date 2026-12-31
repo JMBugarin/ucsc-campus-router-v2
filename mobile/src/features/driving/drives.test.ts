@@ -3,8 +3,10 @@ import { lots } from '@/features/parking/parking-lots';
 import { GeoPoint } from '@/lib/campus/geo';
 import { MapPrefs } from '@/lib/storage/prefs';
 
+import traffic from '../../../../web/public/data/traffic.json';
 import { canPark, parkingAt } from '../../../../web/src/data/parking';
 import { drivesWith, finish } from './drives';
+import { LiveTraffic } from './live-traffic';
 import { roadFile } from './road-files';
 
 jest.mock('./road-files', () => jest.requireActual<typeof import('@/test/roads')>('@/test/roads').roadFiles());
@@ -166,4 +168,34 @@ test('the walk from the car keeps the saved Drive', async () => {
   expect(d.state).toMatchObject({ mode: 'walk', following: true, live: true, busy: false, from: { label: 'Your car' } });
   expect(d.state?.route).toBe(d.state?.options?.walk);
   expect(prefs.getString('directions_mode')).toBe('drive');
+});
+
+test('Highway 1 from Watsonville takes longer in the morning rush', async () => {
+  const minutes = async (leave: string) => {
+    const { d } = directions('drive');
+    d.open(science);
+    d.start(at('Watsonville', 36.9102, -121.7569), Date.parse(leave));
+    await done();
+    const { leave: from, parked } = d.state!.options!.drive!;
+    return (parked - from) / 60_000;
+  };
+  expect(await minutes('2027-01-14T08:00:00-08:00')).toBeGreaterThan((await minutes('2027-01-14T12:00:00-08:00')) + 4);
+});
+
+test('a measured jam on Highway 1 makes the drive longer, and an old one does not', async () => {
+  const leave = Date.parse('2027-01-14T12:00:00-08:00');
+  const minutes = async (age: number | null) => {
+    const time = new Date(leave - (age ?? 0) * 60_000).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour12: false });
+    const rows = traffic.stations.map((s) => `${s.id},100,.1,8,50,0,8,,0,100,100`);
+    const request = jest.fn(() => Promise.resolve({ ok: age !== null, text: () => Promise.resolve([`01/14/2027 ${time}`, ...rows].join('\n')) } as Response));
+    const d = new Directions(new MapPrefs({ directions_mode: 'drive' }), drivesWith({ lots: () => lots, parkingAt, canPark }, () => null, new LiveTraffic(request, () => leave)));
+    d.open(science);
+    d.start(at('Watsonville', 36.9102, -121.7569), leave);
+    await done();
+    const { leave: from, parked } = d.state!.options!.drive!;
+    return (parked - from) / 60_000;
+  };
+  const usual = await minutes(null);
+  expect(await minutes(15)).toBeGreaterThan(usual + 10);
+  expect(await minutes(50)).toBe(usual);
 });

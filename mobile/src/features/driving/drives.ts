@@ -1,15 +1,20 @@
 import type { DrivePlan, DrivePlanner, DriveRequest, ParkingSource } from '../../../../web/src/routing/drive-types';
+import type { LiveTraffic } from './live-traffic';
 import { roadFile, roadIndex } from './road-files';
 
 export type PlanDrive = (request: Omit<DriveRequest, 'permit'>) => Generator<Promise<unknown> | undefined, DrivePlan>;
 
 /** Plans drives with this person's [permit]. The roads load with the first one, and a new plan ends the one before. */
-export function drivesWith(parking: ParkingSource, permit: () => string | null): PlanDrive {
+export function drivesWith(parking: ParkingSource, permit: () => string | null, live?: LiveTraffic | null): PlanDrive {
   let planner: DrivePlanner | undefined;
+  let speed: (road: unknown, at: Date) => number;
   let latest = 0;
   return function* (request) {
     const mine = ++latest;
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- the router uses the web project’s compiler settings
+    const wait = live?.refresh();
+    if (wait) yield wait;
+    if (mine !== latest) throw new Error('A new plan began');
+    /* eslint-disable @typescript-eslint/no-require-imports -- the router uses the web project’s compiler settings */
     planner ??= require('../../../../web/src/routing/drive').createDrivePlanner(
       {
         index: roadIndex,
@@ -18,7 +23,10 @@ export function drivesWith(parking: ParkingSource, permit: () => string | null):
         town: () => require('../../../../web/public/data/town.json'),
       },
       parking,
+      (road: unknown, at: Date) => speed(road, at),
     ) as DrivePlanner;
+    speed = require('../../../../web/src/routing/traffic').speedFactorFrom(require('../../../../web/public/data/traffic.json'), live?.now());
+    /* eslint-enable @typescript-eslint/no-require-imports */
     const work = planner({ ...request, permit: permit() });
     for (;;) {
       // Both would write on the same roads.
