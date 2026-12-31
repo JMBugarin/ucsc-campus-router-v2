@@ -313,6 +313,68 @@ describe('campus map', () => {
     });
   });
 
+  describe('the position on a route', () => {
+    const half = { top: 60, bottom: 400 };
+    const route = { leave: 0, arrive: 60_000, steps: [{ text: '', line: [[-122.06, 36.99], [-122.055, 37]] as [number, number][] }] };
+    const at = (lat: number) => ({ route, cover: half, position: { lat, lon: -122.058 } });
+    const follow = () => screen.queryByLabelText('Follow my location');
+
+    it('stays in the free part of the map', async () => {
+      const update = await open({ route, cover: half });
+      cameraCalls.length = 0;
+      await update(at(36.991));
+      await update(at(36.992));
+      expect(cameraCalls).toMatchObject([36.991, 36.992].map((lat) => (
+        { method: 'easeTo', options: { center: [-122.058, lat], zoom: 17.2, padding: { ...half, left: 0, right: 0 } } }
+      )));
+      await update({ ...at(36.992), cover: { top: 60, bottom: 150 } });
+      expect(cameraCalls.at(-1)).toMatchObject({ options: { center: [-122.058, 36.992], padding: { bottom: 150 } } });
+    });
+
+    it('is left alone after a drag, until the student taps the button', async () => {
+      const update = await open(at(36.991));
+      expect(follow()).toBeNull();
+      cameraCalls.length = 0;
+      await moveMap();
+      await update(at(36.992));
+      await update({ ...at(36.992), route: { ...route, steps: [{ text: '', line: [[-122.06, 36.98], [-122.05, 37]] }] } });
+      await update({ ...at(36.992), cover: { top: 60, bottom: 150 } });
+      expect(cameraCalls).toEqual([]);
+      await fireEvent.press(follow()!);
+      await settle(0);
+      expect(cameraCalls).toMatchObject([{ method: 'easeTo', options: { center: [-122.058, 36.992] } }]);
+      expect(follow()).toBeNull();
+      await update(at(36.993));
+      expect(cameraCalls).toHaveLength(2);
+    });
+
+    it('keeps the zoom that the student chose', async () => {
+      const update = await open(at(36.991));
+      await fireEvent.press(screen.getByLabelText('Zoom out'));
+      await settle(300);
+      await update(at(36.992));
+      expect(cameraCalls.at(-1)!.options).toMatchObject({ center: [-122.058, 36.992], zoom: 16.2 });
+    });
+
+    it('jumps with Reduce Motion', async () => {
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+      const update = await open({ route, cover: half });
+      cameraCalls.length = 0;
+      await update(at(36.991));
+      expect(cameraCalls.map((c) => c.method)).toEqual(['jumpTo']);
+    });
+
+    it('gives the map back at the end, and follows the next route afresh', async () => {
+      const update = await open(at(36.991));
+      await moveMap();
+      await update({ route, cover: half });
+      expect(follow()).toBeNull();
+      cameraCalls.length = 0;
+      await update(at(36.991));
+      expect(cameraCalls).toHaveLength(1);
+    });
+  });
+
   describe("the day's classes", () => {
     const pins = [kresge, cowell].map((place) => ({ place, label: place.label, next: false }));
     const half = { top: 60, bottom: 400 };

@@ -162,7 +162,7 @@ export function SettingsScreen() {
           ? 'Your schedule is saved only on this phone. There is no account.'
           : 'Your schedule is saved only on this phone. There is no account and no server.'}
       </Line>
-      <Line>The app never asks for your location. Walk there hands the destination to your maps app, which finds where you are.</Line>
+      <Line>Only “My location” asks for your location. It stays on this phone. Following stops when you leave the map.</Line>
       <Line>When you read a schedule from a picture, the phone reads it and the picture goes nowhere.</Line>
       <Line>
         The map downloads its tiles and label fonts from OpenFreeMap (tiles.openfreemap.org) and its hill shading from Terrain

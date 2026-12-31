@@ -40,6 +40,12 @@ export function shiftDay(c: Clock, n: number): Clock {
   const pad = (x: number) => String(x).padStart(2, '0')
   return { date: `${t.getUTCFullYear()}${pad(t.getUTCMonth() + 1)}${pad(t.getUTCDate())}`, secs: c.secs, dow: (((c.dow + n) % 7) + 7) % 7 }
 }
+/** The moment, in epoch ms, when campus clocks show `secs` after midnight of `c.date`, which can be past 24 hours. */
+export function pacificMoment(c: Clock, secs: number): number {
+  const standard = Date.UTC(+c.date.slice(0, 4), +c.date.slice(4, 6) - 1, +c.date.slice(6, 8), 8) + secs * 1000
+  const shown = pacificClock(new Date(standard)).secs
+  return shown === Math.floor(((secs % 86400) + 86400) % 86400) ? standard : standard - 3_600_000
+}
 export const previousDay = (c: Clock) => shiftDay(c, -1)
 
 /** Seconds. A longer delay belongs to another day's bus. */

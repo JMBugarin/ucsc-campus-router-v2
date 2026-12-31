@@ -14,9 +14,10 @@ export function useSelectTab(): (tab: Tab) => void {
 
 /** Opens the list of homes on the Map page, to choose one. */
 export function useChooseHome(): () => void {
-  const { focusedPlace, mapSearch } = useServices();
+  const { directions, focusedPlace, mapSearch } = useServices();
   const selectTab = useSelectTab();
   return () => {
+    directions.close();
     focusedPlace.clear();
     mapSearch.pick('housing');
     selectTab('map');

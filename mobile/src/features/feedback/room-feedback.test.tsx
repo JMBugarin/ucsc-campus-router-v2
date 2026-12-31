@@ -144,7 +144,7 @@ describe('feedback on a room', () => {
     ] as const) {
       await search(query);
       await tapText(name);
-      expect(screen.getByText('Walk there')).toBeOnTheScreen();
+      expect(screen.getByText('Directions')).toBeOnTheScreen();
       expect(screen.queryByText(question)).toBeNull();
     }
     await screen.unmount();

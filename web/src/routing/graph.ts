@@ -90,11 +90,34 @@ export interface EdgeSnap {
   dist: number
 }
 
+const bounds = new WeakMap<Graph, Float64Array>()
+
+function edgeBounds(g: Graph) {
+  const box = new Float64Array(g.pairs.length * 4)
+  g.pairs.forEach(([a, b], i) => {
+    const k = i * 4
+    box[k] = box[k + 1] = g.lat[a]
+    box[k + 2] = box[k + 3] = g.lon[a]
+    for (const [lat, lon] of edgePoints(g, a, b)) {
+      box[k] = Math.min(box[k], lat)
+      box[k + 1] = Math.max(box[k + 1], lat)
+      box[k + 2] = Math.min(box[k + 2], lon)
+      box[k + 3] = Math.max(box[k + 3], lon)
+    }
+  })
+  bounds.set(g, box)
+  return box
+}
+
 export function nearestOnEdges(g: Graph, lat: number, lon: number): EdgeSnap | null {
   const kx = Math.cos(rad(lat)) * 111320
   const ky = 110540
   let best: EdgeSnap | null = null
-  for (const [a, b] of g.pairs) {
+  const box = bounds.get(g) ?? edgeBounds(g)
+  for (let k = 0; k < box.length; k += 4) {
+    if (best && ((box[k] - lat) * ky > best.dist || (lat - box[k + 1]) * ky > best.dist ||
+      (box[k + 2] - lon) * kx > best.dist || (lon - box[k + 3]) * kx > best.dist)) continue
+    const [a, b] = g.pairs[k / 4]
     const pts = edgePoints(g, a, b)
     let total = 0
     const seg: number[] = []
@@ -241,10 +264,14 @@ class MinHeap {
   }
 }
 
+/** The town network has no heights. */
+export const elevationChange = (g: Graph, a: number, b: number) =>
+  a < g.ele.length && b < g.ele.length ? g.ele[b] - g.ele[a] : 0
+
 export function edgeSeconds(g: Graph, from: number, e: number): number {
   const to = g.to[e]
   const run = g.len[e]
-  const rise = g.ele[to] - g.ele[from]
+  const rise = elevationChange(g, from, to)
   return run / walkSpeed(run > 0 ? rise / run : 0, g.kind[e] === 1)
 }
 
@@ -290,7 +317,7 @@ export function describePath(g: Graph, nodes: number[], edges: number[], seconds
     const b = nodes[i + 1]
     const sec = edgeSeconds(g, a, e)
     meters += g.len[e]
-    const d = g.ele[b] - g.ele[a]
+    const d = elevationChange(g, a, b)
     if (d > 0) gain += d
     else loss -= d
     const k = g.kind[e] as EdgeKind
@@ -347,7 +374,7 @@ export function route(g: Graph, from: number, to: number, opt: RouteOptions = {}
     const b = nodes[i + 1]
     const sec = edgeSeconds(g, a, e)
     meters += g.len[e]
-    const d = g.ele[b] - g.ele[a]
+    const d = elevationChange(g, a, b)
     if (d > 0) gain += d
     else loss -= d
     const k = g.kind[e] as EdgeKind

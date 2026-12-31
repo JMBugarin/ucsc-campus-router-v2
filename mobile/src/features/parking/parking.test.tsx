@@ -46,7 +46,7 @@ it('tells how to pay, opens AMP Park, and gives the ways there', async () => {
   expect(screen.getByText(/^UCSC's rules, read \w{3} \d+, 20\d\d\. The sign at the lot decides\.$/)).toBeOnTheScreen();
   expect(screen.getByText('Enforced')).toBeOnTheScreen();
   expect(screen.getByText('UCSC Transportation and Parking Services')).toBeOnTheScreen();
-  expect(screen.getByText('Walk there')).toBeOnTheScreen();
+  expect(screen.getByText('Directions')).toBeOnTheScreen();
   await tapText('Open AMP Park');
   jest.replaceProperty(Platform, 'OS', 'android');
   await tapText('Open AMP Park');

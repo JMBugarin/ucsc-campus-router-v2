@@ -1,5 +1,5 @@
 import type { Place } from '../data/types'
-import { cutEdge, describePath, edgeIndex, edgeSeconds, haversine, nearestOnEdges, searchFrom, type EdgeKind, type EdgeSnap, type Graph, type RouteResult } from './graph'
+import { cutEdge, describePath, edgeIndex, edgeSeconds, elevationChange, haversine, nearestOnEdges, searchFrom, type EdgeKind, type EdgeSnap, type Graph, type RouteResult } from './graph'
 import { lineMetres, pointAlong, smoothLine } from './smooth'
 
 export const MAX_SNAP_M = 150
@@ -129,7 +129,7 @@ function assemble(
   let extraGain = 0
   let extraLoss = 0
   const climb = (from: number, to: number, fraction: number) => {
-    const rise = (g.ele[to] - g.ele[from]) * fraction
+    const rise = elevationChange(g, from, to) * fraction
     if (rise > 0) extraGain += rise
     else extraLoss -= rise
   }

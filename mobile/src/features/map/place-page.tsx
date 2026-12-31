@@ -2,13 +2,12 @@ import { usePathname } from 'expo-router';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
-import { IconButton, OutlinedButton } from '@/components/buttons';
+import { FilledButton, IconButton, OutlinedButton } from '@/components/buttons';
 import { Icon } from '@/components/icon';
 import { usePanel } from '@/components/panel';
 import { Card, SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { walkTarget, type WalkTarget } from '@/features/directions/directions';
-import { GoButtons } from '@/features/directions/go-buttons';
 import { roomPlaceId } from '@/features/feedback/easy-rooms';
 import { RoomFeedback } from '@/features/feedback/room-feedback';
 import { tabPaths } from '@/features/navigation/tabs';
@@ -48,12 +47,12 @@ export function checkedText(g: RoomGuide): string {
   return g.source === 'student-tip' ? `From a student tip, checked ${when}.` : `Checked on foot ${when}.`;
 }
 
-/** Where the room is from the door Walk there ends at. */
+/** Where the room is from the door where directions end. */
 export function fromDoor(door: GeoPoint, room: GeoPoint): string {
   const m = door.metresTo(room);
-  if (m < 6) return 'Walk there ends at the door nearest the room.';
+  if (m < 6) return 'Directions end at the door nearest the room.';
   const about = Math.max(5, dartRound(m / 5) * 5);
-  return `Walk there ends at the door nearest the room; the room is about ${about} m ${door.compassTo(room)} of it.`;
+  return `Directions end at the door nearest the room; the room is about ${about} m ${door.compassTo(room)} of it.`;
 }
 
 const sources: Record<string, string> = {
@@ -110,7 +109,7 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
           </Text>
         </View>
       </View>
-      {target !== null ? <GoButtons target={target} home={isHome} walkOnly={place.stops !== undefined} /> : null}
+      {target !== null ? <FilledButton label="Directions" icon="route" onPress={() => s.directions.open(target)} /> : null}
       <ParkingCard id={place.buildingId} />
       {place.isHousing ? (
         <OutlinedButton

@@ -2,8 +2,8 @@ import type { Graph } from '../routing/graph'
 import { haversine, nearestOnEdges } from '../routing/graph'
 import { MAX_SNAP_M, planRoute, routeGeoJSON, walkSeconds, type Endpoint, type Plan, type RouteFeature } from '../routing/plan'
 import { smoothLine } from '../routing/smooth'
-import { arriveBy, leaveAt, stopsNear, DETOUR, WALK_SPEED, type Day, type Journey, type Network } from './raptor'
-import { pacificClock } from './schedule'
+import { arriveBy, leaveAt, leaving, stopsNear, DETOUR, WALK_SPEED, type Day, type Journey, type Network } from './raptor'
+import { pacificClock, pacificMoment, shiftDay } from './schedule'
 
 /** `now` keeps arrive-by from offering buses that have already left. */
 export type When = { kind: 'leave'; at: number } | { kind: 'arrive'; by: number; now: number }
@@ -63,7 +63,7 @@ const onCampus = (g: Graph, lat: number, lon: number) => (nearestOnEdges(g, lat,
 const stopEndpoint = (net: Network, i: number): Endpoint => ({ id: `metro-${net.file.stops[i][0]}`, name: net.file.stops[i][1], lat: net.file.stops[i][2], lon: net.file.stops[i][3] })
 
 /** Seconds to walk between a place and each nearby stop: on the campus paths or town streets where mapped, else estimated. */
-function walksToStops(net: Network, g: Graph, place: Endpoint, outbound: boolean, avoidStairs: boolean, town: Graph | null) {
+function* walksToStops(net: Network, g: Graph, place: Endpoint, outbound: boolean, avoidStairs: boolean, town: Graph | null) {
   const campus = onCampus(g, place.lat, place.lon)
   const near = stopsNear(net, place.lat, place.lon, campus ? 900 : 1200, campus ? 8 : 12)
   const secs = new Map<number, number>()
@@ -75,6 +75,7 @@ function walksToStops(net: Network, g: Graph, place: Endpoint, outbound: boolean
     return { secs, plans, campus, town: Number.isFinite(Math.min(...times)) }
   }
   for (const [s, est] of near) {
+    yield
     if (!campus || !onCampus(g, net.file.stops[s][2], net.file.stops[s][3])) {
       secs.set(s, est)
       continue
@@ -98,26 +99,65 @@ const walking = (t: TripOption) => t.parts.reduce((s, p) => s + (p.kind === 'wal
  * people who would rather ride, as long as it saves some walking: never a ride away from the destination.
  */
 export function planTrips(net: Network, g: Graph, from: Endpoint, to: Endpoint, when: When, avoidStairs = false, town: Graph | null = null, ride: { walkOnly: number } | null = null): TripOption[] {
-  const mustRide = !!ride
-  const count = ride ? 6 : 3
-  const access = walksToStops(net, g, from, true, avoidStairs, town)
-  const egress = walksToStops(net, g, to, false, avoidStairs, town)
+  const work = tripSearch(net, g, from, to, when, avoidStairs, town, ride)
+  let result = work.next()
+  while (!result.done) result = work.next()
+  return result.value
+}
+
+/** A phone can yield to input between stop searches. */
+export function* tripSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint, when: When, avoidStairs = false, town: Graph | null = null, ride: { walkOnly: number } | null = null, findNext = false): Generator<void, TripOption[]> {
+  const options = yield* rideSearch(net, g, from, to, when, avoidStairs, town, ride?.walkOnly, findNext)
+  return ride ? savingWalks(options, ride.walkOnly, when) : options
+}
+
+/** For how long after the start a bus still counts as running now. */
+export const SOON_MS = 90 * 60_000
+
+/**
+ * Every bus trip found, also those that save no walking. With `walkOnly` (seconds) a ride is offered though walking is
+ * quicker. `findNext` looks up to a week ahead, and for a ride that saves walking through all of the first 90 minutes.
+ */
+export function* rideSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint, when: When, avoidStairs = false, town: Graph | null = null, walkOnly?: number, findNext = false): Generator<void, TripOption[]> {
+  const mustRide = walkOnly !== undefined
+  const count = mustRide ? 6 : 3
+  const access = yield* walksToStops(net, g, from, true, avoidStairs, town)
+  const egress = yield* walksToStops(net, g, to, false, avoidStairs, town)
   if (!access.secs.size || !egress.secs.size) return []
   const at = when.kind === 'leave' ? when.at : when.by
   const clock = pacificClock(new Date(at))
   const day: Day = { date: clock.date, dow: clock.dow }
-  const midnight = at - clock.secs * 1000
+  let service = clock
   let journeys: Journey[]
-  if (when.kind === 'leave') journeys = leaveAt(net, day, clock.secs, access.secs, egress.secs, count, mustRide)
-  else {
-    const nowSecs = Math.floor((when.now - midnight) / 1000)
+  const enough = (found: Journey[]) => {
+    if (!mustRide || found.length < count) return false
+    const walks = (j: Journey) => j.legs.reduce((s, l) => s + (l.kind === 'walk' ? l.seconds : 0), 0)
+    const last = found[found.length - 1].legs.find((l) => l.kind === 'bus')!
+    return found.some((j) => walks(j) < walkOnly) || pacificMoment(service, last.departs) > at + SOON_MS
+  }
+  if (when.kind === 'leave') {
+    journeys = []
+    for (let offset = 0; ; offset++) {
+      service = shiftDay(clock, offset)
+      if (offset && service.date > net.file.feed.end) break
+      for (const result of leaving(net, service, offset ? 0 : clock.secs, access.secs, egress.secs, findNext && mustRide ? Infinity : count, mustRide)) {
+        journeys.push(result)
+        yield
+        if (enough(journeys)) break
+      }
+      if (journeys.length || !findNext || offset >= 7) break
+      yield
+    }
+  } else {
+    const nowSecs = clock.secs - Math.ceil((at - when.now) / 1000)
     journeys = arriveBy(net, day, clock.secs, access.secs, egress.secs, count, nowSecs, mustRide)
     // nothing makes it in time any more: the soonest trips from now, which will be late
     if (!journeys.length) journeys = leaveAt(net, day, Math.max(nowSecs, 0), access.secs, egress.secs, count, mustRide)
   }
   const deadline = when.kind === 'arrive' ? when.by : Infinity
   const f = net.file
-  const options = journeys.map((j): TripOption => {
+  const moment = (secs: number) => pacificMoment(service, secs)
+  return journeys.map((j): TripOption => {
     const parts: (WalkPart | BusPart)[] = []
     for (let i = 0; i < j.legs.length; i++) {
       const l = j.legs[i]
@@ -134,8 +174,8 @@ export function planTrips(net: Network, g: Graph, from: Endpoint, to: Endpoint, 
           boardName: f.stops[b][1],
           alightStop: f.stops[a][0],
           alightName: f.stops[a][1],
-          departs: midnight + l.departs * 1000,
-          arrives: midnight + l.arrives * 1000,
+          departs: moment(l.departs),
+          arrives: moment(l.arrives),
           stops: p.s.slice(l.board, l.alight + 1).map((s) => [f.stops[s][2], f.stops[s][3]] as [number, number]),
           line: busLine(net, l.pattern, l.board, l.alight),
         })
@@ -159,13 +199,16 @@ export function planTrips(net: Network, g: Graph, from: Endpoint, to: Endpoint, 
       if (l.seconds < 1 && i > 0 && i < j.legs.length - 1) continue
       parts.push({ kind: 'walk', seconds: l.seconds, approximate: !plan, on, plan, from: fromPt, to: toPt, toName: l.to === null ? to.name : f.stops[l.to][1] })
     }
-    const arrive = midnight + j.arrives * 1000
-    return { leave: midnight + j.departs * 1000, arrive, late: arrive > deadline, parts, transfers: j.transfers }
+    const arrive = moment(j.arrives)
+    return { leave: moment(j.departs), arrive, late: arrive > deadline, parts, transfers: j.transfers }
   })
-  if (!ride) return options
+}
+
+/** The rides with less walking than `walkOnly` seconds, the best three first. */
+export function savingWalks(options: TripOption[], walkOnly: number, when: When): TripOption[] {
   // the same bus caught from a nearer stop is the same trip: keep the one that leaves latest
   const byBus = new Map<string, TripOption>()
-  for (const t of options.filter((o) => walking(o) < ride.walkOnly)) {
+  for (const t of options.filter((o) => walking(o) < walkOnly)) {
     const key = t.parts.flatMap((p) => (p.kind === 'bus' ? [p.tripId] : [])).join('>')
     const prev = byBus.get(key)
     if (!prev || t.leave > prev.leave) byBus.set(key, t)

@@ -16,6 +16,7 @@ import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'rea
 import { Platform, StyleSheet, View, useWindowDimensions, type NativeSyntheticEvent } from 'react-native';
 
 import { useServices } from '@/app-services';
+import { IconButton } from '@/components/buttons';
 import { useParking } from '@/features/parking/parking-lots';
 import type { Place } from '@/features/search/place';
 import { GeoPoint } from '@/lib/campus/geo';
@@ -24,6 +25,7 @@ import { useTheme } from '@/theme/use-theme';
 
 import { CameraMotion, type Category } from '../../../../web/src/design/tokens';
 import { placeFeatures, type Theme } from '../../../../web/src/map/style';
+import type { Route } from '../../../../web/src/routing/itinerary';
 import { campusPlaces, kindOf, placeFromMarker } from './campus-places';
 import { MapControls } from './map-controls';
 import { campusCenter, campusZoom, fitted, layersOf, lngLatOf, mapStyles, parkingClusters, placeZoom, zoomLimits } from './map-style';
@@ -105,6 +107,8 @@ const lotsFrom = 16.5;
  */
 export function CampusMap({
   page,
+  route,
+  position,
   selected,
   classPins,
   category = null,
@@ -116,6 +120,9 @@ export function CampusMap({
 }: {
   /** What is open over the map: the page, and what the student typed or chose there. A tap counts only until it changes. */
   page: string;
+  route?: Route;
+  /** Where the student is on a route. The camera keeps it in view until a finger moves the map. */
+  position?: { lat: number; lon: number };
   selected: Place | null;
   classPins: readonly ClassPin[];
   /** Shows the places of one kind only, at every zoom. */
@@ -148,6 +155,9 @@ export function CampusMap({
   const [style, setStyle] = useState(0);
   const [drawnAgain, setDrawnAgain] = useState(0);
   const [turned, setTurned] = useState(false);
+  const [dragged, setDragged] = useState(false);
+  if (dragged && !position) setDragged(false);
+  const tracked = useRef(false);
   const { top = 0, right = 0, bottom = 0, left = 0 } = cover;
 
   const move = (to: { center: LngLat; zoom?: number; bearing?: number; pitch?: number }, duration: number, clear = 0) => {
@@ -177,7 +187,7 @@ export function CampusMap({
     }, gone);
   };
 
-  const spots = classPins.flatMap(({ place }) => (place.point === null ? [] : [lngLatOf(place.point)]));
+  const spots = route?.steps.flatMap(step => step.line) ?? classPins.flatMap(({ place }) => (place.point === null ? [] : [lngLatOf(place.point)]));
   const pins = spots.join(' ');
   const showPins = () => {
     if (moved.current && pinsShown.current === pins) return;
@@ -191,6 +201,16 @@ export function CampusMap({
   const follow = useEffectEvent(() => {
     const last = lastCover.current;
     lastCover.current = { top, right, bottom, left };
+    if (position) {
+      if (dragged) return;
+      if (!tracked.current) zoom.current = Math.max(zoom.current, placeZoom);
+      tracked.current = true;
+      moved.current = false;
+      pinsShown.current = '';
+      return move({ center: [position.lon, position.lat], zoom: zoom.current }, CameraMotion.ease);
+    }
+    tracked.current = false;
+    if (route && spots.length) return showPins();
     if (selected === null) shown.current = null;
     if (selected !== null || spots.length === 0) pinsShown.current = '';
     if (selected !== null) show(selected, top > last.top || right > last.right || bottom > last.bottom || left > last.left);
@@ -198,7 +218,7 @@ export function CampusMap({
   });
   useEffect(() => {
     if (ready) follow();
-  }, [ready, selected, pins, top, right, bottom, left]);
+  }, [ready, selected, pins, position, dragged, top, right, bottom, left]);
 
   // Android loads the pictures after each style. A marker that it draws at the same moment stays empty until its data change.
   useEffect(() => {
@@ -316,6 +336,7 @@ export function CampusMap({
             if (!nativeEvent.userInteraction) return;
             moved.current = true;
             landsAt.current = 0;
+            if (position) setDragged(true);
             onMove?.();
           }}
           onRegionDidChange={({ nativeEvent: { zoom: at, bearing } }) => {
@@ -325,6 +346,15 @@ export function CampusMap({
           onPress={(e) => void tapped(e)}>
           <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} {...zoomLimits} />
           <Images images={markers} />
+          {route && (
+            <GeoJSONSource id="directions" data={{ type: 'FeatureCollection', features: route.steps.map(step => ({
+              type: 'Feature', geometry: { type: 'LineString', coordinates: step.line }, properties: { color: step.color ?? '' },
+            })) }}>
+              <Layer id="foot" type="line" filter={['==', 'color', '']} layout={{ 'line-cap': 'round' }}
+                paint={{ 'line-width': 5, 'line-dasharray': [0.1, 1.8], 'line-color': theme === 'dark' ? '#88CAFF' : '#125FC0' }} />
+              <Layer id="ride" type="line" filter={['!=', 'color', '']} paint={{ 'line-width': 6, 'line-color': ['get', 'color'] }} />
+            </GeoJSONSource>
+          )}
           {sources.map((source) => (
             <GeoJSONSource
               key={source.id}
@@ -337,9 +367,17 @@ export function CampusMap({
               ))}
             </GeoJSONSource>
           ))}
+          {position && <GeoJSONSource id="position" data={{
+            type: 'Feature', geometry: { type: 'Point', coordinates: [position.lon, position.lat] }, properties: {},
+          }}>
+            <Layer id="position-dot" type="circle" paint={{
+              'circle-radius': 8, 'circle-color': '#1672DE', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 3,
+            }} />
+          </GeoJSONSource>}
         </Map>
       </View>
       <MapControls {...controls} onZoom={zoomBy} onNorth={turned ? () => turnTo({ bearing: 0, pitch: 0 }, CameraMotion.ease) : null}>
+        {dragged ? <IconButton icon="locate" tooltip="Follow my location" onPress={() => setDragged(false)} /> : null}
         {children}
       </MapControls>
     </View>

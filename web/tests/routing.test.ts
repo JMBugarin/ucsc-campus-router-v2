@@ -11,8 +11,8 @@ const P = (id: string) => endpointOf(places.find((p) => p.id === id)!)
 
 describe('walking graph', () => {
   it('loads all nodes and edges', () => {
-    expect(g.n).toBe(1960)
-    expect(g.to.length).toBe(5188)
+    expect(g.n).toBe(3113)
+    expect(g.to.length).toBe(8154)
   })
   it('routes along mapped edges only and never undercuts the straight line', () => {
     const r = route(g, 0, 900)!
@@ -66,5 +66,49 @@ describe('campus routes', () => {
   it('snaps within the graph', () => {
     const n = nearestNode(g, 36.9995, -122.063)
     expect(n.dist).toBeLessThan(150)
+  })
+})
+
+describe('lower campus', () => {
+  it.each(['Main Entrance', 'Coolidge Drive & Hagar Court', 'The Farm stop', 'Village Housing B1', 'Westlake', 'University of California Santa Cruz Arboretum'])('walks from %s to the core', (name) => {
+    const start = endpointOf(places.find(p => p.name === name)!)
+    const path = planRoute(g, start, P('mchenry-library'))
+    if ('error' in path) throw Error(path.error)
+    console.info(name, path.meters, path.connectorMeters)
+    expect(path.connectorMeters).toBeLessThan(150)
+    expect(path.meters).toBeLessThan(4000)
+    expect(path.seconds).toBeGreaterThan(0)
+  })
+
+  it('counts the climb from the main entrance', () => {
+    expect(gf.ele).toHaveLength(gf.lat.length)
+    const [gate, library] = [endpointOf(places.find(p => p.name === 'Main Entrance')!), P('mchenry-library')]
+    const [up, down] = [planRoute(g, gate, library), planRoute(g, library, gate)]
+    if ('error' in up || 'error' in down) throw Error('no path')
+    expect(up.route.gain - up.route.loss).toBeCloseTo(116, 0)
+    expect(up.seconds).toBeGreaterThan(down.seconds + 300)
+  })
+
+  it('preserves 250 distinct core building walks', () => {
+    const n = 1960
+    const core = buildGraph({ ...gf, lat: gf.lat.slice(0, n), lon: gf.lon.slice(0, n), edges: gf.edges.slice(0, 5188 * 4),
+      shapes: { ...gf.shapes!, pairs: gf.shapes!.pairs.slice(0, 1752 * 2) } })
+    const buildings = places.filter(p => p.kind === 'academic').map(endpointOf)
+    let compared = 0
+    let faster = 0
+    for (let gap = 1; compared < 250 && gap < buildings.length; gap++) {
+      for (let i = 0; i < buildings.length && compared < 250; i++) {
+        const a = buildings[i], b = buildings[(i + gap) % buildings.length]
+        const before = planRoute(core, a, b)
+        if ('error' in before) continue
+        const after = planRoute(g, a, b)
+        if ('error' in after) throw Error(after.error)
+        expect(after.seconds, a.name + ' to ' + b.name + ' ' + a.lat + ' ' + b.lat).toBeLessThanOrEqual(before.seconds + 0.001)
+        if (after.seconds < before.seconds - 0.001) faster++
+        compared++
+      }
+    }
+    console.info({ compared, faster })
+    expect(compared).toBe(250)
   })
 })

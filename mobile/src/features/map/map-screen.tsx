@@ -12,6 +12,8 @@ import { headerGap } from '@/components/panel-layout';
 import { ListRow } from '@/components/rows';
 import { SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
+import { DirectionsPage } from '@/features/directions/directions-page';
+import { Shortcuts, useFloatingShortcuts } from '@/features/directions/shortcuts';
 import { MissingRoom } from '@/features/feedback/room-feedback';
 import { tabPaths } from '@/features/navigation/tabs';
 import { useParking } from '@/features/parking/parking-lots';
@@ -34,7 +36,7 @@ type Results =
  * Results for [query] as typed, with no delay: the search runs on the phone. Bus stops and the places of the map come
  * last, and only here: a class is never at one.
  */
-function useResults(query: string): { results: Results; retry: () => void } {
+function useResults(query: string, origin: boolean): { results: Results; retry: () => void } {
   const s = useServices();
   const { search, busStops } = s;
   const [attempt, setAttempt] = useState(0);
@@ -51,7 +53,11 @@ function useResults(query: string): { results: Results; retry: () => void } {
         finish({
           kind: 'ready',
           places: [...places, ...stops.map(([stop]) => placeFromStop(stop))],
-          others: short ? [] : searchMapPlaces(s, query),
+          others: short ? [] : [
+            ...searchMapPlaces(s, query),
+            ...(origin ? placesIn(s, 'transit').filter(p =>
+              !stops.some(([stop]) => stop.id === p.buildingId) && p.label.toLowerCase().includes(query.toLowerCase())) : []),
+          ],
         });
       },
       () => finish({ kind: 'error' }),
@@ -59,20 +65,22 @@ function useResults(query: string): { results: Results; retry: () => void } {
     return () => {
       active = false;
     };
-  }, [s, search, busStops, query, attempt]);
+  }, [s, search, busStops, query, attempt, origin]);
   const results: Results = reply?.query === query && reply.attempt === attempt ? reply.results : { kind: 'loading' };
   return { results, retry: () => setAttempt((n) => n + 1) };
 }
 
 /**
  * The Map page in the panel: the search field, and under it the chosen place, the results, the places of a category, or
- * where to start. No schedule is needed. Directions are left to the phone's maps app.
+ * where to start. No schedule is needed.
  */
 export function MapScreen() {
   const s = useServices();
   const { show, layout } = usePanel();
   const { fontScale } = useWindowDimensions();
   const place = useStore(s.focusedPlace);
+  const route = useStore(s.directions);
+  const floating = useFloatingShortcuts();
   const { text, category } = useStore(s.mapSearch);
   const query = text.trim();
   const page = usePathname() === tabPaths.map;
@@ -92,6 +100,10 @@ export function MapScreen() {
   };
 
   const back = useEffectEvent(() => {
+    if (route) {
+      s.directions.close();
+      return true;
+    }
     if (place !== null) {
       s.focusedPlace.clear();
       return true;
@@ -109,6 +121,8 @@ export function MapScreen() {
 
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => list.current?.scrollTo({ y: 0, animated: false }), [query, category]);
+
+  if (route) return <DirectionsPage session={route} results={(typed, onChoose) => <SearchResults origin query={typed} onChoose={onChoose} />} />;
 
   // Above a keyboard that covers the panel, there is room for the results only.
   const chips = query === '' || layout.bar > 0 || layout.covered === 0;
@@ -129,6 +143,7 @@ export function MapScreen() {
         scrollIndicatorInsets={{ bottom: layout.covered }}
         style={place === null ? styles.fill : styles.gone}
         contentContainerStyle={{ paddingBottom: layout.covered + space.sm }}>
+        {!query && !category && !floating && <View style={styles.search}><Shortcuts /></View>}
         {chips ? <Chips selected={category} onPick={pick} /> : null}
         <View style={styles.list}>
           {query !== '' ? (
@@ -254,8 +269,8 @@ const roomMissing = (query: string, places: readonly Place[], others: readonly P
       !others.some((p) => kindOf(p) !== 'parking' || /^(lot|parking|\d)/i.test(query))
     : places.length + others.length === 0;
 
-function SearchResults({ query, onChoose }: { query: string; onChoose: (p: Place) => void }) {
-  const { results, retry } = useResults(query);
+function SearchResults({ query, onChoose, origin = false }: { query: string; origin?: boolean; onChoose: (p: Place) => void }) {
+  const { results, retry } = useResults(query, origin);
   if (results.kind === 'loading') return null;
   if (results.kind === 'error') {
     return (
