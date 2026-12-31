@@ -86,7 +86,7 @@ export class Driving extends Store<DrivingState | null> {
   /** When the last good position was, how fast the car was then, and when it last moved. */
   private heard = 0;
   private speed = 0;
-  private moved = 0;
+  private standingSince?: number;
   /** A position that no car could have reached, which counts once a second one agrees. */
   private jump?: Fix;
   private paused = false;
@@ -144,7 +144,7 @@ export class Driving extends Store<DrivingState | null> {
     if (this.paused) this.told = { step: -1, early: false, now: false, both: false };
     this.paused = false;
     if (this.state?.stopped) this.state = { ...this.state, stopped: false, lost: true };
-    this.moved = Infinity;
+    this.standingSince = undefined;
   }
 
   /** What time alone changes: a silent phone, the rule of the lot, and a car that stands there. */
@@ -152,7 +152,7 @@ export class Driving extends Store<DrivingState | null> {
     const s = this.state;
     if (!s || this.paused || s.stopped) return;
     if (!s.lost && this.speed > 2 && now - this.heard > silentMs) return this.lose();
-    if (s.near && now - this.moved > standingMs) {
+    if (!s.lost && this.standingSince !== undefined && now - this.heard <= silentMs && now - this.standingSince >= standingMs) {
       this.state = { ...s, stopped: true };
       return;
     }
@@ -169,6 +169,7 @@ export class Driving extends Store<DrivingState | null> {
   }
 
   lose() {
+    this.standingSince = undefined;
     if (this.state) this.state = { ...this.state, lost: true };
   }
 
@@ -193,11 +194,14 @@ export class Driving extends Store<DrivingState | null> {
     this.heard = fix.at;
     const seconds = s.fix ? Math.max(1, (fix.at - s.fix.at) / 1000) : 1;
     const speed = (this.speed = Math.max(0, fix.speed ?? (s.fix ? metres(s.fix, fix) / seconds : 0)));
-    if (speed > 2 || !s.near || this.moved > fix.at) this.moved = fix.at;
+    const [endLon, endLat] = track.points.at(-1)!;
+    const atEnd = fix.accuracy <= 20 && metres(fix, { lat: endLat, lon: endLon }) <= 15;
+    if (!atEnd || speed > 1 || seconds > silentMs / 1000) this.standingSince = undefined;
     const heading = fix.heading !== null && fix.heading >= 0 && speed > 4 ? fix.heading : null;
     const spot = moveOn(track, fix, this.along, s.fix ? speed * seconds : 0, heading, !s.fix || jumped || this.offSince !== undefined || seconds > silentMs / 1000);
     const off = spot === null || spot.off > Math.max(offMetres, Math.min(80, fix.accuracy)) || (heading !== null && angleBetween(heading, spot.bearing) > 120);
     if (off) {
+      this.standingSince = undefined;
       this.offSince ??= fix.at;
       const car = { lat: fix.lat, lon: fix.lon, bearing: heading ?? s.car?.bearing ?? 0 };
       const near = s.near && metres(fix, { lat: s.route.lot.lat, lon: s.route.lot.lng }) <= leftMetres;
@@ -214,6 +218,8 @@ export class Driving extends Store<DrivingState | null> {
     const left = Math.max(0, track.length - along);
     const parked = this.clock() + secondsLeft(track, along) * 1000;
     const near = left <= nearMetres;
+    if (atEnd && speed <= 1 && left <= 15) this.standingSince ??= fix.at;
+    else this.standingSince = undefined;
     this.state = {
       ...s, fix, near, left, toNext, parked, lost: false, next: track.steps[step]!,
       car: { lat: spot.lat, lon: spot.lon, bearing: spot.bearing },
@@ -245,7 +251,7 @@ export class Driving extends Store<DrivingState | null> {
     if (!same) this.kinds.clear();
     this.kinds.add(route.parking.kind);
     const delay = this.clock() - route.leave;
-    this.moved = Infinity;
+    this.standingSince = undefined;
     this.track = trackOf(route);
     this.along = 0;
     this.offSince = undefined;

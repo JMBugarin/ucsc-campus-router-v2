@@ -257,9 +257,15 @@ test('a car that stands at its lot for some minutes is no longer followed', () =
   go(route, 0, Infinity);
   const { lat, lon } = driving.state!.car!;
   put(lat, lon, { speed: 0 });
-  wait(120_000);
+  const stand = () => {
+    for (let i = 0; i < 15; i++) {
+      put(lat, lon, { speed: 0 });
+      wait(7000);
+    }
+  };
+  stand();
   expect(driving.state).toMatchObject({ near: true, stopped: false });
-  wait(120_000);
+  stand();
   expect(driving.state!.stopped).toBe(true);
   driving.resume();
   expect(driving.state!.stopped).toBe(false);
@@ -360,5 +366,27 @@ test('a late start and a stationary fix both keep the midnight warning', async (
     expect(said.filter((text) => text.includes('No parking at night'))).toHaveLength(1);
     expect(said.at(-1)).toBe('No other lot fits your permit or stay.');
     expect(driving.state!.route.allowed).toBe(false);
+  }
+});
+
+test('neither a long light nor silence at the entrance ends the watch', () => {
+  const { length } = trackOf(route);
+  for (const left of [80, 0]) {
+    const { driving, go, put, wait } = rig();
+    go(route, 0, length - left);
+    const { lat, lon } = driving.state!.car!;
+    expect(driving.state!.near).toBe(true);
+    wait(184000);
+    expect(driving.state).toMatchObject({ lost: true, stopped: false });
+    put(lat, lon, { speed: 0 });
+    wait(184000);
+    expect(driving.state!.stopped).toBe(false);
+    if (left) {
+      for (let i = 0; i < 25; i++) {
+        put(lat, lon, { speed: 0 });
+        wait(7000);
+      }
+      expect(driving.state!.stopped).toBe(false);
+    }
   }
 });
