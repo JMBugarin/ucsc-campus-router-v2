@@ -1,3 +1,4 @@
+import { HoursCard } from './HoursCard'
 import { GlassBanner, GlassButton, GlassIconButton, SectionLabel, StatusPill } from '../design/components'
 import { CATEGORY_LABEL } from '../design/tokens'
 import { Icon } from '../design/icons'
@@ -172,6 +173,7 @@ export function PlaceDetail(props: DetailProps) {
           ))}
         {isHome ? <StatusPill tone="success">Your home</StatusPill> : <StatusPill tone="accent">{CATEGORY_LABEL[place.kind]}</StatusPill>}
       </div>
+      <HoursCard key={place.id} id={place.id} />
       {place.kind === 'housing' && !isHome && (
         <p className="note">Set it as home to route back from anywhere on campus in one tap. It stays in this browser.</p>
       )}

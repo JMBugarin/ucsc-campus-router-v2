@@ -25,6 +25,8 @@ import { useTheme } from '@/theme/use-theme';
 
 import { campusPlaceOf, kindLine } from './campus-places';
 
+import { HoursCard } from './hours-card';
+
 const accessText: Record<string, string> = {
   outside: 'Outside access: the door is on a patio, plaza or outdoor walkway.',
   lobby: 'Inside the building: go in and find the room inside.',
@@ -105,6 +107,7 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
         </View>
       </View>
       {target !== null ? <GoButtons target={target} home={isHome} walkOnly={place.stops !== undefined} /> : null}
+      {!isRoom(place) ? <HoursCard key={place.buildingId} id={place.buildingId} /> : null}
       {place.isHousing ? (
         <OutlinedButton
           label={isHome ? 'Remove home' : 'Set as home'}

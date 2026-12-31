@@ -57,6 +57,7 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "modulePaths": ["<rootDir>/node_modules"],
     "resolver": "react-native-reanimated/jest/resolver.js",
     "setupFiles": [
       "./jest.setup.js",

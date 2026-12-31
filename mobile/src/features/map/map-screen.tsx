@@ -21,6 +21,7 @@ import { type } from '@/theme/typography';
 
 import { CATEGORY_LABEL } from '../../../../web/src/design/tokens';
 import { kindIcon, kindLine, kindOf, placesIn, popularPlaces, searchMapPlaces } from './campus-places';
+import { usePlaceHours } from './hours-card';
 import { PlacePage } from './place-page';
 
 type Results =
@@ -162,6 +163,7 @@ function Chips({ selected, onPick }: { selected: Category | null; onPick: (categ
 }
 
 function PlaceRows({ places, onChoose }: { places: readonly Place[]; onChoose: (p: Place) => void }) {
+  const hours = usePlaceHours();
   return places.map((p, i) => {
     const unlisted = p.roomKnown === false;
     const kind = kindOf(p);
@@ -171,7 +173,7 @@ function PlaceRows({ places, onChoose }: { places: readonly Place[]; onChoose: (
         icon={kindIcon(kind)}
         category={kind}
         title={p.label}
-        subtitle={unlisted ? "Not on the building's room list" : kindLine(p)}
+        subtitle={unlisted ? "Not on the building's room list" : kind === 'room' ? kindLine(p) : hours(p.buildingId)?.text ?? kindLine(p)}
         flagged={unlisted}
         onPress={() => onChoose(p)}
       />
