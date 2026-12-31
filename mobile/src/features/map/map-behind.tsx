@@ -1,4 +1,3 @@
-import { usePathname } from 'expo-router';
 import { Keyboard, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,10 +6,12 @@ import { usePanel } from '@/components/panel';
 import { panelLayout } from '@/components/panel-layout';
 import { useSelectTab } from '@/features/navigation/tabs';
 import { placeFor, type Place } from '@/features/search/place';
-import { dayPlanOf } from '@/features/today/today-controller';
+import { presentMeetings, schedulesOf } from '@/features/schedule/quarter';
+import { planDay } from '@/features/today/day-plan';
 import { valueOf } from '@/lib/async-value';
+import { holidaysOf } from '@/lib/campus/terms';
 import { clock12 } from '@/lib/format';
-import { isoDate } from '@/lib/time/pacific';
+import { isoDate, pacificTime } from '@/lib/time/pacific';
 import { withAlpha } from '@/theme/colors';
 import { space } from '@/theme/scale';
 import { useTheme } from '@/theme/use-theme';
@@ -18,41 +19,49 @@ import { useTheme } from '@/theme/use-theme';
 import { CampusMap, type ClassPin } from './campus-map';
 import { MapCredit } from './map-credit';
 
-/** The classes of the day that Today shows, one pin for each place. */
-function useClassPins(): ClassPin[] {
+/** The places of a schedule, one pin for each: those of the day that the Schedule page shows, or else of the whole quarter. */
+function useClassPins(page: string): ClassPin[] {
   const s = useServices();
-  const day = valueOf(dayPlanOf(useStore(s.schedule), s.terms, useStore(s.viewedDay), useStore(s.now)));
+  const now = useStore(s.now);
+  const viewDay = useStore(s.viewedDay);
+  const { open, view } = useStore(s.schedulePage);
+  const today = isoDate(pacificTime(now));
+  const schedules = schedulesOf(valueOf(useStore(s.schedule)) ?? [], today);
+  const opened = page === 'schedule' ? schedules.find((q) => q.name === open) : undefined;
+  const meetings = opened?.meetings ?? presentMeetings(schedules, today);
+  const byDay = opened !== undefined && view === 'day';
+  const plan = planDay({ meetings, now, holidays: holidaysOf(s.terms), viewDay: byDay ? viewDay : null });
+  const stops = byDay
+    ? plan.classes.map((o) => ({ meeting: o.meeting, label: `${clock12(o.start.hour, o.start.minute)} ${o.label}`, next: plan.next === o }))
+    : meetings.filter((m) => m.endDate >= today || opened !== undefined).map((m) => ({ meeting: m, label: m.label, next: plan.next?.meeting === m }));
   const pins = new Map<string, ClassPin>();
-  for (const o of day?.classes ?? []) {
-    const place = placeFor(s.campus(), o.meeting.location);
+  for (const { meeting, label, next } of stops) {
+    const place = placeFor(s.campus(), meeting.location);
     if (place === null) continue;
     const before = pins.get(place.label);
-    const label = `${clock12(o.start.hour, o.start.minute)} ${o.label}`;
-    pins.set(place.label, {
-      place,
-      label: before === undefined ? label : `${before.label}\n${label}`,
-      next: before?.next === true || day?.next === o,
-    });
+    const labels = before === undefined ? [] : before.label.split('\n');
+    pins.set(place.label, { place, label: [...new Set([...labels, label])].join('\n'), next: before?.next === true || next });
   }
   return [...pins.values()];
 }
 
 /**
- * The one campus map behind all pages. It marks the chosen place on the Map page and the day's classes on Today, each in
- * the part that the panel leaves free. A tap on a marker opens the place on the Map page.
+ * The one campus map behind all pages. It marks the chosen place on the Map page, or else the places of the schedule,
+ * in the part that the panel leaves free. A tap on a marker opens the place on the Map page.
  */
-export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null; onMove: () => void }) {
+export function MapBehind({ page, onMove }: { page: 'index' | 'schedule' | 'settings'; onMove: () => void }) {
   const s = useServices();
   const selectTab = useSelectTab();
   const { land } = useTheme().colors;
   const { detent, layout } = usePanel();
-  const page = usePathname();
   const window = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const place = useStore(s.focusedPlace);
   const { text, category } = useStore(s.mapSearch);
   const day = useStore(s.viewedDay);
-  const classPins = useClassPins();
+  const onMap = page === 'index';
+  const pins = useClassPins(page);
+  const classPins = onMap && (place !== null || category !== null || text !== '') ? [] : pins;
 
   // Not the height above a keyboard, which would move the map with each search.
   const panel = panelLayout(window, safe, 0);
@@ -65,9 +74,9 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
   const open = (chosen: Place) => {
     Keyboard.dismiss();
     // A marker of the category that the Map page lists is a place of that list.
-    if (marks === 'place' && category !== null) s.focusedPlace.choose(chosen);
+    if (onMap && category !== null) s.focusedPlace.choose(chosen);
     else s.focusedPlace.focus(chosen);
-    if (marks !== 'place') selectTab('map');
+    if (!onMap) selectTab('map');
   };
   return (
     <View
@@ -76,9 +85,9 @@ export function MapBehind({ marks, onMove }: { marks: 'place' | 'classes' | null
       importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
       <CampusMap
         page={[page, text, category, day && isoDate(day)].join()}
-        selected={marks === 'place' ? place : null}
-        classPins={marks === 'classes' ? classPins : []}
-        category={marks === 'place' ? category : null}
+        selected={onMap ? place : null}
+        classPins={classPins}
+        category={onMap ? category : null}
         cover={cover}
         controls={{ top, right: Math.max(safe.right, space.sm) }}
         onSelect={open}

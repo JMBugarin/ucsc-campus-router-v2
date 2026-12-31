@@ -4,7 +4,7 @@ import type { TestInstance } from 'test-renderer';
 
 import { panelLayout } from '@/components/panel-layout';
 import { tabBarHeight } from '@/components/tab-bar';
-import { goToTab, openApp, tapLabel, tapText } from '@/test/app';
+import { addBy, goToTab, openApp, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 
@@ -61,24 +61,26 @@ for (const [name, size] of Object.entries(phones)) {
       });
 
       it('the paste and add-a-class dialogs', async () => {
-        await openApp(rig(), 'schedule');
-        await tapText('Paste from MyUCSC');
+        await openApp(rig(), 'week');
+        await addBy('Paste from MyUCSC');
         expect(screen.getByRole('header', { name: 'Paste from MyUCSC' })).toBeOnTheScreen();
         await tapText('Cancel');
         expect(screen.queryByRole('header', { name: 'Paste from MyUCSC' })).toBeNull();
 
-        await tapText('Add a class');
+        await addBy('Add a class');
         expect(screen.getByLabelText('Course')).toBeOnTheScreen();
       });
 
-      it('Today, the Schedule, the Settings and the Week', async () => {
+      it('each tab, and a schedule by week and by day', async () => {
         await openApp(rig());
-        for (const label of ['Schedule', 'Settings', 'Today']) {
+        for (const label of ['Map', 'Settings', 'Schedule']) {
           await goToTab(label);
           expect(screen.getByRole('tab', { name: label, selected: true })).toBeOnTheScreen();
         }
-        await tapLabel('Week');
-        expect(screen.getByText('Mon, Oct 12 to Sun, Oct 18')).toBeOnTheScreen();
+        await tapText('Week');
+        expect(screen.getByRole('header', { name: 'Monday' })).toBeOnTheScreen();
+        await tapText('Day');
+        expect(screen.getByRole('header', { name: 'Today' })).toBeOnTheScreen();
       });
     });
   }
@@ -95,9 +97,9 @@ function ancestor(node: TestInstance, found: (n: TestInstance) => boolean): Test
 
 it('the last schedule and settings rows scroll clear of the tab bar', async () => {
   phone(phones['an iPhone SE'], 2);
-  await openApp(rig(), 'schedule');
+  await openApp(rig(), 'week');
   for (const [label, lastRow] of [
-    ['Schedule', () => screen.getByText('Remove all classes')],
+    ['Schedule', () => screen.getByLabelText('Remove Fall 2026')],
     ['Settings', () => screen.getByText(/Not affiliated with/)],
   ] as const) {
     await goToTab(label);

@@ -4,7 +4,7 @@ import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { Dimensions, Platform } from 'react-native';
 import type { TestInstance } from 'test-renderer';
 
-import { openApp, tapText } from '@/test/app';
+import { addBy, openApp, tapText } from '@/test/app';
 import { mondayNoon } from '@/test/helpers';
 import { onItsSide, windows } from '@/test/landscape';
 import { myUcscPage, sampleCourses } from '@/test/ocr-pages';
@@ -28,7 +28,7 @@ function modalDepth(element: TestInstance) {
 
 async function addClass() {
   await openApp(new TestRig({ now: mondayNoon }), 'schedule');
-  await tapText('Add a class');
+  await addBy('Add a class');
 }
 
 function withPicture() {
@@ -71,7 +71,7 @@ it.each([[320, 'spinner'], [375, 'inline']])('shows the date on an iPhone %i poi
 it('gives the found rooms the space of the title above a keyboard in landscape', async () => {
   const phone = onItsSide();
   await openApp(withPicture(), 'schedule');
-  await tapText('Read a picture');
+  await addBy('Read a picture');
   await tapText('MATH 10 Lecture');
   await fireEvent.press(screen.getByLabelText('Find the room'));
   const title = screen.getByRole('header', { name: 'Find the room' });
@@ -87,7 +87,7 @@ it('gives the found rooms the space of the title above a keyboard in landscape',
 it('opens a menu longer than the screen at its chosen item, and closes it when the phone turns', async () => {
   const phone = onItsSide();
   await openApp(withPicture(), 'schedule');
-  await tapText('Read a picture');
+  await addBy('Read a picture');
   await tapText('MATH 10 Lecture');
   const scrolled = async (button: string) => {
     await fireEvent.press(screen.getByLabelText(button));
@@ -103,7 +103,7 @@ it('opens a menu longer than the screen at its chosen item, and closes it when t
 
 it('closes one layer of the class editor for each escape gesture of VoiceOver', async () => {
   await openApp(withPicture(), 'schedule');
-  await tapText('Read a picture');
+  await addBy('Read a picture');
   await tapText('MATH 10 Lecture');
   await fireEvent.press(screen.getByLabelText('Type, Lecture'));
   expect(screen.getByText('Studio')).toBeOnTheScreen();
@@ -134,7 +134,7 @@ it('presents the iOS date picker inside Add a class and returns the chosen date'
 
 it('presents another sheet or a picker inside the editor and keeps its edits', async () => {
   await openApp(withPicture(), 'schedule');
-  await tapText('Read a picture');
+  await addBy('Read a picture');
   await tapText('MATH 10 Lecture');
   const depth = modalDepth(screen.getByText('Edit class'));
   expect(depth).toBe(2);

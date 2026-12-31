@@ -3,7 +3,7 @@ import { dartTrim } from '@/lib/dart/num';
 import { sortNums } from '@/lib/dart/sort';
 import { clockFromHhmm, dayCodes } from '@/lib/format';
 
-import { Meeting } from '../meeting';
+import { eventType, Meeting } from '../meeting';
 import { needsReview, reasonsOf, type ParsedRow } from '../ocr/parsed-row';
 
 const tidy = (text: string) =>
@@ -130,9 +130,13 @@ export class ClassDraft {
     return this.once ? this.skipDates.filter((d) => d === this.startDate) : this.skipDates;
   }
 
-  /** `XYZ 10 Lecture`. */
+  get isEvent(): boolean {
+    return this.component === eventType;
+  }
+
+  /** `XYZ 10 Lecture`, or the name of an event. */
   get label(): string {
-    return [this.course, this.component].filter((s) => s !== '').join(' ');
+    return (this.isEvent ? [this.course] : [this.course, this.component]).filter((s) => s !== '').join(' ');
   }
 
   /** `MoWeFr`. */
@@ -153,8 +157,8 @@ export class ClassDraft {
   /** What stops this class being saved, in words for the student, and where; or null if it can be saved. */
   get issue(): Issue | null {
     const issue = (field: FormField, text: string): Issue => ({ field, text });
-    if (dartTrim(this.course) === '') return issue('course', 'Enter the course, like CSE 130.');
-    if (!this.once && this.days.length === 0) return issue('days', 'Pick the days it meets.');
+    if (dartTrim(this.course) === '') return issue('course', this.isEvent ? 'Enter a name.' : 'Enter the course, like CSE 130.');
+    if (!this.once && this.days.length === 0) return issue('days', this.isEvent ? 'Pick the days it repeats on.' : 'Pick the days it meets.');
     if (this.start === null || this.end === null) return issue('times', 'Pick a start and end time.');
     if (this.end <= this.start) return issue('times', 'The end time must be after the start time.');
     if (this.once && this.startDate === null) return issue('dates', 'Pick the date.');

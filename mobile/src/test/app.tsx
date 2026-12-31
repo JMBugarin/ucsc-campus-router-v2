@@ -4,14 +4,13 @@ import type { TestInstance } from 'test-renderer';
 
 import { AppShell } from '@/app-shell';
 import { ServicesProvider, type AppServices } from '@/app-services';
-import * as TodayLayout from '@/app/(tabs)/(today)/_layout';
-import TodayRoute from '@/app/(tabs)/(today)/today';
-import WeekRoute from '@/app/(tabs)/(today)/week';
-import TabsLayout from '@/app/(tabs)/_layout';
+import * as tabsLayout from '@/app/(tabs)/_layout';
 import MapRoute from '@/app/(tabs)/index';
 import ScheduleRoute from '@/app/(tabs)/schedule';
 import SettingsRoute from '@/app/(tabs)/settings';
 import { tabPaths, type Tab } from '@/features/navigation/tabs';
+import { currentSchedule, schedulesOf } from '@/features/schedule/quarter';
+import { isoDate, pacificTime } from '@/lib/time/pacific';
 import { LookProvider } from '@/theme/accessibility';
 
 import type { TestRig } from './rig';
@@ -33,12 +32,20 @@ export function answerMeasurements(x = 0, y = 0, width = 320, height = 48) {
   methods.measureInWindow.mockImplementation((callback) => callback(x, y, width, height));
 }
 
-/** Opens the whole app on [tab] with the rig's fakes. `first` is where the app itself starts. */
-export async function openApp(rig: TestRig, tab: Tab | 'first' = 'today', before?: (services: AppServices) => void): Promise<AppServices> {
+/**
+ * Opens the whole app on [tab] with the rig's fakes. `first` is where the app itself starts. `day` and `week` are the
+ * Schedule page with the present quarter open.
+ */
+export async function openApp(rig: TestRig, tab: Tab | 'first' | 'day' | 'week' = 'day', before?: (services: AppServices) => void): Promise<AppServices> {
   answerMeasurements();
   const services = rig.appServices();
   before?.(services);
-  const openToday = tab === 'first' && (await services.schedule.meetings()).length > 0;
+  if (tab === 'day' || tab === 'week') {
+    const today = isoDate(pacificTime(services.clock()));
+    const quarter = currentSchedule(schedulesOf(await services.schedule.meetings().catch(() => []), today), today);
+    if (quarter !== null) services.schedulePage.open(quarter.name);
+    services.schedulePage.show(tab);
+  }
   const { supported, ...look } = rig.look;
   const environment = { current: async () => look, listen: () => () => {} };
   function Root() {
@@ -46,7 +53,7 @@ export async function openApp(rig: TestRig, tab: Tab | 'first' = 'today', before
       <GestureHandlerRootView>
         <LookProvider supported={supported} environment={environment}>
           <ServicesProvider services={services}>
-            <AppShell openToday={openToday} />
+            <AppShell />
           </ServicesProvider>
         </LookProvider>
       </GestureHandlerRootView>
@@ -55,15 +62,12 @@ export async function openApp(rig: TestRig, tab: Tab | 'first' = 'today', before
   await renderRouter(
     {
       _layout: Root,
-      '(tabs)/_layout': TabsLayout,
+      '(tabs)/_layout': tabsLayout,
       '(tabs)/index': MapRoute,
-      '(tabs)/(today)/_layout': TodayLayout,
-      '(tabs)/(today)/today': TodayRoute,
-      '(tabs)/(today)/week': WeekRoute,
       '(tabs)/schedule': ScheduleRoute,
       '(tabs)/settings': SettingsRoute,
     },
-    { initialUrl: tab === 'first' ? '/' : tabPaths[tab] },
+    { initialUrl: tab === 'first' ? '/' : tabPaths[tab === 'day' || tab === 'week' ? 'schedule' : tab] },
   );
   await settle();
   return services;
@@ -86,3 +90,9 @@ export const tapText = (text: string | RegExp) => tap(screen.getByText(text));
 export const tapLabel = (label: string) => tap(screen.getByLabelText(label));
 
 export const goToTab = (label: string) => tap(screen.getByRole('tab', { name: label }));
+
+/** Starts one of the ways to add, from the Schedule page. */
+export async function addBy(way: string): Promise<void> {
+  await tapText('Add schedule');
+  await tapText(way);
+}

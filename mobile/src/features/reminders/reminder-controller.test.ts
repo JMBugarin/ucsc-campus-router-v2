@@ -44,7 +44,7 @@ describe('reminders kept in step with the schedule', () => {
     const rig = new TestRig({ stored: [meeting()], remindersOn: true, now: mondayNoon });
     const { reminders, schedule } = rig.services();
     await reminders.settled();
-    await schedule.clear();
+    await schedule.removeAll(await schedule.meetings());
     await reminders.settled();
     expect(rig.scheduler.scheduled.size).toBe(0);
   });

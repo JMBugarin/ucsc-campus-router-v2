@@ -176,7 +176,7 @@ describe('Map tab', () => {
     expect(screen.queryByText('Walk there')).toBeNull();
   });
 
-  describe("today's classes, on the map behind Today", () => {
+  describe("the classes of a day, on the map behind it", () => {
     const openDay = () =>
       openApp(
         new TestRig({
@@ -204,10 +204,8 @@ describe('Map tab', () => {
       expect([pins('classes'), pins('selected')]).toEqual([[], [expect.anything()]]);
       expect(height()).toBe('Half');
 
-      await goToTab('Today');
-      expect([pins('classes').length, pins('selected')]).toEqual([2, []]);
       await goToTab('Schedule');
-      expect([...pins('classes'), ...pins('selected')]).toEqual([]);
+      expect([pins('classes').length, pins('selected')]).toEqual([2, []]);
       await goToTab('Map');
       expect(opened('Kresge College Academic Building 3201')).toBeOnTheScreen();
     });
@@ -234,8 +232,8 @@ describe('Map tab', () => {
     expect(counted).not.toHaveBeenCalled();
   });
 
-  it.each(['Schedule', 'Settings'])('a marker tapped on Today does not take the student back from %s', async (tab) => {
-    const s = await openApp(new TestRig(), 'today');
+  it.each(['Map', 'Settings'])('a marker tapped on Schedule does not take the student back from %s', async (tab) => {
+    const s = await openApp(new TestRig(), 'schedule');
     const answer = Promise.withResolvers<GeoJSON.Feature[]>();
     await tapMarker(answer.promise);
     await goToTab(tab);
@@ -245,8 +243,8 @@ describe('Map tab', () => {
     expect(s.focusedPlace.state).toBeNull();
   });
 
-  it.each<[string, Tab, () => Promise<void>]>([
-    ['another day', 'today', () => tapLabel('Next day')],
+  it.each<[string, Tab | 'day', () => Promise<void>]>([
+    ['another day', 'day', () => tapLabel('Next day')],
     ['a category', 'map', () => tapLabel('Dining')],
     ['a search', 'map', () => type('kresge')],
   ])('a marker tapped before %s does not open', async (_, tab, next) => {
@@ -453,7 +451,9 @@ describe('Map tab', () => {
   it('a class from Today is not among the places of a category that was chosen before', async () => {
     await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'map');
     await tapChip('Dining');
-    await goToTab('Today');
+    await goToTab('Schedule');
+    await tapLabel('Fall 2026, XYZ 10');
+    await tapText('Day');
     await tapLabel('Show XYZ 10 Lecture on the map');
     expect(onTheMap().length).toBeGreaterThan(1);
     await tapLabel('Back');
@@ -586,7 +586,9 @@ describe('Map tab', () => {
   });
 
   it('is hidden from a screen reader only while the panel covers it', async () => {
-    await openApp(new TestRig(), 'schedule');
+    await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'schedule');
+    expect(screen.getByLabelText('Zoom in')).toBeOnTheScreen();
+    await tapLabel('Fall 2026, XYZ 10');
     expect(screen.queryByLabelText('Zoom in')).toBeNull();
     expect(screen.getByLabelText('Zoom in', { includeHiddenElements: true })).toBeTruthy();
     await goToTab('Settings');

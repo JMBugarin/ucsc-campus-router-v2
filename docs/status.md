@@ -7,7 +7,7 @@ It has run on iPhone simulators and an Android emulator ([screen checks](screens
 | Area | State |
 |---|---|
 | Room and building search | Working, offline: abbreviations, partial names, typos. Every official classroom name (87 of 87) resolves to its building and room |
-| Today, day picker, week view | Working, offline, from the saved schedule and the clock. Handles holidays, skipped days and clock changes |
+| Quarter cards, week and day view, own events | Working, offline, from the saved schedule and the clock. Handles holidays, skipped days and clock changes |
 | Walk there, Bus | Opens walking or transit directions to the room's door in Apple Maps (iPhone) or Google Maps (Android), with the destination filled in |
 | Schedule import | Paste, calendar file, by hand and photo import work on both. Photo import was measured on invented schedules ([results](photo-import.md)), not on a real schedule or a camera photo |
 | Reminders | Planned from the schedule when the app opens. Delivered on time on both, on Android also after a restart |

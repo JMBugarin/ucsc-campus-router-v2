@@ -6,6 +6,7 @@ import { ParkingPermit } from '@/features/parking/parking-permit';
 import type { ReminderScheduler } from '@/features/reminders/reminder';
 import { ReminderController } from '@/features/reminders/reminder-controller';
 import { ReminderSync } from '@/features/reminders/reminder-sync';
+import { SchedulePage } from '@/features/schedule/schedule-page';
 import { LocationInfoStore, ScheduleController } from '@/features/schedule/schedule-controller';
 import { LocalScheduleRepository, type ScheduleRepository } from '@/features/schedule/schedule-repository';
 import { SettingsController } from '@/features/settings/settings';
@@ -65,6 +66,7 @@ export function createServices(o: ServiceOptions) {
     locations: new LocationInfoStore(schedule, repository),
     settings,
     home: new HomePlace(o.prefs),
+    schedulePage: new SchedulePage(),
     parkingPermit: new ParkingPermit(o.prefs),
     viewedDay: new ViewedDay(clock),
     now: new MinuteClock(clock, o.refreshIntervalMs === undefined ? 60_000 : o.refreshIntervalMs),
