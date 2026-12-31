@@ -1,5 +1,6 @@
+import { dayOf, occursOn } from '@/features/today/day-plan';
 import type { Dates, Term } from '@/lib/campus/terms';
-import { dartDateTimeParse } from '@/lib/dart/date';
+import { isoDate } from '@/lib/time/pacific';
 
 import type { Meeting } from './meeting';
 
@@ -31,19 +32,40 @@ export function quarterAfter(q: Quarter): Quarter {
   return at === 3 ? inYear(String(Number(year) + 1).padStart(4, '0'), seasons[0]) : inYear(year, seasons[at + 1]!);
 }
 
-const days = (from: string, to: string) => (dartDateTimeParse(`${to}T00:00:00Z`).ms - dartDateTimeParse(`${from}T00:00:00Z`).ms) / 86_400_000 + 1;
+const dayMs = 86_400_000;
+const dayCount = (from: string, to: string) => dayOf(to).difference(dayOf(from)) / dayMs + 1;
+const later = (a: string, b: string) => (a > b ? a : b);
+const earlier = (a: string, b: string) => (a < b ? a : b);
+
+const noHolidays: ReadonlySet<string> = new Set();
+
+/** Whether [m] meets on a day from [from] to [to]. Holidays do not count, because an event can be on one. */
+export function meetsBetween(m: Meeting, from: string, to: string): boolean {
+  const end = earlier(m.endDate, to);
+  for (let day = dayOf(later(m.startDate, from)); isoDate(day) <= end; day = day.add(dayMs)) {
+    if (occursOn(m, day, noHolidays)) return true;
+    if (m.days.length === 0) return false;
+  }
+  return false;
+}
 
 /** Two weeks: a class whose dates run a few days into another quarter is not in it. */
 const least = 14;
 const most = 8;
 
-/** The quarters that [m] is in: more than one for an event that goes on. An event without a near end stays in the first ones and in that of [today]. */
-export function quartersOf(m: Meeting, today: string): Quarter[] {
+/**
+ * The quarters that [m] is in: more than one for an event that goes on. One without a near end is in its first ones and
+ * in those of [others] that it reaches.
+ */
+export function quartersOf(m: Meeting, others: readonly Quarter[]): Quarter[] {
   const all: Quarter[] = [];
   for (let q = quarterOf(m.startDate); q.start <= m.endDate && all.length < most; q = quarterAfter(q)) all.push(q);
-  const now = quarterOf(today);
-  if (m.startDate <= now.start && m.endDate >= now.end && !all.some((q) => q.name === now.name)) all.push(now);
-  const spent = (q: Quarter) => days(m.startDate > q.start ? m.startDate : q.start, m.endDate < q.end ? m.endDate : q.end);
+  for (const q of others) if (m.startDate <= q.end && m.endDate >= q.start && !all.some(({ name }) => name === q.name)) all.push(q);
+  if (m.isEvent) {
+    const met = all.filter((q) => meetsBetween(m, q.start, q.end));
+    return met.length > 0 ? met : [quarterOf(m.startDate)];
+  }
+  const spent = (q: Quarter) => dayCount(later(m.startDate, q.start), earlier(m.endDate, q.end));
   const long = all.filter((q) => spent(q) >= least);
   if (long.length > 0) return long;
   return all.length < 2 ? [quarterOf(m.startDate)] : [all.reduce((a, b) => (spent(b) > spent(a) ? b : a))];
@@ -54,9 +76,12 @@ export type Schedule = Quarter & { readonly meetings: readonly Meeting[] };
 
 /** The saved classes by quarter, the newest quarter first. */
 export function schedulesOf(meetings: readonly Meeting[], today: string): Schedule[] {
+  const now = quarterOf(today);
+  const classes = new Map(meetings.filter((m) => !m.isEvent).flatMap((m) => quartersOf(m, [now])).map((q) => [q.name, q]));
+  const others = [now, ...classes.values()];
   const by = new Map<string, { quarter: Quarter; meetings: Meeting[] }>();
   for (const m of meetings) {
-    for (const quarter of quartersOf(m, today)) {
+    for (const quarter of quartersOf(m, m.isEvent ? others : [now])) {
       const found = by.get(quarter.name);
       if (found === undefined) by.set(quarter.name, { quarter, meetings: [m] });
       else found.meetings.push(m);
@@ -65,10 +90,32 @@ export function schedulesOf(meetings: readonly Meeting[], today: string): Schedu
   return [...by.values()].map(({ quarter, meetings: of }) => ({ ...quarter, meetings: of })).sort((a, b) => (a.start < b.start ? 1 : -1));
 }
 
-/** The quarter that the map shows: the first one that still has a class ahead, or else the last one. */
+/** What goes when [s] is removed: all of it, but no event that also meets before or after the quarter. */
+export function onlyIn(s: Schedule, schedules: readonly Schedule[]): Meeting[] {
+  const elsewhere = (m: Meeting) =>
+    schedules.some((other) => other.name !== s.name && other.meetings.includes(m)) ||
+    (m.isEvent && ((m.startDate < s.start && meetsBetween(m, m.startDate, dayBefore(s.start))) || meetsBetween(m, dayAfter(s.end), m.endDate)));
+  return s.meetings.filter((m) => !elsewhere(m));
+}
+
+const dayBefore = (iso: string) => isoDate(dayOf(iso).add(-dayMs));
+const dayAfter = (iso: string) => isoDate(dayOf(iso).add(dayMs));
+
+/** The present quarter: the first one that still has a class ahead, or else an event, or else the last one. */
 export function currentSchedule(schedules: readonly Schedule[], today: string): Schedule | null {
-  const ahead = schedules.filter((s) => s.end >= today && s.meetings.some((m) => m.endDate >= today));
-  return ahead.at(-1) ?? schedules[0] ?? null;
+  const ahead = (of: (m: Meeting) => boolean) => schedules.filter((s) => s.end >= today && s.meetings.some((m) => m.endDate >= today && of(m))).at(-1);
+  return ahead((m) => !m.isEvent) ?? ahead((m) => meetsBetween(m, today, m.endDate)) ?? schedules[0] ?? null;
+}
+
+/** What the map marks: the present quarter, and the events in the break before it. */
+export function presentMeetings(schedules: readonly Schedule[], today: string): readonly Meeting[] {
+  const current = currentSchedule(schedules, today);
+  if (current === null) return [];
+  const before = schedules
+    .filter((s) => s.start < current.start)
+    .flatMap((s) => s.meetings)
+    .filter((m) => m.isEvent && meetsBetween(m, today, current.start));
+  return [...new Set([...before, ...current.meetings])];
 }
 
 /** The days of instruction of [q], or null for a quarter that the campus calendar doesn't have yet. */

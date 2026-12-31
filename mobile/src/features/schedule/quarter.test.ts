@@ -1,12 +1,15 @@
 import { meeting, testTerms } from '@/test/helpers';
 
-import { currentSchedule, quarterAfter, quarterOf, quartersOf, quarterToAdd, schedulesOf, termOf } from './quarter';
 import { eventType } from './meeting';
+import { currentSchedule, onlyIn, presentMeetings, quarterAfter, quarterOf, quartersOf, quarterToAdd, schedulesOf, termOf } from './quarter';
 
 const running = (startDate: string, endDate: string, course = 'XYZ 10') => meeting({ course }).copyWith({ startDate, endDate });
 const fall = running('2026-09-24', '2026-12-04');
 const winter = running('2027-01-04', '2027-03-12');
-const names = (startDate: string, endDate: string, today = '2026-10-12') => quartersOf(running(startDate, endDate), today).map((q) => q.name);
+const club = (startDate: string, endDate: string, days: readonly number[] = [0]) => running(startDate, endDate, 'Club').copyWith({ component: eventType, days });
+const names = (startDate: string, endDate: string) => quartersOf(running(startDate, endDate), []).map((q) => q.name);
+const cardsOf = (schedules: ReturnType<typeof schedulesOf>, course: string) =>
+  schedules.filter((q) => q.meetings.some((m) => m.course === course)).map((q) => q.name);
 
 it.each([
   ['2026-01-01', 'Winter 2026'], ['2026-03-21', 'Winter 2026'], ['2026-03-22', 'Spring 2026'], ['2026-06-15', 'Spring 2026'],
@@ -29,17 +32,45 @@ it('knows the dates of each published term, and none of another quarter', () => 
   expect(termOf(quarterOf('2027-07-01'), testTerms)).toBeNull();
 });
 
-it('puts a class in the quarter it runs in, and an event that goes on in each', () => {
+it('puts a class in the quarter it runs in, and one that goes on in each', () => {
   expect(names('2026-09-10', '2026-12-10')).toEqual(['Fall 2026']);
   expect(names('2026-12-30', '2027-01-03')).toEqual(['Winter 2027']);
   expect(names('2026-10-30', '2026-10-30')).toEqual(['Fall 2026']);
   expect(names('2026-10-01', '2027-05-01')).toEqual(['Fall 2026', 'Winter 2027', 'Spring 2027']);
 });
 
-it('keeps an event without a near end to a few quarters and the present one', () => {
-  const all = names('2000-01-01', '2100-01-01');
-  expect(all).toHaveLength(9);
-  expect(all.at(-1)).toBe('Fall 2026');
+it('puts an event in each quarter in which it meets, be it for one day', () => {
+  const of = (m: ReturnType<typeof club>) => quartersOf(m, []).map((q) => q.name);
+  expect(of(club('2026-12-07', '2027-01-11'))).toEqual(['Fall 2026', 'Winter 2027']);
+  // The last Monday is December 28.
+  expect(of(club('2026-12-07', '2027-01-03'))).toEqual(['Fall 2026']);
+  expect(of(club('2026-12-07', '2027-01-04').copyWith({ skipDates: ['2027-01-04'] }))).toEqual(['Fall 2026']);
+  expect(of(club('2026-12-30', '2026-12-30', []))).toEqual(['Fall 2026']);
+  // One that never meets keeps a card, or nobody could delete it.
+  expect(of(club('2026-12-29', '2027-01-02'))).toEqual(['Fall 2026']);
+});
+
+it('keeps an event without a near end to a few quarters, the present one and those with classes', () => {
+  const all = cardsOf(schedulesOf([club('2000-01-01', '2100-01-01'), winter], '2026-10-12'), 'Club');
+  expect(all).toHaveLength(10);
+  expect(all.slice(0, 2)).toEqual(['Winter 2027', 'Fall 2026']);
+  expect(cardsOf(schedulesOf([club('2024-01-01', '2027-01-31')], '2027-01-04'), 'Club')[0]).toBe('Winter 2027');
+  expect(cardsOf(schedulesOf([club('2024-01-01', '2026-12-31')], '2027-01-04'), 'Club')).not.toContain('Winter 2027');
+});
+
+it('removes with a quarter only what meets in no other one', () => {
+  const gone = (name: string, all: Parameters<typeof schedulesOf>[0], today = '2027-01-04') => {
+    const schedules = schedulesOf(all, today);
+    return onlyIn(schedules.find((q) => q.name === name)!, schedules);
+  };
+  const over = club('2026-12-07', '2027-01-11');
+  const done = club('2026-10-05', '2026-11-30');
+  expect(gone('Fall 2026', [fall, over, done, winter])).toEqual([fall, done]);
+  expect(gone('Winter 2027', [fall, over, winter])).toEqual([winter]);
+  // Its later cards are not shown, but it still meets then.
+  const long = club('2000-01-01', '2100-01-01');
+  expect(gone('Winter 2000', [long])).toEqual([]);
+  expect(gone('Fall 2026', [running('2026-09-24', '2027-01-05')])).toHaveLength(1);
 });
 
 it('shows the present quarter until its classes are over, then the next one that was added', () => {
@@ -51,6 +82,20 @@ it('shows the present quarter until its classes are over, then the next one that
   expect(current('2026-12-05')).toBe('Winter 2027');
   expect(current('2026-12-30', [fall])).toBe('Fall 2026');
   expect(current('2026-12-30', [])).toBeUndefined();
+});
+
+it('an event does not hold the present quarter back when only classes of the next one are ahead', () => {
+  const weekly = club('2026-10-01', '2027-03-12');
+  const dinner = club('2026-12-21', '2026-12-21', []).copyWith({ course: 'Dinner' });
+  const show = (of: Parameters<typeof schedulesOf>[0], today = '2026-12-20') => {
+    const schedules = schedulesOf(of, today);
+    return [currentSchedule(schedules, today)?.name, presentMeetings(schedules, today).map((m) => m.course)];
+  };
+  expect(show([fall, weekly, winter.copyWith({ course: 'CSE 101' })])).toEqual(['Winter 2027', ['Club', 'CSE 101']]);
+  expect(show([fall, dinner, winter])).toEqual(['Winter 2027', ['Dinner', 'XYZ 10']]);
+  expect(show([fall, dinner, winter], '2026-12-22')).toEqual(['Winter 2027', ['XYZ 10']]);
+  expect(show([fall, dinner, winter], '2026-10-12')[0]).toBe('Fall 2026');
+  expect(show([dinner])).toEqual(['Fall 2026', ['Dinner']]);
 });
 
 it('suggests the first quarter without classes', () => {

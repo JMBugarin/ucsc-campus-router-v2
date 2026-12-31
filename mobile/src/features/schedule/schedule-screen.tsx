@@ -33,7 +33,7 @@ import { ClassEditor, type Edit } from './review/class-editor';
 import { ImportReview } from './review/import-review';
 import { ScheduleError } from './import/clean';
 import { eventType, type Meeting } from './meeting';
-import { currentSchedule, quarterToAdd, quartersOf, schedulesOf, termOf, type Quarter, type Schedule } from './quarter';
+import { currentSchedule, onlyIn, quarterToAdd, schedulesOf, termOf, type Quarter, type Schedule } from './quarter';
 import type { ImportSummary } from './schedule-controller';
 import { useStoreChange } from './use-store-change';
 import { WeekList } from './week-list';
@@ -173,7 +173,7 @@ export function ScheduleScreen() {
   };
 
   const confirmRemove = async (quarter: Schedule) => {
-    const here = quarter.meetings.filter((m) => quartersOf(m, today).length === 1);
+    const here = onlyIn(quarter, schedules);
     const stay = here.length < quarter.meetings.length;
     const ok = await open<boolean>((close) => (
       <Dialog

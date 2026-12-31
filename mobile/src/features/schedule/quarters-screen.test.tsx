@@ -86,6 +86,17 @@ describe('the cards of the quarters', () => {
   });
 });
 
+it('keeps a club that meets in January when Fall is removed', async () => {
+  const club = meeting({ course: 'Chess club', component: eventType, days: [0] }).copyWith({ startDate: '2026-12-07', endDate: '2027-01-11' });
+  const rig = new TestRig({ stored: [fall, club, winter], now: Date.UTC(2027, 0, 4, 20) });
+  await openApp(rig, 'schedule');
+  expect(card('Winter 2027').props.accessibilityLabel).toContain('Chess club');
+  await tap(card('Fall 2026'));
+  await tapLabel('Remove Fall 2026');
+  await tap(screen.getAllByText('Remove').at(-1)!);
+  expect(rig.schedule.stored).toEqual([club, winter]);
+});
+
 describe('Add schedule', () => {
   it('suggests the next quarter, and a new class gets its dates and opens its card', async () => {
     const rig = new TestRig({ stored: [fall], now: mondayNoon });
@@ -152,6 +163,12 @@ describe('Add schedule', () => {
     await tapText('Delete event');
     expect(rig.schedule.stored).toEqual([]);
   });
+});
+
+it('the map marks the rooms of the next classes in the break, also with a club that goes on', async () => {
+  const club = meeting({ course: 'Chess club', component: eventType, location: '' }).copyWith({ startDate: '2026-10-01', endDate: '2027-03-12' });
+  await openApp(new TestRig({ stored: [fall, club, winter], now: Date.UTC(2026, 11, 20, 20) }), 'map');
+  expect((screen.getByLabelText('Campus map').props.accessibilityActions as { name: string }[]).map((a) => a.name)).toEqual(['Kresge College Academic Building 3201']);
 });
 
 it('the map marks the rooms of the present quarter', async () => {

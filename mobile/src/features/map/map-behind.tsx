@@ -6,7 +6,7 @@ import { usePanel } from '@/components/panel';
 import { panelLayout } from '@/components/panel-layout';
 import { useSelectTab } from '@/features/navigation/tabs';
 import { placeFor, type Place } from '@/features/search/place';
-import { currentSchedule, schedulesOf } from '@/features/schedule/quarter';
+import { presentMeetings, schedulesOf } from '@/features/schedule/quarter';
 import { planDay } from '@/features/today/day-plan';
 import { valueOf } from '@/lib/async-value';
 import { holidaysOf } from '@/lib/campus/terms';
@@ -28,7 +28,7 @@ function useClassPins(page: string): ClassPin[] {
   const today = isoDate(pacificTime(now));
   const schedules = schedulesOf(valueOf(useStore(s.schedule)) ?? [], today);
   const opened = page === 'schedule' ? schedules.find((q) => q.name === open) : undefined;
-  const { meetings = [] } = opened ?? currentSchedule(schedules, today) ?? {};
+  const meetings = opened?.meetings ?? presentMeetings(schedules, today);
   const byDay = opened !== undefined && view === 'day';
   const plan = planDay({ meetings, now, holidays: holidaysOf(s.terms), viewDay: byDay ? viewDay : null });
   const stops = byDay
