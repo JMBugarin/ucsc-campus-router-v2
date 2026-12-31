@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { ClassLine, SectionLabel } from '@/components/surfaces';
 import { dayLabel, dayOf, occursOn, shortDayLabel } from '@/features/today/day-plan';
 import { compareStr, dartSort } from '@/lib/dart/sort';
-import { dayNames } from '@/lib/format';
+import { dayNames, weekOrder } from '@/lib/format';
 
 import type { LocationInfo, Meeting } from './meeting';
 
@@ -28,7 +28,7 @@ function weekOf(meetings: readonly Meeting[]): { name: string; classes: Meeting[
   const by = (key: (m: Meeting) => string) => (a: Meeting, b: Meeting) => compareStr(key(a), key(b));
   const time = (m: Meeting) => `${m.start} ${m.end}`;
   return [
-    ...dayNames.map((name, day) => ({ name, classes: dartSort(meetings.filter((m) => m.days.includes(day)), by(time)) })),
+    ...weekOrder.map((day) => ({ name: dayNames[day], classes: dartSort(meetings.filter((m) => m.days.includes(day)), by(time)) })),
     { name: 'One time', classes: dartSort(meetings.filter((m) => m.days.length === 0), by((m) => `${m.startDate} ${time(m)}`)) },
   ].filter(({ classes }) => classes.length > 0);
 }

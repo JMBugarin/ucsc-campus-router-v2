@@ -29,3 +29,6 @@ export function durationText(minutes: number): string {
 export const dayCodes = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as const;
 
 export const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+
+/** The days as a week shows them, from Sunday on. Saved classes count them from Monday. */
+export const weekOrder = [6, 0, 1, 2, 3, 4, 5] as const;

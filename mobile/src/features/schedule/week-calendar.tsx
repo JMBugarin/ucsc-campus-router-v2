@@ -60,8 +60,9 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
   const now = pacificTime(useStore(s.now));
   const today = utcDay(now.year, now.month, now.day);
   const shown = viewDay ?? today;
-  const monday = later(shown, 1 - shown.weekday);
-  const thisWeek = isoDate(monday) === isoDate(later(today, 1 - today.weekday));
+  const sundayOf = (day: Day) => later(day, -(day.weekday % 7));
+  const sunday = sundayOf(shown);
+  const thisWeek = isoDate(sunday) === isoDate(sundayOf(today));
   const { first, last } = scheduleSpan(meetings, today);
   const go = (days: number) => {
     const day = later(shown, days);
@@ -70,16 +71,14 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
 
   const holidays = holidaysOf(s.terms);
   const week = Array.from({ length: 7 }, (_, i) => {
-    const day = later(monday, i);
+    const day = later(sunday, i);
     return { day, blocks: blocksOf(occurrences(meetings, day, holidays).map((o) => o.meeting)) };
   });
   const all = week.flatMap(({ blocks }) => blocks);
-  // The weekend takes room from the other days only if something is on it.
-  const shownDays = week.slice(0, week[6]!.blocks.length > 0 ? 7 : week[5]!.blocks.length > 0 ? 6 : 5);
   const next = all.length === 0 ? nextOccurrence(meetings, now, holidays) : null;
 
   const scale = Math.min(fontScale, largest);
-  const hour = 64 * scale;
+  const hour = 78 * scale;
   const line = type.caption.lineHeight! * scale;
   const head = 4 * line;
   const from = Math.floor(Math.min(...all.map((b) => b.start)) / 60);
@@ -92,9 +91,9 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
   return (
     <View style={styles.page}>
       <View style={styles.head}>
-        <IconButton icon="back" tooltip="Previous week" onPress={monday.isAfter(first) ? () => go(-7) : null} />
+        <IconButton icon="back" tooltip="Previous week" onPress={sunday.isAfter(first) ? () => go(-7) : null} />
         <View style={styles.title}>
-          <Text variant="titleMedium" accessibilityRole="header" style={styles.centered}>{`${shortDayLabel(monday)} – ${shortDayLabel(later(monday, 6))}`}</Text>
+          <Text variant="titleMedium" accessibilityRole="header" style={styles.centered}>{`${shortDayLabel(sunday)} – ${shortDayLabel(later(sunday, 6))}`}</Text>
           {thisWeek ? (
             <Text variant="bodySmall">This week</Text>
           ) : (
@@ -103,7 +102,7 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
             </Pressable>
           )}
         </View>
-        <IconButton icon="chevron" tooltip="Next week" onPress={later(monday, 6).isBefore(last) ? () => go(7) : null} />
+        <IconButton icon="chevron" tooltip="Next week" onPress={later(sunday, 6).isBefore(last) ? () => go(7) : null} />
       </View>
       {all.length === 0 ? (
         <View style={styles.empty}>
@@ -112,7 +111,7 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
         </View>
       ) : (
         <View style={styles.row}>
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 38 * scale, height: head + (to - from) * hour + line / 2 }}>
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 36 * scale, height: head + (to - from) * hour + line / 2 }}>
             {hours.map((h) => (
               <Text key={h} numberOfLines={1} maxFontSizeMultiplier={largest} color="labelSecondary" style={[type.caption, styles.hour, { top: head + (h - from) * hour - line / 2 }]}>
                 {clock12(h % 24, 0).replace(':00', '')}
@@ -120,11 +119,13 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
             ))}
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.grow} contentContainerStyle={styles.days}>
-            {shownDays.map(({ day, blocks }) => {
+            {week.map(({ day, blocks }) => {
               const isToday = isoDate(day) === isoDate(today);
+              // An empty weekend leaves its room to the other days.
+              const slim = day.weekday > 5 && blocks.length === 0;
               const holiday = holidays.has(isoDate(day));
               return (
-                <View key={day.weekday} style={[styles.grow, { minWidth: 58 * scale }]}>
+                <View key={day.weekday} style={slim ? { width: 26 * scale } : [styles.grow, { minWidth: 58 * scale }]}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={[...(isToday ? ['Today'] : []), dayLabel(day), ...(holiday ? ['Holiday'] : [])].join(', ')}
@@ -194,6 +195,6 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '600' },
   column: { borderStartWidth: StyleSheet.hairlineWidth },
   rule: { position: 'absolute', left: 0, right: 0, height: StyleSheet.hairlineWidth },
-  block: { position: 'absolute', overflow: 'hidden', borderRadius: 5, borderStartWidth: 3, paddingHorizontal: 3, paddingTop: 1 },
+  block: { position: 'absolute', overflow: 'hidden', borderRadius: 5, borderStartWidth: 2, paddingHorizontal: 2, paddingTop: 1 },
   now: { position: 'absolute', left: 0, right: 0, height: 2 },
 });

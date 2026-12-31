@@ -18,7 +18,7 @@ it('switches the week between a list and a calendar, and the phone keeps the cho
   expect(screen.getByRole('header', { name: 'Monday' })).toBeOnTheScreen();
   await tapText('Calendar');
   expect(screen.queryByRole('header', { name: 'Monday' })).toBeNull();
-  expect(screen.getByRole('header', { name: 'Oct 12 – Oct 18' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Oct 11 – Oct 17' })).toBeOnTheScreen();
   expect(rig.services().schedulePage.state.week).toBe('calendar');
   await tapText('Day');
   expect(screen.queryByText('Calendar')).toBeNull();
@@ -33,10 +33,9 @@ it('shows each class on its days, and events of one week only in that week', asy
   const xyz = (day: string) => `XYZ 10 Lecture, ${day}, 2:40 PM–3:45 PM, Kresge Acad 3201`;
   const cse = (day: string) => `CSE 101 Lab, ${day}, 9:00 AM–12:00 PM, Kresge Acad 3201`;
   expect(labels()).toEqual([xyz('Mon, Oct 12'), cse('Tue, Oct 13'), xyz('Wed, Oct 14'), xyz('Fri, Oct 16'), 'Fair, Sat, Oct 17, 6:00 PM–7:00 PM']);
-  expect(screen.queryByLabelText('Sun, Oct 18')).toBeNull();
   await tapLabel('Next week');
   expect(labels()).toEqual([xyz('Mon, Oct 19'), cse('Tue, Oct 20'), xyz('Wed, Oct 21'), xyz('Fri, Oct 23')]);
-  expect(screen.queryByLabelText('Sat, Oct 24')).toBeNull();
+  expect(screen.getAllByRole('button', { name: /^(Sun|Sat|Mon|Tue|Wed|Thu|Fri), Oct \d+$/ }).map((b) => b.props.accessibilityLabel)).toEqual(['Sun, Oct 18', 'Mon, Oct 19', 'Tue, Oct 20', 'Wed, Oct 21', 'Thu, Oct 22', 'Fri, Oct 23', 'Sat, Oct 24']);
   await tapText('Back to this week');
   expect(screen.getByText('This week')).toBeOnTheScreen();
 });
@@ -70,8 +69,22 @@ it('leads from an empty week to the next classes', async () => {
   await openApp(new TestRig({ stored: [winter], now: Date.UTC(2026, 11, 31, 20), prefs: calendar }), 'week');
   expect(screen.getByText('Nothing this week.')).toBeOnTheScreen();
   await tapText('Go to Tue, Jan 5');
-  expect(screen.getByRole('header', { name: 'Jan 4 – Jan 10' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Jan 3 – Jan 9' })).toBeOnTheScreen();
   expect(labels()).toHaveLength(1);
+});
+
+it.each([
+  ['Saturday', 17, 'Oct 11 – Oct 17'],
+  ['Sunday', 18, 'Oct 18 – Oct 24'],
+])('starts a new week on Sunday: %s', async (_, day, title) => {
+  await openApp(new TestRig({ stored: [meeting()], now: Date.UTC(2026, 9, day, 19), prefs: calendar }), 'week');
+  expect(screen.getByRole('header', { name: title })).toBeOnTheScreen();
+  expect(screen.getByText('This week')).toBeOnTheScreen();
+});
+
+it('lists Sunday first', async () => {
+  await openApp(new TestRig({ stored: [meeting({ days: [0, 5, 6] })], now: mondayNoon }), 'week');
+  expect(screen.getAllByRole('header').map((h) => h.children.join(''))).toEqual(['Schedule', 'Sunday', 'Monday', 'Saturday']);
 });
 
 it('says to use a MyUCSC screenshot', async () => {
