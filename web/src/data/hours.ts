@@ -62,28 +62,29 @@ export function hoursAt(data: Snapshot, id: string, at: Date) {
   const { date, minute } = pacific(at)
   const special = (d: string) => h.notice && d >= h.notice.start && d <= h.notice.end
   const get = (d: string) => {
-    if (d < data.read && !h.exceptions[d] && d !== shift(data.read, -1)) return null
+    if (d < data.read && !h.exceptions[d] && d !== shift(date, -1)) return null
     if (d > data.through || (h.through && d > h.through)) return null
     if (h.closed) return []
     if (Object.hasOwn(h.exceptions, d)) return h.exceptions[d] ?? null
     return special(d) ? null : h.week[weekday(d)] ?? null
   }
-  const today = date < data.read && !h.exceptions[date] ? null : get(date)
+  const today = get(date)
+  const prior = shift(date, -1)
+  const carry = Object.hasOwn(h.exceptions, date) || special(date) ? [] : (get(prior) ?? [])
+    .filter(pair => pair[1] > 1440).map(([, end]): [number, number] => [0, end - 1440])
+  const displayed = today && [...carry, ...today]
   const week = Array.from({ length: 7 }, (_, n) => {
     const d = shift(date, n)
-    return { day: names[weekday(d)]!, hours: label(get(d)) }
+    return { day: names[weekday(d)]!, hours: label(n === 0 ? displayed : get(d)) }
   })
   const read = new Date(data.read).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
   const status = (text: string, state: 'check' | 'closed' | 'open' | 'soon') => ({
-    state, text, week, today: label(today), menu: h.menu, source: h.source, credit: `Hours from ${h.provider}, read ${read}`,
+    state, text, week, today: label(displayed), menu: h.menu, source: h.source, credit: `Hours from ${h.provider}, read ${read}`,
   })
   if (!today) return status('Check hours', 'check')
   if (h.closed) return status('Temporarily closed', 'closed')
   if (!today.length && special(date)) return status('Closed for ' + h.notice!.name, 'closed')
-  const prior = shift(date, -1)
-  const carry = h.exceptions[date] || special(date) ? [] : (get(prior) ?? [])
-    .filter(pair => pair[1] > 1440).map(([_, end]): [number, number] => [0, end - 1440])
-  for (const [a, b] of [...carry, ...today]) {
+  for (const [a, b] of displayed ?? []) {
     if (minute >= a && minute < b) {
       const later = pacific(new Date(at.getTime() + 3600000))
       const soon = b <= later.minute + (later.date === date ? 0 : 1440)
