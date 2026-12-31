@@ -19,6 +19,7 @@ OUTPUT = Path(__file__).resolve().parents[1] / 'web/public/data/hours.json'
 DINING = 'https://dining.ucsc.edu/locations-hours/'
 AJAX = 'https://dining.ucsc.edu/wp-admin/admin-ajax.php'
 IVETA = 'https://iveta.com/pages/iveta-campus'
+IVETA_MENU = 'https://order.toasttab.com/online/iveta-campus-llc-1156-high-st'
 MENUS = 'https://nutrition.sa.ucsc.edu/'
 GRID = 'https://calendar.library.ucsc.edu/widget/hours/grid?iid=181&format=json&weeks=2&systemTime=0'
 # Each building and its dining marker can both appear in search.
@@ -164,7 +165,7 @@ def holidays(year):
 
 
 def announcement(index, today):
-    marked = plain(re.sub(r'<h2[^>]*>', '|', index))
+    marked = plain(re.sub(r'<h[1-6][^>]*>', '|', index))
     found = []
     for name, start, end in re.findall(
             r'\|\s*([^|]{1,60}?) special hours \(([A-Za-z]+ \d+(?:, \d{4})?)(?: [–-] ([A-Za-z]+ \d+, \d{4}))?\)', marked, re.I):
@@ -174,10 +175,12 @@ def announcement(index, today):
             raise ValueError('special hours end before they start')
         name = re.sub(r'\b(Winter|Spring|Summer|Fall|Finals|Week|Weekend|Break|Quarter|Holidays?)\b', lambda m: m[0].lower(), name)
         found.append(dict(name=name, start=str(start), end=str(end)))
+    # The banner on top repeats the heading without its dates.
+    headings = [plain(h) for _, h in re.findall(r'<(h[1-6])\b[^>]*>(.*?)</\1>', index, re.S)]
+    named = {h[:m.start()].strip().lower() for h in headings if (m := re.search('special hours', h, re.I))}
+    if named - {'check', 'upcoming'} - {n['name'].lower() for n in found} or (not found and 'operate special hours during' in marked):
+        raise ValueError('unreadable special hours notice')
     if not found:
-        headings = [plain(h).lower() for h in re.findall(r'<h2[^>]*>(.*?)</h2>', index, re.S)]
-        if any('special hours' in h for h in headings) or 'operate special hours during' in marked:
-            raise ValueError('unreadable special hours notice')
         return None
     current = [n for n in found if n['end'] >= str(today)]
     if len(current) > 1:
@@ -185,12 +188,22 @@ def announcement(index, today):
     return (current or found)[-1]
 
 
+SEASON = '(fall|winter|spring|summer)'
+CLOSED = re.compile(rf'\btemporarily closed\b|\bclosed (due to [^.!?|]{{1,60}} )?until (further notice|{SEASON} (quarter )?\d{{4}})\b|'
+                    rf'\bclosed for (the )?({SEASON} )?(quarter|term|season|summer|year)\b', re.I)
+# A closure of one day or of one part of the place.
+PARTIAL = re.compile(r'\b((mon|tues|wednes|thurs|fri|satur|sun)days?|today|tomorrow|tonight|weekends?|will|on|from|at|after|before|early|'
+                     r'patio|seating|room|counter|station|window|entrance|kitchen|grill|bar)\b', re.I)
+
+
 def is_closed(page):
     """Closed until further notice. Raise on any other closure, because the hours table would still say open."""
     text = plain(re.sub(r'<(script|style)\b.*?</\1>', ' ', page, flags=re.S))
-    if re.search(r'\btemporarily closed\b|\bclosed (due to|until)\b|'
-                 r'\bclosed for (the )?((fall|winter|spring|summer) )?(quarter|term|season|summer|year)\b', text, re.I):
-        return True
+    for closure in CLOSED.finditer(text):
+        before = re.split(r'[.!?|]', text[max(0, closure.start() - 60):closure.start()])[-1]
+        after = re.split(r'[.!?|]', text[closure.end():closure.end() + 25])[0]
+        if not PARTIAL.search(before + closure[0] + after):
+            return True
     if re.search(r'\bclosed\b', text, re.I):
         raise ValueError('review closure text')
     return False
@@ -391,8 +404,11 @@ def build(get, today, last):
                 raise ValueError('missing notice dates')
             if notice:
                 item['notice'] = notice
-        if slug in OWN_MENU and OWN_MENU[slug] in page:
-            item['menu'] = url
+        if slug in OWN_MENU:
+            if OWN_MENU[slug] in page:
+                item['menu'] = url
+            else:
+                failed.append(f'{slug}: missing menu')
         elif listed is None:
             if menu := last['places'].get(ids[0], {}).get('menu'):
                 item['menu'] = menu
@@ -407,10 +423,10 @@ def build(get, today, last):
         if 'Monday - Friday 8a-7p Saturdays 9a-3p' not in plain(page):
             raise ValueError('review hours')
         item = dict(source=IVETA, provider='Ivéta', exceptions={}, week=[[[480, 1140]]]*5 + [[[540, 900]], None], notice=notice)
-        if menu := re.search(r'href="(https://order\.toasttab\.com/online/iveta-campus[a-z0-9-]*)"', page):
-            item['menu'] = menu[1]
+        if f'href="{IVETA_MENU}"' in page:
+            item['menu'] = IVETA_MENU
         else:
-            failed.append('Ivéta: missing menu link')
+            failed.append('Ivéta: missing or new menu link')
         return {'cafe-iveta-n395037306': item}
 
     for slug, ids in LOCATIONS.items():

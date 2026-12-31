@@ -103,14 +103,40 @@ class HoursTest(unittest.TestCase):
         self.assertEqual(announcement(two, date(2027, 3, 20))['name'], 'spring break')
         with self.assertRaises(ValueError):
             announcement(two, date(2027, 3, 16))
+        # The banner on top of the page has the heading without its dates.
+        self.assertEqual(announcement('<h2>Spring Break special hours</h2><p>See below.</p><h3>Check special hours</h3>' + two,
+                                      date(2027, 3, 20))['name'], 'spring break')
+
+    def test_notice_with_another_heading_level(self):
+        dated = '<h3>Winter Break special hours</h3> (January 10, 2027 – January 15, 2027)'
+        data, failed = self.run_refresh(Site(index=Site().page(DINING)[1] + dated))
+        self.assertEqual(failed, [])
+        self.assertEqual(data['places']['oakes-caf-n2187585342']['notice']['name'], 'winter break')
+        expired = '<h2>Fall Break special hours</h2> (November 25, 2026 – November 29, 2026)'
+        for undated in ['<h2>Storm special hours</h2>', '<h4>Special hours for the storm</h4>']:
+            with self.assertRaises(ValueError):
+                announcement(expired + undated, TODAY)
 
     def test_closed_for_the_quarter(self):
         for text in ['Temporarily closed', 'Closed due to construction until further notice', 'Closed until Fall 2027',
                      'This cafe is closed for the Winter Quarter.']:
             self.assertTrue(is_closed(f'<p>{text}</p>'))
         self.assertFalse(is_closed('<p>Regular hours</p><script>"closed"</script>'))
-        with self.assertRaises(ValueError):
-            is_closed('<p>We are closed on Friday for an event.</p>')
+        for text in ['We are closed on Friday for an event.', 'We will be closed due to maintenance on Friday.',
+                     'Temporarily closed on Friday', 'The patio is temporarily closed.', 'Closed due to maintenance',
+                     'On Friday we are temporarily closed.', 'The grill is closed until further notice.']:
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                is_closed(f'<p>{text}</p>')
+        self.assertTrue(is_closed('<p>Patio closed on Friday.</p><p>Temporarily closed</p>'))
+
+    def test_closure_of_one_day_keeps_the_last_entry(self):
+        last, _ = self.run_refresh(Site(), today=date(2027, 1, 11))
+        page = Site().page(DINING + 'oakes-cafe/')[1]
+        data, failed = self.run_refresh(Site(oakes_cafe='<p>We will be closed due to maintenance on Friday.</p>' + page), last)
+        self.assertEqual(len(failed), 1)
+        cafe = data['places']['oakes-caf-n2187585342']
+        self.assertNotIn('closed', cafe)
+        self.assertEqual((cafe['read'], cafe['week']), ('2027-01-11', last['places']['oakes-caf-n2187585342']['week']))
 
     def test_holidays_match_the_campus_calendar(self):
         for day in ['2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06']:
@@ -180,6 +206,12 @@ class HoursTest(unittest.TestCase):
         kept, failed = self.run_refresh(Site(menus='error page'), data)
         self.assertEqual(len(failed), 1)
         self.assertEqual({key: item.get('menu') for key, item in kept['places'].items() if key in menu}, menu)
+        for changed, key in [(dict(iveta=Site().page(IVETA)[1].replace('1156', 'other')), 'cafe-iveta-n395037306'),
+                             (dict(ucen_bistro=Site().page(DINING + 'ucen-bistro/')[1].replace('id="menu"', 'id="new"')), 'university-center-bistro')]:
+            data, failed = self.run_refresh(Site(**changed))
+            self.assertEqual(len(failed), 1)
+            self.assertNotIn('menu', data['places'][key])
+            self.assertNotIn('read', data['places'][key])
         self.assertEqual(menu_slugs('<a href="shortmenu.aspx?x">Oakes Cafe</a><a href="shortmenu.aspx?y">Slug Stop</a>'),
                          ({'oakes-cafe'}, {'Slug Stop'}))
 
