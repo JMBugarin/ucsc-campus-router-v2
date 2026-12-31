@@ -164,9 +164,8 @@ def pay(zone, attrs, enforced):
     short = limit(attrs["PARKMOBILE_INFORMATION"])
     if "hourly" in zone and short:
         zone["hourly"] = min(zone["hourly"], short)
-    near = zone["hours"]["days"] == enforced["days"] and all(abs(zone["hours"][k] - enforced[k]) <= 30 for k in ("from", "to"))
     # A zone with the flat price only has the hours of that price in the table.
-    if near or ("hourly" not in zone and enforced != ALWAYS):
+    if "hourly" not in zone and enforced != ALWAYS:
         zone["hours"] = enforced
     return zone
 
@@ -297,7 +296,7 @@ def build(layer, table, page, roads, read, fewest=FEWEST_LOTS):
     if lost:
         raise ShapeError(f"zones without a lot: {lost}")
     return {"source": "UCSC Transportation and Parking Services", "url": PAGE, "read": read,
-            "holidays": HOLIDAYS, "rates": RATES, "lots": lots}
+            "holidays": HOLIDAYS, "holidaysTo": HOLIDAYS[-1], "rates": RATES, "lots": lots}
 
 
 def main():

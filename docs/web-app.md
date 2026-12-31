@@ -14,7 +14,7 @@
 
 ## What was reused and what was dropped
 
-Reused: `graph/ucsc` (walking graph with elevation), `data/buildings.json` (32 curated buildings with doors and room points, plus 53 more teaching buildings from the campus map), `data/search_aliases.json` and the building aliases, the data-pipeline scripts that produced them.
+Reused: `graph/ucsc` (walking graph with elevation), `data/buildings.json` (32 curated buildings with doors and room points, plus 54 more teaching buildings from the campus map), `data/search_aliases.json` and the building aliases, the data-pipeline scripts that produced them.
 
 New: everything in `web/`. Added from OpenStreetMap (snapshot in `web/data-src`): colleges, dining, libraries, landmarks and plazas, bus stops, parking lots, and bridge ways (used to mark bridge edges in the graph).
 

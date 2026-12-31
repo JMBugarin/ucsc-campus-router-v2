@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { currentId, MOVED } from '../src/data/moved-places'
 import { formatHash, parseHash, type Route } from '../src/state/hashRoute'
 
 describe('hash routes', () => {
@@ -8,6 +10,16 @@ describe('hash routes', () => {
     expect(parseHash('#/p/science%20hill?q=1')).toEqual({ name: 'place', id: 'science hill' })
     expect(parseHash('#/r/me/quarry-plaza')).toEqual({ name: 'directions', from: 'me', to: 'quarry-plaza' })
     expect(parseHash('#/gallery')).toEqual({ name: 'gallery' })
+  })
+
+  it('opens links to places that have a new id', () => {
+    expect(parseHash('#/p/lot-107-w188686286')).toEqual({ name: 'place', id: 'lot-107' })
+    expect(parseHash('#/r/lot-111-w66444009/hahn-student-services-parking-r12540499')).toEqual({ name: 'directions', from: 'lot-111b', to: 'lot-101' })
+    expect(parseHash('#/p/stevenson-library')).toEqual({ name: 'place', id: 'stevenson-college-library' })
+    expect(parseHash('#/r//me')).toEqual({ name: 'directions', from: undefined, to: 'me' })
+    const ids = new Set((JSON.parse(readFileSync('public/data/places.json', 'utf8')) as { places: { id: string }[] }).places.map((p) => p.id))
+    for (const id of Object.values(MOVED)) expect(ids.has(id!), id).toBe(true)
+    for (const id of ids) expect(currentId(id)).toBe(id)
   })
 
   it('keeps a malformed escape as the raw segment instead of throwing', () => {

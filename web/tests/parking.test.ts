@@ -22,9 +22,9 @@ describe('a lot at a moment', () => {
   it('names the price, the limit and when it is free', () => {
     expect(now('104', '2027-01-20 10:00')).toEqual({
       kind: 'pay', label: 'Pay with AMP Park', until: at('2027-01-20 17:00'),
-      detail: '$2.75 an hour (visitors $5.50), 2 hours at most, or $11 a day (visitors $22). Free after 5 PM.',
+      detail: '$2.75 an hour (visitors $5.50), 2 hours at most, or $11 a day (visitors $22), plus $0.25 per payment. Free after 5 PM.',
     })
-    expect(now('126', '2027-01-20 16:30').detail).toBe('$5.50 flat (visitors $11). Free after 8:30 PM.')
+    expect(now('126', '2027-01-20 16:30').detail).toBe('$5.50 flat (visitors $11), plus $0.25 per payment. Free after 8:30 PM.')
     expect(now('126', '2027-01-20 16:29').detail).toContain('$2.75 an hour')
   })
 
@@ -38,7 +38,7 @@ describe('a lot at a moment', () => {
 
   it('is free on a weekend only where the hours say so', () => {
     expect(now('104', '2027-01-23 12:00')).toMatchObject({ kind: 'free', detail: 'Until Mon 7 AM.' })
-    expect(now('126', '2027-01-23 12:00')).toMatchObject({ kind: 'pay', detail: '$5.50 flat (visitors $11). Free after 8:30 PM.' })
+    expect(now('126', '2027-01-23 12:00')).toMatchObject({ kind: 'pay', detail: '$5.50 flat (visitors $11), plus $0.25 per payment. Free after 8:30 PM.' })
     expect(now('110', '2027-01-24 12:00').kind).toBe('permit')
     expect(now('166', '2027-01-24 03:00').kind).toBe('permit')
   })
@@ -131,7 +131,7 @@ describe('a permit', () => {
   })
 
   it('of each type works somewhere, and an unknown one nowhere', () => {
-    for (const { value } of PERMITS.slice(1)) expect([...lots.values()].some((l) => parkingAt(l, at('2027-01-20 16:45'), at('2027-01-20 16:45'), value).permitted), value!).toBe(true)
+    for (const { value } of PERMITS.slice(1).filter((p) => p.value !== 'FSH' && p.value !== 'GRAD')) expect([...lots.values()].some((l) => parkingAt(l, at('2027-01-20 16:45'), at('2027-01-20 16:45'), value).permitted), value!).toBe(true)
     expect([...lots.values()].some((l) => now(l.id.slice(4), '2027-01-20 12:00', 'X').permitted)).toBe(false)
   })
 
@@ -141,7 +141,72 @@ describe('a permit', () => {
   })
 })
 
+describe('a permit for the own apartment', () => {
+  it('gives one space, not the lot', () => {
+    for (const n of ['129', '130', '131', '132', '133', '136']) {
+      const p = now(n, '2027-01-20 12:00', 'FSH')
+      expect([p.label, p.permitted, canPark(p)]).toEqual(['Assigned space only', undefined, false])
+    }
+    expect(now('157', '2027-01-20 12:00', 'GRAD').label).toBe('Assigned space only')
+  })
+  it('leaves the paid spaces of the lot', () => {
+    expect(now('134', '2027-01-20 12:00', 'FSH')).toMatchObject({ kind: 'pay', detail: '$2.75 an hour (visitors $5.50), 2 hours at most, plus $0.25 per payment. Or use the space of your apartment.' })
+    expect(now('134', '2027-01-20 18:00', 'FSH').label).toBe('Assigned space only')
+    expect(now('115', '2027-01-20 12:00', 'FSH').label).toBe('Permit needed')
+  })
+})
+
+describe('a motorcycle', () => {
+  it('has no place in a lot with ordinary spaces only, at any time', () => {
+    for (const time of ['2027-01-20 10:00', '2027-01-20 21:00', '2027-01-23 12:00']) {
+      const p = now('110', time, 'MC')
+      expect([p.label, canPark(p)]).toEqual(['No motorcycle spaces', false])
+    }
+  })
+  it('pays where the lot has paid spaces but no motorcycle spaces', () => {
+    expect(now('160', '2027-01-20 10:00', 'MC').kind).toBe('pay')
+    expect(now('160', '2027-01-20 21:00', 'MC')).toMatchObject({ kind: 'free', detail: 'Paid spaces only, until Thu 7 AM.' })
+  })
+  it('uses its own spaces with its permit, and after the hours', () => {
+    expect(now('114', '2027-01-20 10:00', 'MC')).toMatchObject({ permitted: true, detail: 'Motorcycle permit, motorcycle spaces only. Free after 8:30 PM.' })
+    expect(now('114', '2027-01-20 21:00', 'MC').detail).toBe('Motorcycle spaces only, until Thu 7 AM.')
+    expect(now('104', '2027-01-20 21:00', 'RMC').detail).toBe('Motorcycle and paid spaces only, until Thu 7 AM.')
+    expect(now('114', '2027-01-20 10:00', 'RMC')).toMatchObject({ label: 'Permit needed' })
+    expect(now('112', '2027-01-20 17:00', 'RMC').kind).toBe('permit')
+    expect(now('106', '2027-01-20 21:00', 'MC').kind).toBe('free')
+    expect(now('106', '2027-01-20 21:00', 'RMC').kind).toBe('unknown')
+  })
+})
+
+describe('what the sources do not say', () => {
+  it('is no paid time before the hours of AMP Park', () => {
+    expect(now('103a', '2027-01-20 07:44').kind).toBe('free')
+    expect(now('103a', '2027-01-20 07:45')).toMatchObject({ kind: 'permit', detail: 'Permits: A. AMP Park from 8 AM. Free after 8:30 PM.' })
+    expect(now('103a', '2027-01-20 08:00').kind).toBe('pay')
+    expect(stay('103a', '2027-01-20 07:45', '2027-01-20 09:00').kind).toBe('permit')
+  })
+  it('is no permission on a holiday inside a stay', () => {
+    expect(now('120a', '2027-01-15 21:00')).toMatchObject({ kind: 'free', until: at('2027-01-18 07:00') })
+    expect(stay('120a', '2027-01-18 12:00', '2027-01-19 07:30').kind).toBe('unknown')
+    expect(stay('120a', '2027-01-15 21:00', '2027-01-18 07:00').kind).toBe('free')
+    expect(now('121', '2027-01-18 12:00').kind).toBe('pay')
+  })
+  it('is told after the last known holiday', () => {
+    expect(now('104', '2027-09-06 12:00').kind).toBe('free')
+    expect(parkingAt(lot('104'), at('2027-11-11 12:00'), at('2027-11-11 12:00'), null).detail).toContain('Holidays then are not known yet.')
+    expect(parkingAt(lot('104'), at('2027-11-11 12:00'), at('2027-11-11 12:00'), 'A').permitted).toBe(true)
+    expect(now('121', '2027-11-11 12:00').detail).not.toContain('Holidays')
+  })
+})
+
 describe('the clock', () => {
+  it('counts real hours when it changes', () => {
+    expect(parkingAt(lot('121'), at('2027-11-07 00:30', '-07:00'), at('2027-11-07 02:00'), null).kind).toBe('permit')
+    expect(parkingAt(lot('121'), at('2027-11-07 01:50', '-07:00'), at('2027-11-07 01:10'), null).cost).toBe(1.63)
+    expect(parkingAt(lot('121'), at('2027-03-14 01:00'), at('2027-03-14 04:00', '-07:00'), null).cost).toBe(5.75)
+  })
+
+
   it('is the one of the campus in winter and in summer', () => {
     expect(parkingAt(lot('104'), at('2027-04-07 16:59', '-07:00'), at('2027-04-07 16:59', '-07:00'), null).kind).toBe('pay')
     expect(parkingAt(lot('104'), at('2027-04-07 17:00', '-07:00'), at('2027-04-07 17:00', '-07:00'), null)).toMatchObject({ kind: 'free', until: at('2027-04-08 07:00', '-07:00') })

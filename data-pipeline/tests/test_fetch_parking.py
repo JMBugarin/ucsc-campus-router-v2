@@ -62,7 +62,8 @@ class Lots(unittest.TestCase):
 
     def test_pay_hours(self):
         self.assertEqual(self.lots["lot-112"]["pay"], {"hours": WEEKDAYS, "flat": True})
-        self.assertEqual(self.lots["lot-103a"]["pay"]["hours"]["from"], 465)
+        self.assertEqual(self.lots["lot-103a"]["pay"]["hours"]["from"], 480)
+        self.assertEqual(self.lots["lot-103a"]["hours"]["from"], 465)
         self.assertEqual(self.lots["lot-134"]["pay"]["hours"], {"days": "weekdays", "from": 420, "to": 1020})
         self.assertEqual(self.lots["lot-134"]["hours"], fp.ALWAYS)
         self.assertEqual(self.lots["lot-164"]["pay"]["hours"], {"days": "all", "from": 420, "to": 1230})
@@ -122,7 +123,7 @@ class ShippedData(unittest.TestCase):
         data = json.loads(fp.OUT.read_text())
         self.assertGreaterEqual(len(data["lots"]), fp.FEWEST_LOTS)
         self.assertEqual(data["rates"], fp.RATES)
-        self.assertEqual(data["holidays"], fp.HOLIDAYS)
+        self.assertEqual((data["holidays"], data["holidaysTo"]), (fp.HOLIDAYS, fp.HOLIDAYS[-1]))
         for x in data["lots"]:
             self.assertTrue(36.94 < x["lat"] < 37.01 and -122.08 < x["lng"] < -122.04, x["id"])
             if "entrance" in x:
