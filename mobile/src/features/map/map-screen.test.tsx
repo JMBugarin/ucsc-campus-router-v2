@@ -109,6 +109,15 @@ describe('Map tab', () => {
     expect(url.searchParams.has('saddr')).toBe(false);
   });
 
+  it('starts from a bus stop, also without the transit service', async () => {
+    const services = await openApp(new TestRig(), 'map');
+    await tapText('McHenry Library');
+    await tapText('Directions');
+    await type('science hill');
+    await tapText('Science Hill stop');
+    expect(services.directions.state?.from?.label).toMatch(/Science Hill/);
+  });
+
   it('without a home it lists every home under its college', async () => {
     const rig = new TestRig();
     await openApp(rig, 'map');

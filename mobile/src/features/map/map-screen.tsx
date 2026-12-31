@@ -41,7 +41,7 @@ type Results =
  * Results for [query] as typed, with no delay: the search runs on the phone. Bus stops and the places of the map come
  * last, and only here: a class is never at one.
  */
-function useResults(query: string): { results: Results; retry: () => void } {
+function useResults(query: string, origin: boolean): { results: Results; retry: () => void } {
   const s = useServices();
   const { search, busStops } = s;
   const [attempt, setAttempt] = useState(0);
@@ -58,7 +58,11 @@ function useResults(query: string): { results: Results; retry: () => void } {
         finish({
           kind: 'ready',
           places: [...places, ...stops.map(([stop]) => placeFromStop(stop))],
-          others: short ? [] : searchMapPlaces(s, query),
+          others: short ? [] : [
+            ...searchMapPlaces(s, query),
+            ...(origin ? placesIn(s, 'transit').filter(p =>
+              !stops.some(([stop]) => stop.id === p.buildingId) && p.label.toLowerCase().includes(query.toLowerCase())) : []),
+          ],
         });
       },
       () => finish({ kind: 'error' }),
@@ -66,7 +70,7 @@ function useResults(query: string): { results: Results; retry: () => void } {
     return () => {
       active = false;
     };
-  }, [s, search, busStops, query, attempt]);
+  }, [s, search, busStops, query, attempt, origin]);
   const results: Results = reply?.query === query && reply.attempt === attempt ? reply.results : { kind: 'loading' };
   return { results, retry: () => setAttempt((n) => n + 1) };
 }
@@ -266,8 +270,8 @@ const roomMissing = (query: string, places: readonly Place[], others: readonly P
   others.length === 0 &&
   (/\d/.test(query) ? !places.some((p) => p.roomKnown === true || p.isHousing || p.stops !== undefined) : places.length === 0);
 
-function SearchResults({ query, onChoose }: { query: string; onChoose: (p: Place) => void }) {
-  const { results, retry } = useResults(query);
+function SearchResults({ query, onChoose, origin = false }: { query: string; origin?: boolean; onChoose: (p: Place) => void }) {
+  const { results, retry } = useResults(query, origin);
   if (results.kind === 'loading') return null;
   if (results.kind === 'error') {
     return (
@@ -355,7 +359,7 @@ function DirectionsPage({ session }: { session: NonNullable<Directions['state']>
         <MyLocation onStart={target => start(target, true)} />
         {home && <OutlinedButton label="Home" onPress={() => start({ label: home.name, point: home.point })} />}
         <GlassSearchField value={query} onChangeText={setQuery} onClear={() => setQuery('')} onFocus={() => show('full')} />
-        {query.trim() && <SearchResults query={query.trim()} onChoose={choose} />}
+        {query.trim() && <SearchResults origin query={query.trim()} onChoose={choose} />}
       </>}
       <TextButton label={Platform.OS === 'android' ? 'Open in Google Maps' : 'Open in Apple Maps'}
         onPress={() => void external[mode](to)} />
