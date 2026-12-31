@@ -15,6 +15,7 @@
 - `features/schedule/quarter.ts` groups the one saved list of classes and events by quarter, from their dates. Nothing about quarters is stored.
 - `features/map/`, `features/search/` — the campus map behind all pages, the Map page with its search, and the page of a place.
 - `features/directions/` — room doors, route choice, shortcuts and foreground guidance. The phone loads the shared planner through `web/src/routing/phone.ts`. After refreshing town paths or METRO data, run `npm run data` in `web/` and then `sh scripts/sync_app_data.sh` at the repository root.
+- `features/driving/` — the third way of directions. `drives.ts` runs the planner of `web/src/routing/drive.ts` on the road files, `progress.ts` finds the car on the line, `driving.ts` is the drive that somebody follows, and `drive-watch.tsx` holds the location and the screen during it.
 - `features/transit/`, `features/feedback/`, `features/activity/` — next buses, room feedback and the opt-in weekly count.
 - `features/reminders/` — plans a reminder before each class and keeps the phone's scheduled notifications in step.
 - `components/`, `theme/` — tokens, glass and solid components.

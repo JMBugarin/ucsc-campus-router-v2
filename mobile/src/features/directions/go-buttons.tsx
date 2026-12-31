@@ -6,10 +6,10 @@ import { SideBySide } from '@/components/controls';
 import type { IconName } from '@/components/icon';
 import { useSnackbar } from '@/components/snackbar';
 
-import { transitDirectionsUri, walkingDirectionsUri, type WalkTarget } from './directions';
+import { drivingDirectionsUri, transitDirectionsUri, walkingDirectionsUri, type WalkTarget } from './directions';
 
-/** Opens walking or bus directions in the maps app, or says it could not. */
-export function useOpenDirections(): { walk: (target: WalkTarget) => Promise<void>; bus: (target: WalkTarget) => Promise<void> } {
+/** Opens walking, bus or driving directions in the maps app, or says it could not. */
+export function useOpenDirections(): Record<'walk' | 'bus' | 'drive', (target: WalkTarget) => Promise<void>> {
   const { openUrl } = useServices();
   const snackbar = useSnackbar();
   const android = Platform.OS === 'android';
@@ -25,6 +25,7 @@ export function useOpenDirections(): { walk: (target: WalkTarget) => Promise<voi
   return {
     walk: (target) => open(walkingDirectionsUri(target, android)),
     bus: (target) => open(transitDirectionsUri(target, android)),
+    drive: (target) => open(drivingDirectionsUri(target, android)),
   };
 }
 

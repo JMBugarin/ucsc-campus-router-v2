@@ -8,7 +8,7 @@ import type { Planner, Point, Step } from './itinerary'
 const flip = ([lat, lon]: Point): Point => [lon, lat]
 const actions = ['Follow the path', 'Take the stairs', 'Walk along the road', 'Cross the bridge']
 
-function steps(plan: Plan, name: string): Step[] {
+export function steps(plan: Plan, name: string): Step[] {
   const result: Step[] = []
   let last = -1
   let metres = 0

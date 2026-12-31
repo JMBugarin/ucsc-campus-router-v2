@@ -69,6 +69,10 @@ export const mapCredits = Object.values(web.light.sources).flatMap((source) => {
 export const campusCenter: LngLat = [-122.0585, 36.9995];
 export const campusZoom = 15.3;
 export const zoomLimits = { minZoom: 11, maxZoom: 19.5 };
+/** How far out the map goes for a drive over the hill. */
+export const driveMinZoom = 8;
+/** Behind a car, turned along its road. */
+export const carView = { zoom: 16.5, pitch: 45 };
 /** At least this close to a chosen place. */
 export const placeZoom = 17.2;
 
@@ -78,7 +82,7 @@ const pinMargin = { side: 60, end: 36 };
 const closestFit = 16.5;
 
 /** The camera that shows all [spots] in the middle of a map of this size with north up, as the web map does for a day's classes. */
-export function fitted(spots: readonly LngLat[], { width, height }: { width: number; height: number }): { center: LngLat; zoom: number } {
+export function fitted(spots: readonly LngLat[], { width, height }: { width: number; height: number }, minZoom = zoomLimits.minZoom): { center: LngLat; zoom: number } {
   const lons = spots.map(([lon]) => lon);
   const lats = spots.map(([, lat]) => lat);
   const [west, east, south, north] = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)];
@@ -88,5 +92,5 @@ export function fitted(spots: readonly LngLat[], { width, height }: { width: num
   const high = (north - south) / 360 / Math.cos((center[1] * Math.PI) / 180);
   const room = (side: number, margin: number) => Math.max(1, side - 2 * margin) / 512;
   const zoom = Math.log2(Math.min(room(width, pinMargin.side) / wide, room(height, pinMargin.end) / high));
-  return { center, zoom: Math.min(closestFit, Math.max(zoomLimits.minZoom, zoom)) };
+  return { center, zoom: Math.min(closestFit, Math.max(minZoom, zoom)) };
 }

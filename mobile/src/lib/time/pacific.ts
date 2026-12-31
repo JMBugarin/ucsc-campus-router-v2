@@ -1,3 +1,4 @@
+import { clock12 } from '../format';
 import { TZDateTime } from './tz-date-time';
 import { getLocation, Location, UTC } from './zone';
 
@@ -9,6 +10,12 @@ export function pacific(): Location {
 /** [moment] in milliseconds since 1970 (or a `Date`), seen on Pacific time. */
 export function pacificTime(moment: number | Date): TZDateTime {
   return TZDateTime.from(typeof moment === 'number' ? moment : moment.getTime(), pacific());
+}
+
+/** `2:40 PM` on campus. */
+export function timeText(ms: number): string {
+  const t = pacificTime(ms);
+  return clock12(t.hour, t.minute);
 }
 
 export type YearMonthDay = { readonly year: number; readonly month: number; readonly day: number };

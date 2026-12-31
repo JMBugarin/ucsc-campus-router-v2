@@ -3,7 +3,12 @@ import { GeoPoint } from '@/lib/campus/geo';
 import { dartHttpsUri, doubleToString } from '@/lib/dart/num';
 
 /** Where to send someone who wants to walk to a room: the point on the map and what to call it. */
-export type WalkTarget = { readonly label: string; readonly point: GeoPoint };
+export type WalkTarget = {
+  readonly label: string;
+  readonly point: GeoPoint;
+  /** When the class there ends, for how long a car stays. */
+  readonly until?: number;
+};
 
 /**
  * The door to walk to for [location] (a schedule-style place such as `Kresge Acad 3201`), or null when it is online,
@@ -54,4 +59,11 @@ export function transitDirectionsUri(target: WalkTarget, android: boolean): stri
   return android
     ? dartHttpsUri('www.google.com', '/maps/dir/', { api: '1', destination: destination(target), travelmode: 'transit' })
     : dartHttpsUri('maps.apple.com', '/', { daddr: destination(target), dirflg: 'r' });
+}
+
+/** A link that opens driving directions to [target] in the phone's maps app. */
+export function drivingDirectionsUri(target: WalkTarget, android: boolean): string {
+  return android
+    ? dartHttpsUri('www.google.com', '/maps/dir/', { api: '1', destination: destination(target), travelmode: 'driving' })
+    : dartHttpsUri('maps.apple.com', '/', { daddr: destination(target), dirflg: 'd' });
 }

@@ -9,7 +9,7 @@ import { tabPaths } from '@/features/navigation/tabs';
 import { GeoPoint } from '@/lib/campus/geo';
 import type { Start } from './planner';
 
-export type Position = { lat: number; lon: number; accuracy: number; at: number; heading: number | null };
+export type Position = { lat: number; lon: number; accuracy: number; at: number; heading: number | null; speed?: number | null };
 
 /** A phone can first repeat where it was hours ago. */
 const oldMs = { following: 20_000, finding: 60_000 };
@@ -33,7 +33,7 @@ export function foregroundWatch(following: boolean, receive: (fix: Position) => 
       following ? { accuracy: Location.Accuracy.High, distanceInterval: 3, timeInterval: 1000 } : { accuracy: Location.Accuracy.Balanced },
       ({ coords, timestamp }) => {
         if (current !== generation || Date.now() - timestamp > (following ? oldMs.following : oldMs.finding)) return;
-        receive({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy ?? Infinity, heading: coords.heading, at: timestamp });
+        receive({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy ?? Infinity, heading: coords.heading, speed: coords.speed, at: timestamp });
       },
       error,
     ).then((sub) => {
@@ -53,7 +53,7 @@ const goodMetres = 100;
 const roughMetres = 500;
 
 /** The best position of the first eight seconds, or the first good one. */
-export function findPosition(done: (fix: Position | null) => void): () => void {
+export function findPosition(done: (fix: Position | null) => void, accept?: (fix: Position) => boolean): () => void {
   let best: Position | null = null;
   const end = () => {
     clearTimeout(timer);
@@ -65,6 +65,7 @@ export function findPosition(done: (fix: Position | null) => void): () => void {
   };
   const timer = setTimeout(finish, 8000);
   const stop = foregroundWatch(false, (fix) => {
+    if (accept && !accept(fix)) return;
     if (best === null || fix.accuracy < best.accuracy) best = fix;
     if (fix.accuracy <= goodMetres) finish();
   }, finish);
@@ -92,7 +93,7 @@ export function MyLocation({ auto, onStart }: { auto: boolean; onStart: (start: 
       cancel.current = findPosition((fix) => {
         if (fix === null) return setStatus('failed');
         if (fix.accuracy > roughMetres) return setStatus('imprecise');
-        onStart({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon), rough: fix.accuracy > goodMetres });
+        onStart({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon), rough: fix.accuracy > goodMetres, heading: fix.heading, speed: fix.speed, accuracy: fix.accuracy });
       });
     };
     permission.then(({ granted }) => answered(granted), () => answered(false));

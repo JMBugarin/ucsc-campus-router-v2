@@ -1,15 +1,21 @@
 import { Directions } from '@/features/directions/planner';
+import { Driving } from '@/features/driving/driving';
+import { drivesWith, rulesWith } from '@/features/driving/drives';
+import { phoneVoice } from '@/features/driving/voice';
+import { lots } from '@/features/parking/parking-lots';
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import { Linking } from 'react-native';
 
 import type { PictureReader } from '@/features/schedule/ocr/picture-reader';
 import { FocusedPlace, MapSearch } from '@/features/map/focused-place';
 import { pickCalendarFileText } from '@/features/schedule/calendar-file';
+import { canPark, parkingAt } from '../../web/src/data/parking';
 import { createServices, type ServiceOptions, type Services } from '@/services';
 
 /** Everything the screens use: the services and the state that only the screens share. */
 export type AppServices = Services & {
   directions: Directions;
+  driving: Driving;
   focusedPlace: FocusedPlace;
   mapSearch: MapSearch;
   pictures: PictureReader | null;
@@ -29,11 +35,15 @@ export function createAppServices(
 ): AppServices {
   const services = createServices(o);
   const mapSearch = new MapSearch();
+  const parking = { lots: () => lots, parkingAt, canPark };
+  const permit = () => services.parkingPermit.state;
+  const planDrive = drivesWith(parking, permit);
   return {
     ...services,
     pictures: o.pictures ?? null,
     mapSearch,
-    directions: new Directions(o.prefs),
+    directions: new Directions(o.prefs, planDrive),
+    driving: new Driving(o.prefs, planDrive, phoneVoice, rulesWith(parking, permit)),
     focusedPlace: new FocusedPlace(mapSearch, (place) => {
       // The weekly count is of students who found a room or opened a class, as Settings says.
       if (place.isHousing || services.campus().buildings.has(place.buildingId)) void services.activity.meaningfulAction();
