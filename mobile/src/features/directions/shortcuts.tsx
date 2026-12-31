@@ -39,7 +39,7 @@ export function Shortcuts() {
   const target = room.room !== null && room.roomKnown !== false ? walkTarget(s.campus(), next.meeting.location) : null;
   const label = 'Next: ' + next.meeting.course;
   const nextButton = target
-    ? <OutlinedButton label={label} onPress={() => open(target)} />
+    ? <OutlinedButton label={label} onPress={() => open({ ...target, until: next.end.millisecondsSinceEpoch })} />
     : <Text>{label} · Room unknown</Text>;
   return floating
     ? <View style={styles.row}>{nextButton}{homeButton}</View>

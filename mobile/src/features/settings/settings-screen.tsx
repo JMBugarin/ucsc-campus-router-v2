@@ -162,11 +162,15 @@ export function SettingsScreen() {
           ? 'Your schedule is saved only on this phone. There is no account.'
           : 'Your schedule is saved only on this phone. There is no account and no server.'}
       </Line>
-      <Line>Only “My location” asks for your location. It stays on this phone. Following stops when you leave the map.</Line>
+      <Line>Only “My location” asks for your location. The phone plans every route itself and sends your location to nobody. The map does download the area around you, also during a drive: see below. Following stops when you leave the map. A drive goes on in the other tabs and stops when you leave the app.</Line>
       <Line>When you read a schedule from a picture, the phone reads it and the picture goes nowhere.</Line>
       <Line>
         The map downloads its tiles and label fonts from OpenFreeMap (tiles.openfreemap.org) and its hill shading from Terrain
         Tiles on Amazon (s3.amazonaws.com). Both see the area you look at and your network address.
+      </Line>
+      <Line>
+        A drive uses the measured speeds on Highway 1 and part of Highway 17 from Caltrans (pems.dot.ca.gov). It sees your
+        network address, never where you go.
       </Line>
       {buses ? (
         <Line>

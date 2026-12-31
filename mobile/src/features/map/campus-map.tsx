@@ -28,7 +28,7 @@ import { placeFeatures, type Theme } from '../../../../web/src/map/style';
 import type { Route } from '../../../../web/src/routing/itinerary';
 import { campusPlaces, kindOf, placeFromMarker } from './campus-places';
 import { MapControls } from './map-controls';
-import { campusCenter, campusZoom, fitted, layersOf, lngLatOf, mapStyles, parkingClusters, placeZoom, zoomLimits } from './map-style';
+import { campusCenter, campusZoom, carView, driveMinZoom, fitted, layersOf, lngLatOf, mapStyles, parkingClusters, placeZoom, zoomLimits } from './map-style';
 
 /** The pictures that the layers name. `scripts/make_map_markers.mjs` draws them. */
 const markers = {
@@ -95,6 +95,8 @@ const picturesTime = 1000;
 
 /** How long the web map takes for one step of the zoom buttons. */
 const zoomTime = 220;
+/** About the time between two positions of a car, so that the map does not stop between them. */
+const carStep = 900;
 
 /** The lots stay out of the way of the places, until a closer look or the Parking chip. */
 const lotsFrom = 16.5;
@@ -121,8 +123,8 @@ export function CampusMap({
   /** What is open over the map: the page, and what the student typed or chose there. A tap counts only until it changes. */
   page: string;
   route?: Route;
-  /** Where the student is on a route. The camera keeps it in view until a finger moves the map. */
-  position?: { lat: number; lon: number };
+  /** Where the student is on a route. The camera keeps it in view until a finger moves the map. With [bearing] it is a car, and the map turns with it. */
+  position?: { lat: number; lon: number; bearing?: number };
   selected: Place | null;
   classPins: readonly ClassPin[];
   /** Shows the places of one kind only, at every zoom. */
@@ -158,10 +160,13 @@ export function CampusMap({
   const [dragged, setDragged] = useState(false);
   if (dragged && !position) setDragged(false);
   const tracked = useRef(false);
+  /** The map is still turned from a drive. */
+  const behindCar = useRef(false);
+  const minZoom = route && 'drive' in route ? driveMinZoom : zoomLimits.minZoom;
   const { top = 0, right = 0, bottom = 0, left = 0 } = cover;
 
-  const move = (to: { center: LngLat; zoom?: number; bearing?: number; pitch?: number }, duration: number, clear = 0) => {
-    const stop = { ...to, padding: { top, right: right + clear, bottom, left } };
+  const move = (to: { center: LngLat; zoom?: number; bearing?: number; pitch?: number }, duration: number, clear = 0, above = 0) => {
+    const stop = { ...to, padding: { top: top + above, right: right + clear, bottom, left } };
     if (reduceMotion) camera.current?.jumpTo(stop);
     else if (duration === CameraMotion.fly) camera.current?.flyTo({ ...stop, duration });
     else camera.current?.easeTo({ ...stop, duration });
@@ -175,7 +180,7 @@ export function CampusMap({
       landsAt.current = Date.now() + CameraMotion.fly;
       moved.current = false;
       zoom.current = Math.max(zoom.current, placeZoom);
-      move({ center, zoom: zoom.current }, CameraMotion.fly);
+      move({ center, zoom: zoom.current, ...(behindCar.current && { bearing: 0, pitch: 0 }) }, CameraMotion.fly);
       return;
     }
     if (!grew) return;
@@ -193,9 +198,17 @@ export function CampusMap({
     if (moved.current && pinsShown.current === pins) return;
     pinsShown.current = pins;
     moved.current = false;
-    const to = fitted(spots, { width: width - left - right - toolbarRoom, height: height - top - bottom });
+    const to = fitted(spots, { width: width - left - right - toolbarRoom, height: height - top - bottom }, minZoom);
     zoom.current = to.zoom;
+    behindCar.current = false;
     move({ ...to, bearing: 0, pitch: 0 }, CameraMotion.fly, toolbarRoom);
+  };
+
+  /** Changes the view around the middle of the visible part of the map. */
+  const turnTo = (to: { zoom?: number; bearing?: number; pitch?: number }, duration: number) => {
+    moved.current = true;
+    const middle: [number, number] = [(left + width - right) / 2, (top + height - bottom) / 2];
+    void map.current?.unproject(middle).then((center) => move({ center, ...to }, duration), gone);
   };
 
   const follow = useEffectEvent(() => {
@@ -203,18 +216,27 @@ export function CampusMap({
     lastCover.current = { top, right, bottom, left };
     if (position) {
       if (dragged) return;
-      if (!tracked.current) zoom.current = Math.max(zoom.current, placeZoom);
+      const { bearing } = position;
+      const car = bearing !== undefined;
+      if (car && !behindCar.current) zoom.current = carView.zoom;
+      else if (!car && (!tracked.current || behindCar.current)) zoom.current = Math.max(zoom.current, placeZoom);
+      const turn = car ? { bearing, pitch: carView.pitch } : behindCar.current ? { bearing: 0, pitch: 0 } : {};
+      behindCar.current = car;
       tracked.current = true;
       moved.current = false;
       pinsShown.current = '';
-      return move({ center: [position.lon, position.lat], zoom: zoom.current }, CameraMotion.ease);
+      // A driver sees more of the road ahead than behind.
+      return move({ center: [position.lon, position.lat], zoom: zoom.current, ...turn }, car ? carStep : CameraMotion.ease, 0, car ? (height - top - bottom) * 0.4 : 0);
     }
     tracked.current = false;
+    if (behindCar.current) shown.current = null;
     if (route && spots.length) return showPins();
     if (selected === null) shown.current = null;
     if (selected !== null || spots.length === 0) pinsShown.current = '';
     if (selected !== null) show(selected, top > last.top || right > last.right || bottom > last.bottom || left > last.left);
     else if (spots.length > 0) showPins();
+    else if (behindCar.current) turnTo({ bearing: 0, pitch: 0 }, CameraMotion.ease);
+    behindCar.current = false;
   });
   useEffect(() => {
     if (ready) follow();
@@ -227,15 +249,9 @@ export function CampusMap({
     return () => clearTimeout(timer);
   }, [style]);
 
-  /** Changes the view around the middle of the visible part of the map. */
-  const turnTo = (to: { zoom?: number; bearing?: number; pitch?: number }, duration: number) => {
-    moved.current = true;
-    const middle: [number, number] = [(left + width - right) / 2, (top + height - bottom) / 2];
-    void map.current?.unproject(middle).then((center) => move({ center, ...to }, duration), gone);
-  };
   const zoomBy = (by: 1 | -1) => {
     // The map tells its zoom only once it has stopped, and a second tap can come before that.
-    zoom.current = Math.min(zoomLimits.maxZoom, Math.max(zoomLimits.minZoom, zoom.current + by));
+    zoom.current = Math.min(zoomLimits.maxZoom, Math.max(minZoom, zoom.current + by));
     turnTo({ zoom: zoom.current }, zoomTime);
   };
 
@@ -344,7 +360,7 @@ export function CampusMap({
             setTurned(Math.min(bearing, 360 - bearing) > 1);
           }}
           onPress={(e) => void tapped(e)}>
-          <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} {...zoomLimits} />
+          <Camera ref={camera} initialViewState={{ center: campusCenter, zoom: campusZoom }} {...zoomLimits} minZoom={minZoom} />
           <Images images={markers} />
           {route && (
             <GeoJSONSource id="directions" data={{ type: 'FeatureCollection', features: route.steps.map(step => ({
@@ -352,7 +368,7 @@ export function CampusMap({
             })) }}>
               <Layer id="foot" type="line" filter={['==', 'color', '']} layout={{ 'line-cap': 'round' }}
                 paint={{ 'line-width': 5, 'line-dasharray': [0.1, 1.8], 'line-color': theme === 'dark' ? '#88CAFF' : '#125FC0' }} />
-              <Layer id="ride" type="line" filter={['!=', 'color', '']} paint={{ 'line-width': 6, 'line-color': ['get', 'color'] }} />
+              <Layer id="ride" type="line" filter={['!=', 'color', '']} layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-width': 6, 'line-color': ['get', 'color'] }} />
             </GeoJSONSource>
           )}
           {sources.map((source) => (

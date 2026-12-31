@@ -9,6 +9,7 @@ import { createAppServices, ServicesProvider, type AppServices } from '@/app-ser
 import { FilledButton } from '@/components/buttons';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
+import { LiveTraffic } from '@/features/driving/live-traffic';
 import { campusHours } from '@/features/map/refresh-hours';
 import { ExpoReminderScheduler, showRemindersInForeground } from '@/features/reminders/expo-scheduler';
 import { devicePictureReader } from '@/features/schedule/ocr/device-picture-reader';
@@ -44,7 +45,7 @@ function Starting() {
       try {
         const prefs = await loadDevicePrefs();
         if (live) {
-          const services = createAppServices({ prefs, scheduler: new ExpoReminderScheduler(), pictures: devicePictureReader() });
+          const services = createAppServices({ prefs, scheduler: new ExpoReminderScheduler(), pictures: devicePictureReader(), liveTraffic: new LiveTraffic() });
           await services.schedule.meetings().catch(() => []);
           if (live) setStart({ kind: 'ready', services });
         }

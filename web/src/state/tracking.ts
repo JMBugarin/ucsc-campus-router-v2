@@ -12,6 +12,9 @@ export interface Fix {
   speed?: number | null
 }
 
+export const drivingHeading = (heading?: number | null, speed?: number | null) =>
+  heading != null && heading >= 0 && speed != null && speed > 4 ? heading : null
+
 const R = 6371008.8
 const rad = (d: number) => (d * Math.PI) / 180
 export function metres(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {

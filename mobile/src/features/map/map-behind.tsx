@@ -6,6 +6,8 @@ import { GlassSurface } from '@/components/glass';
 import { usePanel } from '@/components/panel';
 import { panelLayout } from '@/components/panel-layout';
 import { Shortcuts, useFloatingShortcuts } from '@/features/directions/shortcuts';
+import { DriveWatch } from '@/features/driving/drive-watch';
+import { TurnBanner, useFloatingBanner } from '@/features/driving/turn-banner';
 import { useSelectTab } from '@/features/navigation/tabs';
 import { placeFor, type Place } from '@/features/search/place';
 import { presentMeetings, schedulesOf } from '@/features/schedule/quarter';
@@ -59,13 +61,15 @@ export function MapBehind({ page, onMove }: { page: 'index' | 'schedule' | 'sett
   const window = useWindowDimensions();
   const safe = useSafeAreaInsets();
   const session = useStore(s.directions);
+  const drive = useStore(s.driving);
+  const banner = useFloatingBanner();
   const floating = useFloatingShortcuts();
   const place = useStore(s.focusedPlace);
   const { text, category } = useStore(s.mapSearch);
   const day = useStore(s.viewedDay);
   const onMap = page === 'index';
   const pins = useClassPins(page);
-  const classPins = onMap && (session !== null || place !== null || category !== null || text !== '') ? [] : pins;
+  const classPins = onMap && (session !== null || drive !== null || place !== null || category !== null || text !== '') ? [] : pins;
 
   // Not the height above a keyboard, which would move the map with each search.
   const panel = panelLayout(window, safe, 0);
@@ -76,7 +80,8 @@ export function MapBehind({ page, onMove }: { page: 'index' | 'schedule' | 'sett
   const covered = !layout.side && detent === 'full';
 
   const open = (chosen: Place) => {
-    if (session?.following) return;
+    // A tap on the map does not end a route that is followed.
+    if (session?.following || (onMap && drive)) return;
     s.directions.close();
     Keyboard.dismiss();
     // A marker of the category that the Map page lists is a place of that list.
@@ -91,8 +96,8 @@ export function MapBehind({ page, onMove }: { page: 'index' | 'schedule' | 'sett
       importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
       <CampusMap
         page={[page, text, category, day && isoDate(day)].join()}
-        route={onMap ? session?.route : undefined}
-        position={onMap ? session?.position : undefined}
+        route={onMap ? (drive ?? session)?.route : undefined}
+        position={onMap ? (drive ? drive.car : session?.position) : undefined}
         selected={onMap ? place : null}
         classPins={classPins}
         category={onMap ? category : null}
@@ -105,7 +110,13 @@ export function MapBehind({ page, onMove }: { page: 'index' | 'schedule' | 'sett
         }}>
         <MapCredit />
       </CampusMap>
-      {floating && onMap && !session && !place && !text.trim() && !category && (
+      <DriveWatch />
+      {drive && banner && onMap && (
+        <GlassSurface strong style={{ position: 'absolute', top, left: safe.left + space.sm, right: safe.right + 72 }} contentStyle={styles.banner}>
+          <TurnBanner drive={drive} />
+        </GlassSurface>
+      )}
+      {floating && onMap && !session && !drive && !place && !text.trim() && !category && (
         <GlassSurface style={{ position: 'absolute', top, left: safe.left + space.sm, maxWidth: window.width - safe.left - safe.right - 84 }} contentStyle={styles.shortcuts}>
           <Shortcuts />
         </GlassSurface>
@@ -123,5 +134,6 @@ export function MapBehind({ page, onMove }: { page: 'index' | 'schedule' | 'sett
 
 const styles = StyleSheet.create({
   shortcuts: { paddingHorizontal: space.xs },
+  banner: { padding: space.sm },
   veil: { position: 'absolute', top: 0, left: 0, right: 0 },
 });

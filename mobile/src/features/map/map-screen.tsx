@@ -14,6 +14,7 @@ import { SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { DirectionsPage } from '@/features/directions/directions-page';
 import { Shortcuts, useFloatingShortcuts } from '@/features/directions/shortcuts';
+import { DrivingPage } from '@/features/driving/driving-page';
 import { MissingRoom } from '@/features/feedback/room-feedback';
 import { tabPaths } from '@/features/navigation/tabs';
 import { useParking } from '@/features/parking/parking-lots';
@@ -81,6 +82,7 @@ export function MapScreen() {
   const { fontScale } = useWindowDimensions();
   const place = useStore(s.focusedPlace);
   const route = useStore(s.directions);
+  const drive = useStore(s.driving);
   const floating = useFloatingShortcuts();
   const { text, category } = useStore(s.mapSearch);
   const query = text.trim();
@@ -101,6 +103,8 @@ export function MapScreen() {
   };
 
   const back = useEffectEvent(() => {
+    // A drive ends with its own buttons only.
+    if (drive) return false;
     if (route) {
       s.directions.close();
       return true;
@@ -123,6 +127,7 @@ export function MapScreen() {
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => list.current?.scrollTo({ y: 0, animated: false }), [query, category]);
 
+  if (drive) return <DrivingPage drive={drive} />;
   if (route) return <DirectionsPage session={route} results={(typed, onChoose) => <SearchResults origin query={typed} onChoose={onChoose} />} />;
 
   // Above a keyboard that covers the panel, there is room for the results only.

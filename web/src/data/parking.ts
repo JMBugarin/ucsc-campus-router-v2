@@ -89,7 +89,7 @@ function campusOffset(ms: number): number {
   return ms >= sunday(year, 2, 2, 10) && ms < sunday(year, 10, 1, 9) ? -7 * HOUR : -8 * HOUR
 }
 /** Minutes on the campus clock since 1970. */
-const clockOf = (ms: number) => (ms + campusOffset(ms)) / MINUTE
+export const clockOf = (ms: number) => (ms + campusOffset(ms)) / MINUTE
 function instantOf(clock: number): Date {
   const standard = clock * MINUTE + 8 * HOUR
   return new Date(campusOffset(standard - HOUR) === -7 * HOUR ? standard - HOUR : standard)
