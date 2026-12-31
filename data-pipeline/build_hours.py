@@ -167,6 +167,10 @@ def holidays(year):
 SPAN = r'([A-Za-z]+ \d+(?:, \d{4})?)(?: [–-] ([A-Za-z]+ \d+, \d{4}))?'
 
 
+BANNER_WORDS = set('all and at be below check details dining during find for from full halls have home hours in information is learn '
+                   'locations more of on operate our page please schedule see special the these through to visit will'.split())
+
+
 def span(start, end):
     end = datetime.strptime(end or start, '%B %d, %Y').date()
     start = datetime.strptime(start if ',' in start else f'{start}, {end.year}', '%B %d, %Y').date()
@@ -189,7 +193,11 @@ def announcement(index, today):
             banner = re.fullmatch(r'(.+?) special hours', heading, re.I)
             rest = text[len(heading):].strip()
             dates = re.search(SPAN, rest)
-            if not banner or rest.startswith('(') or re.search(r'\d', rest.replace(dates[0], '', 1) if dates else rest):
+            if not banner or (dates is None and not re.fullmatch(r'(see below[.:!]?)?', rest, re.I)):
+                raise ValueError('unreadable special hours notice')
+            # Any other word can be news about one place, which no date here explains.
+            words = re.findall(r'\w+', (rest.replace(dates[0], '', 1) if dates else '').lower())
+            if rest.startswith('(') or set(words) - BANNER_WORDS - set(re.findall(r'\w+', banner[1].lower())):
                 raise ValueError('unreadable special hours notice')
             banners.append((banner[1].lower(), dates and span(*dates.groups())))
             continue
