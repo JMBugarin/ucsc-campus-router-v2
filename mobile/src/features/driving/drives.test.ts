@@ -204,12 +204,44 @@ test('a new route on the way does not wait for a slow speed service', async () =
   const request = { from: { name: '', lat: eastside.point.lat, lon: eastside.point.lon }, to: { name: '', lat: science.point.lat, lon: science.point.lon }, leave: noon };
   const hang = jest.fn(() => new Promise<Response>(() => {}));
   const slow = drivesWith({ lots: () => lots, parkingAt, canPark }, () => null, new LiveTraffic(hang, () => noon));
-  const waits = (heading?: null) => {
-    const work = slow({ ...request, heading });
+  const waits = (enRoute: boolean) => {
+    const work = slow({ ...request, heading: 90, enRoute });
     const first = work.next().value;
     return first === undefined ? false : Promise.race([(first as Promise<unknown>).then(() => 'later'), Promise.resolve('waits')]);
   };
-  expect(waits(null)).toBe(false);
+  expect(waits(true)).toBe(false);
   expect(hang).toHaveBeenCalledTimes(1);
-  expect(await waits()).toBe('waits');
+  expect(await waits(false)).toBe('waits');
+});
+
+test('the first drive uses the direction and accuracy of the location', async () => {
+  const plan = jest.fn(planDrive);
+  const d = new Directions(new MapPrefs({ directions_mode: 'drive' }), plan);
+  d.open(science);
+  d.start({ ...eastside, accuracy: 5, heading: 90, speed: 5 }, noon, true);
+  await done();
+  expect(plan).toHaveBeenCalledWith(expect.objectContaining({ heading: 90, accuracy: 5 }));
+});
+
+test('a walking or missing speed gives the same drive as no heading', async () => {
+  const plan = jest.fn(planDrive);
+  const d = new Directions(new MapPrefs({ directions_mode: 'drive' }), plan);
+  for (const speed of [undefined, null, 0, 1.5, 4]) {
+    d.open(science);
+    d.start({ ...eastside, accuracy: 12, heading: speed ? 217 : 0, speed }, noon, true);
+    await done();
+    expect(plan).toHaveBeenLastCalledWith(expect.objectContaining({ heading: null, accuracy: 12 }));
+    expect(d.state?.options?.drive).toBeDefined();
+  }
+});
+
+test.each([1, 5])('switching from a followed walk uses the current speed of %i', async (speed) => {
+  const plan = jest.fn(planDrive);
+  const d = new Directions(new MapPrefs({}), plan);
+  d.open(science);
+  d.walkOn(science, { lat: eastside.point.lat, lon: eastside.point.lon, accuracy: 7, at: noon, heading: 90, speed });
+  await done();
+  await d.choose('drive', noon);
+  await done();
+  expect(plan).toHaveBeenLastCalledWith(expect.objectContaining({ heading: speed > 4 ? 90 : null, accuracy: 7 }));
 });

@@ -30,11 +30,17 @@ function partsText({ leave, parked, arrive, walkSeconds }: DriveRoute) {
 export function LotOptions({ plan, chosen }: { plan: DrivePlan; chosen?: DriveRoute }) {
   const s = useServices();
   const { drive } = useOpenDirections();
+  if (plan.kind === 'rematch') return <Text>We can’t tell which road you’re on. Choose My location again.</Text>;
+  if (plan.kind === 'none' && plan.partial) return <Text>No lot we could reach fits your permit or stay.</Text>;
+  if (plan.kind === 'none' && plan.current) {
+    const reason = plan.current === 'closed' ? 'Every nearby lot is closed now.' : 'No available lot fits your permit or stay now.';
+    return <Text>{reason} We can’t check parking for your arrival.</Text>;
+  }
   if (plan.kind === 'none') return <Text color="labelSecondary">{plan.near ? 'Every parking lot near here is closed then' : 'No parking lot is close enough to walk from'}</Text>;
   if (plan.kind === 'outside') {
     return (
       <View>
-        <Text>Your start is outside the roads of this app. Your maps app can take you to {plan.lot.name}. Read the sign there before you park.</Text>
+        <Text>Your start is outside the roads of this app. You can use {plan.lot.name} as a map reference. We don’t know when you’ll arrive or whether you can park there for your stay. Check the sign before you park.</Text>
         <OutlinedButton label={Platform.OS === 'android' ? 'Drive with Google Maps' : 'Drive with Apple Maps'} icon="car" onPress={() => void drive(lotTarget(plan.lot))} />
       </View>
     );

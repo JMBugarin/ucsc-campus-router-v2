@@ -18,7 +18,7 @@ export function drivesWith(parking: ParkingSource, permit: () => string | null, 
     const mine = ++latest;
     const wait = live?.refresh();
     // A car on the way needs its next turn now.
-    if (wait && request.heading === undefined) yield wait;
+    if (wait && !request.enRoute) yield wait;
     if (mine !== latest) throw new Error('A new plan began');
     /* eslint-disable @typescript-eslint/no-require-imports -- the router uses the web project’s compiler settings */
     planner ??= require('../../../../web/src/routing/drive').createDrivePlanner(

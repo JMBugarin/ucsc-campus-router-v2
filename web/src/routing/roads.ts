@@ -363,7 +363,7 @@ export function snap(r: Roads, list: number[], lat: number, lon: number, most: n
     found.push(spot)
     limit = Math.min(limit, spot.metres + spread)
   }
-  return found.filter((f) => f.metres <= limit).sort((p, q) => p.metres - q.metres).slice(0, 6)
+  return found.filter((f) => f.metres <= limit).sort((p, q) => p.metres - q.metres)
 }
 
 function onSegment(r: Roads, s: number, x: number, y: number, k: number): RoadSpot {
@@ -502,50 +502,60 @@ export interface Start {
 }
 
 const between = (a: number, b: number) => Math.abs((((a - b) % 360) + 540) % 360 - 180)
-/** A car this near a junction can still be on the road before it. */
-const JUNCTION_M = 15
 
-/** The directed segments that a car can be on, with the share that is behind it and what the doubt costs. */
-function startsOf(r: Roads, { spots, heading, accuracy = 0 }: Start, clock: number): { d: number; t: number; begin: number }[] {
-  const all = spots.flatMap((spot) => [0, 1].flatMap((back) => {
-    if (!(r.flags[spot.segment] & (back ? BACK : FORWARD))) return []
+/** Match before looking at destinations. At a junction keep the approach until the car has crossed. */
+export function startsOf(r: Roads, { spots, heading, accuracy = 0 }: Start) {
+  if (!spots.length) return []
+  const nearest = Math.min(...spots.map((s) => s.metres))
+  const closest = spots.filter((s) => s.metres <= nearest + 1e-5)
+  const publicRoads = closest.filter((s) => !(r.flags[s.segment] & (PRIVATE | LOCAL)))
+  const tied = publicRoads.length ? publicRoads : closest
+  // Two mapped roads can lie on top of each other.
+  if (closest.length > 1 && closest.some((s) => s.bearing !== undefined && s.t > 1e-7 && s.t < 1 - 1e-7 &&
+    (r.banned[2 * s.segment] || r.banned[2 * s.segment + 1]))) return []
+  const incoming = closest.flatMap((s) => {
+    const back = s.t < 0.5
+    const d = 2 * s.segment + Number(back)
+    if (Math.min(s.t, 1 - s.t) > 1e-7 || !r.banned[d]) return []
+    const way = s.bearing === undefined ? arriving(r, d) * 360 / 256 : s.bearing + (back ? 180 : 0)
+    return heading == null || between(way, heading) <= 60 ? [{ d, t: 1, begin: 0 }] : []
+  })
+  if (incoming.length) {
+    const { d } = incoming[0]
+    if (incoming.length > 1 || !tied.some((s) => s.segment === d >> 1)) return []
+    return r.flags[d >> 1] & (d & 1 ? BACK : FORWARD) ? incoming : []
+  }
+  const restricted = tied.some(({ segment }) => r.banned[2 * segment] || r.banned[2 * segment + 1])
+  // The reported accuracy is a typical error. Allow for its tail when the fix is off the road.
+  const radius = nearest < 1e-5 ? accuracy : 1.8 * accuracy
+  const candidates = restricted ? tied : spots.filter((s) =>
+    s.metres <= Math.max(nearest + 1e-5, radius) && (!(r.flags[s.segment] & (PRIVATE | LOCAL)) || tied.includes(s)))
+  const matches = candidates.flatMap((spot) => [0, 1].flatMap((back) => {
+    const flags = r.flags[spot.segment]
+    if (!(flags & (back ? BACK : FORWARD))) return []
     const d = 2 * spot.segment + back
     const way = spot.bearing === undefined ? (leaving(r, d) * 360) / 256 : spot.bearing + 180 * back
-    return [{ d, t: back ? 1 - spot.t : spot.t, begin: spot.metres - spots[0].metres, away: heading == null ? 0 : between(way, heading) }]
+    const t = back ? 1 - spot.t : spot.t
+    let angle = heading == null ? 0 : between(way, heading)
+    // A noisy fix can land just around a bend.
+    if (heading != null && angle > 30 && angle < 120 && accuracy > 0 && spot.bearing !== undefined) {
+      const span = accuracy / r.metres[spot.segment]
+      const line = lineOf(r, d, Math.max(0, t - span), Math.min(1, t + span))
+      for (let i = 1; i < line.length; i++) {
+        const [x, y] = line[i - 1]
+        const [lon, lat] = line[i]
+        if (lon === x && lat === y) continue
+        angle = Math.min(angle, between(Math.atan2((lon - x) * Math.cos(y * DEG), lat - y) / DEG, heading))
+      }
+    }
+    return [{ d, t, angle }]
   }))
-  if (heading == null) return all
-  const along = all.filter((s) => s.away <= 60)
-  if (!along.length) return all.map((s) => ({ ...s, begin: s.begin + (s.away > 100 ? 90 : 0) }))
-  const near = Math.max(JUNCTION_M, accuracy)
-  const legal = along.filter((s) => {
-    if (s.t * r.metres[s.d >> 1] > near) return true
-    const before = along.filter((o) => o.d >> 1 !== s.d >> 1 && headOf(r, o.d) === tailOf(r, s.d) && (1 - o.t) * r.metres[o.d >> 1] <= near)
-    return !before.length || before.some((o) => mayTurn(r, o.d, s.d, clock))
-  })
-  return legal.length ? legal : along
+  const limit = Math.min(60, Math.min(...matches.map((m) => m.angle)) + 30)
+  return matches.filter((m) => m.angle <= limit).map(({ d, t }) => ({ d, t, begin: 0 }))
 }
 
 /** Without the visitor roads beside a place on a public road. */
 const honest = (r: Roads, spots: RoadSpot[]) => (spots.length && !(r.flags[spots[0].segment] & LOCAL) ? spots.filter((s) => !(r.flags[s.segment] & LOCAL)) : spots)
-
-/** The visitor areas that a drive from these roads may leave: its own, and one that its private road leads to. */
-function zonesFrom(r: Roads, starts: number[]): Set<number> {
-  const zones = new Set<number>()
-  const seen = new Set(starts)
-  const stack = [...starts]
-  while (stack.length) {
-    const d = stack.pop()!
-    if (r.flags[d >> 1] & LOCAL) zones.add(r.zone.get(r.a[d >> 1])!)
-    if (!(r.flags[d >> 1] & PRIVATE)) continue
-    const node = headOf(r, d)
-    for (let i = r.off[node]; i < r.off[node + 1]; i++) {
-      if (seen.has(r.out[i])) continue
-      seen.add(r.out[i])
-      stack.push(r.out[i])
-    }
-  }
-  return zones
-}
 
 /**
  * The fastest drives from one place to each of several, null where no road leads there. One search serves them all.
@@ -554,7 +564,14 @@ function zonesFrom(r: Roads, starts: number[]): Set<number> {
 export function* drives(r: Roads, start: Start, places: RoadSpot[][], travel: Travel): Generator<undefined, (Drive | null)[]> {
   const ends = places.map((spots) => honest(r, spots))
   const clock = clockOf(travel.leave)
-  const { best, prev, off, out, lat, lon } = r
+  const { off, out, lat, lon } = r
+  const starts = startsOf(r, start)
+  // Keep a separate state while leaving visitor roads. Entry from a public road never gains that right.
+  const offset = r.best.length
+  const leavingHome = starts.some(({ d }) => r.flags[d >> 1] & (LOCAL | PRIVATE))
+  const best = leavingHome ? new Float64Array(2 * offset) : r.best
+  const prev = leavingHome ? new Int32Array(2 * offset) : r.prev
+  const state = (x: number) => (x >= offset ? x - offset : x)
   best.fill(Infinity)
   prev.fill(-1)
   const goals = new Map<number, { place: number; t: number; extra: number }[]>()
@@ -597,25 +614,17 @@ export function* drives(r: Roads, start: Start, places: RoadSpot[][], travel: Tr
     }
   }
   const from = new Map<number, number>()
-  const starts = startsOf(r, { ...start, spots: honest(r, start.spots) }, clock)
-  const mine = zonesFrom(r, starts.map((s) => s.d))
   const theirs = new Set(ends.flat().filter((s) => r.flags[s.segment] & LOCAL).map((s) => r.zone.get(r.a[s.segment])!))
   for (const { d, t, begin } of starts) {
     const seconds = driveSeconds(r, d, 0, travel)
     reach(d, -1, begin, seconds, t)
     const cost = begin + (1 - t) * seconds
-    if (cost < best[d]) {
-      best[d] = cost
-      from.set(d, t)
-      heap.push(cost + least(headOf(r, d)), d)
+    const x = r.flags[d >> 1] & LOCAL ? offset + d : d
+    if (cost < best[x]) {
+      best[x] = cost
+      from.set(x, t)
+      heap.push(cost + least(headOf(r, d)), x)
     }
-  }
-  /** Visitor roads are for a drive that starts or ends in their area. */
-  const open = (d: number, next: number) => {
-    const inside = r.flags[d >> 1] & LOCAL
-    if (inside === (r.flags[next >> 1] & LOCAL)) return true
-    const zone = r.zone.get(headOf(r, d))!
-    return inside ? mine.has(zone) : theirs.has(zone) || (r.flags[d >> 1] & PRIVATE) !== 0
   }
   const done = new Uint8Array(best.length)
   let count = 0
@@ -624,7 +633,9 @@ export function* drives(r: Roads, start: Start, places: RoadSpot[][], travel: Tr
     const x = heap.pop()
     if (done[x]) continue
     done[x] = 1
-    const d = segOf(r, x)
+    const d = segOf(r, state(x))
+    const local = r.flags[d >> 1] & LOCAL
+    const exiting = x >= offset || (r.flags[d >> 1] & PRIVATE) !== 0
     const node = headOf(r, d)
     const first = off[node]
     const last = off[node + 1]
@@ -632,10 +643,13 @@ export function* drives(r: Roads, start: Start, places: RoadSpot[][], travel: Tr
       const next = out[i]
       // Turning round is for dead ends.
       if (next === (d ^ 1) && last - first > 1) continue
-      if (!open(d, next) || !mayTurn(r, x, next, clock + best[x] / 60)) continue
+      const visitor = r.flags[next >> 1] & LOCAL
+      if (local && !visitor && !exiting) continue
+      if (!local && visitor && !exiting && !theirs.has(r.zone.get(node)!)) continue
+      if (!mayTurn(r, state(x), next, clock + best[x] / 60)) continue
       const begin = best[x] + turnSeconds(r, d, next, last - first) + detour(r, d, next)
       const seconds = driveSeconds(r, next, begin, travel)
-      const y = after(r, x, next)
+      const y = after(r, state(x), next) + (visitor && exiting ? offset : 0)
       reach(next, x, begin, seconds, 0)
       const cost = begin + seconds
       if (!done[y] && cost < best[y]) {
@@ -651,7 +665,7 @@ export function* drives(r: Roads, start: Start, places: RoadSpot[][], travel: Tr
     const path = [f.last]
     for (let x = f.before; x >= 0; x = prev[x]) path.push(x)
     path.reverse()
-    return measured(r, path.map((x) => segOf(r, x)), path.length === 1 ? (starts.find((s) => s.d === f.last && s.t <= f.t)?.t ?? 0) : (from.get(path[0]) ?? 0), f.t, travel)
+    return measured(r, path.map((x) => segOf(r, state(x))), path.length === 1 ? (starts.find((s) => s.d === f.last && s.t <= f.t)?.t ?? 0) : (from.get(path[0]) ?? 0), f.t, travel)
   })
 }
 

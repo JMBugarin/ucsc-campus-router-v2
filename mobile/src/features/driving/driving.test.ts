@@ -4,8 +4,9 @@ import { MapPrefs } from '@/lib/storage/prefs';
 
 import { canPark, parkingAt } from '../../../../web/src/data/parking';
 import type { DriveRoute } from '../../../../web/src/routing/drive-types';
+import type { Fix } from '../../../../web/src/state/tracking';
 import { Driving } from './driving';
-import { drivesWith, finish, rulesWith, type RuleOf } from './drives';
+import { drivesWith, finish, rulesWith, type PlanDrive, type RuleOf } from './drives';
 import { angleBetween, moveOn, nearest, trackOf } from './progress';
 
 jest.mock('./road-files', () => jest.requireActual<typeof import('@/test/roads')>('@/test/roads').roadFiles());
@@ -27,11 +28,11 @@ function rig(prefs = {}, { rule = rules, on = route }: { rule?: RuleOf; on?: Dri
   const said: string[] = [];
   const hush = jest.fn();
   const plan = jest.fn(planDrive);
-  const driving = new Driving(new MapPrefs(prefs), plan, { say: (text) => said.push(text), hush }, rule);
-  driving.begin(to, on);
   let at = on.leave;
-  const put = (lat: number, lon: number, more = {}) => {
-    at += 1000;
+  const driving = new Driving(new MapPrefs(prefs), plan, { say: (text) => said.push(text), hush }, rule, () => at);
+  driving.begin(to, on);
+  const put = (lat: number, lon: number, more: Partial<Fix> = {}) => {
+    at = Math.max(at + 1000, more.at ?? 0);
     driving.update({ lat, lon, accuracy: 6, heading: null, speed: 12, at, ...more });
   };
   const go = (on: DriveRoute, from: number, until: number, speed = 12, east = 0) => {
@@ -256,9 +257,15 @@ test('a car that stands at its lot for some minutes is no longer followed', () =
   go(route, 0, Infinity);
   const { lat, lon } = driving.state!.car!;
   put(lat, lon, { speed: 0 });
-  wait(120_000);
+  const stand = () => {
+    for (let i = 0; i < 15; i++) {
+      put(lat, lon, { speed: 0 });
+      wait(7000);
+    }
+  };
+  stand();
   expect(driving.state).toMatchObject({ near: true, stopped: false });
-  wait(120_000);
+  stand();
   expect(driving.state!.stopped).toBe(true);
   driving.resume();
   expect(driving.state!.stopped).toBe(false);
@@ -289,15 +296,15 @@ test('a lot that closes on the way gives another one, and nobody is told to park
   let shut = false;
   const rule: RuleOf = (lot, arrive, until) => (shut && lot.id === route.lot.id ? { parking: { kind: 'closed', label: 'No parking at night' }, allowed: false } : rules(lot, arrive, until));
   const { driving, said, plan, go } = rig({}, { rule });
-  plan.mockImplementation((request) => planDrive(request.lot ? { ...request, lot: 'none' } : request));
+  plan.mockImplementation(drivesWith({ ...parking, lots: () => lots.filter((lot) => lot.id !== route.lot.id) }, () => null));
   go(route, 0, 300);
   shut = true;
   go(route, 312, 330);
   expect(said.at(-1)).toBe(`${route.lot.name}: No parking at night.`);
   expect(driving.state!.next.text).not.toMatch(new RegExp(`^Park at ${route.lot.name}`));
   expect(plan).toHaveBeenLastCalledWith(expect.objectContaining({ lot: undefined }));
-  shut = false;
   await settled(driving);
+  expect(driving.state!.route.lot.id).not.toBe(route.lot.id);
   expect(driving.state!.route.allowed).toBe(true);
   expect(said.at(-1)).toMatch(/^New route/);
 });
@@ -313,7 +320,8 @@ test('with no other lot it says what is wrong with this one', async () => {
   await settled(driving);
   go(route, 340, Infinity);
   expect(plan).toHaveBeenCalledTimes(1);
-  expect(said.at(-1)).toBe(`Arrive at ${route.lot.name}. No parking at night. Tap I parked when you stop.`);
+  expect(said.at(-1)).toBe('No other lot fits your permit or stay.');
+  expect(said.filter((text) => text.includes('No other lot'))).toHaveLength(1);
   expect(driving.state!.route.allowed).toBe(false);
 });
 
@@ -329,4 +337,105 @@ test('a line that crosses itself keeps the car on its own part', () => {
 
 test('angles go the short way', () => {
   expect([angleBetween(350, 10), angleBetween(10, 350), angleBetween(0, 180), angleBetween(90, 90)]).toEqual([20, 20, 180, 0]);
+});
+
+test('a late start and a stationary fix both keep the midnight warning', async () => {
+  const leave = Date.parse('2027-01-11T21:59:40-08:00');
+  const from = { name: '', lat: 36.949917, lon: -122.065655 };
+  const door = { name: '', lat: 36.950137, lon: from.lon };
+  const plan = await finish(planDrive({ from, to: door, leave }), () => true);
+  if (plan?.kind !== 'ready') throw new Error('no route');
+  const on = plan.routes[0]!;
+  expect(on.lot.name).toContain('203');
+  expect(on.allowed).toBe(true);
+  for (const delay of [0, 30_000]) {
+    let now = leave + delay;
+    const said: string[] = [];
+    const stale: PlanDrive = function* () { return { kind: 'ready', routes: [on], noneAllowed: false }; };
+    const search = jest.fn(delay ? stale : planDrive);
+    const driving = new Driving(new MapPrefs({}), search, { say: (text) => said.push(text), hush: jest.fn() }, rules, () => now);
+    driving.begin({ label: '', point: new GeoPoint(door.lat, door.lon) }, on);
+    if (delay) expect(said.join()).not.toMatch(/park at/i);
+    driving.update({ ...from, at: now, speed: 0, heading: null, accuracy: 5 });
+    for (let i = 0; i < 35; i++) {
+      now += 2000;
+      driving.tick(now);
+      await settled(driving);
+    }
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(search.mock.calls[0]![0].leave).toBeGreaterThan(leave);
+    expect(said.filter((text) => text.includes('No parking at night'))).toHaveLength(1);
+    if (delay) {
+      expect(said.at(-1)).toBe('No other lot fits your permit or stay.');
+      expect(driving.state!.route.allowed).toBe(false);
+    } else {
+      const chosen = driving.state!.route;
+      expect(chosen.lot.id).not.toBe(on.lot.id);
+      expect(rules(chosen.lot, driving.state!.parked).allowed).toBe(true);
+      expect(said.at(-1)).toContain('New route to ' + chosen.lot.name);
+    }
+  }
+});
+
+test('a long light or silence on the approach keeps the watch', () => {
+  const { driving, go, put, wait } = rig();
+  go(route, 0, trackOf(route).length - 80);
+  const { lat, lon } = driving.state!.car!;
+  expect(driving.state!.near).toBe(true);
+  wait(184000);
+  expect(driving.state).toMatchObject({ lost: true, stopped: false });
+  put(lat, lon, { speed: 0 });
+  wait(184000);
+  expect(driving.state!.stopped).toBe(false);
+  for (let i = 0; i < 25; i++) {
+    put(lat, lon, { speed: 0 });
+    wait(7000);
+  }
+  expect(driving.state!.stopped).toBe(false);
+});
+
+test.each(['entrance', 'lot'])('three silent minutes at the %s end the watch', (where) => {
+  const { driving, go, put, wait } = rig();
+  go(route, 0, Infinity);
+  wait(120000);
+  expect(driving.state!.stopped).toBe(false);
+  if (where === 'lot') {
+    put(route.lot.lat, route.lot.lng, { speed: 3 });
+    wait(120000);
+    expect(driving.state!.stopped).toBe(false);
+  }
+  wait(60000);
+  expect(driving.state!.stopped).toBe(true);
+});
+
+test.each(['throws', 'rematch', 'outside'])('a search that %s retries on a later position', async (how) => {
+  let shut = false;
+  const rule: RuleOf = (lot, arrive, until) => (shut && lot.id === route.lot.id ? { parking: { kind: 'closed', label: 'No parking at night' }, allowed: false } : rules(lot, arrive, until));
+  const { driving, said, plan, go, wait } = rig({}, { rule });
+  plan.mockImplementationOnce(function* () {
+    if (how === 'throws') throw new Error('no network');
+    if (how === 'outside') return { kind: 'outside', lot: route.lot, arrivalUnknown: true };
+    return { kind: 'rematch' };
+  });
+  go(route, 0, 300);
+  shut = true;
+  go(route, 312, 330);
+  await settled(driving);
+  go(route, 340, 450);
+  expect(plan).toHaveBeenCalledTimes(1);
+  wait(21000);
+  await settled(driving);
+  expect(plan).toHaveBeenCalledTimes(1);
+  expect(said.join()).not.toContain('No other lot');
+  go(route, 460, 900);
+  await settled(driving);
+  expect(plan).toHaveBeenCalledTimes(2);
+  expect(driving.state!.route.lot.id).not.toBe(route.lot.id);
+});
+
+test('a new route on the way says that the car drives already', () => {
+  const { plan, put, go } = rig();
+  go(route, 0, 300);
+  for (let i = 0; i < 6; i++) put(36.9871, -121.9846);
+  expect(plan).toHaveBeenCalledWith(expect.objectContaining({ enRoute: true }));
 });
