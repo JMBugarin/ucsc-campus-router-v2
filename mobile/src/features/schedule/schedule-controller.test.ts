@@ -1,5 +1,4 @@
-import { dayPlanOf } from '@/test/day-plan';
-import { valueOf } from '@/lib/async-value';
+import { shown, valueOf } from '@/lib/async-value';
 import { MapPrefs } from '@/lib/storage/prefs';
 import { createServices, type Services } from '@/services';
 import { FakeReminderScheduler } from '@/test/fakes';
@@ -303,15 +302,14 @@ describe('schedule reads and what depends on them', () => {
     expect(saved(s).map((m) => m.course)).toEqual(['NEW 2']);
   });
 
-  it('while the schedule is read again, it and the day plan keep what they showed', async () => {
+  it('while the schedule is read again, it keeps what it showed', async () => {
     const { rig, s } = held();
     rig.schedule.pendingLoads[0]!.resolve([meeting()]);
     await s.schedule.meetings();
     void s.schedule.reload();
     expect(s.schedule.state.kind).toBe('loading');
+    expect(shown(s.schedule.state).kind).toBe('data');
     expect(valueOf(s.schedule.state)?.map((m) => m.course)).toEqual(['XYZ 10']);
-    const plan = dayPlanOf(s.schedule.state, s.terms, null, s.now.state);
-    expect(plan.kind).toBe('data');
   });
 
   it('a failed refresh reports the error but retains classes and rooms for the next edit', async () => {
@@ -326,7 +324,7 @@ describe('schedule reads and what depends on them', () => {
     await expect(s.schedule.meetings()).rejects.toBe(error);
     await expect(s.locations.infos()).rejects.toBe(error);
     expect(valueOf(s.locations.state)).toEqual(rooms);
-    expect(dayPlanOf(s.schedule.state, s.terms, null, s.now.state)).toEqual({ kind: 'error', error });
+    expect(shown(s.schedule.state)).toMatchObject({ kind: 'error', error });
     await expect(s.schedule.meetings()).rejects.toBe(error);
 
     void s.schedule.reload();

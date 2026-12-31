@@ -1,17 +1,17 @@
+import { valueOf } from '@/lib/async-value';
+import { holidaysOf } from '@/lib/campus/terms';
 import { utcDay } from '@/lib/time/pacific';
 import type { Services } from '@/services';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 
-import { dayPlanOf } from '@/test/day-plan';
-
+import { planDay } from './day-plan';
 import { MinuteClock } from './today-controller';
 
-/** `container.read(dayPlanProvider).requireValue`. */
 function plan(s: Services) {
-  const p = dayPlanOf(s.schedule.state, s.terms, s.viewedDay.state, s.now.state);
-  if (p.kind !== 'data') throw new Error(`the day plan is ${p.kind}`);
-  return p.value;
+  const meetings = valueOf(s.schedule.state);
+  if (meetings === undefined) throw new Error(`the schedule is ${s.schedule.state.kind}`);
+  return planDay({ meetings, now: s.now.state, holidays: holidaysOf(s.terms), viewDay: s.viewedDay.state });
 }
 
 describe('today', () => {
@@ -52,13 +52,6 @@ describe('today', () => {
     expect(plan(s).classes).toHaveLength(1);
     await s.schedule.removeAll(await s.schedule.meetings());
     expect(plan(s).classes).toHaveLength(0);
-  });
-
-  it('is loading until the schedule is read, and shows the error if it cannot be', async () => {
-    const s = new TestRig({ now: mondayNoon }).services();
-    expect(dayPlanOf(s.schedule.state, s.terms, null, s.now.state).kind).toBe('loading');
-    const error = new Error('broken');
-    expect(dayPlanOf({ kind: 'error', error }, s.terms, null, s.now.state)).toEqual({ kind: 'error', error });
   });
 });
 
