@@ -63,10 +63,7 @@ def load(archive: Path, found: list[Station], sealed: bool = False) -> tuple[lis
     for d, day in enumerate(span):
         for district in ("05", "04"):
             path = archive / ("sealed" if sealed else "dev") / f"d{district}_text_station_5min_{day:%Y_%m_%d}.txt.gz"
-            if not path.exists():
-                if district == "05":
-                    raise FileNotFoundError(path)
-                continue
+            seen = set()
             with gzip.open(path, "rt", encoding="ascii", errors="replace") as lines:
                 for line in lines:
                     c = line.split(",", 12)
@@ -74,16 +71,24 @@ def load(archive: Path, found: list[Station], sealed: bool = False) -> tuple[lis
                     if i is None or c[0][:10] != f"{day:%m/%d/%Y}":
                         continue
                     t = int(c[0][11:13]) * 12 + int(c[0][14:16]) // 5
+                    if (c[1], t) in seen:
+                        raise ValueError(f"{path.name} has two rows for {c[1]} at {c[0]}")
+                    seen.add((c[1], t))
                     for key, col in (("observed", 8), ("flow", 9), ("occ", 10), ("speed", 11)):
                         if c[col]:
                             out[key][i, d, t] = float(c[col])
     return span, out
 
 
+def heard(raw: dict[str, np.ndarray]) -> np.ndarray:
+    """Speeds that the live reader would take: each row is judged by itself, because the rest is not known yet."""
+    v = raw["speed"]
+    return np.where((raw["observed"] >= MIN_OBSERVED) & (v >= 3) & (v <= 90) & (raw["flow"] > 0), v, np.nan)
+
+
 def measured(raw: dict[str, np.ndarray]) -> np.ndarray:
-    """Speeds that a sensor really measured: half the samples seen, plausible, and not frozen for an hour."""
-    v, seen = raw["speed"], raw["observed"]
-    ok = (seen >= MIN_OBSERVED) & (v >= 3) & (v <= 90) & (raw["flow"] > 0)
+    """What `heard` takes and later rows confirm: not frozen for an hour. For the truth and the averages only."""
+    v = raw["speed"]
     s, d, _ = v.shape
     same = np.zeros((s, d * SLOTS), bool)
     a, f = v.reshape(s, -1), raw["flow"].reshape(s, -1)
@@ -96,7 +101,7 @@ def measured(raw: dict[str, np.ndarray]) -> np.ndarray:
                 if t - start >= STUCK:
                     frozen[i, start:t] = True
                 start = t
-    return np.where(ok & ~frozen.reshape(v.shape), v, np.nan)
+    return np.where(frozen.reshape(v.shape), np.nan, heard(raw))
 
 
 def usable(found: list[Station], speed: np.ndarray) -> list[int]:

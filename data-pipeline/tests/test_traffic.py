@@ -34,9 +34,10 @@ class TestArchive(unittest.TestCase):
         (self.dir / "sealed").mkdir()
         for day in T.days(T.FIRST, date(2026, 12, 14)):
             self.write("dev", day, [])
+            self.write("dev", day, [], "04")
 
-    def write(self, folder, day, rows):
-        with gzip.open(self.dir / folder / f"d05_text_station_5min_{day:%Y_%m_%d}.txt.gz", "wt") as f:
+    def write(self, folder, day, rows, district="05"):
+        with gzip.open(self.dir / folder / f"d{district}_text_station_5min_{day:%Y_%m_%d}.txt.gz", "wt") as f:
             f.writelines(f"{day:%m/%d/%Y} {t}:00,{s},5,1,N,ML,.3,20,{seen},{flow},.05,{v},1\n" for t, s, seen, flow, v in rows)
 
     def test_reads_rows_into_their_slot(self):
@@ -58,9 +59,17 @@ class TestArchive(unittest.TestCase):
         self.assertEqual([p for p in opened if "sealed" in p], [])
 
     def test_a_missing_day_is_an_error(self):
-        (self.dir / "dev" / "d05_text_station_5min_2026_11_20.txt.gz").unlink()
-        with self.assertRaises(FileNotFoundError):
-            T.load(self.dir, [])
+        for district in ("05", "04"):
+            path = self.dir / "dev" / f"d{district}_text_station_5min_2026_11_20.txt.gz"
+            path.rename(self.dir / "away")
+            with self.assertRaises(FileNotFoundError):
+                T.load(self.dir, [])
+            (self.dir / "away").rename(path)
+
+    def test_two_rows_for_one_time_are_an_error(self):
+        self.write("dev", T.FIRST, [("07:55", "9", 100, 10, 30), ("07:55", "9", 100, 20, "")])
+        with self.assertRaises(ValueError):
+            T.load(self.dir, [T.Station("9", "1", "N", 1, 0, 0, 2, "x")])
 
     def test_final_needs_its_flag(self):
         with mock.patch.object(E, "final") as final, mock.patch.object(E, "validate") as validate:
@@ -85,6 +94,20 @@ class TestArchive(unittest.TestCase):
         bad = np.flatnonzero(np.isnan(T.measured(raw)[0, 0]))
         self.assertEqual(bad.tolist(), [5, 6, 7, *range(100, 112)])
 
+    def test_later_rows_change_nothing_that_was_heard(self):
+        shape = (3, 1, T.SLOTS)
+        rng = np.random.default_rng(3)
+        raw = {"speed": rng.uniform(50, 60, shape), "flow": np.full(shape, 20.0), "observed": np.full(shape, 100.0)}
+        raw["speed"][1, 0, 57:69] = 30
+        thawed = {k: v.copy() for k, v in raw.items()}
+        thawed["speed"][1, 0, 68] = 20
+        self.assertTrue(np.isnan(T.measured(raw)[1, 0, 57]) and np.isfinite(T.measured(thawed)[1, 0, 57]))
+        r, base = road(), np.ones(shape)
+        o = int(np.flatnonzero(E.ORIGINS == 60)[0])
+        a, b = (E.fade(r, r.pace(T.heard(x)), base, 120)[1, 0, o] for x in (raw, thawed))
+        np.testing.assert_array_equal(a, b)
+        self.assertGreater(a[0], 1.8)
+
     def test_one_station_for_a_place(self):
         s = [T.Station(str(i), "1", "S", m, 0, 0, lanes, "x") for i, (m, lanes) in enumerate([(368.43, 1), (368.43, 2), (366.0, 2)])]
         speed = np.full((3, 2, T.SLOTS), 60.0)
@@ -102,23 +125,45 @@ class TestScore(unittest.TestCase):
     def test_minutes_by_hand(self):
         r = road()
         pace = np.ones((3, 1, T.SLOTS))
-        _, _, miles, bare = r.parts[0]
-        np.testing.assert_allclose(miles, [1.1, 1.0, 1.1])
-        np.testing.assert_allclose(bare, 0)
-        self.assertAlmostEqual(E.drive(r, r.parts[0], pace)[0][0, 0], 3.2)
-        pace[1, 0, 60] = 4
-        self.assertAlmostEqual(E.drive(r, r.parts[0], pace)[0][0, 0], 6.2)
+        _, line, miles, bare = r.parts[0]
+        self.assertEqual([round(sum(m for i, m in zip(line, miles) if i == k), 6) for k in range(3)], [1.1, 1.0, 0.7])
+        # The part starts at mile 351 and the first cell at 359.4.
+        self.assertAlmostEqual(bare[0], 8.4)
+        self.assertAlmostEqual(bare[1:].sum(), 0)
+        self.assertLessEqual(miles.max(), E.PIECE + 1e-9)
+        self.assertAlmostEqual(E.drive(r, r.parts[0], pace)[0][0, 0], 2.8)
+        pace[1, 0, 61:63] = 4
+        self.assertAlmostEqual(E.drive(r, r.parts[0], pace)[0][0, 0], 5.8)
 
     def test_the_clock_moves_along_the_road(self):
         r = road()
         pace = np.ones((3, 1, T.SLOTS))
-        pace[0, 0, 60] = 5
-        pace[2, 0, 61] = 3
-        self.assertAlmostEqual(E.drive(r, r.parts[0], pace)[0][0, 0], 1.1 * 5 + 1 + 1.1 * 3)
+        # The first cell starts after 8.4 minutes. The six pieces of 1.1 miles and three of 0.2 start before minute 10.
+        pace[:, 0, 62] = 3
+        self.assertAlmostEqual(E.drive(r, r.parts[0], pace)[0][0, 0], 1.1 + 0.6 + 3 * (0.4 + 0.7))
+        late = np.ones((3, 1, T.SLOTS))
+        late[:, 0, 60] = 9
+        self.assertAlmostEqual(E.drive(r, r.parts[0], late)[0][0, 0], 2.8)
+
+    def test_a_part_ends_where_it_says(self):
+        for way in "NS":
+            r = road((351.1, 362.1), way)
+            _, line, miles, bare = r.parts[0]
+            cells = [round(sum(m for i, m in zip(line, miles) if i == k), 6) for k in (0, 1)]
+            self.assertEqual(cells, [0.7, 0.7])
+            self.assertAlmostEqual(miles.sum() + bare.sum(), 11.2)
+
+    def test_a_drive_past_midnight_is_left_out(self):
+        r = road((360.0, 361.0))
+        pace = np.ones((2, 1, T.SLOTS))
+        pace[:, 0, 264:] = 70
+        score = E.Score(r, pace)
+        self.assertTrue(np.isnan(score.true[0][0, -1]) and np.isfinite(score.true[0][0, 0]))
+        self.assertEqual(score.long, 1)
 
     def test_southbound_meets_the_far_station_first(self):
         r = road(way="S")
-        self.assertEqual(r.parts[0][1], [2, 1, 0])
+        self.assertEqual(list(dict.fromkeys(r.parts[0][1])), [2, 1, 0])
 
     def test_missing_station_counts_for_nobody(self):
         r = road(tuple(355 + 0.5 * k for k in range(14)))

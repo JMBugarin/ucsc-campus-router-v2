@@ -46,7 +46,7 @@ const M_PER_DEG = 111_195
 /** Speed over the free speed at a road and time, above 0 and at most 1. It is 1 where no sensor is near. */
 export type SpeedFactor = (road: Road, at: Date) => number
 
-/** What the feeds of both districts gave last, and the time now. */
+/** The newest file of each district, and the time now. Older files were not part of the test of the forecast. */
 export interface Live {
   now: Date
   feeds: LiveSpeeds[]
@@ -59,6 +59,7 @@ export function speedFactorFrom(file: TrafficFile, live?: Live): SpeedFactor {
   const feeds = (live?.feeds ?? [])
     .map((f) => ({ measured: f.measured.getTime(), speeds: f.speeds }))
     .filter((f) => now - f.measured >= -MIN && now - f.measured <= LIVE_OLD)
+    .sort((a, b) => b.measured - a.measured)
 
   const slots = new Map<number, [day: number, quarter: number]>()
   const usualPace = (s: TrafficStation, ms: number) => {

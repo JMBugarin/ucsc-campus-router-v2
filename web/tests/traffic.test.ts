@@ -96,6 +96,11 @@ describe('live speeds', () => {
     expect(f(west, now)).toBeCloseTo(1 / (1 + 2 * Math.exp(-40 / 60)))
     expect(f({ ...west, bearing: 90 }, now)).toBe(1)
   })
+  test('the newest value of a sensor counts, in either order of the files', () => {
+    const now = minutes(winter, 40)
+    const feeds: LiveSpeeds[] = [{ measured: winter, speeds: { west: 10 } }, { measured: minutes(winter, 25), speeds: { west: 60 } }]
+    for (const f of [feeds, [...feeds].reverse()]) expect(speedFactorFrom(file, { now, feeds: f })(west, now)).toBe(1)
+  })
   test('say nothing about the past or later today', () => {
     const f = speedFactorFrom(file, live({ west: 15 }))
     expect(f(west, minutes(winter, -10))).toBe(1)

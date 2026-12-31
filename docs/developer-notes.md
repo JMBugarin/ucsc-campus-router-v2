@@ -49,7 +49,7 @@ See [data/README.md](../data/README.md). To add a term: edit `data/holidays.json
 
 ## Highway traffic
 
-`web/src/routing/traffic.ts` gives the speed on Highways 1 and 17 as a share of the free speed: the usual one, or the last measured one fading into it (`fadeMinutes`). `data-pipeline/evaluate_traffic.py` scores this against free flow, averages, the last speed and small trained models on days they have not seen. In rolling validation no trained model beat it. The archive is not in the repository. Caltrans keeps about two months, so save it before a new build.
+`web/src/routing/traffic.ts` gives the speed on Highways 1 and 17 as a share of the free speed: the usual one, or the last measured one fading into it (`fadeMinutes`). `data-pipeline/evaluate_traffic.py` scores this against free flow, averages, the last speed and small trained models on days they have not seen. In rolling validation no trained model beat it, and it had 24 percent less error than the averages alone. Pass only the newest live file of each district, as the test did. The archive is not in the repository. Caltrans keeps about two months, so save it before a new build.
 
 The live feed (`readLiveSpeeds`) is late: District 5 by about 14 minutes, District 4 by about 21. It sends no cross-origin header, so a website cannot read it directly.
 

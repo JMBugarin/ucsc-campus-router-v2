@@ -19,17 +19,15 @@ import numpy as np
 import evaluate_traffic as E
 import traffic_data as T
 
-FADES = (*E.FADES, 480, 720)
 
-
-def fade_minutes(road, pace, types):
+def fade_minutes(road, live, pace, types):
     """The fade time with the lowest error over the rolling validation days."""
     tests = [(list(range(a)), list(range(a, b))) for a, b in E.FOLDS]
-    total = np.zeros(len(FADES))
+    total = np.zeros(len(E.FADES))
     for train, test in tests:
         base, score = E.plain(pace, types, "median", train, test), E.Score(road, pace[:, test])
-        total += [np.nansum(np.abs(score.errors(E.fade(road, pace[:, test], base, m)))) for m in FADES]
-    return FADES[int(np.argmin(total))], (total / total.min()).round(4).tolist()
+        total += [np.nansum(np.abs(score.errors(E.fade(road, live[:, test], base, m)))) for m in E.FADES]
+    return E.FADES[int(np.argmin(total))], (total / total.min()).round(4).tolist()
 
 
 def bearing(a, b):
@@ -47,12 +45,12 @@ def directions(road):
     return out
 
 
-def cases(file, road, pace, dates, count=300):
+def cases(file, road, live, dates, count=300):
     """Forecasts of the evaluation code for the app's reader to repeat."""
     rng = np.random.default_rng(7)
     base, minutes = E.shipped(road, file, [T.day_type(d) for d in dates])
-    guess = E.fade(road, pace, base, minutes)
-    known, age = E.last_known(road, pace)
+    guess = E.fade(road, live, base, minutes)
+    known, age = E.last_known(road, live)
     rows, way = [], directions(road)
     busy = np.argwhere(np.isfinite(known) & (known > 1.2))
     for s, d, o in busy[rng.choice(len(busy), count, replace=False)]:
@@ -79,9 +77,9 @@ def main():
     ap.add_argument("--archive", type=Path, required=True)
     ap.add_argument("--cases", type=Path, help="also write forecasts for the test of the app's reader")
     args = ap.parse_args()
-    road, pace, dates = E.prepare(args.archive)
+    road, live, pace, dates = E.prepare(args.archive)
     types = [T.day_type(d) for d in dates]
-    minutes, marks = fade_minutes(road, pace, types)
+    minutes, marks = fade_minutes(road, live, pace, types)
     table = E.average(pace, types, "median", list(range(len(dates))), E.THREE)
     way = directions(road)
     file = {
@@ -96,9 +94,9 @@ def main():
         ],
     }
     E.SHIPPED.write_text(json.dumps(file, separators=(",", ":")) + "\n")
-    print(f"{len(road.stations)} stations, fade {minutes} min {dict(zip(FADES, marks))}, {E.SHIPPED.stat().st_size} bytes")
+    print(f"{len(road.stations)} stations, fade {minutes} min {dict(zip(E.FADES, marks))}, {E.SHIPPED.stat().st_size} bytes")
     if args.cases:
-        args.cases.write_text(json.dumps(cases(file, road, pace, dates), separators=(",", ":")) + "\n")
+        args.cases.write_text(json.dumps(cases(file, road, live, dates), separators=(",", ":")) + "\n")
 
 
 if __name__ == "__main__":

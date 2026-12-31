@@ -22,14 +22,15 @@ import traffic_data as T
 
 SHIPPED = Path(__file__).resolve().parents[1] / "web" / "public" / "data" / "traffic.json"
 # Age in slots of the newest row that the live feed has: District 5 appears 14 minutes after its
-# label and District 4 21 minutes after. A row is used until it is 45 minutes old.
+# label and District 4 21 minutes after. Only the newest file counts, as in the app.
 LATE = {"05": 3, "04": 5}
-OLDEST = 9
 LEADS = 36
+LIVE_LEADS = 24  # the app uses live speeds up to two hours ahead
 ORIGINS = np.arange(48, 265, 3)  # 04:00 to 22:00
 DEPARTURES = np.arange(60, 265, 3)  # 05:00 to 22:00
 AHEAD = (0, 3, 6, 9, 12)
 HALF_CELL = 0.6
+PIECE = 0.2
 PARTS = [
     ("1", "N", 351.0, 362.2, "Hwy 1 N, Watsonville to State Park"),
     ("1", "N", 362.2, 369.0, "Hwy 1 N, Park Ave to Hwy 17"),
@@ -37,8 +38,8 @@ PARTS = [
     ("1", "S", 351.0, 362.2, "Hwy 1 S, State Park to Watsonville"),
     ("17", "N", 0.0, 13.0, "Hwy 17 N, Santa Cruz to summit"),
     ("17", "S", 0.0, 13.0, "Hwy 17 S, summit to Santa Cruz"),
-    ("17", "N", 13.0, 23.0, "Hwy 17 N, summit to Hwy 85"),
-    ("17", "S", 13.0, 23.0, "Hwy 17 S, Hwy 85 to summit"),
+    ("17", "N", 13.0, 22.2, "Hwy 17 N, summit to Hwy 85"),
+    ("17", "S", 13.0, 22.2, "Hwy 17 S, Hwy 85 to summit"),
 ]
 FOLDS = [(14, 21), (21, 28), (28, 35), (35, 44)]
 FREE_DAYS = 14
@@ -65,15 +66,19 @@ class Road:
                 if abs(found[a].mile - found[b].mile) <= 2:
                     self.ahead[a], self.behind[b] = b, a
         for ref, way, lo, hi, name in PARTS:
-            line = sorted((i for i in range(n) if (found[i].ref, found[i].dir) == (ref, way) and lo <= found[i].mile < hi), key=lambda i: found[i].mile, reverse=way == "S")
+            line = sorted((i for i in range(n) if (found[i].ref, found[i].dir) == (ref, way) and lo <= found[i].mile <= hi), key=lambda i: found[i].mile, reverse=way == "S")
             if not line:
                 continue
-            m = np.array([found[i].mile for i in line])
-            gap = np.abs(np.diff(m)) / 2
-            left = np.minimum(HALF_CELL, np.concatenate([[HALF_CELL], gap]))
-            right = np.minimum(HALF_CELL, np.concatenate([gap, [HALF_CELL]]))
-            bare = np.concatenate([[0], np.maximum(0, 2 * gap - right[:-1] - left[1:])])
-            self.parts.append((name, line, left + right, bare))
+            # Miles from the start of the part. The cell of a station ends half way to the next one, or where the part ends.
+            m = np.array([hi - found[i].mile if way == "S" else found[i].mile - lo for i in line])
+            half = (m[1:] + m[:-1]) / 2
+            start = np.maximum(m - HALF_CELL, np.concatenate([[0], half]))
+            end = np.minimum(m + HALF_CELL, np.concatenate([half, [hi - lo]]))
+            bare = start - np.concatenate([[0], end[:-1]])
+            count = np.maximum(1, np.ceil((end - start) / PIECE - 1e-9).astype(int))
+            lead = np.zeros(count.sum())
+            lead[np.concatenate([[0], np.cumsum(count)[:-1]])] = bare
+            self.parts.append((name, np.repeat(line, count).tolist(), np.repeat((end - start) / count, count), lead))
 
     def pace(self, speed):
         """Minutes per mile over the free pace: 1 is free, 2 takes twice as long."""
@@ -128,14 +133,9 @@ def smooth(pace, types, days, targets, kind, pull, width):
 
 
 def last_known(road, dev, back=0):
-    """Newest value known at each origin and its age in slots at that moment; NaN when too old."""
-    value = np.full(dev.shape[:2] + (len(ORIGINS),), np.nan)
-    age = np.zeros_like(value)
-    for old in range(min(LATE.values()), OLDEST + 1):
-        v = dev[:, :, ORIGINS - old - back]
-        fill = np.isnan(value) & np.isfinite(v) & (old >= road.late)[:, None, None]
-        value[fill], age[fill] = v[fill], old
-    return value, age
+    """The value in the newest file at each origin and its age in slots; NaN where that file has none."""
+    age = np.broadcast_to(road.late[:, None, None], dev.shape[:2] + (len(ORIGINS),))
+    return dev[np.arange(len(dev))[:, None], :, ORIGINS - road.late[:, None] - back].transpose(0, 2, 1), age
 
 
 def spread(base):
@@ -144,19 +144,19 @@ def spread(base):
     return base[:, :, slot]
 
 
-def persist(road, pace, base):
-    value, _ = last_known(road, pace)
+def persist(road, live, base):
+    value, _ = last_known(road, live)
     return np.where(np.isfinite(value)[..., None], value[..., None], spread(base))
 
 
-def fade(road, pace, base, minutes):
-    value, age = last_known(road, pace - base)
-    w = np.exp(-(age[..., None] + np.arange(LEADS)) * 5 / minutes)
+def fade(road, live, base, minutes):
+    value, age = last_known(road, live - base)
+    w = np.exp(-(age[..., None] + np.arange(LEADS)) * 5 / minutes) * (np.arange(LEADS) <= LIVE_LEADS)
     return np.maximum(1, spread(base) + np.nan_to_num(value)[..., None] * w)
 
 
-def inputs(road, pace, base):
-    dev = pace - base
+def inputs(road, live, base):
+    dev = live - base
     now = np.nan_to_num(last_known(road, dev)[0])
     before = np.nan_to_num(last_known(road, dev, 3)[0])
     none = np.zeros_like(now[:1])
@@ -164,9 +164,9 @@ def inputs(road, pace, base):
     return np.stack([now, before, padded[road.ahead], padded[road.behind], np.ones_like(now)], axis=-1)
 
 
-def fit_ridge(road, pace, base, strength, pull=None):
+def fit_ridge(road, live, pace, base, strength, pull=None):
     """Weights [lead, input], or [station, lead, input] pulled to them."""
-    x, dev = inputs(road, pace, base), pace - base
+    x, dev = inputs(road, live, base), pace - base
     s, n = x.shape[0], x.shape[-1]
     common, own = np.zeros((LEADS, n)), np.zeros((s, LEADS, n))
     ridge = np.diag([strength] * (n - 1) + [1e-6])
@@ -185,9 +185,9 @@ def fit_ridge(road, pace, base, strength, pull=None):
     return common if pull is None else own
 
 
-def fit_absolute(road, pace, base, strength):
+def fit_absolute(road, live, pace, base, strength):
     """The common weights again, for the absolute error that the score uses."""
-    x, dev = inputs(road, pace, base), pace - base
+    x, dev = inputs(road, live, base), pace - base
     n = x.shape[-1]
     out = np.zeros((LEADS, n))
     ridge = np.diag([strength] * (n - 1) + [1e-6])
@@ -205,13 +205,13 @@ def fit_absolute(road, pace, base, strength):
     return out
 
 
-def use_ridge(road, pace, base, weights):
-    x = inputs(road, pace, base)
+def use_ridge(road, live, base, weights):
+    x = inputs(road, live, base)
     rule = "sdoi,ki->sdok" if weights.ndim == 2 else "sdoi,ski->sdok"
     return np.maximum(1, spread(base) + np.einsum(rule, x, weights))
 
 
-def trees(road, pace, base, new_pace, new_base, loss):
+def trees(road, live, pace, base, new_live, new_base, loss):
     from sklearn.ensemble import HistGradientBoostingRegressor
 
     def table(p, b):
@@ -224,23 +224,26 @@ def trees(road, pace, base, new_pace, new_base, loss):
         full[..., 7] = np.arange(x.shape[0])[:, None, None, None]
         return full
 
-    x = table(pace, base)
+    x = table(live, base)
     slot = ORIGINS[:, None] + np.arange(LEADS)
     y = np.where(slot < T.SLOTS, (pace - base)[:, :, np.minimum(slot, T.SLOTS - 1)], np.nan)
     ok = np.flatnonzero(np.isfinite(y.ravel()))
     pick = np.random.default_rng(1).choice(ok, min(len(ok), 400_000), replace=False)
     model = HistGradientBoostingRegressor(loss=loss, max_iter=120, max_leaf_nodes=15, learning_rate=0.08, min_samples_leaf=200, l2_regularization=10, random_state=1)
     model.fit(x.reshape(-1, 8)[pick], y.ravel()[pick])
-    new = table(new_pace, new_base)
+    new = table(new_live, new_base)
     return np.maximum(1, new[..., 6] + model.predict(new.reshape(-1, 8)).reshape(new.shape[:-1]))
 
 
 def drive(road, part, pace, seen=None, ahead=0):
-    """Minutes over a part for each [day, departure], and which stations counted.
+    """Minutes over a part for each [day, departure], which pieces counted, and the clock at the end.
+
+    The road is driven in pieces of at most PIECE miles. A piece takes the value of its station at the
+    moment when the car enters the piece, as the app does for a piece of road.
 
     `pace` is what was measured, [station, day, slot], a forecast of that shape, or a forecast
     [station, day, origin, lead] made `ahead` slots before departure. A station without a
-    measurement when the real car got there counts for no method; `seen` carries that.
+    measurement at that moment of the real drive counts for no method; `seen` carries that.
     """
     _, line, miles, bare = part
     days = np.arange(pace.shape[1])[:, None]
@@ -259,18 +262,21 @@ def drive(road, part, pace, seen=None, ahead=0):
         spent = np.where(ok, p, 1) * mile * 60 / road.free[i]
         total += np.where(ok, spent, 0)
         clock += spent
-    return total, np.array(counted)
+    return total, np.array(counted), clock
 
 
 class Score:
     """Errors in minutes, [day, part, departure time ahead, departure]; NaN where the trip is dropped."""
 
     def __init__(self, road, pace):
-        self.road, self.true, self.seen = road, [], []
+        self.road, self.true, self.seen, self.long = road, [], [], 0
         for part in road.parts:
-            t, seen = drive(road, part, pace)
+            t, seen, end = drive(road, part, pace)
             share = np.tensordot(part[2], seen, 1) / part[2].sum()
-            self.true.append(np.where(share >= 0.9, t, np.nan))
+            # No forecast reaches past midnight or so far ahead.
+            long = (end >= T.SLOTS * 5) | (end - DEPARTURES * 5 >= (LEADS - AHEAD[-1]) * 5)
+            self.long += int(long.sum())
+            self.true.append(np.where((share >= 0.9) & ~long, t, np.nan))
             self.seen.append(seen)
 
     def errors(self, guess):
@@ -291,7 +297,7 @@ def pick(options, make, score):
     return options[int(np.argmin(marks))]
 
 
-def forecasts(road, pace, types, train, test, score_of, with_trees):
+def forecasts(road, live, pace, types, train, test, score_of, with_trees):
     """Every method, tuned inside the training days and then fitted on all of them."""
     cut = len(train) - 7
     early, late = train[:cut], train[cut:]
@@ -304,18 +310,18 @@ def forecasts(road, pace, types, train, test, score_of, with_trees):
 
     kind = chosen["average"] = pick(kinds, lambda k: plain(pace, types, k, early, late), inner)
     options = [(k, m) for k in kinds for m in FADES]
-    fk, fm = chosen["fade"] = pick(options, lambda o: fade(road, pace[:, late], plain(pace, types, o[0], early, late), o[1]), inner)
+    fk, fm = chosen["fade"] = pick(options, lambda o: fade(road, live[:, late], plain(pace, types, o[0], early, late), o[1]), inner)
     inside = {k: bases(early, late, k) for k in kinds}
 
     def ridge(o, days, new, pair):
-        w = fit_ridge(road, pace[:, days], pair[0], o[1], o[2] if len(o) > 2 else None)
-        return use_ridge(road, pace[:, new], pair[1], w)
+        w = fit_ridge(road, live[:, days], pace[:, days], pair[0], o[1], o[2] if len(o) > 2 else None)
+        return use_ridge(road, live[:, new], pair[1], w)
 
     rk = chosen["ridge"] = pick([(k, r) for k in kinds for r in RIDGES], lambda o: ridge(o, early, late, inside[o[0]]), inner)
     rs = chosen["ridge by station"] = pick([(*rk, p) for p in PULLS], lambda o: ridge(o, early, late, inside[o[0]]), inner)
 
     def steady(o, days, new, pair):
-        return use_ridge(road, pace[:, new], pair[1], fit_absolute(road, pace[:, days], pair[0], o))
+        return use_ridge(road, live[:, new], pair[1], fit_absolute(road, live[:, days], pace[:, days], pair[0], o))
 
     ra = chosen["ridge, absolute"] = pick((1.0, 100.0), lambda o: steady(o, early, late, inside["median"]), inner)
     options = [(k, p, w) for k in kinds for p in (0, 1, 2, 4, 8, 1000) for w in (0, 1, 2, 3)]
@@ -326,15 +332,15 @@ def forecasts(road, pace, types, train, test, score_of, with_trees):
     soon = {
         "free": np.ones((*pace[:, test].shape[:2], len(ORIGINS), LEADS)),
         "average": spread(base),
-        "last": persist(road, pace[:, test], base),
-        "fade": fade(road, pace[:, test], plain(pace, types, fk, train, test), fm),
+        "last": persist(road, live[:, test], base),
+        "fade": fade(road, live[:, test], plain(pace, types, fk, train, test), fm),
         "ridge": ridge(rk, train, test, whole[rk[0]]),
         "ridge by station": ridge(rs, train, test, whole[rs[0]]),
         "ridge, absolute": steady(ra, train, test, whole["median"]),
     }
     if with_trees:
         def grow(o, days, new, pair):
-            return trees(road, pace[:, days], pair[0], pace[:, new], pair[1], o)
+            return trees(road, live[:, days], pace[:, days], pair[0], live[:, new], pair[1], o)
         loss = chosen["trees"] = pick(("squared_error", "absolute_error"), lambda o: grow(o, early, late, inside[rk[0]]), inner)
         soon["trees"] = grow(loss, train, test, whole[rk[0]])
     later = {"free": np.ones_like(base), "average": base, "smooth average": smooth(pace, types, train, test, *sm)}
@@ -344,8 +350,10 @@ def forecasts(road, pace, types, train, test, score_of, with_trees):
 BASELINES = ("free", "average", "last", "fade")
 
 
-def compare(errors, slow, days, reference=None):
-    """A table of errors and the reduction against the reference: the best baseline unless it is named."""
+def compare(errors, slow, days, reference=None, judged=()):
+    """A table of errors and the reduction against the reference: the best baseline unless it is named.
+
+    Only the methods in `judged` can win, or all candidates when the reference is not named."""
     marks = {k: float(np.nanmean(np.abs(e))) for k, e in errors.items()}
     best = reference or min((k for k in marks if k in BASELINES), key=marks.get)
     out = {"reference": best, "days": len(days), "methods": {}}
@@ -364,7 +372,7 @@ def compare(errors, slow, days, reference=None):
             ratio = 1 - by_day[k][draw].sum(1) / by_day[best][draw].sum(1)
             row["reduction"] = 1 - marks[k] / marks[best]
             row["interval"] = [float(x) for x in np.quantile(ratio, [0.025, 0.975])]
-        if k != best and (reference or k not in BASELINES):
+        if k in judged or not reference and k not in BASELINES:
             row["wins"] = bool(row["reduction"] >= 0.1 and row["interval"][0] > 0 and row["slowest tenth"] <= float(np.nanmean(np.where(slow, np.abs(errors[best]), np.nan))))
         out["methods"][k] = row
     return out
@@ -384,17 +392,18 @@ def join(blocks):
 
 
 def prepare(folder, sealed=False):
-    """The road, the pace and the dates; free speeds and stations always come from the development days."""
+    """The road, the pace as the live reader hears it, the true pace and the dates; free speeds and stations always come from the development days."""
     found = T.stations(folder / "vds.xml")
     dates, raw = T.load(folder / "archive", found)
     speed = T.measured(raw)
     keep = T.usable(found, speed)
     road = Road([found[i] for i in keep], speed[keep])
-    pace = road.pace(speed[keep])
+    live, pace = road.pace(T.heard(raw)[keep]), road.pace(speed[keep])
     if sealed:
         more, raw = T.load(folder / "archive", found, sealed=True)
-        dates, pace = dates + more, np.concatenate([pace, road.pace(T.measured(raw)[keep])], axis=1)
-    return road, pace, dates
+        dates = dates + more
+        live, pace = (np.concatenate([a, road.pace(f(raw)[keep])], axis=1) for a, f in ((live, T.heard), (pace, T.measured)))
+    return road, live, pace, dates
 
 
 def shipped(road, file, types):
@@ -413,23 +422,24 @@ def slow_trips(road, pace, n_dev, score):
 
 
 def final(folder, out):
-    road, pace, dates = prepare(folder, sealed=True)
+    road, live, pace, dates = prepare(folder, sealed=True)
     n_dev = (T.SEAL - T.FIRST).days
-    test, days = pace[:, n_dev:], dates[n_dev:]
+    live, test, days = live[:, n_dev:], pace[:, n_dev:], dates[n_dev:]
     base, minutes = shipped(road, json.loads(SHIPPED.read_text()), [T.day_type(d) for d in days])
     score = Score(road, test)
     slow, _ = slow_trips(road, pace, n_dev, score)
-    soon = {"free": np.ones_like(spread(base)), "average": spread(base), "last": persist(road, test, base), "fade": fade(road, test, base, minutes)}
+    soon = {"free": np.ones_like(spread(base)), "average": spread(base), "last": persist(road, live, base), "fade": fade(road, live, base, minutes)}
     later = {"free": np.ones_like(base), "average": base}
     result = {
-        "soon": compare({k: score.errors(v) for k, v in soon.items()}, slow, days, "average"),
-        "later": compare({k: score.errors(v) for k, v in later.items()}, slow, days, "free"),
+        "soon": compare({k: score.errors(v) for k, v in soon.items()}, slow, days, "average", ("fade",)),
+        "later": compare({k: score.errors(v) for k, v in later.items()}, slow, days, "free", ("average",)),
     }
+    print(f"trips scored: {int(np.isfinite(np.array(score.true)).sum())}, too long: {score.long}")
     report(result, [p[0] for p in road.parts], out)
 
 
 def validate(folder, with_trees, out):
-    road, pace, dates = prepare(folder)
+    road, live, pace, dates = prepare(folder)
     types = [T.day_type(d) for d in dates]
 
     def score_of(which):
@@ -438,7 +448,7 @@ def validate(folder, with_trees, out):
     soon, later, tested, chosen = [], [], [], []
     for a, b in FOLDS:
         train, test = list(range(a)), list(range(a, b))
-        s, l, c = forecasts(road, pace, types, train, test, score_of, with_trees)
+        s, l, c = forecasts(road, live, pace, types, train, test, score_of, with_trees)
         score = score_of(test)
         soon.append({k: score.errors(v) for k, v in s.items()})
         later.append({k: score.errors(v) for k, v in l.items()})
@@ -449,7 +459,7 @@ def validate(folder, with_trees, out):
     work = np.array([types[d] < 2 for d in tested])
     e, l = join(soon), join(later)
     days = [dates[d] for d in tested]
-    print(f"\n{len(road.stations)} stations, trips scored: {int(np.isfinite(e['free']).sum())}")
+    print(f"\n{len(road.stations)} stations, trips scored: {int(np.isfinite(e['free']).sum())}, too long: {score_of(tested).long}")
     print("free minutes and slow limit:", {p[0]: (round(float((p[2] * 60 / road.free[p[1]]).sum()), 1), round(float(x), 1)) for p, x in zip(road.parts, limit)})
     result = {
         "soon": compare(e, slow, days),
@@ -477,8 +487,13 @@ def main():
     ap.add_argument("--archive", type=Path, required=True)
     ap.add_argument("--open-final", action="store_true", help="read the sealed days and run the final test")
     ap.add_argument("--no-trees", action="store_true")
+    ap.add_argument("--observed", type=int, help="validation with another lowest percent observed")
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
+    if args.observed and args.open_final:
+        ap.error("the final test has a fixed rule")
+    if args.observed:
+        T.MIN_OBSERVED = args.observed
     if args.open_final:
         return final(args.archive, args.out)
     try:
