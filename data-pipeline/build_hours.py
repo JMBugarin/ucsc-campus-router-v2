@@ -89,10 +89,16 @@ def schedule(page, get):
     if len(options) != 3 or AJAX not in page:
         raise ValueError('unexpected shortcode layout')
     feeds = []
-    for option in options:
+    location = None
+    modes = [('false', 'false'), ('true', 'false'), ('false', 'true')]
+    for option, (holidays, vacations) in zip(options, modes):
         args = base64.b64decode(option, validate=True).decode()
-        if 'location="' not in args:
-            raise ValueError('missing location')
+        name = re.search(r'location="([^"]+)"', args)
+        if not name or (location and location != name[1]):
+            raise ValueError('missing or mismatched location')
+        location = name[1]
+        if f'includeholidays="{holidays}"' not in args or f'includevacations="{vacations}"' not in args:
+            raise ValueError('unexpected order of hours tables')
         feeds.append(get(f'{AJAX}?t={int(time.time()*1000)}&action=mb-bhipro-fetch-shortcode'
                          f'&code=mbhi_hours&options={quote(option, safe="")}'))
     week = rows(feeds[0])
@@ -115,6 +121,8 @@ def schedule(page, get):
         if not any(date.fromisoformat(d).strftime('%d %b').lstrip('0') == label.lstrip('0')
                    and v == times for d, v in exceptions.items()):
             raise ValueError('unmatched holiday hours')
+    if 'itemprop="name"' not in feeds[1] or feeds[1].count('itemprop="openingHoursSpecification"') != len(re.findall('itemprop="validFrom validThrough"', feeds[1])):
+        raise ValueError('damaged holiday feed')
     if rows(feeds[2]):
         raise ValueError('new vacation format requires review')
     return [v for _, v in week], exceptions
@@ -275,6 +283,9 @@ def build(get, today):
     places.update(libraries(get, today))
     places.update(athletics(get, today))
     places.update(basic_needs(get, today))
+    mapped = {p['id'] for p in json.loads(OUTPUT.with_name('places.json').read_text())['places']}
+    if missing := places.keys() - mapped:
+        raise ValueError(f'unknown place ids: {missing}')
     return dict(read=str(today), through=str(today + timedelta(days=13)), places=places)
 
 
