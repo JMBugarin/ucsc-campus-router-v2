@@ -24,7 +24,6 @@ import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
 import { campusPlaceOf, kindLine } from './campus-places';
-
 import { HoursCard } from './hours-card';
 
 const accessText: Record<string, string> = {

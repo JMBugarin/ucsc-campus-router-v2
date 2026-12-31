@@ -1,4 +1,3 @@
-import { HoursCard } from './HoursCard'
 import { GlassBanner, GlassButton, GlassIconButton, SectionLabel, StatusPill } from '../design/components'
 import { CATEGORY_LABEL } from '../design/tokens'
 import { Icon } from '../design/icons'
@@ -9,6 +8,7 @@ import { RoomFeedback } from './Feedback'
 import { TRANSIT_LINKS } from '../data/campus'
 import { kindName } from './Browse'
 import { Departures } from './Departures'
+import { HoursCard } from './HoursCard'
 import type { TransitData, Clock } from '../transit/schedule'
 import type { LiveState } from '../transit/useTransit'
 

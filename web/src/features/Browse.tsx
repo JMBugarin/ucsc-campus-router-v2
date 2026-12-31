@@ -1,10 +1,10 @@
-import { useHoursClock } from './HoursCard'
-import { placeHours } from '../data/placeHours'
 import { GlassBanner, GlassButton, GlassList, GlassListRow, SectionLabel } from '../design/components'
 import { CATEGORY_COLOR, CATEGORY_LABEL, type Category } from '../design/tokens'
 import type { Place } from '../data/types'
 import type { IconName } from '../design/icons'
+import { placeHours } from '../data/placeHours'
 import { floorText } from '../data/rooms'
+import { useHoursClock } from './HoursCard'
 
 export const KIND_ICON: Record<Category, IconName> = {
   academic: 'academic',
