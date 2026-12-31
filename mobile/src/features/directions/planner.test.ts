@@ -115,6 +115,37 @@ describe('following a bus trip', () => {
     expect(d.state?.busy).toBe(true);
   });
 
+  test.each([250, 370])('replans after leaving the ride near a later walk at +%i seconds', (seconds) => {
+    const { d, at, go } = ride();
+    go([-122.06358, 36.99671], 60);
+    go([-122.056116, 37.000545], seconds);
+    expect(d.state?.step).toBe(at);
+    expect(d.state?.busy).toBeFalsy();
+    go([-122.055856, 37.000501], seconds + 21);
+    expect(d.state?.busy).toBe(true);
+  });
+
+  test('keeps a late bus on its line and replans if the rider stays on past the stop', () => {
+    const { d, at, line, go } = ride();
+    go([-122.06358, 36.99671], 400);
+    expect(d.state?.step).toBe(at);
+    go(line.at(-1)!, 500);
+    expect(d.state?.atStop).toBe(true);
+    go([-122.056116, 37.000545], 530);
+    go([-122.055856, 37.000501], 551);
+    expect(d.state?.busy).toBe(true);
+  });
+
+  test('replans after getting off at Science Hill one stop early and walking north', () => {
+    const { d, at, go } = ride();
+    go([-122.062172, 36.999855], 260);
+    expect(d.state?.step).toBe(at);
+    go([-122.062172, 37.0016], 390);
+    expect(d.state?.busy).toBeFalsy();
+    go([-122.062172, 37.0019], 411);
+    expect(d.state?.busy).toBe(true);
+  });
+
   test('one position near the walk after the ride does not end the ride', () => {
     for (const [lat, lon] of [[37.001356, -122.058311], [37.000256, -122.058311]] as const) {
       const { d, at, go } = ride();

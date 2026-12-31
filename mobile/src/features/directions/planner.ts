@@ -148,7 +148,7 @@ export class Directions extends Store<Session | null> {
     }
     const whole = steps.flatMap((part) => part.line);
     const last = { lat: s.from.point.lat, lon: s.from.point.lon, at: s.route.leave };
-    const away = riding ? distanceToLine(fix, whole) > rideOffMetres : replan(last, fix, whole).offRoute;
+    const away = riding ? nearest > rideOffMetres : replan(last, fix, whole).offRoute;
     const awaySince = away ? (s.awaySince ?? fix.at) : undefined;
     if (!s.busy && away && (!riding || fix.at - awaySince! >= rideOffMs)) {
       this.start({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon) }, fix.at, true, fix);
