@@ -3,7 +3,9 @@ import { expect, it } from 'vitest'
 import { DRIVE_COLOR, PARK_MS, createDrivePlanner } from '../src/routing/drive'
 import type { DrivePlan, DriveRequest, Lot, Parking, ParkingSource, SpeedFactor } from '../src/routing/drive-types'
 import { haversine } from '../src/routing/graph'
-import { BACK, FORWARD, FREEWAY, PRIVATE, addRoads, drives, emptyRoads, headOf, linkRoads, mayTurn, roadsNear, snap, tailOf, tilesNear } from '../src/routing/roads'
+import { BACK, FORWARD, FREEWAY, PRIVATE, addRoads, after, drives, emptyRoads, headOf, linkRoads, mayTurn, roadsNear, snap, tailOf, tilesNear } from '../src/routing/roads'
+import { canPark, clockOf, lotsOf, parkingAt } from '../src/data/parking'
+import demanded from './fixtures/demanded-turns.json'
 import pairs from './fixtures/drive-pairs.json'
 
 const roadsDir = '../mobile/assets/roads/'
@@ -92,6 +94,10 @@ it('asks for the stay from arrival to the end of the class, or two hours', async
   const [r] = ready(await plan(source({}, rule), { until })).routes
   expect(stays).toContainEqual([r.parked, until])
   stays.length = 0
+  const evening = leave + 11 * 3_600_000
+  const [late] = ready(await plan(source({}, rule), { until: evening })).routes
+  expect(stays).toContainEqual([late.parked, evening])
+  stays.length = 0
   await plan(source({}, rule), { until: leave + 60_000 })
   await plan(source({}, rule), { until: leave + 24 * 3_600_000 })
   expect(stays.every(([a, b]) => b - a === 2 * 3_600_000)).toBe(true)
@@ -171,12 +177,78 @@ it.each(pairs)('$from > $to is legal, joined and about as long as another router
   const [drive] = finish(drives(r, { spots: near(a, 0) }, [near(b, PRIVATE | FREEWAY)], { leave }))
   if (!drive) throw Error('no drive')
   const { segments } = drive
+  let x = -1
   segments.forEach((d, i) => {
     expect(r.flags[d >> 1] & (d & 1 ? BACK : FORWARD)).toBeTruthy()
-    if (i === 0) return
+    if (i === 0) return void (x = d)
     expect(tailOf(r, d)).toBe(headOf(r, segments[i - 1]))
-    expect(mayTurn(r, segments[i - 1], d, (x) => segments[segments.lastIndexOf(x, i - 1) - 1] ?? -1)).toBe(true)
+    expect(mayTurn(r, x, d, clockOf(leave))).toBe(true)
+    x = after(r, x, d)
   })
   const off = Math.abs(drive.metres / metres - 1)
   expect(off > 0.15 ? `${from} > ${to}` in known : true, `${Math.round(off * 100)}%`).toBe(true)
+})
+
+it('takes only the exit that a sign demands after a middle road', () => {
+  const index = files.index()
+  const r = emptyRoads(index)
+  const finish = <T>(work: Generator<undefined, T>): T => {
+    for (;;) {
+      const step = work.next()
+      if (step.done) return step.value
+    }
+  }
+  for (const id of ['frame', ...index.tiles.map((t: { id: string }) => t.id)]) finish(addRoads(r, id, file(id)))
+  finish(linkRoads(r))
+  const at = (n: number, [lat, lon]: number[]) => Math.abs(r.lat[n] - lat * 1e5) < 2 && Math.abs(r.lon[n] - lon * 1e5) < 2
+  let forbidden = 0
+  for (const { relation, path, metres } of demanded) {
+    // The source has the junctions, and the files what joins them.
+    const joins = (p: number[], q: number[], long: number) => {
+      for (const s of r.a.keys()) {
+        if (Math.abs(r.metres[s] - long) > 0.2) continue
+        if (at(r.a[s], p) && at(r.b[s], q) && r.flags[s] & FORWARD) return 2 * s
+        if (at(r.b[s], p) && at(r.a[s], q) && r.flags[s] & BACK) return 2 * s + 1
+      }
+      throw Error(`${relation}: no road`)
+    }
+    const want = path.slice(1).map((q, i) => joins(path[i], q, metres[i]))
+    const before = want.slice(0, -1)
+    const node = headOf(r, before.at(-1)!)
+    for (const d of r.out.slice(r.off[node], r.off[node + 1])) {
+      const spot = (x: number) => [{ segment: x >> 1, t: 0.5, metres: 0 }]
+      const [drive] = finish(drives(r, { spots: spot(want[0]) }, [spot(d)], { leave }))
+      const taken = drive?.segments.slice(0, want.length).join()
+      if (d === want.at(-1)) expect(taken, String(relation)).toBe(want.join())
+      else if (d >> 1 !== before.at(-1)! >> 1) {
+        forbidden++
+        expect(taken, String(relation)).not.toBe([...before, d].join())
+      }
+    }
+  }
+  expect(forbidden).toBeGreaterThanOrEqual(demanded.length)
+}, 60_000)
+
+it('gives a class that ends in the evening its whole stay', async () => {
+  const all = lotsOf(json('public/data/parking.json'))
+  const ruleOf: ParkingSource['parkingAt'] = (lot, arrive, end, permit) => parkingAt(all.find((l) => l.id === lot.id)!, arrive, end, permit)
+  const parking: ParkingSource = { lots: () => all, parkingAt: ruleOf, canPark }
+  const morning = Date.parse('2027-01-11T09:00:00-08:00')
+  const p = await plan(parking, { from: { name: 'Morrissey', lat: 36.98146, lon: -122.01155 }, leave: morning, until: morning + 10 * 3_600_000 })
+  if (p.kind === 'ready') for (const { lot, parked, parking: rule } of p.routes) expect(rule).toEqual(ruleOf(lot, new Date(parked), new Date(morning + 10 * 3_600_000), null))
+  expect(p.kind).toBe('ready')
+})
+
+it('never drives to a closed lot', async () => {
+  const closed: Parking = { kind: 'closed', label: 'No parking at night' }
+  expect(await plan(source({}, closed))).toEqual({ kind: 'none', near: true })
+  expect(await plan(source({ crown: closed }, pay), { lot: 'crown' })).toEqual({ kind: 'none', near: true })
+  expect(await plan(source({}, closed), { from: { name: '', lat: 34.05, lon: -118.24 } })).toEqual({ kind: 'none', near: true })
+})
+
+it('says to park only where this person may', async () => {
+  const last = async (rule: Parking) => ready(await plan(source({}, rule))).routes[0].drive.at(-1)!.text
+  expect(await last(pay)).toMatch(/^Park at /)
+  expect(await last({ kind: 'unknown', label: 'Check the sign' })).toMatch(/^Arrive at .*\. Check the sign$/)
+  expect(await last(permit)).toMatch(/^Arrive at .*\. Permit needed$/)
 })

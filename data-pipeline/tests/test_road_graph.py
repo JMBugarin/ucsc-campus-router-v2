@@ -48,7 +48,7 @@ class TestRoadGraph(unittest.TestCase):
         self.assertEqual(roads.rule({"access": "no", "psv": "yes"}), "shut")
         self.assertEqual(roads.rule({"access": "permissive"}), "open")
         self.assertEqual(roads.rule({"access": "private", "motor_vehicle": "yes"}), "open")
-        self.assertEqual(roads.rule({"access": "permit"}), "visit")
+        self.assertEqual(roads.rule({"access": "permit"}), "private")
 
     def test_bus_roads_and_shut_gates_are_left_out(self):
         ways = {s.way for s in made(town(way(20, [1, 5], access="no", psv="yes")))[0]}
@@ -86,8 +86,44 @@ class TestRoadGraph(unittest.TestCase):
         osm = town(no, only, bus, round_the_block)
         segments, _ = made(osm)
         bans, _ = roads.bans_of(osm, segments)
-        named = sorted(tuple(segments[d // 2].way for d in seq) for seq in bans)
+        named = sorted(tuple(segments[d // 2].way for d in seq) for seq, _ in bans)
         self.assertEqual(named, [(10, 14), (10, 14, 12), (10, 14, 12), (11, 14)])
+
+    def ways_of(self, *extra):
+        osm = town(*extra)
+        segments, _ = made(osm)
+        return {(tuple(segments[d // 2].way for d in seq), hours) for seq, hours in roads.bans_of(osm, segments)[0]}
+
+    def test_a_demanded_turn_over_a_middle_road_forbids_every_other_exit(self):
+        over = turn(30, "only_right_turn", ("from", "way", 10), ("via", "way", 14), ("to", "way", 21))
+        self.assertEqual(self.ways_of(way(21, [5, 3]), over), {((10, 11), ()), ((10, 14, 12), ())})
+
+    def test_two_demands_from_one_road_allow_both(self):
+        both = (turn(30, "only_straight_on", ("from", "way", 10), ("via", "node", 2), ("to", "way", 11)),
+                turn(31, "only_left_turn", ("from", "way", 10), ("via", "node", 2), ("to", "way", 14)))
+        self.assertEqual(self.ways_of(*both), set())
+        self.assertEqual(self.ways_of(both[0]), {((10, 14), ())})
+
+    def test_a_ban_keeps_its_hours(self):
+        timed = turn(30, None, ("from", "way", 10), ("via", "node", 2), ("to", "way", 14))
+        del timed["tags"]["restriction"]
+        timed["tags"]["restriction:conditional"] = "no_left_turn @ (Mo-Fr 07:00-09:00)"
+        self.assertEqual(self.ways_of(timed), {((10, 14), ((31, 420, 540),))})
+
+    def test_hours(self):
+        self.assertEqual(roads.hours_of("(Mo-Fr 07:00-09:00, 16:00-18:00)"), ((31, 420, 540), (31, 960, 1080)))
+        self.assertEqual(roads.hours_of("(Sa 5:00-23:59;Su 12:00-21:00)"), ((32, 300, 1439), (64, 720, 1260)))
+        self.assertEqual(roads.hours_of("(Fr-Mo 10:00-02:00; PH off)"), ((113, 600, 1560),))
+        self.assertEqual(roads.hours_of("(Sa-Su)"), ((96, 0, 1440),))
+        self.assertEqual(roads.hours_of("15:00-18:00"), ((127, 900, 1080),))
+        self.assertEqual(roads.hours_of("(Aug15-Jun15: Mo-Fr 07:30-09:30, 13:30-15:30)"), ((31, 450, 570), (31, 810, 930)))
+        self.assertEqual(roads.hours_of('("After ball park events")'), ())
+
+    def test_streets_behind_visitor_roads_are_visitor_roads(self):
+        osm = town(node(7, 4, 4), node(8, 5, 4), way(20, [6, 7], access="destination"), way(21, [7, 8]))
+        segments, _ = made(osm)
+        roads.enclose(segments)
+        self.assertEqual({s.way for s in segments if s.flags & roads.LOCAL}, {20, 21})
 
     def test_signal_before_a_junction_belongs_to_it(self):
         osm = town()
@@ -119,6 +155,7 @@ class TestBundledRoads(unittest.TestCase):
         self.assertLess(sum(p.stat().st_size for p in roads.OUT.glob("*.bin")), 15e6)
         self.assertEqual({p.stem: hashlib.md5(p.read_bytes()).hexdigest() for p in roads.OUT.glob("*.bin")}, index["md5"])
         heads = [struct.unpack("<8I", p.read_bytes()[:32]) for p in roads.OUT.glob("*.bin")]
+        self.assertEqual({p.stem: p.stat().st_size for p in roads.OUT.glob("*.bin")}, {g: f[0] for g, f in index["files"].items()})
         self.assertEqual(sum(h[1] for h in heads), index["nodes"])
         self.assertEqual(sum(h[2] for h in heads), index["segments"])
 

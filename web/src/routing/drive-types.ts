@@ -11,6 +11,10 @@ export interface RoadIndex {
   tiles: { id: string; box: number[] }[]
   /** of each file, so that the phone knows an old copy */
   md5?: Record<string, string>
+  /** of each file: bytes, first junction, junctions, first segment, segments */
+  files?: Record<string, number[]>
+  /** when timed turn bans apply: a bit for each day from Monday, and minutes of that day */
+  hours?: [days: number, from: number, to: number][][]
 }
 
 /** The share of the free speed that traffic leaves on a road at a time; 1 is a free road. `ref` is a number such as "CA 17". */
@@ -72,8 +76,8 @@ export type DrivePlan =
   | { kind: 'ready'; routes: DriveRoute[]; noneAllowed: boolean }
   /** the road data does not hold the start, or no road leads from there; `lot` is where to park */
   | { kind: 'outside'; lot: Lot }
-  /** no lot within a walk of the place */
-  | { kind: 'none' }
+  /** no lot within a walk of the place, or with `near` none that is open then */
+  | { kind: 'none'; near: boolean }
 
 export interface DriveRequest {
   from: StopPoint
@@ -86,6 +90,8 @@ export interface DriveRequest {
   lot?: string
   /** degrees from north, when the car moves */
   heading?: number | null
+  /** of the position, in metres */
+  accuracy?: number
 }
 
 export interface DriveFiles {

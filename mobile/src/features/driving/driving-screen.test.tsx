@@ -114,6 +114,7 @@ test('a drive turns the map, speaks, keeps the screen on, and becomes a walk', a
 
   const [lon, lat] = points.at(-1)!;
   await fix(lat, lon, null, 3);
+  await fix(lat, lon, null, 3);
   expect(screen.getByText('Park here')).toBeOnTheScreen();
   cameraCalls.length = 0;
   await tapText('I parked');
@@ -143,18 +144,53 @@ test('mute is one tap, and End gives the plan back', async () => {
 
 test('the location stops in the background and comes back', async () => {
   const listen = jest.spyOn(AppState, 'addEventListener');
-  await driving();
+  await planned();
+  const before = listen.mock.calls.length;
+  await tapText('Start driving');
   const change = (state: AppStateStatus) => act(async () => {
     AppState.currentState = state;
-    listen.mock.calls.findLast(([name]) => name === 'change')![1](state);
+    for (const [name, call] of listen.mock.calls.slice(before)) if (name === 'change') call(state);
   });
   const starts = jest.mocked(Location.watchPositionAsync).mock.calls.length;
   remove.mockClear();
   await change('background');
   expect(remove).toHaveBeenCalled();
+  expect(KeepAwake.deactivateKeepAwake).toHaveBeenCalledTimes(1);
+  expect(Speech.stop).toHaveBeenCalled();
   expect(jest.mocked(Location.watchPositionAsync)).toHaveBeenCalledTimes(starts);
   await change('active');
   expect(jest.mocked(Location.watchPositionAsync).mock.calls.length).toBe(starts + 1);
+  expect(KeepAwake.activateKeepAwakeAsync).toHaveBeenCalledTimes(2);
+  expect(screen.getAllByLabelText('Looking for your location…')).toHaveLength(1);
+});
+
+test('I parked asks where the car is when it is not at the lot', async () => {
+  const services = await driving();
+  const { lot } = services.driving.state!.route;
+  await tapText('I parked');
+  expect(services.driving.state).not.toBeNull();
+  await fix(...morrissey);
+  expect(screen.getByText(new RegExp(`^You are .* mi from ${lot.name}\\. Where is your car\\?$`))).toBeOnTheScreen();
+  await tapText('Keep driving');
+  expect(services.driving.state).not.toBeNull();
+  await tapText('I parked');
+  await fix(...morrissey);
+  await tapText('Here');
+  expect(services.driving.state).toBeNull();
+  expect(services.directions.state).toMatchObject({ mode: 'walk', from: { label: 'Your car' }, position: { lat: morrissey[0] } });
+});
+
+test('I parked without a location starts at the lot, as a place and not as a position', async () => {
+  const services = await driving();
+  const { lot } = services.driving.state!.route;
+  await tapText('I parked');
+  await settle(9000);
+  expect(screen.getByText('Your location is not known. Where is your car?')).toBeOnTheScreen();
+  await tapText('At ' + lot.name);
+  await settle(2000);
+  expect(services.driving.state).toBeNull();
+  expect(services.directions.state).toMatchObject({ mode: 'walk', live: false, from: { label: lot.name } });
+  expect(services.directions.state!.position).toBeUndefined();
 });
 
 test.each([[320, 568, 1], [320, 568, 3.1], [360, 640, 1], [360, 640, 2], [874, 402, 1]])('at %i x %i with text of size %d the turn and the buttons are there', async (width, height, fontScale) => {

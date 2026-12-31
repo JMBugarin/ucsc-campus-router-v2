@@ -8,7 +8,7 @@ import { GlassSearchField } from '@/components/controls';
 import type { IconName } from '@/components/icon';
 import { PanelPage, usePanel } from '@/components/panel';
 import { Text } from '@/components/text';
-import { LotOptions, lotTarget } from '@/features/driving/lot-options';
+import { canDriveTo, LotOptions, lotTarget } from '@/features/driving/lot-options';
 import { tabPaths } from '@/features/navigation/tabs';
 import type { Place } from '@/features/search/place';
 import { useSaveSetting } from '@/features/settings/use-save-setting';
@@ -64,7 +64,7 @@ export function DirectionsPage({ session, results }: {
           {busy ? 'Updating route…' : 'Now · ' + route.steps[session.step ?? 0]?.text}
         </Text>}
         {session.lost && <Text accessibilityRole="alert">Location unavailable. Following stopped.</Text>}
-        {session.live && drive && !busy && <FilledButton label="Start driving" icon="car" onPress={() => {
+        {session.live && drive && !busy && canDriveTo(drive) && <FilledButton label="Start driving" icon="car" onPress={() => {
           s.driving.begin(to, drive);
           show('half');
         }} />}

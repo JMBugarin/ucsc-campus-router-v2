@@ -1,8 +1,13 @@
-import type { DrivePlan, DrivePlanner, DriveRequest, ParkingSource } from '../../../../web/src/routing/drive-types';
+import type { DrivePlan, DrivePlanner, DriveRequest, Lot, ParkingSource } from '../../../../web/src/routing/drive-types';
+import { ruleAt, type Rule } from '../../../../web/src/routing/stay';
 import type { LiveTraffic } from './live-traffic';
 import { roadFile, roadIndex } from './road-files';
 
 export type PlanDrive = (request: Omit<DriveRequest, 'permit'>) => Generator<Promise<unknown> | undefined, DrivePlan>;
+
+/** The rule of a lot for this person, for a car that comes at [arrive]. */
+export type RuleOf = (lot: Lot, arrive: number, until?: number) => Rule;
+export const rulesWith = (parking: ParkingSource, permit: () => string | null): RuleOf => (lot, arrive, until) => ruleAt(parking, lot, arrive, until, permit());
 
 /** Plans drives with this person's [permit]. The roads load with the first one, and a new plan ends the one before. */
 export function drivesWith(parking: ParkingSource, permit: () => string | null, live?: LiveTraffic | null): PlanDrive {
