@@ -64,26 +64,34 @@ export function worthKeeping(prev: Fix | null, next: Fix): boolean {
   return metres(prev, next) >= 0.5 || next.accuracy < prev.accuracy - 2 || next.at - prev.at >= 1000
 }
 
-/** watchPosition, paused while the page is hidden to save battery. */
+/** How often the dot is refreshed when nobody is being guided. */
+export const IDLE_MS = 60_000
+
+/** A rough fix that agrees with a sharper one we already have says nothing new. */
+export const addsNothing = (prev: Fix | null, next: Fix) => !!prev && next.accuracy > prev.accuracy && metres(prev, next) <= next.accuracy
+
+/** Every fix while guiding someone, one cheap fix a minute otherwise, and nothing while the page is hidden. */
 export class Tracker {
-  private id: number | null = null
+  private watch: number | null = null
+  private timer: ReturnType<typeof setInterval> | null = null
   private last: Fix | null = null
-  private hidden = () => (document.visibilityState === 'hidden' ? this.pause() : this.resume())
   private running = false
+  private guiding = false
+  /** goes up at each pause, so a fix that was asked for before it is dropped */
+  private turn = 0
+  private hidden = () => (document.visibilityState === 'hidden' ? this.pause() : this.resume())
 
   constructor(
     private onFix: (f: Fix) => void,
     private onError: (code: number) => void,
   ) {}
 
-  get active() {
-    return this.running
-  }
-
-  start() {
-    if (this.running || !('geolocation' in navigator)) return
+  start(guiding: boolean) {
+    if (!('geolocation' in navigator) || (this.running && guiding === this.guiding)) return
+    this.pause()
+    this.guiding = guiding
+    if (!this.running) document.addEventListener('visibilitychange', this.hidden)
     this.running = true
-    document.addEventListener('visibilitychange', this.hidden)
     if (document.visibilityState !== 'hidden') this.resume()
   }
 
@@ -94,25 +102,38 @@ export class Tracker {
   }
 
   private resume() {
-    if (!this.running || this.id !== null) return
-    this.id = navigator.geolocation.watchPosition(
-      (p) => {
-        const speed = Number.isFinite(p.coords.speed) ? p.coords.speed : null
-        const fix: Fix = { lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy, heading: Number.isFinite(p.coords.heading) && (speed ?? 0) > 0.3 ? p.coords.heading : null, speed, at: Date.now() }
-        if (!worthKeeping(this.last, fix)) return
-        this.last = fix
-        this.onFix(fix)
-      },
-      (e) => {
-        this.onError(e.code)
-        if (e.code === 1) this.stop()
-      },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 30_000 },
-    )
+    if (!this.running || this.watch !== null || this.timer !== null) return
+    const turn = this.turn
+    const ok = (p: GeolocationPosition) => {
+      if (turn === this.turn) this.take(p)
+    }
+    const fail = (e: GeolocationPositionError) => {
+      if (turn !== this.turn) return
+      this.onError(e.code)
+      if (e.code === 1) this.stop()
+    }
+    if (this.guiding) {
+      this.watch = navigator.geolocation.watchPosition(ok, fail, { enableHighAccuracy: true, maximumAge: 0, timeout: 30_000 })
+      return
+    }
+    const ask = () => navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: false, maximumAge: IDLE_MS, timeout: 30_000 })
+    this.timer = setInterval(ask, IDLE_MS)
+    ask()
+  }
+
+  private take(p: GeolocationPosition) {
+    const speed = Number.isFinite(p.coords.speed) ? p.coords.speed : null
+    const fix: Fix = { lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy, heading: Number.isFinite(p.coords.heading) && (speed ?? 0) > 0.3 ? p.coords.heading : null, speed, at: Date.now() }
+    if (!worthKeeping(this.last, fix) || (!this.guiding && addsNothing(this.last, fix))) return
+    this.last = fix
+    this.onFix(fix)
   }
 
   private pause() {
-    if (this.id !== null) navigator.geolocation.clearWatch(this.id)
-    this.id = null
+    this.turn++
+    if (this.watch !== null) navigator.geolocation.clearWatch(this.watch)
+    if (this.timer !== null) clearInterval(this.timer)
+    this.watch = null
+    this.timer = null
   }
 }

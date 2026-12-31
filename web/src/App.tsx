@@ -307,6 +307,12 @@ export function App() {
 
   /* ---- live location: follow the walker, and redraw the route from where they are */
   const liveTrip = route.name === 'directions' && route.from === 'me'
+  const arrivedAt = useMemo(() => {
+    if (!liveTrip || !you || !dTo.ep) return null
+    const dest = trip ? { lat: dTo.ep.lat, lon: dTo.ep.lon } : plan ? { lat: plan.destPoint[0], lon: plan.destPoint[1] } : null
+    return dest && fixMetres(you, dest) <= Math.max(20, Math.min(you.accuracy, 40)) ? dTo.ep.name : null
+  }, [liveTrip, you, dTo.ep, plan, trip])
+  const guiding = liveTrip && !!dTo.ep && !arrivedAt
   const startTracking = useCallback(() => {
     if (!tracker.current)
       tracker.current = new Tracker(
@@ -316,9 +322,10 @@ export function App() {
           void getPosition().then((r) => 'help' in r && setLocHelp(r.help))
         },
       )
-    tracker.current.start()
-  }, [])
-  const wantsTracking = locationOn && route.name !== 'schedule' && route.name !== 'gallery'
+    tracker.current.start(guiding)
+  }, [guiding])
+  const showsYou = route.name !== 'schedule' && route.name !== 'gallery'
+  const wantsTracking = locationOn && showsYou
   useEffect(() => {
     if (!wantsTracking) {
       tracker.current?.stop()
@@ -363,11 +370,6 @@ export function App() {
     if (route.name === 'directions' && !route.from && locationOn) go({ ...route, from: 'me' }, hashParams().get('arrive') ? Object.fromEntries(hashParams()) : undefined, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, locationOn])
-  const arrivedAt = useMemo(() => {
-    if (!liveTrip || !you || !dTo.ep) return null
-    const dest = trip ? { lat: dTo.ep.lat, lon: dTo.ep.lon } : plan ? { lat: plan.destPoint[0], lon: plan.destPoint[1] } : null
-    return dest && fixMetres(you, dest) <= Math.max(20, Math.min(you.accuracy, 40)) ? dTo.ep.name : null
-  }, [liveTrip, you, dTo.ep, plan, trip])
 
   useEffect(() => {
     setDetent(route.name === 'home' ? (mobile ? 'peek' : 'half') : route.name === 'schedule' ? 'full' : 'half')
@@ -437,7 +439,7 @@ export function App() {
     setYou(y)
     setLocationOn(true)
     setFollow(true)
-    startTracking()
+    if (showsYou) startTracking()
     const near = graph ? nearestNode(graph, y.lat, y.lon).dist <= MAX_SNAP_M : false
     const params = route.name === 'directions' && hashParams().get('arrive') ? Object.fromEntries(hashParams()) : undefined
     if (route.name === 'directions') go({ ...route, from: 'me' }, params, true)

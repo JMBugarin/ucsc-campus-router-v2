@@ -119,3 +119,43 @@ test('the location dot glides between fixes instead of jumping, and the camera k
     )
     .toBeGreaterThanOrEqual(1)
 })
+
+test('the position is watched closely only while a route is guiding you', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    const geo = navigator.geolocation
+    const open = new Set<number>()
+    ;(window as any).__watches = open
+    const watch = geo.watchPosition.bind(geo)
+    const clear = geo.clearWatch.bind(geo)
+    geo.watchPosition = (...a) => {
+      const id = watch(...a)
+      open.add(id)
+      return id
+    }
+    geo.clearWatch = (id) => (open.delete(id), clear(id))
+  })
+  const watches = () => page.evaluate(() => (window as any).__watches.size as number)
+  await ready(page, '#/p/stevenson-academic')
+  await page.getByRole('button', { name: 'Show my location' }).click()
+  await page.waitForFunction(() => (window as any).__map.getSource('you')?.serialize?.().data?.features?.length === 1)
+  expect(await watches()).toBe(0)
+
+  await page.getByRole('button', { name: 'Directions' }).click()
+  await expect.poll(watches).toBe(1)
+  await page.waitForFunction(() => (window as any).__map.querySourceFeatures('endpoints').some((x: any) => x.properties.role === 'to'), null, { timeout: 15_000 })
+  const door = await page.evaluate(() => (window as any).__map.querySourceFeatures('endpoints').find((x: any) => x.properties.role === 'to').geometry.coordinates as [number, number])
+
+  const visibility = (state: string) =>
+    page.evaluate((v) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, state)
+  await visibility('hidden')
+  expect(await watches()).toBe(0)
+  await visibility('visible')
+  expect(await watches()).toBe(1)
+
+  await context.setGeolocation({ latitude: door[1], longitude: door[0] })
+  await expect(page.getByText(/You've arrived at Stevenson Academic Building/)).toBeVisible({ timeout: 15_000 })
+  await expect.poll(watches).toBe(0)
+})
