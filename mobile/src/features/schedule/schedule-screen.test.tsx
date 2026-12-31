@@ -73,7 +73,7 @@ describe('Schedule', () => {
       'A Lecture, Monday, 9:20 AM–10:25 AM', 'B Lecture, Monday, 2:40 PM–3:45 PM', 'B Lecture, Tuesday, 2:40 PM–3:45 PM',
       'Early Lecture, Fri, Oct 30', 'Late Lecture, Fri, Nov 20',
     ]);
-    expect(screen.getAllByRole('header').map((h) => h.children.join(''))).toEqual(['Schedule', 'Monday', 'Tuesday', 'One time']);
+    expect(screen.getAllByRole('header').map((h) => h.children.join(''))).toEqual(['Schedule', 'Monday', 'Tuesday', 'One time', 'Final exams', 'UCSC dates']);
   });
 
   it('a change to a class is valid for all its days and keeps the rest of it', async () => {

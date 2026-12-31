@@ -16,8 +16,13 @@ test.each(['2026-12-03T23:59:00-08:00', '2026-12-04T00:01:00-08:00'])('opens the
   expect(services.directions.state?.to.label).toMatch(/3201/);
 });
 
-test('hides the next class after quarter end and offers to set home', async () => {
+test('has the final next after the last class', async () => {
   await openApp(rig('2026-12-05T00:01:00-08:00'), 'map');
+  expect(screen.getByText(next)).toBeOnTheScreen();
+});
+
+test('hides the next class after finals and offers to set home', async () => {
+  await openApp(rig('2026-12-12T00:01:00-08:00'), 'map');
   expect(screen.queryByText(next)).toBeNull();
   await tapText('Set home');
   expect(screen.getByRole('button', { name: 'Housing', selected: true })).toBeOnTheScreen();

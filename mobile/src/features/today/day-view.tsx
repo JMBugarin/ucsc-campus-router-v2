@@ -12,9 +12,12 @@ import { SpokenHeading, Text } from '@/components/text';
 import { walkTarget } from '@/features/directions/directions';
 import { useDirectionsTo } from '@/features/directions/go-buttons';
 import { useChooseHome, useSelectTab } from '@/features/navigation/tabs';
+import { AcademicDates } from '@/features/schedule/academic-dates';
+import { finalType } from '@/features/schedule/finals';
 import type { Meeting } from '@/features/schedule/meeting';
 import { useStoreChange } from '@/features/schedule/use-store-change';
 import { isRoom, placeFor } from '@/features/search/place';
+import { periodOf } from '@/lib/campus/academic-calendar';
 import { holidaysOf } from '@/lib/campus/terms';
 import { clock12, durationText } from '@/lib/format';
 import { isoDate, pacificTime, utcDay } from '@/lib/time/pacific';
@@ -31,7 +34,7 @@ export function DayView({ meetings }: { meetings: readonly Meeting[] }) {
   const s = useServices();
   const viewDay = useStore(s.viewedDay);
   const now = useStore(s.now);
-  const plan = planDay({ meetings, now, holidays: holidaysOf(s.terms), viewDay });
+  const plan = planDay({ meetings, now, holidays: holidaysOf(s.terms, s.academic), viewDay });
   const viewing = !plan.isToday;
   const here = pacificTime(now);
   const roleOf = (occurrence: Occurrence): ClassRole => {
@@ -44,12 +47,13 @@ export function DayView({ meetings }: { meetings: readonly Meeting[] }) {
   return (
     <View style={styles.page}>
       <DayHead viewDay={viewDay} meetings={meetings} />
-      <Text style={[type.body, styles.summary]}>{daySummary(plan, now)}</Text>
+      <Text style={[type.body, styles.summary]}>{daySummary(plan, now, periodOf(s.academic, isoDate(plan.day))?.name)}</Text>
+      <AcademicDates from={isoDate(plan.day)} to={isoDate(plan.day)} />
       {plan.classes.length > 0 ? <SpokenHeading>{viewing ? dayLabel(plan.day) : 'Today'}</SpokenHeading> : null}
       {plan.classes.map((occurrence, i) => (
         <View key={`${occurrence.label}|${occurrence.start.millisecondsSinceEpoch}|${i}`} style={styles.class}>
           <Break minutes={plan.breakBefore(i)} />
-          <ClassTile occurrence={occurrence} role={roleOf(occurrence)} canSkip={occurrence.end.isAfter(here)} />
+          <ClassTile occurrence={occurrence} role={roleOf(occurrence)} canSkip={occurrence.meeting.component !== finalType && occurrence.end.isAfter(here)} />
         </View>
       ))}
       {!viewing && last !== undefined ? <HeadHome last={last} /> : null}
@@ -99,7 +103,7 @@ function DayHead({ viewDay, meetings }: { viewDay: Day | null; meetings: readonl
   const nowPacific = pacificTime(useStore(s.now));
   const today = utcDay(nowPacific.year, nowPacific.month, nowPacific.day);
   const shown = viewDay ?? today;
-  const { first, last } = scheduleSpan(meetings, today);
+  const { first, last } = scheduleSpan(meetings, today, s.academic);
   const step = (days: number) => utcDay(shown.year, shown.month, shown.day + days);
   const pick = async () => {
     const picked = await pickDate({ initial: localDate(shown), first: localDate(first), last: localDate(last) });

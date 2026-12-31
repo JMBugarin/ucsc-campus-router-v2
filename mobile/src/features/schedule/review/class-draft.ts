@@ -27,6 +27,7 @@ type DraftFields = {
   readonly endDate?: string | null;
   readonly once?: boolean;
   readonly skipDates?: readonly string[];
+  readonly noFinal?: boolean;
   readonly reasons?: readonly string[];
   readonly edited?: boolean;
 };
@@ -59,6 +60,7 @@ export class ClassDraft {
   /** It is on `startDate` only, not every week. */
   readonly once: boolean;
   readonly skipDates: readonly string[];
+  readonly noFinal: boolean;
   /** Why the picture's reading was not sure of this class, in words for the student. */
   readonly reasons: readonly string[];
   /** True once the student has looked at this class and changed it. */
@@ -79,6 +81,7 @@ export class ClassDraft {
     this.endDate = f.endDate ?? null;
     this.once = f.once ?? false;
     this.skipDates = f.skipDates ?? [];
+    this.noFinal = f.noFinal ?? false;
     this.reasons = f.reasons ?? [];
     this.edited = f.edited ?? false;
   }
@@ -117,6 +120,7 @@ export class ClassDraft {
       endDate: m.days.length === 0 ? null : m.endDate,
       once: m.days.length === 0,
       skipDates: m.skipDates,
+      noFinal: m.noFinal,
     });
   }
 
@@ -192,6 +196,7 @@ export class ClassDraft {
       startDate: this.startDate!,
       endDate: this.once ? this.startDate! : this.endDate!,
       skipDates: this.skipped,
+      noFinal: this.noFinal,
     });
   }
 
@@ -211,6 +216,7 @@ export class ClassDraft {
       endDate: c.endDate ?? this.endDate,
       once: c.once ?? this.once,
       skipDates: c.skipDates ?? this.skipDates,
+      noFinal: c.noFinal ?? this.noFinal,
       reasons: this.reasons,
       edited: c.edited ?? this.edited,
     });

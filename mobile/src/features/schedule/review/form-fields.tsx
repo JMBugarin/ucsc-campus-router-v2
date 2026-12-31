@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Icon, type IconName } from '@/components/icon';
 import { Reveal } from '@/components/keyboard';
 import { Text } from '@/components/text';
-import { dayCodes, dayNames } from '@/lib/format';
+import { dayCodes, dayNames, weekOrder } from '@/lib/format';
 import { secondLine } from '@/theme/colors';
 import { edge, radii, space } from '@/theme/scale';
 import { type } from '@/theme/typography';
@@ -70,8 +70,9 @@ export function DayPicker({ days, invalid, onChange }: { days: readonly number[]
     <View style={styles.days}>
       {rows.map((row) => (
         <View key={row[0]} style={styles.dayRow}>
-          {row.map((day) => {
-            if (day >= dayCodes.length) return <View key={day} style={styles.grow} />;
+          {row.map((at) => {
+            const day = weekOrder[at];
+            if (day === undefined) return <View key={`empty ${at}`} style={styles.grow} />;
             const selected = days.includes(day);
             const line = invalid ? edge(c.danger, 1.5) : edge(selected ? c.accentLine : c.separator);
             return (

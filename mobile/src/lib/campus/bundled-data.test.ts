@@ -4,7 +4,7 @@ import { join } from 'node:path';
 const root = join(__dirname, '../../../..');
 
 describe('bundled campus data', () => {
-  it.each(['buildings', 'rooms', 'floors', 'housing', 'search_aliases', 'holidays'])(
+  it.each(['buildings', 'rooms', 'floors', 'housing', 'search_aliases', 'holidays', 'academic_calendar'])(
     '%s.json in the app is the one in data/ (run scripts/sync_app_data.sh)',
     (name) => {
       expect(readFileSync(join(root, 'mobile/assets/data', `${name}.json`), 'utf8')).toBe(

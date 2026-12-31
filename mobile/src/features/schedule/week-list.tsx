@@ -3,8 +3,9 @@ import { Pressable, View } from 'react-native';
 import { ClassLine, SectionLabel } from '@/components/surfaces';
 import { dayLabel, dayOf, occursOn, shortDayLabel } from '@/features/today/day-plan';
 import { compareStr, dartSort } from '@/lib/dart/sort';
-import { dayNames } from '@/lib/format';
+import { dayNames, weekOrder } from '@/lib/format';
 
+import { finalType } from './finals';
 import type { LocationInfo, Meeting } from './meeting';
 
 /** A week of a schedule: the classes under each weekday they meet on, then those that meet once. A tap opens the form of a class. */
@@ -27,9 +28,11 @@ export function WeekList({ meetings, locationOf, today, onPress }: {
 function weekOf(meetings: readonly Meeting[]): { name: string; classes: Meeting[] }[] {
   const by = (key: (m: Meeting) => string) => (a: Meeting, b: Meeting) => compareStr(key(a), key(b));
   const time = (m: Meeting) => `${m.start} ${m.end}`;
+  const once = (all: Meeting[]) => dartSort(all.filter((m) => m.days.length === 0), by((m) => `${m.startDate} ${time(m)}`));
   return [
-    ...dayNames.map((name, day) => ({ name, classes: dartSort(meetings.filter((m) => m.days.includes(day)), by(time)) })),
-    { name: 'One time', classes: dartSort(meetings.filter((m) => m.days.length === 0), by((m) => `${m.startDate} ${time(m)}`)) },
+    ...weekOrder.map((day) => ({ name: dayNames[day], classes: dartSort(meetings.filter((m) => m.days.includes(day)), by(time)) })),
+    { name: 'One time', classes: once(meetings.filter((m) => m.component !== finalType)) },
+    { name: 'Final exams', classes: once(meetings.filter((m) => m.component === finalType)) },
   ].filter(({ classes }) => classes.length > 0);
 }
 

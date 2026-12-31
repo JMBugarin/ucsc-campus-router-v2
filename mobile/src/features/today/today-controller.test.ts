@@ -11,7 +11,7 @@ import { MinuteClock } from './today-controller';
 function plan(s: Services) {
   const meetings = valueOf(s.schedule.state);
   if (meetings === undefined) throw new Error(`the schedule is ${s.schedule.state.kind}`);
-  return planDay({ meetings, now: s.now.state, holidays: holidaysOf(s.terms), viewDay: s.viewedDay.state });
+  return planDay({ meetings, now: s.now.state, holidays: holidaysOf(s.terms, s.academic), viewDay: s.viewedDay.state });
 }
 
 describe('today', () => {

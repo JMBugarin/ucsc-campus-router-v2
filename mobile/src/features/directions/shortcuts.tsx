@@ -6,6 +6,7 @@ import { SideBySide } from '@/components/controls';
 import { usePanel } from '@/components/panel';
 import { Text } from '@/components/text';
 import { useChooseHome } from '@/features/navigation/tabs';
+import { withFinals } from '@/features/schedule/finals';
 import { planDay } from '@/features/today/day-plan';
 import { valueOf } from '@/lib/async-value';
 import { holidaysOf } from '@/lib/campus/terms';
@@ -30,7 +31,8 @@ export function Shortcuts() {
     show(fontScale > 1.5 ? 'full' : 'half');
   };
   const home = s.housing().byId(useStore(s.home));
-  const next = planDay({ meetings: valueOf(useStore(s.schedule)) ?? [], now: useStore(s.now), holidays: holidaysOf(s.terms) }).next;
+  const holidays = holidaysOf(s.terms, s.academic);
+  const next = planDay({ meetings: withFinals(valueOf(useStore(s.schedule)) ?? [], s.academic, holidays), now: useStore(s.now), holidays }).next;
   const homeButton = home
     ? <OutlinedButton icon="home" label="Home" onPress={() => open({ label: home.name, point: home.point })} />
     : <OutlinedButton icon="home" label="Set home" onPress={chooseHome} />;

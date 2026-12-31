@@ -6,6 +6,7 @@ import { isoDate, pacific, pacificTime, utcDay } from '@/lib/time/pacific';
 import { TZDateTime } from '@/lib/time/tz-date-time';
 import { UTC } from '@/lib/time/zone';
 
+import { finalType } from '../schedule/finals';
 import type { Meeting } from '../schedule/meeting';
 
 export const searchDays = 21;
@@ -222,8 +223,8 @@ const clock = (t: TZDateTime) => clock12(t.hour, t.minute);
 const minutesBetween = (later: TZDateTime, earlier: TZDateTime) => Math.trunc(later.difference(earlier) / 1000) / 60;
 
 /** `3 classes, 9:00 AM to 3:45 PM.` */
-export const classCountText = (count: number, firstStart: string, lastEnd: string) =>
-  `${count} ${count === 1 ? 'class' : 'classes'}, ${firstStart} to ${lastEnd}.`;
+export const classCountText = (count: number, firstStart: string, lastEnd: string, finals = false) =>
+  `${count} ${finals ? (count === 1 ? 'final exam' : 'final exams') : count === 1 ? 'class' : 'classes'}, ${firstStart} to ${lastEnd}.`;
 
 /**
  * `XYZ 10 Lecture at 2:40 PM in 40 min`, for a later day `Tue 9:50 AM, XYZ 10 Lecture`, and from a week ahead on, where
@@ -238,12 +239,12 @@ export function nextClassText(next: Occurrence, now: TZDateTime): string {
   return `${day} ${clock(next.start)}, ${next.label}`;
 }
 
-/** The headline for the day. */
-export function daySummary(plan: DayPlan, nowUtcInstant: number): string {
+/** The headline for the day. [period] is the break or finals week that the day is in. */
+export function daySummary(plan: DayPlan, nowUtcInstant: number, period: string | null = null): string {
   const now = pacificTime(nowUtcInstant);
   if (!plan.isToday) {
-    if (plan.classes.length === 0) return noClassesOnOtherDayText(plan.reason);
-    return classCountText(plan.classes.length, clock(plan.classes[0]!.start), clock(plan.classes[plan.classes.length - 1]!.end));
+    if (plan.classes.length === 0) return period === null || plan.reason === 'no_schedule' ? noClassesOnOtherDayText(plan.reason) : `${period}.`;
+    return classCountText(plan.classes.length, clock(plan.classes[0]!.start), clock(plan.classes[plan.classes.length - 1]!.end), plan.classes.every((c) => c.meeting.component === finalType));
   }
   const next = plan.next;
   switch (plan.state) {
@@ -258,7 +259,7 @@ export function daySummary(plan: DayPlan, nowUtcInstant: number): string {
     case 'doneForToday':
       return next === null ? 'Done for today.' : `Done for today. Next class: ${nextClassText(next, now)}.`;
     case 'noClasses': {
-      const why = reasonText(noClassesReasons, plan.reason);
+      const why = period === null || plan.reason === 'no_schedule' ? reasonText(noClassesReasons, plan.reason) : `${period}.`;
       return next === null ? why : `${why} Next class: ${nextClassText(next, now)}.`;
     }
   }

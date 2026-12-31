@@ -3,7 +3,7 @@
 # Its map places and bus stops come from the web map's places. Run it after `npm run schedule` too.
 set -e
 cd "$(dirname "$0")/.."
-for f in buildings.json rooms.json floors.json housing.json search_aliases.json holidays.json; do
+for f in buildings.json rooms.json floors.json housing.json search_aliases.json holidays.json academic_calendar.json; do
   cp "data/$f" "mobile/assets/data/$f"
 done
 cp web/public/data/parking.json mobile/assets/data/parking.json

@@ -17,7 +17,7 @@ import { Text } from '@/components/text';
 import { dayOf } from '@/features/today/day-plan';
 import { DayView } from '@/features/today/day-view';
 import { shown, valueOf } from '@/lib/async-value';
-import type { Dates } from '@/lib/campus/terms';
+import { holidaysOf, type Dates } from '@/lib/campus/terms';
 import { dartErrorText, FormatException } from '@/lib/dart/errors';
 import { isoDate, pacificTime } from '@/lib/time/pacific';
 import { edge, radii, space } from '@/theme/scale';
@@ -36,6 +36,9 @@ import { eventType, type Meeting } from './meeting';
 import { currentSchedule, onlyIn, quarterToAdd, schedulesOf, termOf, type Quarter, type Schedule } from './quarter';
 import type { ImportSummary } from './schedule-controller';
 import { useStoreChange } from './use-store-change';
+import { AcademicDates } from './academic-dates';
+import { finalsOf } from './finals';
+import { WeekCalendar } from './week-calendar';
 import { WeekList } from './week-list';
 
 /** What an import added, or undefined if the student left it. */
@@ -173,7 +176,7 @@ export function ScheduleScreen() {
     const draft = event
       ? new ClassDraft({ id: 0, component: eventType, once: true, startDate: soon ? now : clampDay(now, term ?? quarter), endDate: (term ?? quarter).end })
       : new ClassDraft({ id: 0, component: 'Lecture', startDate: term?.start, endDate: term?.end });
-    const result = await alone(() => open<Edit>((close) => <ClassEditor title={event ? 'Add an event' : 'Add a class'} initial={draft} saveLabel="Add" onceAllowed close={close} />));
+    const result = await alone(() => open<Edit>((close) => <ClassEditor title={event ? 'Add an event' : 'Add a class'} initial={draft} saveLabel="Add" onceAllowed others={meetings} close={close} />));
     if (result?.kind !== 'save') return;
     return run(event ? 'Checking the event…' : 'Checking the class…', () => s.schedule.add(result.draft.toMeeting()));
   };
@@ -183,7 +186,7 @@ export function ScheduleScreen() {
     const meeting = await s.schedule.asSaved(row);
     if (meeting === null || !navigation.isFocused()) return;
     const result = await open<Edit>((close) => (
-      <ClassEditor title={meeting.isEvent ? 'Edit event' : 'Edit class'} initial={ClassDraft.fromMeeting(meeting)} saveLabel="Save" removeLabel={meeting.isEvent ? 'Delete event' : 'Delete class'} saved onceAllowed close={close} />
+      <ClassEditor title={meeting.isEvent ? 'Edit event' : 'Edit class'} initial={ClassDraft.fromMeeting(meeting)} saveLabel="Save" removeLabel={meeting.isEvent ? 'Delete event' : 'Delete class'} saved onceAllowed others={meetings.filter((m) => m !== row && m !== meeting)} close={close} />
     ));
     if (result === undefined) return;
     // An Undo from before looks for the class as it was.
@@ -234,7 +237,9 @@ export function ScheduleScreen() {
   const idle = busy === null && !reading;
   const today = isoDate(pacificTime(useStore(s.now)));
   const meetings = view.kind === 'data' ? view.value : [];
-  const schedules = schedulesOf(meetings, today);
+  const finals = finalsOf(meetings, s.academic, holidaysOf(s.terms, s.academic));
+  const classOf = (m: Meeting) => finals.get(m) ?? m;
+  const schedules = schedulesOf([...meetings, ...finals.keys()], today);
   const current = currentSchedule(schedules, today);
   const places = new Map((valueOf(schedule) ?? []).map((m, i) => [m, locations[i] ?? null]));
 
@@ -306,11 +311,17 @@ export function ScheduleScreen() {
                 <>
                   <View style={styles.view}>
                     <SegmentedControl options={views} selected={page.view} onSelected={(v) => s.schedulePage.show(v)} />
+                    {page.view === 'week' ? <SegmentedControl options={weekViews} selected={page.week} onSelected={(v) => void s.schedulePage.showWeek(v)} /> : null}
                   </View>
                   {page.view === 'day' ? (
                     <DayView meetings={quarter.meetings} />
+                  ) : page.week === 'calendar' ? (
+                    <WeekCalendar meetings={quarter.meetings} onPress={(m) => void alone(() => change(classOf(m)))} />
                   ) : (
-                    <WeekList meetings={quarter.meetings} locationOf={(m) => places.get(m) ?? null} today={today} onPress={(m) => void alone(() => change(m))} />
+                    <>
+                      <WeekList meetings={quarter.meetings} locationOf={(m) => places.get(classOf(m)) ?? null} today={today} onPress={(m) => void alone(() => change(classOf(m)))} />
+                      <AcademicDates title="UCSC dates" from={quarter.start > today ? quarter.start : today} to={quarter.end} />
+                    </>
                   )}
                   <View style={styles.actions}>
                     <OutlinedButton label={`Add to ${quarter.name}`} icon="plus" style={styles.action} onPress={canAdd ? () => void add(quarter) : null} />
@@ -329,6 +340,11 @@ export function ScheduleScreen() {
 const views = [
   { value: 'week', label: 'Week' },
   { value: 'day', label: 'Day' },
+] as const;
+
+const weekViews = [
+  { value: 'list', label: 'List' },
+  { value: 'calendar', label: 'Calendar' },
 ] as const;
 
 /** A quarter in the list: its name, and its classes on a small line. */
@@ -438,7 +454,7 @@ const styles = StyleSheet.create({
   gap: { marginTop: space.sm },
   card: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderRadius: radii.card, paddingHorizontal: space.sm, paddingVertical: space.xs },
   turned: { transform: [{ rotate: '180deg' }] },
-  view: { marginTop: space.xs },
+  view: { marginTop: space.xs, gap: space.xs },
   center: { alignItems: 'center', padding: space.lg },
   start: { alignSelf: 'flex-start' },
   number: { fontVariant: ['tabular-nums'] },

@@ -19,6 +19,7 @@ import { isoDate, pacificTime } from '@/lib/time/pacific';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 
+import { examsOf, finalOf, replacementOf, type ClassTime } from '../finals';
 import { Meeting } from '../meeting';
 import type { ClassDraft, FormField, Issue } from './class-draft';
 import { DayPicker, FormPart, PartLabel, PickField } from './form-fields';
@@ -41,7 +42,7 @@ function useSettled(text: string): string {
 }
 
 /** The form for one class: a new one, a saved one, or one read from a picture. */
-export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = false, onceAllowed = false, check, close }: {
+export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = false, onceAllowed = false, others = [], check, close }: {
   title: string;
   initial: ClassDraft;
   saveLabel: string;
@@ -51,17 +52,25 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
   saved?: boolean;
   /** Offers a one-time event. */
   onceAllowed?: boolean;
+  /** The other classes: a course has one final. */
+  others?: readonly ClassTime[];
   /** Shares the answers of the page behind. */
   check?: CheckRoom;
   close: (edit?: Edit) => void;
 }) {
-  const { clock, terms } = useServices();
+  const { clock, terms, academic } = useServices();
   const { open } = useOverlay();
   const alone = useAlone();
   const { pickDate, pickTime } = usePickers();
   const { width, fontScale } = useWindowDimensions();
   const [draft, setDraft] = useState(initial);
   const event = initial.isEvent;
+  // The answer to the switch must not move the exam to another class while the form is open.
+  const self = draft.copyWith({ noFinal: initial.noFinal });
+  const holidays = holidaysOf(terms, academic);
+  const final = draft.once ? undefined : examsOf<ClassTime>([self, ...others], academic, holidays).get(self);
+  const slot = final === null ? finalOf(self, academic, holidays) : final;
+  const replacement = slot && replacementOf(self, slot, others, academic);
   const [issue, setIssue] = useState<Issue | null>(null);
   useAnnouncement(issue?.text ?? null);
   const ownCheck = useRoomCheck();
@@ -98,7 +107,7 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
     const picked = await alone(() => pickDate({ title: 'Day to skip', initial: now < first ? first : now > last ? last : now, first, last: last < first ? first : last }));
     if (!picked) return;
     const iso = isoOf(picked);
-    if (!draft.days.includes(dayOf(iso).weekday - 1) || (!event && holidaysOf(terms).has(iso))) {
+    if (!draft.days.includes(dayOf(iso).weekday - 1) || (!event && holidays.has(iso))) {
       setIssue({ field: 'skipDates', text: `${event ? 'This event isn\'t' : 'This class doesn\'t meet'} on ${dayLabel(dayOf(iso))}.` });
       return;
     }
@@ -176,6 +185,14 @@ export function ClassEditor({ title, initial, saveLabel, removeLabel, saved = fa
           first={<PickField label={draft.once ? 'Date' : 'First day'} icon="calendar" value={draft.startDate && dateLabel(draft.startDate)} invalid={wrong('dates')} onPress={() => void date('startDate')} />}
           second={draft.once ? undefined : <PickField label="Last day" icon="calendar" value={draft.endDate && dateLabel(draft.endDate)} invalid={wrong('dates')} onPress={() => void date('endDate')} />} />
       </FormPart>
+      {replacement?.startDate ? (
+        <Text style={type.subhead}>{`Final exam, ${dayLabel(dayOf(replacement.startDate))}, ${replacement.timeLabel}`}</Text>
+      ) : final === null ? (
+        <Text style={type.subhead} color="labelSecondary">This course has lectures at different times, so the app can’t tell when its final is. Check your syllabus and add it as an event.</Text>
+      ) : final !== undefined && (
+        <SwitchRow title="Final exam" value={!draft.noFinal} onValueChange={(on) => update({ noFinal: !on })}
+          subtitle={`${dayLabel(dayOf(final.date))}, ${clockFromHhmm(final.start)}–${clockFromHhmm(final.end)}, usually in the same room. Check your syllabus. If it differs, turn this off and add an event.`} />
+      )}
       {saved && (!draft.once || draft.skipped.length > 0) && (
         <FormPart {...part('skipDates')}>
           <View style={styles.group}>

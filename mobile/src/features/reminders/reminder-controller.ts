@@ -1,7 +1,9 @@
 import { asyncData, asyncError, asyncLoading, type AsyncValue } from '@/lib/async-value';
+import type { AcademicCalendar } from '@/lib/campus/academic-calendar';
 import { holidaysOf, type Term } from '@/lib/campus/terms';
 import { Store } from '@/lib/store';
 
+import { withFinals } from '../schedule/finals';
 import type { Meeting } from '../schedule/meeting';
 import type { ScheduleController } from '../schedule/schedule-controller';
 import type { SettingsController } from '../settings/settings';
@@ -25,6 +27,7 @@ export class ReminderController extends Store<AsyncValue<string | null>> {
     private readonly schedule: ScheduleController,
     private readonly settings: SettingsController,
     private readonly terms: readonly Term[],
+    private readonly academic: AcademicCalendar,
     private readonly sync: ReminderSync,
     private readonly clock: () => number,
   ) {
@@ -74,11 +77,12 @@ export class ReminderController extends Store<AsyncValue<string | null>> {
         if (this.sync.hasAny) await this.sync.clear(now);
         return asyncData(null);
       }
+      const holidays = holidaysOf(this.terms, this.academic);
       await this.sync.apply(
         planReminders({
-          meetings,
+          meetings: withFinals(meetings, this.academic, holidays),
           now,
-          holidays: holidaysOf(this.terms),
+          holidays,
           leadMinutes: settings.remindLeadMinutes,
           sent: new Set(this.sync.firedKeys(now)),
         }),

@@ -10,6 +10,7 @@ import { DriveWatch } from '@/features/driving/drive-watch';
 import { TurnBanner, useFloatingBanner } from '@/features/driving/turn-banner';
 import { useSelectTab } from '@/features/navigation/tabs';
 import { placeFor, type Place } from '@/features/search/place';
+import { finalsOf } from '@/features/schedule/finals';
 import { presentMeetings, schedulesOf } from '@/features/schedule/quarter';
 import { planDay } from '@/features/today/day-plan';
 import { valueOf } from '@/lib/async-value';
@@ -30,15 +31,18 @@ function useClassPins(page: string): ClassPin[] {
   const viewDay = useStore(s.viewedDay);
   const { open, view } = useStore(s.schedulePage);
   const today = isoDate(pacificTime(now));
-  const schedules = schedulesOf(valueOf(useStore(s.schedule)) ?? [], today);
+  const classes = valueOf(useStore(s.schedule)) ?? [];
+  const holidays = holidaysOf(s.terms, s.academic);
+  const finals = finalsOf(classes, s.academic, holidays);
+  const schedules = schedulesOf([...classes, ...finals.keys()], today);
   const opened = page === 'schedule' ? schedules.find((q) => q.name === open) : undefined;
   const meetings = opened?.meetings ?? presentMeetings(schedules, today);
   const byDay = opened !== undefined && view === 'day';
-  const plan = planDay({ meetings, now, holidays: holidaysOf(s.terms), viewDay: byDay ? viewDay : null });
+  const plan = planDay({ meetings, now, holidays, viewDay: byDay ? viewDay : null });
   const occurrences = new Map(plan.classes.map((o) => [o.meeting, o]));
   const stops = byDay
     ? plan.classes.map((o) => o.meeting)
-    : meetings.filter((m) => m.endDate >= today || opened !== undefined);
+    : meetings.filter((m) => (m.endDate >= today || opened !== undefined) && !((finals.get(m)?.endDate ?? '') >= today));
   const pins = new Map<string, ClassPin>();
   for (const meeting of stops) {
     const occurrence = occurrences.get(meeting);

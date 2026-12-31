@@ -1,3 +1,4 @@
+import { bundledCalendar } from '@/lib/campus/academic-calendar';
 import { holidaysOf, termFor } from '@/lib/campus/terms';
 import { cleanMeetingJson, ScheduleError } from '@/features/schedule/import/clean';
 import { parseIcs } from '@/features/schedule/import/ics';
@@ -121,7 +122,7 @@ describe('port parity', () => {
     expect(termFor(terms, '2026-10-01')!.name).toBe('Fall 2026');
     expect(termFor(terms, '2026-12-20')!.name).toBe('Winter 2027');
     expect(termFor(terms, '2030-01-01')!.name).toBe('Spring 2027');
-    expect(holidaysOf(terms).has('2026-11-26')).toBe(true);
+    expect(holidaysOf(terms, bundledCalendar()).has('2026-11-26')).toBe(true);
   });
 
   it('a pasted row with an impossible time is named, not dropped silently', () => {

@@ -1,0 +1,418 @@
+{
+ "note": "From the UCSC registrar, read on 2026-12-31: dates from registrar.ucsc.edu/calendars-resources/academic-calendar and /class-enrollment/enrollment-appointments, exam times from the sheet on /calendars-resources/academic-calendar/final-exam-calendar (its dates were last updated on July 3, 2026). An exam is the day, start and end for a class by its days and the time it starts; `other` is for a start time that is not on the list. Add the next year by hand.",
+ "dates": [
+  {
+   "kind": "holiday",
+   "name": "Labor Day",
+   "start": "2026-09-07",
+   "end": "2026-09-07"
+  },
+  {
+   "kind": "classes",
+   "name": "Fall classes begin",
+   "start": "2026-09-24",
+   "end": "2026-09-24"
+  },
+  {
+   "kind": "deadline",
+   "name": "Waitlists end",
+   "start": "2026-10-03",
+   "end": "2026-10-03",
+   "note": "Adding a class now needs a permission number"
+  },
+  {
+   "kind": "deadline",
+   "name": "Last day to add, drop or swap",
+   "start": "2026-10-14",
+   "end": "2026-10-14"
+  },
+  {
+   "kind": "deadline",
+   "name": "Last day to withdraw from a class",
+   "start": "2026-11-04",
+   "end": "2026-11-04"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Winter enrollment times appear in MyUCSC",
+   "start": "2026-11-05",
+   "end": "2026-11-05"
+  },
+  {
+   "kind": "holiday",
+   "name": "Veterans Day",
+   "start": "2026-11-11",
+   "end": "2026-11-11",
+   "note": "No classes"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Winter enrollment, first pass",
+   "start": "2026-11-12",
+   "end": "2026-11-18",
+   "note": "Priority and graduates Nov 12, seniors Nov 13, juniors Nov 16, sophomores Nov 17, first-years Nov 18"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Winter enrollment, second pass starts",
+   "start": "2026-11-20",
+   "end": "2026-11-30",
+   "note": "Priority, graduates and seniors Nov 20, juniors Nov 23, sophomores Nov 24, first-years Nov 30"
+  },
+  {
+   "kind": "holiday",
+   "name": "Thanksgiving",
+   "start": "2026-11-26",
+   "end": "2026-11-27",
+   "note": "No classes"
+  },
+  {
+   "kind": "deadline",
+   "name": "Last day to change the grade option",
+   "start": "2026-11-29",
+   "end": "2026-11-29"
+  },
+  {
+   "kind": "classes",
+   "name": "Last day of fall classes",
+   "start": "2026-12-04",
+   "end": "2026-12-04"
+  },
+  {
+   "kind": "finals",
+   "name": "Finals week",
+   "start": "2026-12-07",
+   "end": "2026-12-11"
+  },
+  {
+   "kind": "break",
+   "name": "Winter break",
+   "start": "2026-12-12",
+   "end": "2027-01-03"
+  },
+  {
+   "kind": "deadline",
+   "name": "Winter fees due",
+   "start": "2026-12-16",
+   "end": "2026-12-16"
+  },
+  {
+   "kind": "holiday",
+   "name": "Campus closed",
+   "start": "2026-12-24",
+   "end": "2027-01-03"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Winter enrollment, second pass ends",
+   "start": "2027-01-03",
+   "end": "2027-01-03"
+  },
+  {
+   "kind": "classes",
+   "name": "Winter classes begin",
+   "start": "2027-01-04",
+   "end": "2027-01-04"
+  },
+  {
+   "kind": "deadline",
+   "name": "Waitlists end",
+   "start": "2027-01-13",
+   "end": "2027-01-13",
+   "note": "Adding a class now needs a permission number"
+  },
+  {
+   "kind": "holiday",
+   "name": "Martin Luther King, Jr. Day",
+   "start": "2027-01-18",
+   "end": "2027-01-18",
+   "note": "No classes"
+  },
+  {
+   "kind": "deadline",
+   "name": "Last day to add, drop or swap",
+   "start": "2027-01-25",
+   "end": "2027-01-25"
+  },
+  {
+   "kind": "holiday",
+   "name": "Presidents Day",
+   "start": "2027-02-15",
+   "end": "2027-02-15",
+   "note": "No classes"
+  },
+  {
+   "kind": "deadline",
+   "name": "Last day to withdraw from a class",
+   "start": "2027-02-16",
+   "end": "2027-02-16"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Spring enrollment times appear in MyUCSC",
+   "start": "2027-02-17",
+   "end": "2027-02-17"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Spring enrollment, first pass",
+   "start": "2027-02-24",
+   "end": "2027-03-02",
+   "note": "Priority and graduates Feb 24, seniors Feb 25, juniors Feb 26, sophomores Mar 1, first-years Mar 2"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Spring enrollment, second pass starts",
+   "start": "2027-03-04",
+   "end": "2027-03-09",
+   "note": "Priority, graduates and seniors Mar 4, juniors Mar 5, sophomores Mar 8, first-years Mar 9"
+  },
+  {
+   "kind": "deadline",
+   "name": "Last day to change the grade option",
+   "start": "2027-03-05",
+   "end": "2027-03-05"
+  },
+  {
+   "kind": "classes",
+   "name": "Last day of winter classes",
+   "start": "2027-03-12",
+   "end": "2027-03-12"
+  },
+  {
+   "kind": "finals",
+   "name": "Finals week",
+   "start": "2027-03-15",
+   "end": "2027-03-19"
+  },
+  {
+   "kind": "break",
+   "name": "Spring break",
+   "start": "2027-03-20",
+   "end": "2027-03-28"
+  },
+  {
+   "kind": "deadline",
+   "name": "Spring fees due",
+   "start": "2027-03-23",
+   "end": "2027-03-23"
+  },
+  {
+   "kind": "holiday",
+   "name": "Farmworkers Day",
+   "start": "2027-03-26",
+   "end": "2027-03-26"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Spring enrollment, second pass ends",
+   "start": "2027-03-28",
+   "end": "2027-03-28"
+  },
+  {
+   "kind": "classes",
+   "name": "Spring classes begin",
+   "start": "2027-03-29",
+   "end": "2027-03-29"
+  },
+  {
+   "kind": "deadline",
+   "name": "Waitlists end",
+   "start": "2027-04-07",
+   "end": "2027-04-07",
+   "note": "Adding a class now needs a permission number"
+  },
+  {
+   "kind": "deadline",
+   "name": "Last day to add, drop or swap",
+   "start": "2027-04-16",
+   "end": "2027-04-16"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Summer enrollment opens",
+   "start": "2027-05-01",
+   "end": "2027-05-01"
+  },
+  {
+   "kind": "deadline",
+   "name": "Last day to withdraw from a class",
+   "start": "2027-05-07",
+   "end": "2027-05-07"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Fall enrollment times appear in MyUCSC",
+   "start": "2027-05-10",
+   "end": "2027-05-10"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Fall enrollment, first pass",
+   "start": "2027-05-17",
+   "end": "2027-05-20",
+   "note": "Priority and graduates May 17, seniors May 18, juniors May 19, sophomores and first-years May 20"
+  },
+  {
+   "kind": "enrollment",
+   "name": "Fall enrollment, second pass starts",
+   "start": "2027-05-24",
+   "end": "2027-05-26",
+   "note": "Priority, graduates and seniors May 24, juniors May 25, sophomores and first-years May 26. Open until a pause in August"
+  },
+  {
+   "kind": "deadline",
+   "name": "Last day to change the grade option",
+   "start": "2027-05-28",
+   "end": "2027-05-28"
+  },
+  {
+   "kind": "holiday",
+   "name": "Memorial Day",
+   "start": "2027-05-31",
+   "end": "2027-05-31",
+   "note": "No classes"
+  },
+  {
+   "kind": "classes",
+   "name": "Last day of spring classes",
+   "start": "2027-06-04",
+   "end": "2027-06-04"
+  },
+  {
+   "kind": "finals",
+   "name": "Finals week",
+   "start": "2027-06-07",
+   "end": "2027-06-10"
+  },
+  {
+   "kind": "break",
+   "name": "Summer break",
+   "start": "2027-06-11",
+   "end": "2027-09-17"
+  },
+  {
+   "kind": "classes",
+   "name": "Commencement",
+   "start": "2027-06-11",
+   "end": "2027-06-14"
+  },
+  {
+   "kind": "holiday",
+   "name": "Juneteenth",
+   "start": "2027-06-18",
+   "end": "2027-06-18"
+  },
+  {
+   "kind": "classes",
+   "name": "Summer session 1",
+   "start": "2027-06-21",
+   "end": "2027-07-23"
+  },
+  {
+   "kind": "holiday",
+   "name": "Independence Day",
+   "start": "2027-07-05",
+   "end": "2027-07-05",
+   "note": "No classes"
+  },
+  {
+   "kind": "classes",
+   "name": "Summer session 2",
+   "start": "2027-07-26",
+   "end": "2027-08-27"
+  },
+  {
+   "kind": "holiday",
+   "name": "Labor Day",
+   "start": "2027-09-06",
+   "end": "2027-09-06"
+  }
+ ],
+ "finals": [
+  {
+   "term": "Fall 2026",
+   "lastClass": "2026-12-04",
+   "start": "2026-12-07",
+   "end": "2026-12-11",
+   "mwf": {
+    "08:00": "2026-12-07 16:00 19:00",
+    "09:20": "2026-12-08 08:00 11:00",
+    "10:40": "2026-12-08 16:00 19:00",
+    "12:00": "2026-12-09 08:00 11:00",
+    "13:20": "2026-12-09 12:00 15:00",
+    "14:40": "2026-12-10 16:00 19:00",
+    "16:00": "2026-12-10 08:00 11:00",
+    "17:20": "2026-12-11 08:00 11:00",
+    "19:10": "2026-12-07 19:30 22:30",
+    "other": "2026-12-11 12:00 15:00"
+   },
+   "tuth": {
+    "08:00": "2026-12-07 08:00 11:00",
+    "09:50": "2026-12-10 12:00 15:00",
+    "11:40": "2026-12-08 12:00 15:00",
+    "13:30": "2026-12-07 12:00 15:00",
+    "15:20": "2026-12-09 16:00 19:00",
+    "17:20": "2026-12-08 19:30 22:30",
+    "19:10": "2026-12-09 19:30 22:30",
+    "other": "2026-12-10 19:30 22:30"
+   }
+  },
+  {
+   "term": "Winter 2027",
+   "lastClass": "2027-03-12",
+   "start": "2027-03-15",
+   "end": "2027-03-19",
+   "mwf": {
+    "08:00": "2027-03-15 08:00 11:00",
+    "09:20": "2027-03-15 12:00 15:00",
+    "10:40": "2027-03-16 08:00 11:00",
+    "12:00": "2027-03-16 12:00 15:00",
+    "13:20": "2027-03-17 16:00 19:00",
+    "14:40": "2027-03-18 08:00 11:00",
+    "16:00": "2027-03-15 16:00 19:00",
+    "17:20": "2027-03-15 19:30 22:30",
+    "19:10": "2027-03-16 19:30 22:30",
+    "other": "2027-03-18 19:30 22:30"
+   },
+   "tuth": {
+    "08:00": "2027-03-19 08:00 11:00",
+    "09:50": "2027-03-18 12:00 15:00",
+    "11:40": "2027-03-18 16:00 19:00",
+    "13:30": "2027-03-17 12:00 15:00",
+    "15:20": "2027-03-16 16:00 19:00",
+    "17:20": "2027-03-17 19:30 22:30",
+    "19:10": "2027-03-17 08:00 11:00",
+    "other": "2027-03-19 12:00 15:00"
+   }
+  },
+  {
+   "term": "Spring 2027",
+   "lastClass": "2027-06-04",
+   "start": "2027-06-07",
+   "end": "2027-06-10",
+   "mwf": {
+    "08:00": "2027-06-08 08:00 11:00",
+    "09:20": "2027-06-07 08:00 11:00",
+    "10:40": "2027-06-09 12:00 15:00",
+    "12:00": "2027-06-07 16:00 19:00",
+    "13:20": "2027-06-10 08:00 11:00",
+    "14:40": "2027-06-08 16:00 19:00",
+    "16:00": "2027-06-08 19:30 22:30",
+    "17:20": "2027-06-07 19:30 22:30",
+    "19:10": "2027-06-09 19:30 22:30",
+    "other": "2027-06-09 19:30 22:30"
+   },
+   "tuth": {
+    "08:00": "2027-06-09 08:00 11:00",
+    "09:50": "2027-06-07 12:00 15:00",
+    "11:40": "2027-06-08 12:00 15:00",
+    "13:30": "2027-06-09 16:00 19:00",
+    "15:20": "2027-06-10 12:00 15:00",
+    "17:20": "2027-06-10 16:00 19:00",
+    "19:10": "2027-06-10 19:30 22:30",
+    "other": "2027-06-10 19:30 22:30"
+   }
+  }
+ ]
+}

@@ -15,7 +15,7 @@ export type Way = 'picture' | 'paste' | 'calendar' | 'class' | 'event';
 export type Addition = { way: Way; quarter: Quarter };
 
 const ways: readonly { way: Way; icon: IconName; title: string; subtitle: string }[] = [
-  { way: 'picture', icon: 'camera', title: 'Read a picture', subtitle: 'A screenshot of your classes' },
+  { way: 'picture', icon: 'camera', title: 'Read a picture', subtitle: 'MyUCSC schedule screenshots work' },
   { way: 'paste', icon: 'paste', title: 'Paste from MyUCSC', subtitle: 'The text of your Class Schedule page' },
   { way: 'calendar', icon: 'calendar', title: 'Calendar file', subtitle: 'An .ics file' },
   { way: 'class', icon: 'academic', title: 'Add a class', subtitle: 'By hand' },
