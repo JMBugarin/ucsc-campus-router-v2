@@ -80,14 +80,17 @@ describe('lower campus', () => {
     expect(path.seconds).toBeGreaterThan(0)
   })
 
-  it('counts as flat, by as much as the document says', () => {
+  it('counts the climb from the main entrance', () => {
+    expect(gf.ele).toHaveLength(gf.lat.length)
     const [gate, library] = [endpointOf(places.find(p => p.name === 'Main Entrance')!), P('mchenry-library')]
-    const minutes = [planRoute(g, gate, library), planRoute(g, library, gate)].map(p => 'error' in p ? 0 : Math.round(p.seconds / 60))
-    expect(readFileSync('../docs/web-app.md', 'utf8')).toContain(`the walk shows ${minutes[0]} minutes where 39 is right, and ${minutes[1]} on the way down`)
+    const [up, down] = [planRoute(g, gate, library), planRoute(g, library, gate)]
+    if ('error' in up || 'error' in down) throw Error('no path')
+    expect(up.route.gain - up.route.loss).toBeCloseTo(116, 0)
+    expect(up.seconds).toBeGreaterThan(down.seconds + 300)
   })
 
   it('preserves 250 distinct core building walks', () => {
-    const n = gf.ele.length
+    const n = 1960
     const core = buildGraph({ ...gf, lat: gf.lat.slice(0, n), lon: gf.lon.slice(0, n), edges: gf.edges.slice(0, 5188 * 4),
       shapes: { ...gf.shapes!, pairs: gf.shapes!.pairs.slice(0, 1752 * 2) } })
     const buildings = places.filter(p => p.kind === 'academic').map(endpointOf)

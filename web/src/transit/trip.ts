@@ -107,12 +107,19 @@ export function planTrips(net: Network, g: Graph, from: Endpoint, to: Endpoint, 
 
 /** A phone can yield to input between stop searches. */
 export function* tripSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint, when: When, avoidStairs = false, town: Graph | null = null, ride: { walkOnly: number } | null = null, findNext = false): Generator<void, TripOption[]> {
-  const options = yield* rideSearch(net, g, from, to, when, avoidStairs, town, !!ride, findNext)
+  const options = yield* rideSearch(net, g, from, to, when, avoidStairs, town, ride?.walkOnly, findNext)
   return ride ? savingWalks(options, ride.walkOnly, when) : options
 }
 
-/** Every bus trip found, also with `mustRide` the ones that save no walking. `findNext` looks up to a week ahead. */
-export function* rideSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint, when: When, avoidStairs = false, town: Graph | null = null, mustRide = false, findNext = false): Generator<void, TripOption[]> {
+/** For how long after the start a bus still counts as running now. */
+export const SOON_MS = 90 * 60_000
+
+/**
+ * Every bus trip found, also those that save no walking. With `walkOnly` (seconds) a ride is offered though walking is
+ * quicker. `findNext` looks up to a week ahead, and for a ride that saves walking through all of the first 90 minutes.
+ */
+export function* rideSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint, when: When, avoidStairs = false, town: Graph | null = null, walkOnly?: number, findNext = false): Generator<void, TripOption[]> {
+  const mustRide = walkOnly !== undefined
   const count = mustRide ? 6 : 3
   const access = yield* walksToStops(net, g, from, true, avoidStairs, town)
   const egress = yield* walksToStops(net, g, to, false, avoidStairs, town)
@@ -122,14 +129,21 @@ export function* rideSearch(net: Network, g: Graph, from: Endpoint, to: Endpoint
   const day: Day = { date: clock.date, dow: clock.dow }
   let service = clock
   let journeys: Journey[]
+  const enough = (found: Journey[]) => {
+    if (!mustRide || found.length < count) return false
+    const walks = (j: Journey) => j.legs.reduce((s, l) => s + (l.kind === 'walk' ? l.seconds : 0), 0)
+    const last = found[found.length - 1].legs.find((l) => l.kind === 'bus')!
+    return found.some((j) => walks(j) < walkOnly) || pacificMoment(service, last.departs) > at + SOON_MS
+  }
   if (when.kind === 'leave') {
     journeys = []
     for (let offset = 0; ; offset++) {
       service = shiftDay(clock, offset)
       if (offset && service.date > net.file.feed.end) break
-      for (const result of leaving(net, service, offset ? 0 : clock.secs, access.secs, egress.secs, count, mustRide)) {
+      for (const result of leaving(net, service, offset ? 0 : clock.secs, access.secs, egress.secs, findNext && mustRide ? Infinity : count, mustRide)) {
         journeys.push(result)
         yield
+        if (enough(journeys)) break
       }
       if (journeys.length || !findNext || offset >= 7) break
       yield

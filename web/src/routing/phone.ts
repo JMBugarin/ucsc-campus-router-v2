@@ -1,7 +1,7 @@
 import { buildGraph, haversine, type Graph } from './graph'
 import { formatDistance, formatDuration, planRoute, type Plan } from './plan'
 import { prepareNetwork, type MetroFile, type Network } from '../transit/raptor'
-import { rideSearch, savingWalks, type TripOption, type When } from '../transit/trip'
+import { rideSearch, savingWalks, SOON_MS, type TripOption, type When } from '../transit/trip'
 import type { GraphFile } from '../data/types'
 import type { Planner, Point, Step } from './itinerary'
 
@@ -52,27 +52,28 @@ export function createPlanner(files: { campus: () => GraphFile; town: () => Grap
     town ??= buildGraph(files.town())
     yield
     const when: When = { kind: 'leave', at }
-    const work = rideSearch(metro, campus, from, to, when, false, town, !!walk, true)
+    const work = rideSearch(metro, campus, from, to, when, false, town, 'error' in path ? undefined : path.seconds, true)
     let next = work.next()
     while (!next.done) {
       yield
       next = work.next()
     }
-    const soon = (t: TripOption) => t.leave - at <= 90 * 60_000
-    const trip = ('error' in path ? next.value : savingWalks(next.value, path.seconds, when))[0]
-    if (!trip && next.value.some(soon)) return { walk, busSavesNothing: true }
-    const first = trip ?? next.value[0]
-    if (!first) return { walk }
-    const boarding = first.parts.find(p => p.kind === 'bus')
-    if (!boarding) return { walk }
-    if (!trip || !soon(trip)) return { walk, nextBus: boarding.departs }
+    const boards = (t: TripOption) => t.parts.find(p => p.kind === 'bus')?.departs ?? Infinity
+    const useful = (all: TripOption[]) => ('error' in path ? all : savingWalks(all, path.seconds, when))[0]
+    const soon = next.value.filter(t => boards(t) <= at + SOON_MS)
+    const trip = useful(soon)
+    if (!trip && soon.length) return { walk, busSavesNothing: true }
+    if (!trip) {
+      const later = useful(next.value) ?? next.value[0]
+      return later ? { walk, nextBus: boards(later) } : { walk }
+    }
     const ride = trip.parts.flatMap((p): Step[] => {
       if (p.kind === 'walk') return p.plan ? steps(p.plan, p.toName) : [{
         text: 'Walk to ' + p.toName + ' · about ' + formatDuration(p.seconds), line: [flip(p.from), flip(p.to)]
       }]
       const color = Object.values(metro.file.routes).find(([number]) => number === p.route)?.[2]
       return [{ text: p.route + ' toward ' + p.headsign + ' from ' + p.boardName + ' to ' + p.alightName,
-        departs: p.departs, color: color ? '#' + color : '#007A61', line: p.line.map(flip) }]
+        departs: p.departs, arrives: p.arrives, color: color ? '#' + color : '#007A61', line: p.line.map(flip) }]
     })
     return { walk, bus: { leave: trip.leave, arrive: trip.arrive, steps: ride } }
   }

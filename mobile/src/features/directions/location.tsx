@@ -11,6 +11,9 @@ import type { Start } from './planner';
 
 export type Position = { lat: number; lon: number; accuracy: number; at: number; heading: number | null; speed?: number | null };
 
+/** A phone can first repeat where it was hours ago. */
+const oldMs = { following: 20_000, finding: 60_000 };
+
 export function foregroundWatch(following: boolean, receive: (fix: Position) => void, failed: () => void) {
   let generation = 0;
   let watch: Location.LocationSubscription | undefined;
@@ -29,7 +32,7 @@ export function foregroundWatch(following: boolean, receive: (fix: Position) => 
     void Location.watchPositionAsync(
       following ? { accuracy: Location.Accuracy.High, distanceInterval: 3, timeInterval: 1000 } : { accuracy: Location.Accuracy.Balanced },
       ({ coords, timestamp }) => {
-        if (current !== generation) return;
+        if (current !== generation || Date.now() - timestamp > (following ? oldMs.following : oldMs.finding)) return;
         receive({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy ?? Infinity, heading: coords.heading, speed: coords.speed, at: timestamp });
       },
       error,
@@ -62,8 +65,6 @@ export function findPosition(done: (fix: Position | null) => void): () => void {
   };
   const timer = setTimeout(finish, 8000);
   const stop = foregroundWatch(false, (fix) => {
-    // A phone can first repeat where it was hours ago.
-    if (Date.now() - fix.at > 60_000) return;
     if (best === null || fix.accuracy < best.accuracy) best = fix;
     if (fix.accuracy <= goodMetres) finish();
   }, finish);

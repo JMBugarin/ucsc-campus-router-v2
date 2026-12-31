@@ -8,7 +8,7 @@
 | Tiles | OpenFreeMap (planet vector tiles) | Free, no key, no account, no quota or billing, OpenMapTiles schema. Attribution is shown on the map and in Settings. Tiles are not cached by the app, per provider policy. |
 | Terrain | Mapzen terrain tiles on AWS Open Data | Free, no key. Used only for hillshade, which shows UCSC's hills. |
 | Data | OpenStreetMap (ODbL) plus UCSC's public classroom data already in this repo | Names, doors, bus stops, parking, plazas. |
-| Routing | Own Dijkstra in the browser over the core in `graph/ucsc` joined to lower-campus OpenStreetMap paths from `town.json` (3,113 nodes, 8,154 directed edges). The extension has no heights, so its walks count as flat. From the main entrance to McHenry Library that leaves out a climb of 53 m: the walk shows 36 minutes where 39 is right, and 32 on the way down where 31 is right | The graph is small; no routing server. Valhalla/OSRM would need hosting. |
+| Routing | Own Dijkstra in the browser over the core in `graph/ucsc` joined to lower-campus OpenStreetMap paths from `town.json` (3,113 nodes, 8,154 directed edges). Every node has a height, so the climb of 116 m from the main entrance to McHenry Library counts: 39 minutes up and 31 down | The graph is small; no routing server. Valhalla/OSRM would need hosting. |
 | Frontend | React 19, TypeScript, Vite | Small, static output. |
 | Hosting | Any static host; installable PWA | No server, no database. |
 

@@ -113,6 +113,18 @@ describe('with the permission from before', () => {
   });
 });
 
+test('a precise watch passes on no position from before it began', () => {
+  const receive = jest.fn();
+  const close = foregroundWatch(true, receive, jest.fn());
+  const [, send] = jest.mocked(Location.watchPositionAsync).mock.lastCall!;
+  const coords = { latitude: 37, longitude: -122, accuracy: 5, altitude: null, altitudeAccuracy: null, heading: null, speed: null };
+  send({ coords, timestamp: Date.now() - 3_600_000 });
+  expect(receive).not.toHaveBeenCalled();
+  send({ coords, timestamp: Date.now() - 2000 });
+  expect(receive).toHaveBeenCalledTimes(1);
+  close();
+});
+
 test('background, late registration and close remove precise watches', async () => {
   let change!: (state: AppStateStatus) => void;
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_, fn) => {
