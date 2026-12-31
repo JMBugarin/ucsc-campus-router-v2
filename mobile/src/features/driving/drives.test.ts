@@ -3,8 +3,10 @@ import { lots } from '@/features/parking/parking-lots';
 import { GeoPoint } from '@/lib/campus/geo';
 import { MapPrefs } from '@/lib/storage/prefs';
 
+import traffic from '../../../../web/public/data/traffic.json';
 import { canPark, parkingAt } from '../../../../web/src/data/parking';
 import { drivesWith, finish } from './drives';
+import { LiveTraffic } from './live-traffic';
 import { roadFile } from './road-files';
 
 jest.mock('./road-files', () => jest.requireActual<typeof import('@/test/roads')>('@/test/roads').roadFiles());
@@ -230,4 +232,66 @@ describe('Drive on the way on foot', () => {
     expect(d.state!.route).toBe(d.state!.options!.drive);
     expect(d.state!.route).toBeDefined();
   });
+});
+
+test('a measured jam on Highway 1 makes the drive longer, and an old one does not', async () => {
+  const leave = Date.parse('2027-01-14T12:00:00-08:00');
+  const minutes = async (age: number | null) => {
+    const time = new Date(leave - (age ?? 0) * 60_000).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour12: false });
+    const rows = traffic.stations.map((s) => `${s.id},100,.1,8,50,0,8,,0,100,100`);
+    const request = jest.fn(() => Promise.resolve({ ok: age !== null, text: () => Promise.resolve([`01/14/2027 ${time}`, ...rows].join('\n')) } as Response));
+    const d = new Directions(new MapPrefs({ directions_mode: 'drive' }), drivesWith({ lots: () => lots, parkingAt, canPark }, () => null, new LiveTraffic(request, () => leave)));
+    d.open(science);
+    d.start(at('Watsonville', 36.9102, -121.7569), leave);
+    await done();
+    const { leave: from, parked } = d.state!.options!.drive!;
+    return (parked - from) / 60_000;
+  };
+  const usual = await minutes(null);
+  expect(await minutes(15)).toBeGreaterThan(usual + 10);
+  expect(await minutes(50)).toBe(usual);
+});
+
+test('a new route on the way does not wait for a slow speed service', async () => {
+  const request = { from: { name: '', lat: eastside.point.lat, lon: eastside.point.lon }, to: { name: '', lat: science.point.lat, lon: science.point.lon }, leave: noon };
+  const hang = jest.fn(() => new Promise<Response>(() => {}));
+  const slow = drivesWith({ lots: () => lots, parkingAt, canPark }, () => null, new LiveTraffic(hang, () => noon));
+  const waits = (enRoute: boolean) => {
+    const work = slow({ ...request, heading: 90, enRoute });
+    const first = work.next().value;
+    return first === undefined ? false : Promise.race([(first as Promise<unknown>).then(() => 'later'), Promise.resolve('waits')]);
+  };
+  expect(waits(true)).toBe(false);
+  expect(hang).toHaveBeenCalledTimes(1);
+  expect(await waits(false)).toBe('waits');
+});
+
+test('the first drive uses the direction and accuracy of the location', async () => {
+  const plan = jest.fn(planDrive);
+  const d = new Directions(new MapPrefs({ directions_mode: 'drive' }), plan);
+  d.open(science);
+  d.start({ ...eastside, accuracy: 5, heading: 90, speed: 5 }, noon, true);
+  await done();
+  expect(plan).toHaveBeenCalledWith(expect.objectContaining({ heading: 90, accuracy: 5 }));
+});
+
+test.each([undefined, null, 0, 1.5, 4])('a speed of %s gives the same drive as no heading', async (speed) => {
+  const plan = jest.fn(planDrive);
+  const d = new Directions(new MapPrefs({ directions_mode: 'drive' }), plan);
+  d.open(science);
+  d.start({ ...eastside, accuracy: 12, heading: speed ? 217 : 0, speed }, noon, true);
+  await done();
+  expect(plan).toHaveBeenLastCalledWith(expect.objectContaining({ heading: null, accuracy: 12 }));
+  expect(d.state?.options?.drive).toBeDefined();
+});
+
+test.each([1, 5])('switching from a followed walk uses the current speed of %i', async (speed) => {
+  const plan = jest.fn(planDrive);
+  const d = new Directions(new MapPrefs({}), plan);
+  d.open(science);
+  d.walkOn(science, { lat: eastside.point.lat, lon: eastside.point.lon, accuracy: 7, at: noon, heading: 90, speed });
+  await done();
+  await d.choose('drive', noon);
+  await done();
+  expect(plan).toHaveBeenLastCalledWith(expect.objectContaining({ heading: speed > 4 ? 90 : null, accuracy: 7 }));
 });

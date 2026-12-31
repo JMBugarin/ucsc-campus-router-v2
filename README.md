@@ -38,7 +38,7 @@ See [status](docs/status.md) for what is verified and what is not.
 
 ## What it does not do
 
-The phone app does not know live traffic, closed roads or how full a parking lot is, and it does not follow you in the background. The web map plans walking and bus routes, but no drives.
+The phone app knows measured speeds on Highway 1 and part of Highway 17 only, about 14 minutes late. It does not know other traffic, closed roads or how full a parking lot is, and it does not follow you in the background. The web map plans walking and bus routes, but no drives.
 
 ## Run it
 

@@ -200,3 +200,20 @@ test.each([[320, 568, 1], [320, 568, 3.1], [360, 640, 1], [360, 640, 2], [874, 4
   expect(screen.getAllByLabelText(new RegExp(services.driving.state!.next.text)).length).toBe(1);
   for (const label of ['I parked', 'End drive', 'Turn the voice off']) expect(screen.getByLabelText(label)).toBeOnTheScreen();
 });
+
+test('the second search for a parked car waits for a recent, precise location', async () => {
+  const services = await driving();
+  const { lot } = services.driving.state!.route;
+  await tapText('I parked');
+  const [, receive] = jest.mocked(Location.watchPositionAsync).mock.lastCall!;
+  for (const [age, accuracy] of [[55000, 80], [11000, 5], [0, 51]] as const) {
+    await act(() => receive({
+      coords: { latitude: lot.lat, longitude: lot.lng, accuracy, altitude: null, altitudeAccuracy: null, heading: null, speed: 0 },
+      timestamp: Date.now() - age,
+    }));
+    expect(services.driving.state).not.toBeNull();
+  }
+  await fix(lot.lat, lot.lng);
+  expect(services.driving.state).toBeNull();
+  expect(services.directions.state?.position).toMatchObject({ lat: lot.lat, lon: lot.lng });
+});

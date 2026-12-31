@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { DRIVE_COLOR, PARK_MS, createDrivePlanner } from '../src/routing/drive'
 import type { DrivePlan, DriveRequest, Lot, Parking, ParkingSource, SpeedFactor } from '../src/routing/drive-types'
 import { haversine } from '../src/routing/graph'
-import { BACK, FORWARD, FREEWAY, PRIVATE, addRoads, after, drives, emptyRoads, headOf, linkRoads, mayTurn, roadsNear, snap, tailOf, tilesNear } from '../src/routing/roads'
+import { BACK, FORWARD, FREEWAY, LOCAL, PRIVATE, addRoads, after, drives, emptyRoads, headOf, lineOf, linkRoads, mayTurn, roadsNear, snap, startsOf, tailOf, tilesNear } from '../src/routing/roads'
 import { canPark, clockOf, lotsOf, parkingAt } from '../src/data/parking'
 import demanded from './fixtures/demanded-turns.json'
 import pairs from './fixtures/drive-pairs.json'
@@ -116,11 +116,11 @@ it('drives to the entrance of a lot', async () => {
   expect(haversine(lat, lon, entrance.lat, entrance.lng)).toBeLessThan(15)
 })
 
-it('says when a start is outside the roads, and names a lot that fits', async () => {
+it('names a map reference without promising parking outside the roads', async () => {
   const parking = source({ crown: pay })
   for (const from of [{ name: '', lat: 34.05, lon: -118.24 }, { name: '', lat: 36.9, lon: -122.5 }]) {
     const p = await plan(parking, { from })
-    expect(p.kind === 'outside' && p.lot.id).toBe('crown')
+    expect(p).toMatchObject({ kind: 'outside', lot: { id: 'crown' }, arrivalUnknown: true })
   }
 })
 
@@ -243,7 +243,10 @@ it('never drives to a closed lot', async () => {
   const closed: Parking = { kind: 'closed', label: 'No parking at night' }
   expect(await plan(source({}, closed))).toEqual({ kind: 'none', near: true })
   expect(await plan(source({ crown: closed }, pay), { lot: 'crown' })).toEqual({ kind: 'none', near: true })
-  expect(await plan(source({}, closed), { from: { name: '', lat: 34.05, lon: -118.24 } })).toEqual({ kind: 'none', near: true })
+  const from = { name: '', lat: 34.05, lon: -118.24 }
+  expect(await plan(source({}, closed), { from })).toEqual({ kind: 'none', near: true, current: 'closed' })
+  expect(await plan(source({}, permit), { from })).toEqual({ kind: 'none', near: true, current: 'no-match' })
+  expect(await plan(source({ crown: permit }, closed), { from })).toEqual({ kind: 'none', near: true, current: 'no-match' })
 })
 
 it('says to park only where this person may', async () => {
@@ -251,4 +254,127 @@ it('says to park only where this person may', async () => {
   expect(await last(pay)).toMatch(/^Park at /)
   expect(await last({ kind: 'unknown', label: 'Check the sign' })).toMatch(/^Arrive at .*\. Check the sign$/)
   expect(await last(permit)).toMatch(/^Arrive at .*\. Permit needed$/)
+})
+
+it('keeps every bundled ban on approaches up to sixty metres long', () => {
+  const index = files.index()
+  const r = emptyRoads(index)
+  function finish<T>(work: Generator<undefined, T>): T {
+    for (;;) {
+      const step = work.next()
+      if (step.done) return step.value
+    }
+  }
+  for (const id of ['frame', ...index.tiles.map((t: { id: string }) => t.id)]) finish(addRoads(r, id, file(id)))
+  finish(linkRoads(r))
+  for (const [lat, lon, bearing, approach, exit] of [
+    [37.5439244093, -122.2892221689, 130.78125, 24400, 129510],
+    [37.6022226505, -122.0157504218, 47.8125, 123232, 123228],
+    [37.7855323949, -122.3968584456, 60.46875, 201692, 144636],
+  ]) {
+    const spots = snap(r, finish(roadsNear(r, [lat, lon, lat, lon], 1000, 0)), lat, lon, 1000)
+    for (const heading of [undefined, bearing]) {
+      const [drive] = finish(drives(r, { spots, heading, accuracy: 5 }, [[{ segment: exit >> 1, t: 0.5, metres: 0 }]], { leave }))
+      if (!drive) continue
+      expect(drive.segments[0] >> 1).toBe(approach >> 1)
+      let x = drive.segments[0]
+      for (const next of drive.segments.slice(1)) {
+        expect(mayTurn(r, x, next, clockOf(leave))).toBe(true)
+        x = after(r, x, next)
+      }
+    }
+  }
+  let checked = 0
+  for (const { bans } of r.parts) {
+    for (let i = 0; i < bans.length; i += 1 + (bans[i] & 255)) {
+      const path = Array.from(bans.slice(i + 1, i + 1 + (bans[i] & 255)))
+      const d = path[0]
+      const node = headOf(r, d)
+      const roads = [...new Set([...path, ...r.out.slice(r.off[node], r.off[node + 1])].map((x) => x >> 1))]
+      for (const m of [0, 2, 6, 15, 25, 60]) {
+        if (m >= r.metres[d >> 1]) continue
+        const [lon, lat] = lineOf(r, d, 1 - m / r.metres[d >> 1])[0]
+        const spots = snap(r, roads, lat, lon, 1000)
+        const heading = spots.find((s) => s.segment === d >> 1)!.bearing! + 180 * (d & 1)
+        for (const h of [undefined, heading]) {
+          const matches = startsOf(r, { spots, heading: h, accuracy: 5 })
+          if (matches.some((s) => s.d >> 1 !== d >> 1)) throw Error([d, m, h, JSON.stringify(spots)].join(' '))
+          if (matches.some((s) => s.d === d)) checked++
+        }
+      }
+    }
+  }
+  expect(checked).toBeGreaterThan(50000)
+}, 60000)
+
+it('does not cross bundled visitor roads for a second, public destination', () => {
+  const index = files.index()
+  const r = emptyRoads(index)
+  function finish<T>(work: Generator<undefined, T>): T {
+    for (;;) {
+      const step = work.next()
+      if (step.done) return step.value
+    }
+  }
+  for (const id of ['frame', ...index.tiles.map((t: { id: string }) => t.id)]) finish(addRoads(r, id, file(id)))
+  finish(linkRoads(r))
+  const publicAt = (n: number) => r.out.slice(r.off[n], r.off[n + 1]).find((x) => !(r.flags[x >> 1] & (PRIVATE | LOCAL)))
+  const spot = (d: number) => [{ segment: d >> 1, metres: 0, t: 0.5 }]
+  let checked = 0
+  for (const d of r.out) {
+    if (!(r.flags[d >> 1] & LOCAL)) continue
+    const a = publicAt(tailOf(r, d))
+    const b = publicAt(headOf(r, d))
+    if (a === undefined || b === undefined || a >> 1 === b >> 1) continue
+    const [, through] = finish(drives(r, { spots: spot(a) }, [spot(d), spot(b)], { leave }))
+    expect(through?.segments.some((x) => r.flags[x >> 1] & LOCAL) ?? false).toBe(false)
+    if (++checked === 12) break
+  }
+  expect(checked).toBe(12)
+}, 60000)
+
+it('keeps the true direction with noisy town and freeway positions', () => {
+  const index = files.index()
+  const r = emptyRoads(index)
+  function finish<T>(work: Generator<undefined, T>): T {
+    for (;;) {
+      const step = work.next()
+      if (step.done) return step.value
+    }
+  }
+  for (const id of ['frame', ...index.tiles.map((t: { id: string }) => t.id)]) finish(addRoads(r, id, file(id)))
+  finish(linkRoads(r))
+  const town: number[] = []
+  const freeway: number[] = []
+  for (let s = 0; s < r.flags.length; s++) {
+    const flags = r.flags[s]
+    if (!(flags & (FORWARD | BACK)) || flags & (PRIVATE | LOCAL) || r.metres[s] < 30) continue
+    const lat = r.lat[r.a[s]] / 1e5
+    const lon = r.lon[r.a[s]] / 1e5
+    if (flags & FREEWAY) freeway.push(s)
+    if (lat > 36.93 && lat < 37.06 && lon > -122.15 && lon < -121.9) town.push(s)
+  }
+  let seed = 7
+  const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
+  const noise = () => Math.sqrt(-2 * Math.log(random() + 1e-9)) * Math.cos(2 * Math.PI * random())
+  for (const roads of [town, freeway]) {
+    for (const error of [4, 8]) {
+      const misses = [0, 0]
+      for (let i = 0; i < 200; i++) {
+        const s = roads[Math.floor(random() * roads.length)]
+        const flags = r.flags[s]
+        const d = 2 * s + Number(!(flags & FORWARD) || ((flags & BACK) && random() < 0.5))
+        const [[x, y], [nextX, nextY]] = lineOf(r, d, 0.5)
+        const k = Math.cos(y * Math.PI / 180)
+        const bearing = Math.atan2((nextX - x) * k, nextY - y) * 180 / Math.PI
+        const lat = y + noise() * error / 111320
+        const lon = x + noise() * error / (111320 * k)
+        const spots = snap(r, finish(roadsNear(r, [lat, lon, lat, lon], 100, 0)), lat, lon, 100)
+        for (const [j, heading] of [bearing + noise() * 6, undefined].entries()) {
+          if (!startsOf(r, { spots, heading, accuracy: 1.5 * error }).some((m) => m.d === d)) misses[j]++
+        }
+      }
+      expect(Math.max(...misses)).toBeLessThanOrEqual(error === 4 ? 4 : 6)
+    }
+  }
 })

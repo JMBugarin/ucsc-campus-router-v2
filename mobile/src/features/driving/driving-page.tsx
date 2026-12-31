@@ -10,7 +10,7 @@ import { timeText } from '@/lib/time/pacific';
 
 import { driveDistance } from '../../../../web/src/routing/distances';
 import { metres } from '../../../../web/src/state/tracking';
-import type { DrivingState } from './driving';
+import { carPosition, type DrivingState } from './driving';
 import { lotTarget, parkingText } from './lot-options';
 import { TurnBanner, useFloatingBanner } from './turn-banner';
 
@@ -49,7 +49,7 @@ export function DrivingPage({ drive }: { drive: DrivingState }) {
     const car = s.driving.recent(Date.now());
     if (car) return check(car);
     setParking('finding');
-    cancel.current = findPosition((fix) => check(fix && fix.accuracy <= 100 ? fix : null));
+    cancel.current = findPosition(check, (fix) => carPosition(fix, Date.now()));
   };
   const end = () => {
     s.driving.end();

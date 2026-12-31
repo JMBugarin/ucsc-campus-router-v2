@@ -72,12 +72,13 @@ export interface DriveRoute extends Route {
 }
 
 export type DrivePlan =
+  | { kind: 'rematch' }
   /** best first; `noneAllowed` when none of them is for this person */
   | { kind: 'ready'; routes: DriveRoute[]; noneAllowed: boolean }
-  /** the road data does not hold the start, or no road leads from there; `lot` is where to park */
-  | { kind: 'outside'; lot: Lot }
-  /** no lot within a walk of the place, or with `near` none that is open then */
-  | { kind: 'none'; near: boolean }
+  /** the road data does not hold the start, or no road leads from there. The lot is a map reference only */
+  | { kind: 'outside'; lot: Lot; arrivalUnknown: true }
+  /** without a drive time, only the current rules are known */
+  | { kind: 'none'; near: boolean; current?: 'closed' | 'no-match'; partial?: boolean }
 
 export interface DriveRequest {
   from: StopPoint
@@ -92,6 +93,8 @@ export interface DriveRequest {
   heading?: number | null
   /** of the position, in metres */
   accuracy?: number
+  /** the car drives already, so that the plan can't wait for live speeds */
+  enRoute?: boolean
 }
 
 export interface DriveFiles {

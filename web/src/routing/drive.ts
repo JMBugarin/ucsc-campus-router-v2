@@ -3,7 +3,7 @@ import { driveDistance } from './distances'
 import { buildGraph, type Graph } from './graph'
 import { steps as walkSteps } from './phone'
 import { planRoute, walkSeconds } from './plan'
-import { FREEWAY, PRIVATE, addRoads, drives, emptyRoads, inArea, linkRoads, roadsNear, snap, tilesNear, type RoadSpot, type Roads } from './roads'
+import { FREEWAY, PRIVATE, addRoads, drives, emptyRoads, inArea, linkRoads, roadsNear, snap, startsOf, tilesNear, type RoadSpot, type Roads } from './roads'
 import { arrivalText, ruleAt } from './stay'
 import { driveSteps } from './turns'
 
@@ -47,7 +47,8 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
     const outside = (): DrivePlan => {
       const known = near.map(({ lot }) => ({ lot, ...rules(lot, leave) }))
       const fits = known.find((l) => l.allowed) ?? known.find((l) => l.parking.kind === 'unknown')
-      return fits ? { kind: 'outside', lot: fits.lot } : { kind: 'none', near: true }
+      if (fits) return { kind: 'outside', lot: fits.lot, arrivalUnknown: true }
+      return { kind: 'none', near: true, current: known.every((l) => l.parking.kind === 'closed') ? 'closed' : 'no-match' }
     }
 
     const index = files.index()
@@ -69,6 +70,7 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
     const around = yield* roadsNear(r, [from.lat, from.lon, from.lat, from.lon], START_M, 0)
     const start = snap(r, around, from.lat, from.lon, START_M, Math.min(60, Math.max(25, accuracy ?? 0)))
     if (!start.length) return outside()
+    if (!startsOf(r, { spots: start, heading, accuracy }).length) return { kind: 'rematch' }
     const tried = near.slice(0, LOTS_TRIED).map((l) => ({ ...l, at: l.lot.entrance ?? l.lot }))
     const lats = tried.map(({ at }) => at.lat)
     const lngs = tried.map(({ at }) => at.lng)
@@ -88,7 +90,7 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
     if (!reached.length) return outside()
 
     const open = reached.filter((l) => l.parking.kind !== 'closed').sort((a, b) => a.total - b.total)
-    if (!open.length) return { kind: 'none', near: true }
+    if (!open.length) return { kind: 'none', near: true, partial: reached.length < near.length || undefined }
     const mine = open.filter((l) => l.allowed)
     let offered = [...mine, ...open.filter((l) => !l.allowed && l.parking.kind === 'unknown')].slice(0, LOTS_SHOWN)
     if (!mine.length) {
