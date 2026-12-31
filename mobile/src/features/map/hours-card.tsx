@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
+import { useServices, useStore } from '@/app-services';
 import { OutlinedButton } from '@/components/buttons';
 import { Text } from '@/components/text';
 import { space } from '@/theme/scale';
@@ -8,16 +9,16 @@ import { type } from '@/theme/typography';
 
 import { placeHours } from '../../../../web/src/data/placeHours';
 
+import { campusHours } from './refresh-hours';
+
 export function usePlaceHours() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = new Date(useStore(useServices().now));
+  useStore(campusHours);
   return (id: string) => placeHours(id, now);
 }
 
 export function HoursCard({ id }: { id: string }) {
+  const { openUrl } = useServices();
   const [expanded, setExpanded] = useState(false);
   const h = usePlaceHours()(id);
   if (!h) return null;
@@ -30,10 +31,10 @@ export function HoursCard({ id }: { id: string }) {
           <Text>Today · {h.today}</Text>
           <Text variant="bodySmall">{expanded ? 'Hide week' : 'Show week'}</Text>
         </Pressable>
-        {h.menu ? <OutlinedButton label="Menu" onPress={() => void Linking.openURL(h.menu!)} /> : null}
+        {h.menu ? <OutlinedButton label="Menu" onPress={() => void openUrl(h.menu!).catch(() => false)} /> : null}
       </View>
       {expanded ? h.week.map(row => <Text key={row.day}>{row.day} · {row.hours}</Text>) : null}
-      <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(h.source)} style={{ minHeight: space.tapMin, justifyContent: 'center' }}>
+      <Pressable accessibilityRole="link" onPress={() => void openUrl(h.source).catch(() => false)} style={{ minHeight: space.tapMin, justifyContent: 'center' }}>
         <Text variant="bodySmall" style={{ textDecorationLine: 'underline' }}>{h.credit}</Text>
       </Pressable>
     </View>
