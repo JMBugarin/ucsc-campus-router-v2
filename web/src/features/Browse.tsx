@@ -2,7 +2,9 @@ import { GlassBanner, GlassButton, GlassList, GlassListRow, SectionLabel } from 
 import { CATEGORY_COLOR, CATEGORY_LABEL, type Category } from '../design/tokens'
 import type { Place } from '../data/types'
 import type { IconName } from '../design/icons'
+import { placeHours } from '../data/placeHours'
 import { floorText } from '../data/rooms'
+import { useHoursClock } from './HoursCard'
 
 export const KIND_ICON: Record<Category, IconName> = {
   academic: 'academic',
@@ -49,11 +51,12 @@ export function PlaceRows({
   label: string
   empty?: string
 }) {
+  const now = useHoursClock()
   if (!places.length) return <GlassBanner tone="warning" title="No matches">{empty ?? 'Try a room like BE 152, a building name, a nickname like S&E, or pick a category.'}</GlassBanner>
   return (
     <GlassList id={listId} label={label}>
       {places.map((p) => (
-        <GlassListRow key={p.id} id={`opt-${p.id}`} icon={KIND_ICON[p.kind]} iconColor={CATEGORY_COLOR[p.kind]} title={p.name} subtitle={kindName(p)} selected={p.id === activeId} onClick={() => onPick(p)} />
+        <GlassListRow key={p.id} id={`opt-${p.id}`} icon={KIND_ICON[p.kind]} iconColor={CATEGORY_COLOR[p.kind]} title={p.name} subtitle={placeHours(p.id, now)?.text ?? kindName(p)} selected={p.id === activeId} onClick={() => onPick(p)} />
       ))}
     </GlassList>
   )

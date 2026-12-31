@@ -5,6 +5,7 @@ const norm = (s: string) =>
     .toLowerCase()
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
+    .replace(/['’]/g, '')
     .replace(/&/g, ' and ')
     .replace(/[^a-z0-9]+/g, ' ')
     .replace(/([a-z])(?=\d)|(\d)(?=[a-z])/g, '$1$2 ')

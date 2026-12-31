@@ -229,6 +229,35 @@ try {
   console.log('no transit.json: run npm run schedule for METRO stops')
 }
 
+// Campus Dining identifies these counters by their host buildings.
+for (const [id, name, host, aliases] of [
+  ['owls-nest', 'Owl’s Nest', 'kresge-college-academic-center', ["Owl's Nest Cafe"]],
+  ['merrill-market', 'Merrill Market', 'merrill-college-plaza', []],
+  ['university-center-cafe', 'University Center Cafe', 'university-center', ['UCen Cafe', 'UCen Coffee Bar']],
+  ['university-center-bistro', 'University Center Bistro', 'university-center', ['UCen Bistro']],
+]) {
+  const { lat, lon, source, osm } = places.find(p => p.id === host)
+  add({ id, name, kind: 'dining', lat, lon, aliases, source, osm })
+}
+
+for (const [ref, id, aliases] of [
+  ['n495558229', 'slug-stop', []],
+  ['n13030816308', 'porter-market', []],
+  ['n2052182901', 'cowell-fireside-lounge', []],
+  ['n8112958183', 'wagstaff-fireside-lounge', ['Stevenson Fireside Lounge']],
+  ['w66444019', 'crown-fireside-lounge', ['Crown Fireside Lounge']],
+  ['w186422502', 'charles-merrill-lounge', []],
+  ['w186422511', 'baobab-lounge', ['Merrill Baobab Lounge']],
+  ['w189608205', 'namaste-lounge', ['Namaste Lounge']],
+  ['w44880048', 'porter-i-lounge', ['Porter I Lounge']],
+  ['w46693558', 'village-lounge', ['Village Lounge']],
+]) {
+  const feature = osm.find(e => key(e) === ref)
+  const [lat, lon] = pt(feature)
+  const kind = feature.tags.shop === 'convenience' ? 'dining' : 'landmark'
+  add({ id, name: feature.tags.name, kind, lat, lon, aliases, source: 'osm', osm: ref })
+}
+
 for (const { id, name, lat, lng } of JSON.parse(readFileSync(join(out, 'parking.json'), 'utf8')).lots) {
   const [short, number] = /^Lot (\S+)/.exec(name)
   add({ id, name, short, kind: 'parking', lat, lon: lng, aliases: [short, `Parking ${number}`, number], source: 'taps' })

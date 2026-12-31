@@ -26,6 +26,7 @@ import { useTheme } from '@/theme/use-theme';
 
 import { lotFacts } from '../../../../web/src/data/parking';
 import { campusPlaceOf, kindLine } from './campus-places';
+import { HoursCard } from './hours-card';
 
 const accessText: Record<string, string> = {
   outside: 'Outside access: the door is on a patio, plaza or outdoor walkway.',
@@ -110,6 +111,7 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
         </View>
       </View>
       {target !== null ? <FilledButton label="Directions" icon="route" onPress={() => s.directions.open(target)} /> : null}
+      {!isRoom(place) ? <HoursCard key={place.buildingId} id={place.buildingId} /> : null}
       <ParkingCard id={place.buildingId} />
       {place.isHousing ? (
         <OutlinedButton
