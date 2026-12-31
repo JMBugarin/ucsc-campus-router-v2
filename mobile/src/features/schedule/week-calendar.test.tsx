@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { screen } from 'expo-router/testing-library';
 
 import { openApp, tap, tapLabel, tapText } from '@/test/app';
@@ -105,8 +106,12 @@ it('puts overlapping classes beside each other, and one after them on the full w
 });
 
 it('ends at midnight for an event just before it', async () => {
+  const before = once('Before', '2026-10-12').copyWith({ start: '23:20', end: '23:50' });
   const late = once('Late', '2026-10-12').copyWith({ start: '23:50', end: '23:55' });
-  await openApp(new TestRig({ stored: [late], now: mondayNoon, prefs: calendar }), 'week');
+  await openApp(new TestRig({ stored: [before, late], now: mondayNoon, prefs: calendar }), 'week');
+  const first = StyleSheet.flatten(screen.getByLabelText(/^Before,/).props.style);
+  const last = StyleSheet.flatten(screen.getByLabelText(/^Late,/).props.style);
+  expect(last.top).toBeGreaterThanOrEqual(first.top + first.height);
   const texts = (label: string) => screen.queryAllByText(label, { includeHiddenElements: true });
   expect([texts('11 PM').length, texts('12 AM').length, texts('1 AM').length]).toEqual([1, 1, 0]);
 });

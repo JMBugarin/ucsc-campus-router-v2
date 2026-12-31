@@ -32,12 +32,13 @@ function useClassPins(page: string): ClassPin[] {
   const { open, view } = useStore(s.schedulePage);
   const today = isoDate(pacificTime(now));
   const classes = valueOf(useStore(s.schedule)) ?? [];
-  const finals = finalsOf(classes, s.academic);
+  const holidays = holidaysOf(s.terms, s.academic);
+  const finals = finalsOf(classes, s.academic, holidays);
   const schedules = schedulesOf([...classes, ...finals.keys()], today);
   const opened = page === 'schedule' ? schedules.find((q) => q.name === open) : undefined;
   const meetings = opened?.meetings ?? presentMeetings(schedules, today);
   const byDay = opened !== undefined && view === 'day';
-  const plan = planDay({ meetings, now, holidays: holidaysOf(s.terms, s.academic), viewDay: byDay ? viewDay : null });
+  const plan = planDay({ meetings, now, holidays, viewDay: byDay ? viewDay : null });
   const occurrences = new Map(plan.classes.map((o) => [o.meeting, o]));
   const stops = byDay
     ? plan.classes.map((o) => o.meeting)

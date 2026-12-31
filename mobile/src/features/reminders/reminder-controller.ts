@@ -77,11 +77,12 @@ export class ReminderController extends Store<AsyncValue<string | null>> {
         if (this.sync.hasAny) await this.sync.clear(now);
         return asyncData(null);
       }
+      const holidays = holidaysOf(this.terms, this.academic);
       await this.sync.apply(
         planReminders({
-          meetings: withFinals(meetings, this.academic),
+          meetings: withFinals(meetings, this.academic, holidays),
           now,
-          holidays: holidaysOf(this.terms, this.academic),
+          holidays,
           leadMinutes: settings.remindLeadMinutes,
           sent: new Set(this.sync.firedKeys(now)),
         }),

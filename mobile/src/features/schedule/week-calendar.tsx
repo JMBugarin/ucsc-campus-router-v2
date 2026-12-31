@@ -88,6 +88,7 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
   const from = Math.floor(Math.min(...all.map((b) => b.start)) / 60);
   const to = Math.ceil(Math.max(...all.map((b) => b.end)) / 60);
   const y = (minutes: number) => (minutes / 60 - from) * hour;
+  const gridHeight = Math.max(y(to * 60), ...all.map((b) => y(b.start + shortest)));
   const hours = all.length === 0 ? [] : Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const courses = [...new Set(meetings.map((m) => m.course))];
   const minute = now.hour * 60 + now.minute;
@@ -144,12 +145,12 @@ export function WeekCalendar({ meetings, onPress }: { meetings: readonly Meeting
                     <Text maxFontSizeMultiplier={largest} style={[type.footnote, styles.bold]}>{String(day.day)}</Text>
                     {holiday ? <Text numberOfLines={1} maxFontSizeMultiplier={largest} style={type.caption}>Holiday</Text> : null}
                   </Pressable>
-                  <View style={[styles.column, { marginTop: space.xs, height: (to - from) * hour, borderColor: c.separator }]}>
+                  <View style={[styles.column, { marginTop: space.xs, height: gridHeight, borderColor: c.separator }]}>
                     {hours.map((h) => <View key={h} style={[styles.rule, { top: (h - from) * hour, backgroundColor: c.separator }]} />)}
                     {blocks.map(({ meeting, start, end, lane, lanes }, i) => {
                       const color = colors[courses.indexOf(meeting.course) % colors.length]!;
                       const height = y(from * 60 + Math.max(end - start, shortest)) - 2;
-                      const top = Math.min(y(start) + 1, y(to * 60) - height - 1);
+                      const top = y(start) + 1;
                       const time = clockFromHhmm(meeting.start).replace(/ [AP]M$/, '');
                       return (
                         <Pressable

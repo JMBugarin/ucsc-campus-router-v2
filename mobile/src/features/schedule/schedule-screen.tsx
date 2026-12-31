@@ -17,7 +17,7 @@ import { Text } from '@/components/text';
 import { dayOf } from '@/features/today/day-plan';
 import { DayView } from '@/features/today/day-view';
 import { shown, valueOf } from '@/lib/async-value';
-import type { Dates } from '@/lib/campus/terms';
+import { holidaysOf, type Dates } from '@/lib/campus/terms';
 import { dartErrorText, FormatException } from '@/lib/dart/errors';
 import { isoDate, pacificTime } from '@/lib/time/pacific';
 import { edge, radii, space } from '@/theme/scale';
@@ -237,7 +237,7 @@ export function ScheduleScreen() {
   const idle = busy === null && !reading;
   const today = isoDate(pacificTime(useStore(s.now)));
   const meetings = view.kind === 'data' ? view.value : [];
-  const finals = finalsOf(meetings, s.academic);
+  const finals = finalsOf(meetings, s.academic, holidaysOf(s.terms, s.academic));
   const classOf = (m: Meeting) => finals.get(m) ?? m;
   const schedules = schedulesOf([...meetings, ...finals.keys()], today);
   const current = currentSchedule(schedules, today);

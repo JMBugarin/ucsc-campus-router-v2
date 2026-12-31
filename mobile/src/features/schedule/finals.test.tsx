@@ -4,16 +4,18 @@ import { openApp, settle, tap, tapLabel, tapText } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 import { bundledCalendar, datesIn } from '@/lib/campus/academic-calendar';
+import { holidaysOf } from '@/lib/campus/terms';
 
 import { examsOf, finalOf, finalsOf } from './finals';
 import { cleanMeeting } from './import/clean';
 import { eventType, Meeting } from './meeting';
 
 const calendar = bundledCalendar();
+const holidays = holidaysOf([], calendar);
 const winter = (days: number[], start: string, component = 'Lecture', course = 'CSE 101') =>
   meeting({ course, component, days, start, end: '23:00' }).copyWith({ startDate: '2027-01-04', endDate: '2027-03-12' });
 const at = (m: Meeting) => {
-  const exam = finalOf(m, calendar);
+  const exam = finalOf(m, calendar, holidays);
   return exam && Object.values(exam).join(' ');
 };
 
@@ -77,27 +79,38 @@ describe('the exam of a class', () => {
     expect(on('2026-12-04', '2026-12-11')).toBe('2026-12-07 16:00 19:00');
   });
 
+  it('needs a non-holiday lecture before finals', () => {
+    const monday = (startDate: string) => at(winter([0], '08:00').copyWith({ startDate, endDate: '2027-06-04' }));
+    expect(monday('2027-05-31')).toBeNull();
+    expect(monday('2027-05-24')).toBe('2027-06-08 08:00 11:00');
+  });
+
+  it('continues past a holiday to a later Monday', () => {
+    const lecture = winter([0], '08:00').copyWith({ startDate: '2027-01-18' });
+    expect(at(lecture)).not.toBeNull();
+  });
+
   it('is unknown for a course with lectures that lead to different exams', () => {
     const split = [winter([4], '13:20'), winter([0, 2], '09:20', 'Lecture', 'cse  101')];
-    expect([...examsOf(split, calendar).values()]).toEqual([null, null]);
-    expect(finalsOf(split, calendar).size).toBe(0);
-    expect(finalsOf([winter([0], '09:20'), winter([2], '09:20')], calendar).size).toBe(1);
-    expect(finalsOf([winter([0], '09:20'), winter([2], '09:20').copyWith({ noFinal: true })], calendar).size).toBe(0);
+    expect([...examsOf(split, calendar, holidays).values()]).toEqual([null, null]);
+    expect(finalsOf(split, calendar, holidays).size).toBe(0);
+    expect(finalsOf([winter([0], '09:20'), winter([2], '09:20')], calendar, holidays).size).toBe(1);
+    expect(finalsOf([winter([0], '09:20'), winter([2], '09:20').copyWith({ noFinal: true })], calendar, holidays).size).toBe(0);
   });
 
   it('is one for each course', () => {
-    const exams = [...finalsOf([winter([0, 2], '09:20'), winter([1], '09:50', 'Lecture', 'ART 20')], calendar).keys()];
+    const exams = [...finalsOf([winter([0, 2], '09:20'), winter([1], '09:50', 'Lecture', 'ART 20')], calendar, holidays).keys()];
     expect(exams.map((m) => `${m.label} ${m.startDate} ${m.start} ${m.location}`)).toEqual(['CSE 101 Final exam 2027-03-15 12:00 Kresge Acad 3201', 'ART 20 Final exam 2027-03-18 12:00 Kresge Acad 3201']);
   });
 
   it('gives way to one that the student entered, and to no final', () => {
     const left = (course: string, day = '2027-03-17', component = eventType) =>
-      finalsOf([winter([0], '09:20'), meeting({ course, component, days: [] }).copyWith({ startDate: day, endDate: day })], calendar).size;
+      finalsOf([winter([0], '09:20'), meeting({ course, component, days: [] }).copyWith({ startDate: day, endDate: day })], calendar, holidays).size;
     for (const name of ['CSE 101 final', 'cse 101  Final Exam', 'CSE 101 exam']) expect(left(name)).toBe(0);
     expect(left('CSE 101', '2027-03-17', 'Final')).toBe(0);
     for (const name of ['CSE 1010 final', 'CSE 101L final', 'CSE 101 exam review', 'CSE 101 final project', 'Final']) expect(left(name)).toBe(1);
     expect(left('CSE 101 exam', '2027-03-05')).toBe(1);
-    expect(finalsOf([winter([0], '09:20').copyWith({ noFinal: true })], calendar).size).toBe(0);
+    expect(finalsOf([winter([0], '09:20').copyWith({ noFinal: true })], calendar, holidays).size).toBe(0);
   });
 
   it('the answer that there is none is saved', () => {
@@ -120,6 +133,19 @@ describe('on the Schedule page', () => {
     await tapText('Save');
     expect(rig.schedule.stored).toEqual([meeting().copyWith({ noFinal: true })]);
     expect(screen.queryByText('XYZ 10 Final exam')).toBeNull();
+  });
+
+  it.each([false, true])('shows the entered final and preserves noFinal=%s', async (noFinal) => {
+    const lecture = meeting().copyWith({ noFinal });
+    const own = meeting({ course: 'XYZ 10 final', component: eventType, days: [], start: '09:00', end: '11:00' })
+      .copyWith({ startDate: '2026-12-08', endDate: '2026-12-08' });
+    const rig = new TestRig({ stored: [lecture, own], now: mondayNoon });
+    await openApp(rig, 'week');
+    await tap(screen.getByLabelText(/^XYZ 10 Lecture, Monday/));
+    expect(screen.queryByRole('switch', { name: /^Final exam/ })).toBeNull();
+    expect(screen.getByText('Final exam, Tue, Dec 8, 9:00 AM–11:00 AM')).toBeOnTheScreen();
+    await tapText('Save');
+    expect(rig.schedule.stored).toContainEqual(lecture);
   });
 
   it('the form says when lectures at different times leave the final open', async () => {
