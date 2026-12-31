@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 for f in buildings.json rooms.json floors.json housing.json search_aliases.json holidays.json; do
   cp "data/$f" "mobile/assets/data/$f"
 done
+cp web/public/data/parking.json mobile/assets/data/parking.json
 node -e '
 const { places } = JSON.parse(require("fs").readFileSync("web/public/data/places.json", "utf8"))
 const stops = places.filter((p) => p.stops).map((p) => ({ id: p.id, name: p.aliases[0], lat: p.lat, lon: p.lon, stops: p.stops }))

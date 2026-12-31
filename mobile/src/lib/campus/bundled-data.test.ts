@@ -13,6 +13,10 @@ describe('bundled campus data', () => {
     },
   );
 
+  it("parking.json is the web map's (run scripts/sync_app_data.sh)", () => {
+    expect(readFileSync(join(root, 'mobile/assets/data/parking.json'), 'utf8')).toBe(readFileSync(join(root, 'web/public/data/parking.json'), 'utf8'));
+  });
+
   it("stops.json has the web map's bus stops (run scripts/sync_app_data.sh)", () => {
     const read = (file: string) => JSON.parse(readFileSync(join(root, file), 'utf8')) as unknown;
     const { places } = read('web/public/data/places.json') as {
