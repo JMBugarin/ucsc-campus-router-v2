@@ -70,7 +70,7 @@ export function DirectionsPage({ session, results }: {
         {session.live && (following || (route && !busy)) && <OutlinedButton label={following ? 'Stop following' : 'Follow route'}
           onPress={() => s.directions.follow(!following)} />}
         <TextButton label={'From ' + from.label + ' · Change'} onPress={() => s.directions.changeStart()} />
-        {(following ? session.rough : from.rough) && <Text>Your location is rough</Text>}
+        {(following ? session.rough : from.rough) && <Text accessibilityLiveRegion="polite">Your location is rough</Text>}
         <View key={fontScale} style={styles.modes}>
           {modes.map((way) => (
             <OutlinedButton key={way} style={styles.mode} label={labels[way].label} selected={mode === way} icon={mode === way ? 'check' : labels[way].icon}
@@ -87,7 +87,7 @@ export function DirectionsPage({ session, results }: {
       </> : <>
         <Text>Start from</Text>
         <MyLocation auto={!session.choosing} onStart={target => start(target, true)} />
-        {home && <OutlinedButton label="Home" onPress={() => start({ label: home.name, point: home.point })} />}
+        {home && home.point.metresTo(to.point) > 0 && <OutlinedButton label="Home" onPress={() => start({ label: home.name, point: home.point })} />}
         <GlassSearchField value={query} onChangeText={setQuery} onClear={() => setQuery('')} onFocus={() => show('full')} />
         {query.trim() && results(query.trim(), choose)}
       </>}

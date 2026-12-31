@@ -1,7 +1,7 @@
 import { screen, within } from 'expo-router/testing-library';
 import { Dimensions } from 'react-native';
 
-import { openApp, tapText } from '@/test/app';
+import { openApp, tap, tapText } from '@/test/app';
 import { meeting } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 
@@ -21,6 +21,14 @@ test('hides the next class after quarter end and offers to set home', async () =
   expect(screen.queryByText(next)).toBeNull();
   await tapText('Set home');
   expect(screen.getByRole('button', { name: 'Housing', selected: true })).toBeOnTheScreen();
+});
+
+test('does not offer home as the start of the way home', async () => {
+  const services = await openApp(new TestRig({ prefs: { home_place: 'college-nine-apartment-building-2' } }), 'map');
+  await tap(screen.getByRole('button', { name: 'Home' }));
+  expect(services.directions.state?.to.label).toMatch(/College Nine/);
+  expect(screen.getByText('My location')).toBeOnTheScreen();
+  expect(screen.queryByText('Home')).toBeNull();
 });
 
 test('never guesses an unknown room', async () => {
