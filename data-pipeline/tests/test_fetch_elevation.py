@@ -52,7 +52,12 @@ class TestFetchElevation(unittest.TestCase):
             (graph / "nodes.csv").write_text("id,osm,lat,lon,elev_m\n0,1,37.0,-122.0,5.0\n")
             (data / "graph.json").write_text(json.dumps(dict(lat=[37.0, 36.98, 36.97], lon=[-122.0, -122.05, -122.06])))
             fe.lower_campus(graph, post=fake_post([]))
-            self.assertEqual((graph / "lower_campus.csv").read_text(),
+            saved = graph / "lower_campus.csv"
+            before = saved.read_bytes()
+            with self.assertRaises(RuntimeError):
+                fe.lower_campus(graph, post=lambda url, form: {"status": "ERROR"})
+            self.assertEqual(saved.read_bytes(), before)
+            self.assertEqual(saved.read_text(),
                              "lat,lon,elev_m\n36.97000,-122.06000,100.0\n36.98000,-122.05000,101.0\n")
 
 

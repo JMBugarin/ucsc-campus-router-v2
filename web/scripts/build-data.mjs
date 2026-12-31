@@ -60,17 +60,17 @@ for (const [key, pts] of Object.entries(shapeFile.shapes).sort(([x], [y]) => x.l
   for (const [la, lo] of pts) shapes.pts.push(round(la), round(lo))
   shapes.off.push(shapes.pts.length / 2)
 }
-const heights = new Map(csv('lower_campus.csv').map(([lat, lon, ele]) => [lat + ',' + lon, +ele]))
+const heights = new Map(csv('lower_campus.csv').map(([lat, lon, ele]) => [lat + ',' + lon, ele?.trim() ? +ele : NaN]))
 extendCampus(nodes, edges, shapes, JSON.parse(readFileSync(join(out, 'town.json'), 'utf8')), metres)
 const ele = nodes.map(([lat, lon, height]) => height ?? heights.get(lat.toFixed(5) + ',' + lon.toFixed(5)))
-const unknown = ele.filter((h) => h === undefined).length
-if (unknown) console.warn(unknown, 'lower-campus nodes have no height and count as flat: run data-pipeline/fetch_elevation.py --lower-campus')
+const unknown = ele.filter((h) => !Number.isFinite(h)).length
+if (unknown) throw new Error(`Missing graph heights (${unknown}). Run data-pipeline/fetch_elevation.py --lower-campus`)
 writeFileSync(
   join(out, 'graph.json'),
   JSON.stringify({
     lat: nodes.map((n) => round(n[0])),
     lon: nodes.map((n) => round(n[1])),
-    ele: unknown ? ele.slice(0, ele.indexOf(undefined)) : ele,
+    ele,
     edges,
     shapes,
   }),

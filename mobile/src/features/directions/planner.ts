@@ -66,6 +66,7 @@ export class Directions extends Store<Session | null> {
   private timer?: ReturnType<typeof setTimeout>;
   /** Goes up with each plan and when one is no longer needed, so that a file that loads late counts for nothing. */
   private turn = 0;
+  private latestAt = 0;
 
   constructor(private readonly prefs: Prefs, private readonly planDrive?: PlanDrive) {
     super(null);
@@ -135,17 +136,20 @@ export class Directions extends Store<Session | null> {
   walkOn(to: WalkTarget, car: Fix) {
     this.stop();
     this.state = { to, mode: 'walk', picked: 'walk' };
+    this.latestAt = car.at;
     this.start({ label: 'Your car', point: new GeoPoint(car.lat, car.lon) }, car.at, true, car);
   }
 
   follow(following: boolean, lost = false) {
     if (!this.state || (following && !(this.state.live && this.state.route))) return;
+    this.latestAt = 0;
     this.state = { ...this.state, following, lost, position: undefined, step: 0, awaySince: undefined, atStop: false, rough: false };
   }
 
   update(fix: Fix) {
     const s = this.state;
-    if (!s?.following || !s.route || !s.from || fix.at < (s.position?.at ?? 0)) return;
+    if (!s?.following || !s.route || !s.from || fix.at < this.latestAt) return;
+    this.latestAt = fix.at;
     // Too rough to tell the line from the next road.
     if (fix.accuracy > 100) {
       if (!s.rough) this.state = { ...s, rough: true };
@@ -185,7 +189,7 @@ export class Directions extends Store<Session | null> {
     }
     const whole = steps.flatMap((part) => part.line);
     const last = { lat: s.from.point.lat, lon: s.from.point.lon, at: s.route.leave };
-    const away = riding ? distanceToLine(fix, whole) > rideOffMetres : replan(last, fix, whole).offRoute;
+    const away = riding ? nearest > rideOffMetres : replan(last, fix, whole).offRoute;
     const awaySince = away ? (s.awaySince ?? fix.at) : undefined;
     if (!s.busy && away && (!riding || fix.at - awaySince! >= rideOffMs)) {
       this.start({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon) }, fix.at, true, fix);
