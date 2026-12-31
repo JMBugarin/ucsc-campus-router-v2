@@ -170,7 +170,7 @@ export function SettingsScreen() {
           location. Feedback on a room sends the room and your note, without your name.
         </Line>
       ) : null}
-      <Line>Campus hours update daily from jmbugarin.github.io. It sees your network address and no place searches.</Line>
+      <Line>Opening hours come once a day from jmbugarin.github.io. Nothing about you is sent.</Line>
       <Heading>Data and credits</Heading>
       <Line>
         The map is OpenFreeMap with OpenMapTiles, and its hill shading comes from Mapzen terrain tiles. Building outlines, doors,

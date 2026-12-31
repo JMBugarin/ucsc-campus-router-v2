@@ -37,6 +37,11 @@ describe('Settings', () => {
     expect(screen.queryByText(/bus service|bus times/)).toBeNull();
   });
 
+  it('says what the daily download of the opening hours sends', async () => {
+    await openApp(new TestRig(), 'settings');
+    expect(screen.getByText('Opening hours come once a day from jmbugarin.github.io. Nothing about you is sent.')).toBeOnTheScreen();
+  });
+
   it('credits the sources of the places on the map in each build', async () => {
     const from = (kind: string, source: string) => campusPlaces.filter((p) => p.kind === kind && p.source === source).length;
     expect(['osm', 'metro-gtfs'].map((source) => from('transit', source))).toEqual([6, 12]);
