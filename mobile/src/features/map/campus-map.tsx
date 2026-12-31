@@ -94,6 +94,9 @@ const picturesTime = 1000;
 /** How long the web map takes for one step of the zoom buttons. */
 const zoomTime = 220;
 
+/** The lots stay out of the way of the places, until a closer look or the Parking chip. */
+const lotsFrom = 16.5;
+
 /**
  * The campus map of the web app: its style, markers and places in light and dark, the day's classes, and the chosen
  * place with its ring. The camera goes to [selected], or else shows all [classPins], clear of what [cover] says a panel
@@ -330,7 +333,7 @@ export function CampusMap({
               {...(source.id === 'parking' && { ref: parking, ...parkingClusters })}>
               {drawn(theme, source).map((l) => (
                 // After a change of theme, Android adds the sources in any order.
-                <Layer key={l.id} {...l} minzoom={category === null ? l.minzoom : 0} afterId={layerIds[layerIds.indexOf(l.id) - 1]} />
+                <Layer key={l.id} {...l} minzoom={category !== null ? 0 : l.id.startsWith('parking') ? lotsFrom : l.minzoom} afterId={layerIds[layerIds.indexOf(l.id) - 1]} />
               ))}
             </GeoJSONSource>
           ))}
