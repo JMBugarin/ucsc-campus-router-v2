@@ -8,7 +8,7 @@
 | Tiles | OpenFreeMap (planet vector tiles) | Free, no key, no account, no quota or billing, OpenMapTiles schema. Attribution is shown on the map and in Settings. Tiles are not cached by the app, per provider policy. |
 | Terrain | Mapzen terrain tiles on AWS Open Data | Free, no key. Used only for hillshade, which shows UCSC's hills. |
 | Data | OpenStreetMap (ODbL) plus UCSC's public classroom data already in this repo | Names, doors, bus stops, parking, plazas. |
-| Routing | Own Dijkstra in the browser over the campus graph in `graph/ucsc` (1,960 nodes, 5,188 edges) | The graph is small; no routing server. Valhalla/OSRM would need hosting. |
+| Routing | Own Dijkstra in the browser over the core in `graph/ucsc` joined to lower-campus OpenStreetMap paths from `town.json` (3,113 nodes, 8,154 directed edges). The extension uses flat walking times | The graph is small; no routing server. Valhalla/OSRM would need hosting. |
 | Frontend | React 19, TypeScript, Vite | Small, static output. |
 | Hosting | Any static host; installable PWA | No server, no database. |
 
@@ -56,7 +56,7 @@ Both apps have one look: the campus map behind every page, one glass panel over 
 | A control that is off gets gray colors of its own, and a switch set to off has a gray line | The web app fades it to 40 percent, which left less than 3:1 in light |
 | Android, and an iPhone before iOS 26, draw opaque panels | The app has no blur there, so its panels look like "Opaque panels" on the web |
 | The largest type sizes are bigger, and rows go below each other | Text follows the phone's own size setting, up to 200 percent on Android and 357 percent on an iPhone |
-| Walk there and Bus instead of Directions | The phone's maps app does the directions |
+| Map offers Directions and an external maps link | The phone bundles the shared planner and timetable for offline trips |
 | The bus times come before the facts on a stop's page | At half height they would be below the edge of the panel |
 
 ## Map

@@ -13,7 +13,7 @@
 - `features/schedule/` — the saved schedule, the paste, calendar and by-hand readers (`import/`), photo import (`ocr/`, `review/`) and the Schedule screen.
 - `features/today/` — `day-plan.ts` works out the day from the schedule and the clock; the Today screen and week view show it.
 - `features/map/`, `features/search/` — the campus map behind all pages, the Map page with its search, and the page of a place.
-- `features/directions/` — which door to walk to and the link that opens the phone's maps app.
+- `features/directions/` — room doors, route choice, shortcuts and foreground guidance. The phone loads the shared planner through `web/src/routing/phone.ts`. After refreshing town paths or METRO data, run `npm run data` in `web/` and then `sh scripts/sync_app_data.sh` at the repository root.
 - `features/transit/`, `features/feedback/`, `features/activity/` — next buses, room feedback and the opt-in weekly count.
 - `features/reminders/` — plans a reminder before each class and keeps the phone's scheduled notifications in step.
 - `components/`, `theme/` — tokens, glass and solid components.

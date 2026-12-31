@@ -69,7 +69,11 @@ The map asks two hosts: `tiles.openfreemap.org` for map tiles and label fonts, a
 
 ## How it behaves
 
-**Walk there** ends at the door checked for the room in `data/rooms.json`. Without one it takes the door nearest the room, then the main entrance, then any entrance, then the room, then the middle of the building. Only the destination goes to the maps app.
+**Directions** opens on the Map tab from a place, Next or Home. Choose a start, use Home or tap My location for a foreground fix. Follow route tracks your progress while the map is in front. Leaving the line replans from the new position. Arrival ends the watch. Denying permission leaves the start picker available.
+
+Walk and Bus share the website’s planner. Metro bundles the campus graph, town graph and METRO timetable from `web/public/data`. Planning reads them locally on demand. Rebuild the app to ship a new timetable or native location module. Times are Pacific and scheduled. A gap over 90 minutes shows the next available bus when known. Your last manual mode is saved, with Walk for trips under five minutes or when a bus is unavailable.
+
+**The walk** ends at the door checked for the room in `data/rooms.json`. Without one it takes the door nearest the room, then the main entrance, then any entrance, then the room, then the middle of the building. The optional Apple Maps or Google Maps link and Today’s external shortcuts pass only the destination and mode.
 
 **Reminders** are local notifications, one before each class over the next seven days, without holidays and skipped days. The app plans them again when the schedule or the settings change and when you come back to it, so open it about once a week. An iPhone keeps at most 64 pending notifications, so the app sets the 60 soonest. On Android they come on time with the Alarms & reminders permission and can be a few minutes late without it.
 

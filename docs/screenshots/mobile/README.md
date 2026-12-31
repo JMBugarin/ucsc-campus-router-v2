@@ -51,7 +51,7 @@ On December 26, 2026, before the new look, I also checked these on both phones:
 
 - **Update from the Flutter app.** I gave the Flutter app classes, a home, a lead time and a skipped day, turned reminders on, and installed this app over it. Both phones kept everything. The iPhone's 15 pending reminders became 15 with the same identifiers. On Android the 15 old alarms were gone, and 15 new ones had the same times.
 - **Adding classes.** I pasted a schedule, opened a calendar file, a broken one and an empty one, and read a picture.
-- **Maps.** Walk there and Bus open Apple Maps on the iPhone and Google Maps on Android with the destination filled in. The maps app then asks for the location. Classmap does not read it.
+- **Maps.** These captures predate in-app directions. The Map tab now plans trips locally and asks for location only on My location.
 - **Screen reader.** With TalkBack on, the Undo message has a Dismiss action that keeps the change. The iPhone simulator has no VoiceOver, so I used a debugger there. VoiceOver's close gesture closed a dialog and the date picker, and the app handed "Enter the course, like CSE 130." to iOS to read out.
 
 ### Known gaps

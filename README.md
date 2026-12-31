@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/JMBugarin/ucsc-campus-router-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/JMBugarin/ucsc-campus-router-v2/actions/workflows/ci.yml)
 
-**Your UC Santa Cruz class schedule on an interactive campus map.** Open it to see what you have today, at what time, and exactly where each room is, including rooms Apple and Google Maps don't know (Baskin Engineering, Thimann Labs and more). **Walk there** hands the destination to your own maps app, which does the directions.
+**Your UC Santa Cruz class schedule on an interactive campus map.** Open it to see what you have today, at what time, and exactly where each room is, including rooms Apple and Google Maps don't know (Baskin Engineering, Thimann Labs and more). **Directions** on the Map tab plans a walk or a METRO trip on your phone.
 
 There is no account, and your schedule stays on the phone.
 
@@ -26,7 +26,7 @@ The phone app and the web app share one design: the same campus map behind every
 
 - **Today**: the classes of the day with their times, rooms and buildings, the break between them, and what is on now and next. The map behind them pins each class. Step to any other day, or open the week.
 - **Map**: search a room or building ("BE 152", "kresge 3201", "thimann 101"; typos and abbreviations are fine), or look through the colleges, libraries, dining halls, bus stops, parking lots and dorms. No schedule needed.
-- **Walk there**: opens walking directions to the room's door in Apple Maps (Google Maps on Android). **Bus** beside it opens transit directions to the same door instead, for when you'd rather ride. The app gives the maps app only the destination; your maps app finds where you are.
+- **Directions** lets you start at Home, a chosen place or My location. Follow the route on the map or open the destination in Apple Maps or Google Maps.
 - **Schedule**: paste your MyUCSC class schedule, import a calendar (`.ics`) file, read a screenshot or photo of it, or add a class by hand. The phone reads the picture itself, with Apple's Vision framework or Google's ML Kit. You can skip a single day.
 - **Class reminders**: an optional notification a few minutes before each class over the next week.
 - **Bus stops**: search a campus stop to see its next buses, live where METRO has a prediction.

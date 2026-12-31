@@ -19,7 +19,7 @@ describe('Settings', () => {
     expect(screen.queryByText(/server address/)).toBeNull();
     expect(screen.queryByText('Use my location')).toBeNull();
     expect(screen.getAllByText(/There is no account and no server/)).toHaveLength(1);
-    expect(screen.getAllByText(/never asks for your location/)).toHaveLength(1);
+    expect(screen.getAllByText(/Only “My location” asks for your location/)).toHaveLength(1);
     expect(screen.getAllByText(/Not affiliated with or endorsed by UC Santa Cruz/)).toHaveLength(1);
   });
 
@@ -40,7 +40,7 @@ describe('Settings', () => {
   it('credits the sources of the places on the map in each build', async () => {
     const from = (kind: string, source: string) => campusPlaces.filter((p) => p.kind === kind && p.source === source).length;
     expect(['osm', 'metro-gtfs'].map((source) => from('transit', source))).toEqual([6, 12]);
-    expect(['osm', 'ucsc-facilities'].map((source) => from('landmark', source))).toEqual([27, 23]);
+    expect(['osm', 'ucsc-facilities'].map((source) => from('landmark', source))).toEqual([29, 23]);
     for (const kind of ['college', 'dining', 'parking']) expect(from(kind, 'osm')).toBe(campusPlaces.filter((p) => p.kind === kind).length);
 
     for (const [transit, what] of [[null, 'Most bus stops'], [new FakeTransit(), 'Most bus stops and all bus times']] as const) {
