@@ -158,7 +158,7 @@ const two = (n: number) => String(n).padStart(2, '0');
 
 const title = (s: string) => (s === '' ? s : dartToUpperCase(s[0]!) + dartToLowerCase(s.substring(1)));
 
-function eventToMeeting(props: readonly Prop[], term: Dates | null, reader: Reader): Meeting | null {
+function eventToMeeting(props: readonly Prop[], termOn: TermOn, reader: Reader): Meeting | null {
   const notes = reader.notes;
   const first = (name: string) => props.find((p) => p.name === name) ?? null;
   const summaryRaw = first('SUMMARY');
@@ -253,6 +253,7 @@ function eventToMeeting(props: readonly Prop[], term: Dates | null, reader: Read
       }
     }
     if (until === null) {
+      const term = termOn(iso(startDate));
       if (term !== null) {
         const termEnd = notNull(ymd(term.end.replaceAll('-', '')), 'termEnd');
         until = termEnd.isAfter(startDay) ? termEnd : startDay;
@@ -315,7 +316,10 @@ function joined(a: Meeting, b: Meeting): Meeting {
  * repeats, a changed single day, all-day or overnight events, cancelled events) is left out and named in the notes,
  * never guessed.
  */
-export function parseIcs(text: string, term: Dates | null = null): { meetings: Meeting[]; notes: string[] } {
+/** The term that ends an event without an end of its own, for the first day of the event. */
+export type TermOn = (startDate: string) => Dates | null;
+
+export function parseIcs(text: string, term: Dates | null | TermOn = null): { meetings: Meeting[]; notes: string[] } {
   if (dartTrim(text) === '') throw new ScheduleError('choose a calendar (.ics) file first');
   if (text.length > maxIcsChars) throw new ScheduleError('that calendar file is too large');
   if (!dartToUpperCase(text).includes('BEGIN:VCALENDAR')) throw new ScheduleError("that doesn't look like a calendar (.ics) file");
@@ -323,7 +327,7 @@ export function parseIcs(text: string, term: Dates | null = null): { meetings: M
   const events = readEvents(text);
   const found = new Map<string, Meeting>();
   for (const props of events.slice(0, maxEvents)) {
-    const meeting = eventToMeeting(props, term, reader);
+    const meeting = eventToMeeting(props, typeof term === 'function' ? term : () => term, reader);
     if (meeting === null) continue;
     const key = [
       meeting.course,

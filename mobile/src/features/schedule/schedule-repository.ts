@@ -57,7 +57,10 @@ export class LocalScheduleRepository implements ScheduleRepository {
 
   async importCalendar(text: string, term?: Dates): Promise<ImportResult> {
     const campus = await this.campus();
-    const read = parseIcs(text, term ?? termFor(await this.terms(), isoDate(pacificTime(this.now()))));
+    const terms = await this.terms();
+    const chosen = term ?? termFor(terms, isoDate(pacificTime(this.now())));
+    // An event that starts after the chosen term belongs to a later one.
+    const read = parseIcs(text, (start) => (chosen === null || start <= chosen.end ? chosen : (terms.find((t) => start <= t.end) ?? null)));
     return result(campus, read.meetings, read.notes);
   }
 
