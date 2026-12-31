@@ -383,6 +383,16 @@ export function CampusMap({
               ))}
             </GeoJSONSource>
           ))}
+          {route && (
+            <GeoJSONSource id="route-ends" data={{ type: 'FeatureCollection', features: [spots[0], spots.at(-1)].flatMap((at, i) => at ? [{
+              type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: at }, properties: { end: i },
+            }] : []) }}>
+              <Layer id="route-end" type="circle" paint={{
+                'circle-radius': ['case', ['==', ['get', 'end'], 1], 8, 6], 'circle-color': ['case', ['==', ['get', 'end'], 1], '#D92D20', '#FFFFFF'],
+                'circle-stroke-color': ['case', ['==', ['get', 'end'], 1], '#FFFFFF', '#1672DE'], 'circle-stroke-width': 3,
+              }} />
+            </GeoJSONSource>
+          )}
           {position && <GeoJSONSource id="position" data={{
             type: 'Feature', geometry: { type: 'Point', coordinates: [position.lon, position.lat] }, properties: {},
           }}>

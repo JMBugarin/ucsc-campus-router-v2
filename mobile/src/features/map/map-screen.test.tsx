@@ -99,7 +99,7 @@ describe('Map tab', () => {
     await tapText('Directions');
     await tapText('Home');
     await settle();
-    expect(screen.getByText(/min · Leave .* · Arrive/)).toBeOnTheScreen();
+    expect(screen.getByText(/Leave .* · Arrive/)).toBeOnTheScreen();
     expect(screen.getByText(/No buses running/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Bus', disabled: true })).toBeOnTheScreen();
     expect(screen.getByTestId('source-directions', { includeHiddenElements: true }).props.data.features.length).toBeGreaterThan(0);

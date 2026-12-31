@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
-import { IconButton, TextButton } from '@/components/buttons';
+import { FilledButton, IconButton, TextButton } from '@/components/buttons';
 import { Icon } from '@/components/icon';
 import { PopupMenuButton, useAlone } from '@/components/overlay';
 import { usePickers } from '@/components/pickers';
@@ -10,7 +10,7 @@ import { useSnackbar } from '@/components/snackbar';
 import { Card, ClassCard, nameInset, type ClassRole, type ClassRoom } from '@/components/surfaces';
 import { SpokenHeading, Text } from '@/components/text';
 import { walkTarget } from '@/features/directions/directions';
-import { GoButtons, useOpenDirections } from '@/features/directions/go-buttons';
+import { useDirectionsTo } from '@/features/directions/go-buttons';
 import { useChooseHome, useSelectTab } from '@/features/navigation/tabs';
 import type { Meeting } from '@/features/schedule/meeting';
 import { useStoreChange } from '@/features/schedule/use-store-change';
@@ -72,17 +72,18 @@ function Break({ minutes }: { minutes: number | null }) {
 function HeadHome({ last }: { last: Occurrence }) {
   const s = useServices();
   const chooseHome = useChooseHome();
+  const directionsTo = useDirectionsTo();
   const homeId = useStore(s.home);
   const now = pacificTime(useStore(s.now));
   const home = s.housing().byId(homeId);
   if (now.isAfter(last.end.add(3_600_000))) return null;
   if (home === null) {
-    return <ListRow icon="home" category="housing" title="Set your home" subtitle="See the walk back after your last class" onPress={chooseHome} />;
+    return <ListRow icon="home" category="housing" title="Set your home" subtitle="See the way back after your last class" onPress={chooseHome} />;
   }
   return (
     <Card style={styles.home}>
       <ListRow flush icon="home" category="housing" title={`Head home after ${last.label}`} subtitle={`${home.short ?? home.name} · ${home.area}`} />
-      <GoButtons target={{ label: home.name, point: home.point }} home walkIcon="home" />
+      <FilledButton label="Directions home" icon="home" onPress={() => directionsTo({ label: home.name, point: home.point })} />
     </Card>
   );
 }
@@ -149,7 +150,7 @@ function ClassTile({ occurrence, role, canSkip }: { occurrence: Occurrence; role
   const s = useServices();
   const selectTab = useSelectTab();
   const skip = useSkipClassDay();
-  const { walk, bus } = useOpenDirections();
+  const directionsTo = useDirectionsTo();
   const campus = s.campus();
   const { start, end, label, meeting } = occurrence;
   const resolved = campus.resolve(meeting.location);
@@ -173,10 +174,7 @@ function ClassTile({ occurrence, role, canSkip }: { occurrence: Occurrence; role
         };
   // The next class has its own large buttons for the way.
   const way = role === 'next' ? null : target;
-  const more = [
-    ...(way === null ? [] : [{ label: 'Bus there', onPress: () => void bus(way) }]),
-    ...(canSkip ? [{ label: 'Skip this day', onPress: () => void skip(occurrence) }] : []),
-  ];
+  const more = canSkip ? [{ label: 'Skip this day', onPress: () => void skip(occurrence) }] : [];
   return (
     <ClassCard
       role={role}
@@ -188,7 +186,7 @@ function ClassTile({ occurrence, role, canSkip }: { occurrence: Occurrence; role
       trailing={
         way === null && more.length === 0 ? null : (
           <>
-            {way === null ? null : <IconButton icon="route" tooltip={`Walk to ${label}`} onPress={() => void walk(way)} />}
+            {way === null ? null : <IconButton icon="route" tooltip={`Directions to ${label}`} onPress={() => directionsTo({ ...way, until: end.millisecondsSinceEpoch })} />}
             {more.length === 0 ? null : <PopupMenuButton tooltip={`More for ${label}`} items={more} />}
           </>
         )
@@ -197,7 +195,7 @@ function ClassTile({ occurrence, role, canSkip }: { occurrence: Occurrence; role
         unknown ? (
           <TextButton label="Search the map" icon="search" onPress={() => selectTab('map')} style={styles.start} />
         ) : role === 'next' && target !== null ? (
-          <GoButtons target={target} />
+          <FilledButton label="Directions" icon="route" onPress={() => directionsTo({ ...target, until: end.millisecondsSinceEpoch })} />
         ) : null
       }
     />
