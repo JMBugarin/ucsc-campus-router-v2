@@ -29,6 +29,8 @@ const standingMs = 3 * 60_000;
 /** Whether no car gets from [a] to [b] in the time between them. */
 const impossible = (a: Fix, b: Fix) => metres(a, b) > (topSpeed * Math.max(0, b.at - a.at)) / 1000 + a.accuracy + b.accuracy + 30;
 
+export const carPosition = (fix: Fix, now: number) => fix.at <= now && now - fix.at <= silentMs && fix.accuracy <= 50;
+
 export type Voice = { say: (text: string) => void; hush: () => void };
 
 export type DrivingState = {
@@ -125,7 +127,7 @@ export class Driving extends Store<DrivingState | null> {
   /** Where the car is, when the phone knows it now. */
   recent(now: number): Fix | null {
     const s = this.state;
-    return s?.fix && !s.lost && now - this.heard <= silentMs && s.fix.accuracy <= 50 ? s.fix : null;
+    return s?.fix && !s.lost && carPosition(s.fix, now) ? s.fix : null;
   }
 
   /** The app went away: no plan, no voice and no turn until a new position. */

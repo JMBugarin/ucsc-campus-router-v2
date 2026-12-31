@@ -53,7 +53,7 @@ const goodMetres = 100;
 const roughMetres = 500;
 
 /** The best position of the first eight seconds, or the first good one. */
-export function findPosition(done: (fix: Position | null) => void): () => void {
+export function findPosition(done: (fix: Position | null) => void, accept?: (fix: Position) => boolean): () => void {
   let best: Position | null = null;
   const end = () => {
     clearTimeout(timer);
@@ -65,6 +65,7 @@ export function findPosition(done: (fix: Position | null) => void): () => void {
   };
   const timer = setTimeout(finish, 8000);
   const stop = foregroundWatch(false, (fix) => {
+    if (accept && !accept(fix)) return;
     if (best === null || fix.accuracy < best.accuracy) best = fix;
     if (fix.accuracy <= goodMetres) finish();
   }, finish);
