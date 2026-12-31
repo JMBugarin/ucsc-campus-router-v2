@@ -15,11 +15,14 @@ On December 28 and 29, 2026, after the app got the design of the web app, I went
 
 For the pictures I set the clock to Monday, January 4, 2027, 2:58 PM. ART 20 is on then, and MUS 11 is next.
 
+On December 31, 2026, I took the iPhone pictures of the day, the week, the schedule, the map, a room, directions and Settings again, after the app got its three tabs and its own directions. They show that night's classes. The other pictures, and all from Android, still show the four tabs of December 29.
+
 | Screen | iPhone | Android |
 | --- | --- | --- |
 | A day of the schedule | [today](ios/today.png) | [today](android/today.png) |
 | Week | [week](ios/week.png) | [week](android/week.png) |
-| Map with the day's three pins, behind the day's panel | [map](ios/map.png) | [map](android/map.png) |
+| Map with the pins of the classes | [map](ios/map.png) | [map](android/map.png) |
+| Directions: a drive, and the walk from the lot | [directions](ios/directions.png) | |
 | A class's room, opened from the day | [map-place](ios/map-place.png) | [map-place](android/map-place.png) |
 | Schedule | [schedule](ios/schedule.png) | [schedule](android/schedule.png) |
 | Add a class | [add-class](ios/add-class.png) | [add-class](android/add-class.png) |

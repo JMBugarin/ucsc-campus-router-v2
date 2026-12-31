@@ -6,11 +6,11 @@
 
 There is no account, and your schedule stays on the phone.
 
-| Map | Room | Day | Schedule | Settings |
-|---|---|---|---|---|
-| <img src="docs/screenshots/mobile/ios/map.png" width="170" alt="The campus map with the pins of the quarter's classes"> | <img src="docs/screenshots/mobile/ios/map-place.png" width="170" alt="A room on the map, with its Walk there and Bus buttons"> | <img src="docs/screenshots/mobile/ios/today.png" width="170" alt="The classes of a day"> | <img src="docs/screenshots/mobile/ios/schedule.png" width="170" alt="The schedule of a quarter"> | <img src="docs/screenshots/mobile/ios/settings.png" width="170" alt="Settings"> |
+| Map | Directions | Room | Day | Schedule | Settings |
+|---|---|---|---|---|---|
+| <img src="docs/screenshots/mobile/ios/map.png" width="150" alt="The campus map with the pins of the quarter's classes"> | <img src="docs/screenshots/mobile/ios/directions.png" width="150" alt="A drive to a parking lot as a solid line, with the walk from there in dots"> | <img src="docs/screenshots/mobile/ios/map-place.png" width="150" alt="A room on the map, with its Directions button"> | <img src="docs/screenshots/mobile/ios/today.png" width="150" alt="The classes of a day"> | <img src="docs/screenshots/mobile/ios/schedule.png" width="150" alt="The schedule of a quarter"> | <img src="docs/screenshots/mobile/ios/settings.png" width="150" alt="Settings"> |
 
-_Captured on 2026-12-28 in the iOS Simulator (iPhone 18 Pro) with an invented schedule; not a real device._
+_Captured on 2026-12-31 in the iOS Simulator (iPhone 18 Pro) with an invented schedule; not a real device._
 
 The phone app and the web app share one design: the same campus map behind every page, one glass panel over it, and the same colors, icons and words, in light and dark. The [design notes](docs/web-app.md#the-same-design-in-the-phone-app) say where they differ, and [status](docs/status.md#only-in-the-web-app) lists what only the web app can do.
 
