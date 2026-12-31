@@ -312,7 +312,11 @@ export function App() {
     const dest = trip ? { lat: dTo.ep.lat, lon: dTo.ep.lon } : plan ? { lat: plan.destPoint[0], lon: plan.destPoint[1] } : null
     return dest && fixMetres(you, dest) <= Math.max(20, Math.min(you.accuracy, 40)) ? dTo.ep.name : null
   }, [liveTrip, you, dTo.ep, plan, trip])
-  const guiding = liveTrip && !!dTo.ep && !arrivedAt
+  // the first position of a trip is worth a precise fix; after that only a trip with a way to go is
+  const guiding = liveTrip && !!dTo.ep && !arrivedAt && (!you || !!plan || !!trip)
+  const showsYou = route.name !== 'schedule' && route.name !== 'gallery'
+  const latest = useRef({ route, guiding, showsYou, you })
+  latest.current = { route, guiding, showsYou, you }
   const startTracking = useCallback(() => {
     if (!tracker.current)
       tracker.current = new Tracker(
@@ -322,9 +326,9 @@ export function App() {
           void getPosition().then((r) => 'help' in r && setLocHelp(r.help))
         },
       )
-    tracker.current.start(guiding)
-  }, [guiding])
-  const showsYou = route.name !== 'schedule' && route.name !== 'gallery'
+    const { guiding, you } = latest.current
+    tracker.current.start(guiding, you && { ...you, heading: you.heading ?? null, at: you.at ?? 0 })
+  }, [])
   const wantsTracking = locationOn && showsYou
   useEffect(() => {
     if (!wantsTracking) {
@@ -345,7 +349,7 @@ export function App() {
     return () => {
       cancelled = true
     }
-  }, [wantsTracking, liveTrip, startTracking])
+  }, [wantsTracking, liveTrip, guiding, startTracking])
   useEffect(() => () => tracker.current?.stop(), [])
   useEffect(() => {
     setOrigin(null)
@@ -423,11 +427,14 @@ export function App() {
       flash('Could not copy the link')
     }
   }
+  const locateTurn = useRef(0)
   const locate = async () => {
+    const turn = ++locateTurn.current
     setLocating(true)
     setLocError(null)
     setLocHelp(null)
     const r = await getPosition()
+    if (turn !== locateTurn.current) return
     setLocating(false)
     if (!('pos' in r)) {
       setLocError(`${r.help.title}. ${r.help.body}`)
@@ -439,7 +446,10 @@ export function App() {
     setYou(y)
     setLocationOn(true)
     setFollow(true)
-    if (showsYou) startTracking()
+    latest.current.you = y
+    if (latest.current.showsYou) startTracking()
+    // the person went somewhere else while waiting: keep the position, leave the page alone
+    if (latest.current.route !== route) return
     const near = graph ? nearestNode(graph, y.lat, y.lon).dist <= MAX_SNAP_M : false
     const params = route.name === 'directions' && hashParams().get('arrive') ? Object.fromEntries(hashParams()) : undefined
     if (route.name === 'directions') go({ ...route, from: 'me' }, params, true)
@@ -799,6 +809,8 @@ export function App() {
         onLocationOn={(v) => {
           setLocationOn(v)
           if (!v) {
+            locateTurn.current++
+            setLocating(false)
             tracker.current?.stop()
             setYou(null)
             setOrigin(null)

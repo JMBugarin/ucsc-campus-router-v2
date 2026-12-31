@@ -67,8 +67,11 @@ export function worthKeeping(prev: Fix | null, next: Fix): boolean {
 /** How often the dot is refreshed when nobody is being guided. */
 export const IDLE_MS = 60_000
 
-/** A rough fix that agrees with a sharper one we already have says nothing new. */
-export const addsNothing = (prev: Fix | null, next: Fix) => !!prev && next.accuracy > prev.accuracy && metres(prev, next) <= next.accuracy
+/** How long a sharp fix is kept over rougher ones that agree with it. */
+export const HOLD_MS = 150_000
+
+/** A rough fix that agrees with a sharper recent one says nothing new. */
+export const addsNothing = (prev: Fix | null, next: Fix) => !!prev && next.at - prev.at < HOLD_MS && next.accuracy > prev.accuracy && metres(prev, next) <= next.accuracy
 
 /** Every fix while guiding someone, one cheap fix a minute otherwise, and nothing while the page is hidden. */
 export class Tracker {
@@ -86,8 +89,11 @@ export class Tracker {
     private onError: (code: number) => void,
   ) {}
 
-  start(guiding: boolean) {
-    if (!('geolocation' in navigator) || (this.running && guiding === this.guiding)) return
+  /** `seen` is the position on screen, so a rougher one doesn't replace it */
+  start(guiding: boolean, seen: Fix | null = null) {
+    if (!('geolocation' in navigator)) return
+    this.last = seen
+    if (this.running && guiding === this.guiding) return
     this.pause()
     this.guiding = guiding
     if (!this.running) document.addEventListener('visibilitychange', this.hidden)
@@ -97,6 +103,7 @@ export class Tracker {
 
   stop() {
     this.running = false
+    this.last = null
     document.removeEventListener('visibilitychange', this.hidden)
     this.pause()
   }
@@ -118,7 +125,7 @@ export class Tracker {
     }
     const ask = () => navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: false, maximumAge: IDLE_MS, timeout: 30_000 })
     this.timer = setInterval(ask, IDLE_MS)
-    ask()
+    if (!this.last || Date.now() - this.last.at >= IDLE_MS) ask()
   }
 
   private take(p: GeolocationPosition) {

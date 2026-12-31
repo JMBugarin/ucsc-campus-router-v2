@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { distanceToLine, IDLE_MS, metres, replan, Tracker, worthKeeping, type Fix } from '../src/state/tracking'
+import { distanceToLine, HOLD_MS, IDLE_MS, metres, replan, Tracker, worthKeeping, type Fix } from '../src/state/tracking'
 
 const fix = (lat: number, lon: number, at = 0, accuracy = 10): Fix => ({ lat, lon, accuracy, heading: null, at })
 // a straight path running north along a meridian
@@ -78,6 +78,7 @@ describe('how often the position is asked for', () => {
     expect(geo.watchPosition.mock.calls[0][2]).toMatchObject({ enableHighAccuracy: true })
     vi.advanceTimersByTime(IDLE_MS * 2)
     expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(IDLE_MS)
     tracker.start(false)
     expect(geo.clearWatch).toHaveBeenCalledWith(7)
     expect(geo.getCurrentPosition).toHaveBeenCalledTimes(2)
@@ -103,16 +104,39 @@ describe('how often the position is asked for', () => {
     expect(onFix).not.toHaveBeenCalled()
     expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1)
   })
-  it('keeps a sharp position when a rough one agrees with it, and takes a rough one that does not', () => {
-    tracker.start(true)
-    geo.watchPosition.mock.calls[0][0](position(8))
-    tracker.start(false)
-    const answer = geo.getCurrentPosition.mock.calls[0][0]
-    vi.advanceTimersByTime(5000)
-    answer(position(100, 37.0005))
+  const seen = () => fix(37, -122.06, Date.now(), 8)
+  it('waits a minute after a fresh position, however often guiding ends', () => {
+    for (let i = 0; i < 10; i++) {
+      tracker.start(true, seen())
+      vi.advanceTimersByTime(1000)
+      tracker.start(false, seen())
+      vi.advanceTimersByTime(1000)
+    }
+    expect(geo.getCurrentPosition).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(IDLE_MS)
+    expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1)
+  })
+  it('keeps a sharp position over a rough one that agrees with it, but not for long', () => {
+    geo.getCurrentPosition.mockImplementation((ok) => ok(position(100, 37.0005)))
+    tracker.start(false, seen())
+    vi.advanceTimersByTime(HOLD_MS - 1000)
+    expect(geo.getCurrentPosition).toHaveBeenCalledTimes(2)
+    expect(onFix).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(IDLE_MS)
     expect(onFix).toHaveBeenCalledTimes(1)
-    answer(position(100, 37.002))
-    expect(onFix).toHaveBeenCalledTimes(2)
+  })
+  it('takes a rough position that contradicts the sharp one', () => {
+    geo.getCurrentPosition.mockImplementation((ok) => ok(position(100, 37.002)))
+    tracker.start(false, seen())
+    vi.advanceTimersByTime(IDLE_MS)
+    expect(onFix).toHaveBeenCalledTimes(1)
+  })
+  it('forgets the last position when it is stopped', () => {
+    geo.getCurrentPosition.mockImplementation((ok) => ok(position(100, 37.0005)))
+    tracker.start(false, seen())
+    tracker.stop()
+    tracker.start(false)
+    expect(onFix).toHaveBeenCalledTimes(1)
   })
   it('stops when location is refused', () => {
     tracker.start(false)

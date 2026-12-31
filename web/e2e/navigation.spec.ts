@@ -120,7 +120,7 @@ test('the location dot glides between fixes instead of jumping, and the camera k
     .toBeGreaterThanOrEqual(1)
 })
 
-test('the position is watched closely only while a route is guiding you', async ({ page, context }) => {
+const countWatches = async (page: Page) => {
   await page.addInitScript(() => {
     const geo = navigator.geolocation
     const open = new Set<number>()
@@ -134,7 +134,37 @@ test('the position is watched closely only while a route is guiding you', async 
     }
     geo.clearWatch = (id) => (open.delete(id), clear(id))
   })
-  const watches = () => page.evaluate(() => (window as any).__watches.size as number)
+  return () => page.evaluate(() => (window as any).__watches.size as number)
+}
+
+test('turning location off wins over a position that is still being found', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = (ok) => {
+      ;(window as any).__answer = () => ok({ coords: { latitude: 36.99715, longitude: -122.05529, accuracy: 8 } } as GeolocationPosition)
+    }
+    localStorage.setItem('locationOn', 'true')
+  })
+  await ready(page)
+  await page.getByRole('button', { name: 'Show my location' }).click()
+  await page.getByRole('button', { name: 'Settings and about' }).click()
+  const setting = page.getByRole('switch', { name: 'Use my location' })
+  await setting.click()
+  await page.evaluate(() => (window as any).__answer())
+  await page.waitForTimeout(300)
+  await expect(setting).not.toBeChecked()
+})
+
+test('a route that cannot be drawn does not keep watching the position', async ({ page }) => {
+  const watches = await countWatches(page)
+  await page.addInitScript(() => localStorage.setItem('locationOn', 'true'))
+  await ready(page, '#/r/me/me')
+  await page.waitForFunction(() => (window as any).__map.getSource('you')?.serialize?.().data?.features?.length === 1)
+  await page.waitForTimeout(1000)
+  expect(await watches()).toBe(0)
+})
+
+test('the position is watched closely only while a route is guiding you', async ({ page, context }) => {
+  const watches = await countWatches(page)
   await ready(page, '#/p/stevenson-academic')
   await page.getByRole('button', { name: 'Show my location' }).click()
   await page.waitForFunction(() => (window as any).__map.getSource('you')?.serialize?.().data?.features?.length === 1)
