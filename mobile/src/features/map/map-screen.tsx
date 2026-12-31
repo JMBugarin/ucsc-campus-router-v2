@@ -1,3 +1,4 @@
+import { Shortcuts } from '@/features/directions/shortcuts';
 import { useSaveSetting } from '@/features/settings/use-save-setting';
 import { MyLocation } from '@/features/directions/location';
 import { walkTarget, type WalkTarget } from '@/features/directions/directions';
@@ -141,6 +142,7 @@ export function MapScreen() {
         scrollIndicatorInsets={{ bottom: layout.covered }}
         style={place === null ? styles.fill : styles.gone}
         contentContainerStyle={{ paddingBottom: layout.covered + space.sm }}>
+        {!query && !category && <View style={styles.search}><Shortcuts /></View>}
         {chips ? <Chips selected={category} onPick={pick} /> : null}
         <View style={styles.list}>
           {query !== '' ? (
