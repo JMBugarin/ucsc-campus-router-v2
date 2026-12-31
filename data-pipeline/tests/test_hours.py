@@ -108,12 +108,13 @@ class HoursTest(unittest.TestCase):
                                       date(2027, 3, 20))['name'], 'spring break')
 
     def test_notice_with_another_heading_level(self):
-        dated = '<h3>Winter Break special hours</h3> (January 10, 2027 – January 15, 2027)'
+        dated = '<H3>Winter Break special hours</H3> (January 10, 2027 – January 15, 2027)'
         data, failed = self.run_refresh(Site(index=Site().page(DINING)[1] + dated))
         self.assertEqual(failed, [])
         self.assertEqual(data['places']['oakes-caf-n2187585342']['notice']['name'], 'winter break')
         expired = '<h2>Fall Break special hours</h2> (November 25, 2026 – November 29, 2026)'
-        for undated in ['<h2>Storm special hours</h2>', '<h4>Special hours for the storm</h4>']:
+        for undated in ['<h2>Storm special hours</h2>', '<h4>Special hours for the storm</h4>',
+                        '<h3>Upcoming special hours</h3>', '<H2>Fall Break special hours</H2>']:
             with self.assertRaises(ValueError):
                 announcement(expired + undated, TODAY)
 
@@ -192,10 +193,17 @@ class HoursTest(unittest.TestCase):
 
     def test_unreadable_notice_keeps_all_dining_hours(self):
         last, _ = self.run_refresh(Site(), today=date(2027, 1, 11))
-        index = Site().page(DINING)[1] + '<h2>Spring Break special hours</h2> (dates pending)'
-        data, _ = self.run_refresh(Site(index=index), last)
-        for key, item in data['places'].items():
-            self.assertEqual('read' in item, item['provider'] in ('UCSC Dining', 'Ivéta'), key)
+        dated = '<h2>Winter Break special hours</h2> (January 10, 2027 – January 15, 2027)'
+        for notice in ['<h2>Spring Break special hours</h2> (dates pending)',
+                       '<h3>Upcoming special hours</h3> (Jan 10–15, 2027)', '<H4>Check special hours</h4>',
+                       dated + '<h3>Upcoming special hours</h3> (Jan 20–25, 2027)',
+                       dated + '<h3>Winter Break special hours</h3> (dates pending)',
+                       '<p>We OPERATE <b>special hours</b> during breaks.</p>']:
+            with self.subTest(notice=notice):
+                data, failed = self.run_refresh(Site(index=Site().page(DINING)[1] + notice), last)
+                self.assertTrue(failed)
+                for key, item in data['places'].items():
+                    self.assertEqual('read' in item, item['provider'] in ('UCSC Dining', 'Ivéta'), key)
 
     def test_nothing_readable_keeps_the_file(self):
         with tempfile.TemporaryDirectory() as folder:

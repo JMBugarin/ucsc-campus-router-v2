@@ -165,24 +165,34 @@ def holidays(year):
 
 
 def announcement(index, today):
-    marked = plain(re.sub(r'<h[1-6][^>]*>', '|', index))
     found = []
-    for name, start, end in re.findall(
-            r'\|\s*([^|]{1,60}?) special hours \(([A-Za-z]+ \d+(?:, \d{4})?)(?: [–-] ([A-Za-z]+ \d+, \d{4}))?\)', marked, re.I):
+    banners = set()
+    for section in re.split(r'<h[1-6]\b[^>]*>', index, flags=re.I)[1:]:
+        heading = plain(re.split(r'</h[1-6]\s*>', section, maxsplit=1, flags=re.I)[0])
+        if 'special hours' not in heading.lower():
+            continue
+        text = plain(section)
+        dated = re.match(r'(.{1,60}?) special hours \(([A-Za-z]+ \d+(?:, \d{4})?)(?: [–-] ([A-Za-z]+ \d+, \d{4}))?\)', text, re.I)
+        if not dated:
+            banner = re.fullmatch(r'(.+?) special hours(?: see below\.?)?', text, re.I)
+            if not banner:
+                raise ValueError('unreadable special hours notice')
+            banners.add(banner[1].lower())
+            continue
+        name, start, end = dated.groups()
         end = datetime.strptime(end or start, '%B %d, %Y').date()
         start = datetime.strptime(start if ',' in start else f'{start}, {end.year}', '%B %d, %Y').date()
         if start > end:
             raise ValueError('special hours end before they start')
         name = re.sub(r'\b(Winter|Spring|Summer|Fall|Finals|Week|Weekend|Break|Quarter|Holidays?)\b', lambda m: m[0].lower(), name)
         found.append(dict(name=name, start=str(start), end=str(end)))
-    # The banner on top repeats the heading without its dates.
-    headings = [plain(h) for _, h in re.findall(r'<(h[1-6])\b[^>]*>(.*?)</\1>', index, re.S)]
-    named = {h[:m.start()].strip().lower() for h in headings if (m := re.search('special hours', h, re.I))}
-    if named - {'check', 'upcoming'} - {n['name'].lower() for n in found} or (not found and 'operate special hours during' in marked):
+    current = [n for n in found if n['end'] >= str(today)]
+    if current:
+        banners -= {'check', 'upcoming'}
+    if banners - {n['name'].lower() for n in current} or (not found and 'special hours' in plain(index).lower()):
         raise ValueError('unreadable special hours notice')
     if not found:
         return None
-    current = [n for n in found if n['end'] >= str(today)]
     if len(current) > 1:
         raise ValueError('more than one special hours notice')
     return (current or found)[-1]
@@ -398,7 +408,7 @@ def build(get, today, last):
             item['closed'] = True
         else:
             item['week'], item['exceptions'] = schedule(page, get)
-            if not notice and 'operate special hours during' in page:
+            if not notice and 'special hours' in plain(page).lower():
                 raise ValueError('missing notice dates')
             if notice:
                 item['notice'] = notice
