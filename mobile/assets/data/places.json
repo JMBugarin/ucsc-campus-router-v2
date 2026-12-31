@@ -1358,6 +1358,17 @@
   "source": "osm"
  },
  {
+  "id": "coolidge-drive-and-hagar-court",
+  "name": "Coolidge Drive & Hagar Court",
+  "kind": "landmark",
+  "lat": 36.981369,
+  "lon": -122.051926,
+  "aliases": [
+   "Lower Campus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
   "id": "cowell-college-commons",
   "name": "Cowell College Commons",
   "kind": "landmark",
@@ -1534,6 +1545,18 @@
   "lon": -122.050719,
   "aliases": [],
   "source": "osm"
+ },
+ {
+  "id": "main-entrance",
+  "name": "Main Entrance",
+  "kind": "landmark",
+  "lat": 36.97757,
+  "lon": -122.053558,
+  "aliases": [
+   "Bay and High",
+   "Main Gate"
+  ],
+  "source": "metro-gtfs"
  },
  {
   "id": "merrill-college-common",
@@ -1803,6 +1826,17 @@
   "source": "osm"
  },
  {
+  "id": "university-of-california-santa-cruz-arboretum",
+  "name": "University of California Santa Cruz Arboretum",
+  "kind": "landmark",
+  "lat": 36.98213,
+  "lon": -122.060589,
+  "aliases": [
+   "UCSC Arboretum"
+  ],
+  "source": "osm"
+ },
+ {
   "id": "wellness-center",
   "name": "Wellness Center",
   "kind": "landmark",
@@ -1817,6 +1851,15 @@
   "kind": "landmark",
   "lat": 36.991376,
   "lon": -122.064151,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "westlake",
+  "name": "Westlake",
+  "kind": "landmark",
+  "lat": 36.978382,
+  "lon": -122.042616,
   "aliases": [],
   "source": "osm"
  },

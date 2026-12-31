@@ -264,10 +264,14 @@ class MinHeap {
   }
 }
 
+/** The town extension has no elevation measurements. */
+export const elevationChange = (g: Graph, a: number, b: number) =>
+  a < g.ele.length && b < g.ele.length ? g.ele[b] - g.ele[a] : 0
+
 export function edgeSeconds(g: Graph, from: number, e: number): number {
   const to = g.to[e]
   const run = g.len[e]
-  const rise = g.ele[to] - g.ele[from]
+  const rise = elevationChange(g, from, to)
   return run / walkSpeed(run > 0 ? rise / run : 0, g.kind[e] === 1)
 }
 
@@ -313,7 +317,7 @@ export function describePath(g: Graph, nodes: number[], edges: number[], seconds
     const b = nodes[i + 1]
     const sec = edgeSeconds(g, a, e)
     meters += g.len[e]
-    const d = g.ele[b] - g.ele[a]
+    const d = elevationChange(g, a, b)
     if (d > 0) gain += d
     else loss -= d
     const k = g.kind[e] as EdgeKind
@@ -370,7 +374,7 @@ export function route(g: Graph, from: number, to: number, opt: RouteOptions = {}
     const b = nodes[i + 1]
     const sec = edgeSeconds(g, a, e)
     meters += g.len[e]
-    const d = g.ele[b] - g.ele[a]
+    const d = elevationChange(g, a, b)
     if (d > 0) gain += d
     else loss -= d
     const k = g.kind[e] as EdgeKind
