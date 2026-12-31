@@ -58,10 +58,11 @@ def lower_campus(graph, post=None):
         core = sum(1 for _ in f) - 1
     web = json.loads((graph.parents[1] / "web/public/data/graph.json").read_text())
     points = sorted(set(zip(web["lat"][core:], web["lon"][core:])))
+    elevations = fetch_elevations(points, post)
     with open(graph / "lower_campus.csv", "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["lat", "lon", "elev_m"])
-        for (lat, lon), elev in zip(points, fetch_elevations(points, post)):
+        for (lat, lon), elev in zip(points, elevations):
             w.writerow([f"{lat:.5f}", f"{lon:.5f}", f"{elev:.1f}"])
 
 
