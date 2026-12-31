@@ -3,6 +3,9 @@ import { dartToInt } from '@/lib/dart/num';
 import { dayCodes, clockFromHhmm } from '@/lib/format';
 import { compareStr, dartSort } from '@/lib/dart/sort';
 
+/** The `component` of an event that is not a class. */
+export const eventType = 'Event';
+
 export type MeetingJson = {
   course: string;
   title: string;
@@ -126,9 +129,14 @@ export class Meeting {
     };
   }
 
-  /** `XYZ 10 Lecture`. */
+  /** A meeting or an appointment of the student's own, not a class. */
+  get isEvent(): boolean {
+    return this.component === eventType;
+  }
+
+  /** `XYZ 10 Lecture`, or the name of an event. */
   get label(): string {
-    return [this.course, this.component].filter((s) => s !== '').join(' ');
+    return (this.isEvent ? [this.course] : [this.course, this.component]).filter((s) => s !== '').join(' ');
   }
 
   /** `MoWeFr`, or the date for a one-off event. */

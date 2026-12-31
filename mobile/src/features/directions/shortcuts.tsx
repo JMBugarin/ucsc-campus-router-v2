@@ -6,8 +6,9 @@ import { SideBySide } from '@/components/controls';
 import { usePanel } from '@/components/panel';
 import { Text } from '@/components/text';
 import { useChooseHome } from '@/features/navigation/tabs';
-import { dayPlanOf } from '@/features/today/today-controller';
+import { planDay } from '@/features/today/day-plan';
 import { valueOf } from '@/lib/async-value';
+import { holidaysOf } from '@/lib/campus/terms';
 import { space } from '@/theme/scale';
 
 import { walkTarget, type WalkTarget } from './directions';
@@ -29,14 +30,14 @@ export function Shortcuts() {
     show(fontScale > 1.5 ? 'full' : 'half');
   };
   const home = s.housing().byId(useStore(s.home));
-  const next = valueOf(dayPlanOf(useStore(s.schedule), s.terms, null, useStore(s.now)))?.next?.meeting;
+  const next = planDay({ meetings: valueOf(useStore(s.schedule)) ?? [], now: useStore(s.now), holidays: holidaysOf(s.terms) }).next;
   const homeButton = home
     ? <OutlinedButton icon="home" label="Home" onPress={() => open({ label: home.name, point: home.point })} />
     : <OutlinedButton icon="home" label="Set home" onPress={chooseHome} />;
   if (!next) return homeButton;
-  const room = s.campus().resolve(next.location);
-  const target = room.room !== null && room.roomKnown !== false ? walkTarget(s.campus(), next.location) : null;
-  const label = 'Next: ' + next.course;
+  const room = s.campus().resolve(next.meeting.location);
+  const target = room.room !== null && room.roomKnown !== false ? walkTarget(s.campus(), next.meeting.location) : null;
+  const label = 'Next: ' + next.meeting.course;
   const nextButton = target
     ? <OutlinedButton label={label} onPress={() => open(target)} />
     : <Text>{label} · Room unknown</Text>;

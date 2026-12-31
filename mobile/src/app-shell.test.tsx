@@ -1,7 +1,7 @@
 import { act, screen } from 'expo-router/testing-library';
 import { AppState, Dimensions, StyleSheet, type AppStateStatus, type ViewStyle } from 'react-native';
 
-import { goToTab, openApp, settle, tapLabel } from '@/test/app';
+import { openApp, settle, tapLabel } from '@/test/app';
 import { meeting, mondayNoon } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 
@@ -39,11 +39,10 @@ it('opens Map at the root and refreshes the clock and reminders once per return'
   expect(replan).toHaveBeenCalledTimes(1);
 });
 
-it('starts on Today with classes and on Map without, as the web app', async () => {
+it('starts on the map, with or without classes', async () => {
   await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'first');
-  expect(screen.getByRole('tab', { name: 'Today', selected: true })).toBeOnTheScreen();
-  await goToTab('Map');
   expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();
+  expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Schedule', 'Map', 'Settings']);
   await screen.unmount();
   await openApp(new TestRig({ now: mondayNoon }), 'first');
   expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();
@@ -60,13 +59,13 @@ it('changes a style of the open page with the text size, without which an iPhone
     }
     return found;
   };
-  await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'today');
+  await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'day');
   for (const size of [1, 1.5]) {
     await textSize(size);
     expect(leastWidthsAround('Next day')).toEqual([size, size]);
   }
   await tapLabel('Week');
   await textSize(3);
-  expect(leastWidthsAround('Next week')).toEqual([3, 3]);
+  expect(leastWidthsAround('Fall 2026, XYZ 10')).toEqual([3, 3]);
   await act(() => Dimensions.set({ window, screen: device }));
 });

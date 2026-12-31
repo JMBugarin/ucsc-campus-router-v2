@@ -17,10 +17,10 @@ For the pictures I set the clock to Monday, January 4, 2027, 2:58 PM. ART 20 is 
 
 | Screen | iPhone | Android |
 | --- | --- | --- |
-| Today | [today](ios/today.png) | [today](android/today.png) |
+| A day of the schedule | [today](ios/today.png) | [today](android/today.png) |
 | Week | [week](ios/week.png) | [week](android/week.png) |
-| Map with the day's three pins, behind Today's panel | [map](ios/map.png) | [map](android/map.png) |
-| A class's room, opened from Today | [map-place](ios/map-place.png) | [map-place](android/map-place.png) |
+| Map with the day's three pins, behind the day's panel | [map](ios/map.png) | [map](android/map.png) |
+| A class's room, opened from the day | [map-place](ios/map-place.png) | [map-place](android/map-place.png) |
 | Schedule | [schedule](ios/schedule.png) | [schedule](android/schedule.png) |
 | Add a class | [add-class](ios/add-class.png) | [add-class](android/add-class.png) |
 | Settings | [settings](ios/settings.png) | [settings](android/settings.png) |
@@ -28,7 +28,7 @@ For the pictures I set the clock to Monday, January 4, 2027, 2:58 PM. ART 20 is 
 | Editing a class in that review | [class-editor](ios/class-editor.png) | |
 | Map search with the phone on its side | [landscape-search](ios/landscape-search.png) | |
 
-The pins of the day are behind Today and Week. The Map tab shows the campus without them. Both reviews come from the same picture. Google's ML Kit was unsure of the days of one class that Apple's Vision read well, so Android asks you to look at three classes and the iPhone at two.
+The day view pins the classes of that day. The Map tab pins the rooms of the current quarter until you search. Both reviews come from the same picture. Google's ML Kit was unsure of the days of one class that Apple's Vision read well, so Android asks you to look at three classes and the iPhone at two.
 
 - **Light and dark.** I opened every page in both. On Android I also changed the phone's setting with the app open, in the background and closed, and each page came back in the new colors. After about one change in 200, the marker of the chosen place was an empty ring until you zoomed. That is fixed: it did not happen in the next 640 changes.
 - **Contrast.** I measured the smallest text in screenshots with forest, a pale plaza, many labels and water behind the panel. The lowest was 5.0:1 on both phones.
@@ -56,8 +56,8 @@ On December 26, 2026, before the new look, I also checked these on both phones:
 
 ### Known gaps
 
-- A screen reader can't reach a single pin, because the map draws its pins itself. The map offers each class of the day as an action instead, and each class in Today opens the same page. I have not tried those actions with TalkBack or VoiceOver.
-- On Android, changing the phone's text size, display size or language while Classmap is open starts its screen again. It opens on Today, or on the map if you have no classes, and an import you haven't saved is gone. Saved classes stay.
+- A screen reader can't reach a single pin, because the map draws its pins itself. The map offers each class of the day as an action instead, and each class in the day view opens the same page. I have not tried those actions with TalkBack or VoiceOver.
+- On Android, changing the phone's text size, display size or language while Classmap is open starts its screen again. It opens on the map, and an import you haven't saved is gone. Saved classes stay.
 - Android can close Classmap's screen and keep the app running. If you change the phone from light to dark at that moment, the app opens in the right colors, but it misses the next change while it is open. The change after that works again.
 - On an iPhone, if you change the text size from the largest to normal while Classmap is open, the example text in the Course field sits too low until you open the app again.
 - The iPhone's calendar writes the names of the weekdays in a gray of its own, which has 3.3:1 on the light dialog. The app can't change it.

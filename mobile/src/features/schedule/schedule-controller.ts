@@ -1,4 +1,5 @@
 import { asyncData, asyncError, asyncLoading, valueOf, type AsyncValue } from '@/lib/async-value';
+import type { Dates } from '@/lib/campus/terms';
 import { Store } from '@/lib/store';
 
 import type { ImportResult, LocationInfo, Meeting } from './meeting';
@@ -10,11 +11,15 @@ export class ImportSummary {
     readonly added: number,
     readonly alreadyThere: number,
     readonly notes: readonly string[],
+    /** The added classes as they are saved. */
+    readonly meetings: readonly Meeting[] = [],
   ) {}
 
   get title(): string {
     const already = this.alreadyThere > 0 ? ` (${this.alreadyThere} already there)` : '';
-    return `Added ${this.added} ${this.added === 1 ? 'class' : 'classes'}${already}`;
+    const events = this.meetings.filter((m) => m.isEvent).length;
+    const noun = events === 0 ? (this.added === 1 ? 'class' : 'classes') : events < this.added ? 'entries' : this.added === 1 ? 'event' : 'events';
+    return `Added ${this.added} ${noun}${already}`;
   }
 
   get message(): string {
@@ -125,12 +130,12 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     return this.change(async (classes) => classes[this.placeIn(classes, meeting)] ?? null);
   }
 
-  importText(text: string): Promise<ImportSummary> {
-    return this.merge(() => this.repo.importText(text));
+  importText(text: string, term?: Dates): Promise<ImportSummary> {
+    return this.merge(() => this.repo.importText(text, term));
   }
 
-  importCalendar(text: string): Promise<ImportSummary> {
-    return this.merge(() => this.repo.importCalendar(text));
+  importCalendar(text: string, term?: Dates): Promise<ImportSummary> {
+    return this.merge(() => this.repo.importCalendar(text, term));
   }
 
   /** Adds classes the student has checked one by one, after reading them from a picture. */
@@ -194,8 +199,12 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
     });
   }
 
-  clear(): Promise<void> {
-    return this.change(() => this.replace([]));
+  /** Takes all of [meetings] out. */
+  removeAll(meetings: readonly Meeting[]): Promise<void> {
+    return this.change((classes) => {
+      const gone = new Set(meetings.map((m) => classes[this.placeIn(classes, m)]));
+      return this.replace(classes.filter((m) => !gone.has(m)));
+    });
   }
 
   private merge(read: () => Promise<ImportResult>): Promise<ImportSummary> {
@@ -203,7 +212,7 @@ export class ScheduleController extends Store<AsyncValue<readonly Meeting[]>> {
       const result = await read();
       const fresh = result.meetings.filter((m) => !existing.some((e) => m.sameClassAs(e)));
       await this.replace([...existing, ...fresh]);
-      return new ImportSummary(fresh.length, result.meetings.length - fresh.length, result.notes);
+      return new ImportSummary(fresh.length, result.meetings.length - fresh.length, result.notes, fresh);
     });
   }
 

@@ -6,9 +6,9 @@
 
 There is no account, and your schedule stays on the phone.
 
-| Map | Room | Today | Schedule | Settings |
+| Map | Room | Day | Schedule | Settings |
 |---|---|---|---|---|
-| <img src="docs/screenshots/mobile/ios/map.png" width="170" alt="The campus map with the pins of three classes, over Today's panel at its lowest height"> | <img src="docs/screenshots/mobile/ios/map-place.png" width="170" alt="A room on the map, with its Walk there and Bus buttons"> | <img src="docs/screenshots/mobile/ios/today.png" width="170" alt="Today's classes"> | <img src="docs/screenshots/mobile/ios/schedule.png" width="170" alt="The schedule"> | <img src="docs/screenshots/mobile/ios/settings.png" width="170" alt="Settings"> |
+| <img src="docs/screenshots/mobile/ios/map.png" width="170" alt="The campus map with the pins of the quarter's classes"> | <img src="docs/screenshots/mobile/ios/map-place.png" width="170" alt="A room on the map, with its Walk there and Bus buttons"> | <img src="docs/screenshots/mobile/ios/today.png" width="170" alt="The classes of a day"> | <img src="docs/screenshots/mobile/ios/schedule.png" width="170" alt="The schedule of a quarter"> | <img src="docs/screenshots/mobile/ios/settings.png" width="170" alt="Settings"> |
 
 _Captured on 2026-12-28 in the iOS Simulator (iPhone 18 Pro) with an invented schedule; not a real device._
 
@@ -24,10 +24,10 @@ The phone app and the web app share one design: the same campus map behind every
 
 ## What it does
 
-- **Today**: the classes of the day with their times, rooms and buildings, the break between them, and what is on now and next. The map behind them pins each class. Step to any other day, or open the week.
-- **Map**: search a room or building ("BE 152", "kresge 3201", "thimann 101"; typos and abbreviations are fine), or look through the colleges, libraries, dining halls, bus stops, parking lots and dorms. No schedule needed.
-- **Directions** lets you start at Home, a chosen place or My location. Follow the route on the map or open the destination in Apple Maps or Google Maps.
-- **Schedule**: paste your MyUCSC class schedule, import a calendar (`.ics`) file, read a screenshot or photo of it, or add a class by hand. The phone reads the picture itself, with Apple's Vision framework or Google's ML Kit. You can skip a single day.
+- **Schedule**: a card for each quarter with its classes. Open one to see it by week or by day: the times, rooms and buildings, the break between classes, and what is on now and next. Add classes, or your own events, once or every week.
+- **Map**: pins the rooms of your current quarter. Search a room or building ("BE 152", "kresge 3201", "thimann 101"; typos and abbreviations are fine), or look through the colleges, libraries, dining halls, bus stops, parking lots and dorms. No schedule needed.
+- **Directions**: walking and bus routes on the map, made on the phone. **Next** and **Home** open them in one tap. It lets you start at Home, a chosen place or My location. Follow the route on the map or open the destination in Apple Maps or Google Maps.
+- **Adding classes**: paste your MyUCSC class schedule, import a calendar (`.ics`) file, read a screenshot or photo of it, or add a class by hand. The phone reads the picture itself, with Apple's Vision framework or Google's ML Kit. You can skip a single day.
 - **Class reminders**: an optional notification a few minutes before each class over the next week.
 - **Bus stops**: search a campus stop to see its next buses, live where METRO has a prediction.
 - **Room feedback**: say if a room was easy to find, or leave a tip for the next student. It is sent without your name, schedule or location.
@@ -64,7 +64,7 @@ python3 -m unittest discover -s data-pipeline/tests    # the data tools
 |---|---|
 | `mobile/` | The phone app for iPhone and Android, in Expo (React Native and TypeScript). See [mobile/README.md](mobile/README.md) and the [screen checks](docs/screenshots/mobile/README.md). |
 | `web/` | The web map, in React and TypeScript. See [web/README.md](web/README.md). |
-| `data/` | The campus data the app ships: 32 hand-checked buildings with their doors, 53 more teaching buildings from the campus map (outline centre, no door), the 87 general-assignment classrooms, search aliases, term dates and holidays. Copied into `mobile/assets/data` by `scripts/sync_app_data.sh`; a test fails if they differ. |
+| `data/` | The campus data the app ships: 32 hand-checked buildings with their doors, 54 more teaching buildings from the campus map (outline centre, no door), the 87 general-assignment classrooms, search aliases, term dates and holidays. Copied into `mobile/assets/data` by `scripts/sync_app_data.sh`; a test fails if they differ. |
 | `data-pipeline/`, `graph/` | The tools that built the data from public sources, and the OpenStreetMap walking graph they use to place doors. Run rarely. |
 | `docs/` | [Status](docs/status.md), [developer notes](docs/developer-notes.md), [data sources](docs/data-sources.md), [photo import](docs/photo-import.md). |
 

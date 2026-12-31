@@ -11,7 +11,8 @@
 - `lib/storage/` — the phone's key-value store and the one-time copy from the Flutter app.
 - `lib/dart/`, `lib/time/` — sorting, rounding, dates and time zones that give the same results as the Flutter app.
 - `features/schedule/` — the saved schedule, the paste, calendar and by-hand readers (`import/`), photo import (`ocr/`, `review/`) and the Schedule screen.
-- `features/today/` — `day-plan.ts` works out the day from the schedule and the clock; the Today screen and week view show it.
+- `features/today/` — `day-plan.ts` works out the day from the schedule and the clock; the day view of a schedule shows it.
+- `features/schedule/quarter.ts` groups the one saved list of classes and events by quarter, from their dates. Nothing about quarters is stored.
 - `features/map/`, `features/search/` — the campus map behind all pages, the Map page with its search, and the page of a place.
 - `features/directions/` — room doors, route choice, shortcuts and foreground guidance. The phone loads the shared planner through `web/src/routing/phone.ts`. After refreshing town paths or METRO data, run `npm run data` in `web/` and then `sh scripts/sync_app_data.sh` at the repository root.
 - `features/transit/`, `features/feedback/`, `features/activity/` — next buses, room feedback and the opt-in weekly count.

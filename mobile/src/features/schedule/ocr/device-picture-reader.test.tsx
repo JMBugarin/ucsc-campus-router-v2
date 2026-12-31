@@ -1,7 +1,7 @@
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { screen } from 'expo-router/testing-library';
 
-import { openApp, tapText } from '@/test/app';
+import { addBy, openApp } from '@/test/app';
 import { mondayNoon } from '@/test/helpers';
 import { myUcscPage, sampleCourses } from '@/test/ocr-pages';
 import { TestRig } from '@/test/rig';
@@ -123,7 +123,7 @@ it('takes the native reply through the parser into review and releases the copy'
   choose(uri);
   recognize.mockResolvedValue(myUcscPage(sampleCourses).build().toJson());
   await openApp(rig, 'schedule');
-  await tapText('Read a picture');
+  await addBy('Read a picture');
   expect(screen.getByText('Check your classes')).toBeOnTheScreen();
   expect(screen.getByText('MATH 10 Lecture')).toBeOnTheScreen();
   expect(screen.getByText('Save 4 classes')).toBeOnTheScreen();
