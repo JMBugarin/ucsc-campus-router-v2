@@ -17,6 +17,7 @@ export function loadPlanner(): Planner {
 let plan: Planner | undefined;
 const endpoint = ({ label, point }: WalkTarget) => ({ name: label, lat: point.lat, lon: point.lon });
 export type Mode = keyof Pick<Options, 'walk' | 'bus'>;
+export const modes: readonly Mode[] = ['walk', 'bus'];
 const key = 'directions_mode';
 
 export function initialMode(preferred: Mode, options: Options): Mode {
@@ -35,6 +36,8 @@ type Session = {
   options?: Options;
   busy?: boolean;
   mode: Mode;
+  /** The student's own choice, which stays until the page closes. */
+  picked?: Mode;
   route?: Route;
   live?: boolean;
   following?: boolean;
@@ -56,20 +59,31 @@ export class Directions extends Store<Session | null> {
     this.state = null;
   }
 
+  private saved(): Mode {
+    return modes.find((mode) => mode === this.prefs.getString(key)) ?? 'walk';
+  }
+
   open(to: WalkTarget) {
     this.close();
-    this.state = { to, mode: this.prefs.getString(key) === 'bus' ? 'bus' : 'walk' };
+    this.state = { to, mode: this.saved() };
   }
 
   changeStart() {
     if (!this.state) return;
-    const { to } = this.state;
-    this.open(to);
-    this.state = { ...this.state, choosing: true };
+    clearTimeout(this.timer);
+    const { to, picked } = this.state;
+    this.state = { to, picked, mode: picked ?? this.saved(), choosing: true };
+  }
+
+  /** The way to show for a new plan. [again] is a plan for the rest of a route that the student follows. */
+  private modeFor(options: Options, again: boolean): Mode {
+    const { mode, picked } = this.state!;
+    if (picked && options[picked]) return picked;
+    return again && options[mode] ? mode : initialMode(this.saved(), options);
   }
 
   async choose(mode: Mode) {
-    if (this.state) this.state = { ...this.state, mode, step: 0, route: this.state.options?.[mode] };
+    if (this.state) this.state = { ...this.state, mode, picked: mode, step: 0, route: this.state.options?.[mode] };
     await this.prefs.setString(key, mode);
   }
 
@@ -108,15 +122,15 @@ export class Directions extends Store<Session | null> {
     if (!this.state) return;
     clearTimeout(this.timer);
     const work = (plan ??= loadPlanner())(endpoint(from), endpoint(this.state.to), at);
-    this.state = { to: this.state.to, from, mode: this.state.mode, busy: true, live,
+    this.state = { to: this.state.to, from, mode: this.state.mode, picked: this.state.picked, busy: true, live,
       following: !!reroute, position: reroute, route: reroute ? this.state.route : undefined };
     const run = () => {
       const until = performance.now() + 6;
       while (this.state) {
         const { value: options, done } = work.next();
         if (options && (done || !reroute)) {
-          const mode = done ? initialMode(this.state.mode, options) : this.state.mode;
-          this.state = { ...this.state, options, busy: !done, route: options[mode],
+          const mode = done ? this.modeFor(options, !!reroute) : this.state.mode;
+          this.state = { ...this.state, options, mode, busy: !done, route: options[mode], step: 0,
             following: !!this.state.following && !!options[mode] };
         }
         if (done) return;

@@ -1,10 +1,11 @@
 import { usePathname } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, Platform } from 'react-native';
+import { Keyboard, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { useServices, useStore } from '@/app-services';
 import { OutlinedButton, TextButton } from '@/components/buttons';
-import { GlassSearchField, SideBySide } from '@/components/controls';
+import { GlassSearchField } from '@/components/controls';
+import type { IconName } from '@/components/icon';
 import { PanelPage, usePanel } from '@/components/panel';
 import { Text } from '@/components/text';
 import { tabPaths } from '@/features/navigation/tabs';
@@ -12,11 +13,17 @@ import type { Place } from '@/features/search/place';
 import { useSaveSetting } from '@/features/settings/use-save-setting';
 import { clock12 } from '@/lib/format';
 import { pacificTime } from '@/lib/time/pacific';
+import { space } from '@/theme/scale';
 
 import { walkTarget } from './directions';
 import { useOpenDirections } from './go-buttons';
 import { foregroundWatch, MyLocation } from './location';
-import type { Directions, Start } from './planner';
+import { modes, type Directions, type Mode, type Start } from './planner';
+
+const labels: Record<Mode, { label: string; icon: IconName }> = {
+  walk: { label: 'Walk', icon: 'walk' },
+  bus: { label: 'Bus', icon: 'transit' },
+};
 
 function time(ms: number) {
   const t = pacificTime(ms);
@@ -30,6 +37,7 @@ export function DirectionsPage({ session, results }: {
 }) {
   const s = useServices();
   const { show } = usePanel();
+  const { fontScale } = useWindowDimensions();
   const [query, setQuery] = useState('');
   const home = s.housing().byId(useStore(s.home));
   const save = useSaveSetting();
@@ -63,8 +71,12 @@ export function DirectionsPage({ session, results }: {
           onPress={() => s.directions.follow(!following)} />}
         <TextButton label={'From ' + from.label + ' · Change'} onPress={() => s.directions.changeStart()} />
         {from.rough && <Text>Your location is rough</Text>}
-        <SideBySide primary={<OutlinedButton label={mode === 'walk' ? '✓ Walk' : 'Walk'} onPress={session.options?.walk ? () => save(s.directions.choose('walk')) : null} />}
-          secondary={<OutlinedButton label={mode === 'bus' ? '✓ Bus' : 'Bus'} onPress={session.options?.bus ? () => save(s.directions.choose('bus')) : null} />} />
+        <View key={fontScale} style={styles.modes}>
+          {modes.map((way) => (
+            <OutlinedButton key={way} style={styles.mode} label={labels[way].label} selected={mode === way} icon={mode === way ? 'check' : labels[way].icon}
+              onPress={busy || session.options?.[way] ? () => save(s.directions.choose(way)) : null} />
+          ))}
+        </View>
         {!busy && !session.options?.bus && <Text color="labelSecondary">{session.options?.busSavesNothing ? 'No bus saves walking here' : 'No buses running'}{session.options?.nextBus
           ? ' · Next ' + new Date(session.options.nextBus).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric', minute: '2-digit' })
           : ''}</Text>}
@@ -84,3 +96,8 @@ export function DirectionsPage({ session, results }: {
     </PanelPage>
   );
 }
+
+const styles = StyleSheet.create({
+  modes: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs },
+  mode: { flexGrow: 1 },
+});
