@@ -64,7 +64,9 @@ describe('a bus stop on the map', () => {
     expect(screen.getByText('Transit stop · Santa Cruz METRO')).toBeOnTheScreen();
 
     expect(screen.queryByLabelText('Bus there')).toBeNull();
-    await tapText('Walk there');
+    await tapText('Directions');
+    expect(rig.urls.opened).toHaveLength(0);
+    await tapText('Open in Apple Maps');
     expect(rig.urls.opened).toHaveLength(1);
     expect(new URL(rig.urls.opened[0]!).searchParams.get('daddr')).toBe('36.999247,-122.064445');
   });
@@ -94,7 +96,7 @@ describe('a bus stop on the map', () => {
     await tapLabel('Clear search');
     await tapLabel('Transit');
     await tapText('Kresge College stop');
-    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    expect(screen.getByText('Directions')).toBeOnTheScreen();
     expect(screen.queryByText('Next buses')).toBeNull();
     expect(screen.queryByText('Did this get you there?')).toBeNull();
   });

@@ -2,6 +2,7 @@
 
 Usage (from data-pipeline/):
     python fetch_elevation.py [--graph ../graph/ucsc]
+    python fetch_elevation.py --lower-campus   # writes lower_campus.csv for the paths that town.json adds
 
 Elevations come from the public OpenTopoData API (dataset ned10m, the USGS National
 Elevation Dataset at about 10 m resolution; USGS data is in the public domain). Run it after
@@ -51,10 +52,27 @@ def _post(url, form):
         return json.loads(r.read())
 
 
+def lower_campus(graph, post=None):
+    """The heights of the nodes that web/scripts/lower-campus.mjs adds after those of nodes.csv."""
+    with open(graph / "nodes.csv", newline="") as f:
+        core = sum(1 for _ in f) - 1
+    web = json.loads((graph.parents[1] / "web/public/data/graph.json").read_text())
+    points = sorted(set(zip(web["lat"][core:], web["lon"][core:])))
+    elevations = fetch_elevations(points, post)
+    with open(graph / "lower_campus.csv", "w", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["lat", "lon", "elev_m"])
+        for (lat, lon), elev in zip(points, elevations):
+            w.writerow([f"{lat:.5f}", f"{lon:.5f}", f"{elev:.1f}"])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--graph", type=Path, default=Path("../graph/ucsc"))
+    ap.add_argument("--lower-campus", action="store_true")
     args = ap.parse_args()
+    if args.lower_campus:
+        return lower_campus(args.graph)
 
     nodes_path = args.graph / "nodes.csv"
     with open(nodes_path, newline="") as f:

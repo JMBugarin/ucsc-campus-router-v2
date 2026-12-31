@@ -62,8 +62,12 @@ Use the synthetic checklist schedule below. Don't collect real schedules.
 | Malformed paste is rejected with a message | |
 | Airplane mode, cold restart → schedule and rooms still work | |
 | Persisted schedule after force quit | |
-| Walk there opens Apple Maps to the right door | |
-| Bus opens Apple Maps transit directions to the same door | |
+| Directions shows a dotted walk and a solid bus ride to the right door | |
+| Decline My location and plan from Home or a chosen start | |
+| Next or Home starts from the phone's position without a second question | |
+| Follow from My location, drag the map, tap Follow my location, leave the line, background the app and arrive | |
+| Follow a bus trip to the stop, on the bus and to the door | |
+| Open in Apple Maps passes the right door and travel mode | |
 | A bus stop shows its next buses | |
 | Notification permission + one reminder delivered | |
 | Interrupt (call/app switch) and resume | |

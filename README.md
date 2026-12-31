@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/JMBugarin/ucsc-campus-router-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/JMBugarin/ucsc-campus-router-v2/actions/workflows/ci.yml)
 
-**Your UC Santa Cruz class schedule on an interactive campus map.** Open it to see what you have today, at what time, and exactly where each room is, including rooms Apple and Google Maps don't know (Baskin Engineering, Thimann Labs and more). **Walk there** hands the destination to your own maps app, which does the directions.
+**Your UC Santa Cruz class schedule on an interactive campus map.** Open it to see what you have today, at what time, and exactly where each room is, including rooms Apple and Google Maps don't know (Baskin Engineering, Thimann Labs and more). **Directions** on the Map tab plans a walk or a METRO trip on your phone.
 
 There is no account, and your schedule stays on the phone.
 
@@ -26,7 +26,7 @@ The phone app and the web app share one design: the same campus map behind every
 
 - **Schedule**: a card for each quarter with its classes. Open one to see it by week or by day: the times, rooms and buildings, the break between classes, and what is on now and next. Add classes, or your own events, once or every week.
 - **Map**: pins the rooms of your current quarter. Search a room or building ("BE 152", "kresge 3201", "thimann 101"; typos and abbreviations are fine), or look through the colleges, libraries, dining halls, bus stops, parking lots and dorms. No schedule needed.
-- **Walk there**: opens walking directions to the room's door in Apple Maps (Google Maps on Android). **Bus** beside it opens transit directions to the same door instead, for when you'd rather ride. The app gives the maps app only the destination; your maps app finds where you are.
+- **Directions**: walking and bus routes on the map, made on the phone. **Next** and **Home** open them in one tap. It lets you start at Home, a chosen place or My location. Follow the route on the map or open the destination in Apple Maps or Google Maps.
 - **Adding classes**: paste your MyUCSC class schedule, import a calendar (`.ics`) file, read a screenshot or photo of it, or add a class by hand. The phone reads the picture itself, with Apple's Vision framework or Google's ML Kit. You can skip a single day.
 - **Class reminders**: an optional notification a few minutes before each class over the next week.
 - **Bus stops**: search a campus stop to see its next buses, live where METRO has a prediction.

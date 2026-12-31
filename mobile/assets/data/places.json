@@ -1445,6 +1445,17 @@
   "source": "osm"
  },
  {
+  "id": "coolidge-drive-and-hagar-court",
+  "name": "Coolidge Drive & Hagar Court",
+  "kind": "landmark",
+  "lat": 36.981369,
+  "lon": -122.051926,
+  "aliases": [
+   "Lower Campus"
+  ],
+  "source": "metro-gtfs"
+ },
+ {
   "id": "cowell-college-commons",
   "name": "Cowell College Commons",
   "kind": "landmark",
@@ -1652,6 +1663,18 @@
   "lon": -122.050719,
   "aliases": [],
   "source": "osm"
+ },
+ {
+  "id": "main-entrance",
+  "name": "Main Entrance",
+  "kind": "landmark",
+  "lat": 36.97757,
+  "lon": -122.053558,
+  "aliases": [
+   "Bay and High",
+   "Main Gate"
+  ],
+  "source": "metro-gtfs"
  },
  {
   "id": "merrill-college-common",
@@ -1943,6 +1966,17 @@
   "source": "osm"
  },
  {
+  "id": "university-of-california-santa-cruz-arboretum",
+  "name": "University of California Santa Cruz Arboretum",
+  "kind": "landmark",
+  "lat": 36.98213,
+  "lon": -122.060589,
+  "aliases": [
+   "UCSC Arboretum"
+  ],
+  "source": "osm"
+ },
+ {
   "id": "wagstaff-fireside-lounge",
   "name": "Wagstaff Fireside Lounge",
   "kind": "landmark",
@@ -1968,6 +2002,15 @@
   "kind": "landmark",
   "lat": 36.991376,
   "lon": -122.064151,
+  "aliases": [],
+  "source": "osm"
+ },
+ {
+  "id": "westlake",
+  "name": "Westlake",
+  "kind": "landmark",
+  "lat": 36.978382,
+  "lon": -122.042616,
   "aliases": [],
   "source": "osm"
  },
@@ -2200,640 +2243,1208 @@
   "source": "osm"
  },
  {
-  "id": "core-west-w1169131635",
-  "name": "Core West",
+  "id": "lot-101",
+  "name": "Lot 101 Hahn Student Services",
+  "short": "Lot 101",
   "kind": "parking",
-  "lat": 36.999115,
-  "lon": -122.063643,
-  "aliases": [],
-  "source": "osm"
- },
- {
-  "id": "east-remote-overflow-parking-lot-r10372889",
-  "name": "East Remote Overflow Parking Lot",
-  "kind": "parking",
-  "lat": 36.991864,
-  "lon": -122.053009,
-  "aliases": [],
-  "source": "osm"
- },
- {
-  "id": "east-remote-parking-lot-r10268417",
-  "name": "East Remote Parking Lot",
-  "kind": "parking",
-  "lat": 36.991076,
-  "lon": -122.052877,
-  "aliases": [],
-  "source": "osm"
- },
- {
-  "id": "hahn-student-services-parking-r12540499",
-  "name": "Hahn Student Services Parking",
-  "kind": "parking",
-  "lat": 36.995036,
-  "lon": -122.057067,
-  "aliases": [],
-  "source": "osm"
- },
- {
-  "id": "lot-102-r10372888",
-  "name": "Lot 102",
-  "kind": "parking",
-  "lat": 36.997459,
-  "lon": -122.055636,
+  "lat": 36.994948,
+  "lon": -122.057149,
   "aliases": [
+   "Lot 101",
+   "Parking 101",
+   "101"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-102",
+  "name": "Lot 102 Quarry Plaza",
+  "short": "Lot 102",
+  "kind": "parking",
+  "lat": 36.997453,
+  "lon": -122.055638,
+  "aliases": [
+   "Lot 102",
    "Parking 102",
    "102"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-106-w188685981",
-  "name": "Lot 106",
+  "id": "lot-103a",
+  "name": "Lot 103A East Field House",
+  "short": "Lot 103A",
   "kind": "parking",
-  "lat": 36.998319,
-  "lon": -122.053879,
+  "lat": 36.994993,
+  "lon": -122.055262,
   "aliases": [
+   "Lot 103A",
+   "Parking 103A",
+   "103A"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-103b",
+  "name": "Lot 103B OPERS",
+  "short": "Lot 103B",
+  "kind": "parking",
+  "lat": 36.995028,
+  "lon": -122.053645,
+  "aliases": [
+   "Lot 103B",
+   "Parking 103B",
+   "103B"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-104",
+  "name": "Lot 104 East Remote",
+  "short": "Lot 104",
+  "kind": "parking",
+  "lat": 36.990976,
+  "lon": -122.052822,
+  "aliases": [
+   "Lot 104",
+   "Parking 104",
+   "104"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-105",
+  "name": "Lot 105 University Police",
+  "short": "Lot 105",
+  "kind": "parking",
+  "lat": 36.97924,
+  "lon": -122.051912,
+  "aliases": [
+   "Lot 105",
+   "Parking 105",
+   "105"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-106",
+  "name": "Lot 106 Cowell College",
+  "short": "Lot 106",
+  "kind": "parking",
+  "lat": 36.998309,
+  "lon": -122.053865,
+  "aliases": [
+   "Lot 106",
    "Parking 106",
    "106"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-107-w188686286",
-  "name": "Lot 107",
+  "id": "lot-107",
+  "name": "Lot 107 Cowell/Stevenson",
+  "short": "Lot 107",
   "kind": "parking",
-  "lat": 36.997813,
-  "lon": -122.053337,
+  "lat": 36.997894,
+  "lon": -122.053204,
   "aliases": [
+   "Lot 107",
    "Parking 107",
    "107"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-108-w190282893",
-  "name": "Lot 108",
+  "id": "lot-108",
+  "name": "Lot 108 Stevenson Service Road",
+  "short": "Lot 108",
   "kind": "parking",
-  "lat": 36.997716,
-  "lon": -122.052486,
+  "lat": 36.997704,
+  "lon": -122.052648,
   "aliases": [
+   "Lot 108",
    "Parking 108",
    "108"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-109-w40815653",
-  "name": "Lot 109",
+  "id": "lot-109",
+  "name": "Lot 109 Stevenson College",
+  "short": "Lot 109",
   "kind": "parking",
-  "lat": 36.998292,
-  "lon": -122.052806,
+  "lat": 36.998304,
+  "lon": -122.052755,
   "aliases": [
+   "Lot 109",
    "Parking 109",
    "109"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-110-w40815652",
-  "name": "Lot 110",
+  "id": "lot-110",
+  "name": "Lot 110 Stevenson College",
+  "short": "Lot 110",
   "kind": "parking",
-  "lat": 36.998325,
-  "lon": -122.051375,
+  "lat": 36.998287,
+  "lon": -122.051641,
   "aliases": [
+   "Lot 110",
    "Parking 110",
    "110"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-111-w66444009",
-  "name": "Lot 111",
+  "id": "lot-111a",
+  "name": "Lot 111A Crown College Pit",
+  "short": "Lot 111A",
   "kind": "parking",
-  "lat": 37.000957,
-  "lon": -122.055298,
+  "lat": 37.001162,
+  "lon": -122.054361,
   "aliases": [
-   "Parking 111",
-   "111"
+   "Lot 111A",
+   "Parking 111A",
+   "111A"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-113-w188688748",
-  "name": "Lot 113",
+  "id": "lot-111b",
+  "name": "Lot 111B Crown College Circle",
+  "short": "Lot 111B",
   "kind": "parking",
-  "lat": 36.998187,
-  "lon": -122.062581,
+  "lat": 37.000638,
+  "lon": -122.054971,
   "aliases": [
+   "Lot 111B",
+   "Parking 111B",
+   "111B"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-112",
+  "name": "Lot 112 Core West Structure",
+  "short": "Lot 112",
+  "kind": "parking",
+  "lat": 36.999115,
+  "lon": -122.063633,
+  "aliases": [
+   "Lot 112",
+   "Parking 112",
+   "112"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-113",
+  "name": "Lot 113 Thimann Lab",
+  "short": "Lot 113",
+  "kind": "parking",
+  "lat": 36.998416,
+  "lon": -122.062479,
+  "aliases": [
+   "Lot 113",
    "Parking 113",
    "113"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-114-w188689547",
-  "name": "Lot 114",
+  "id": "lot-114",
+  "name": "Lot 114 Social Sciences",
+  "short": "Lot 114",
   "kind": "parking",
-  "lat": 37.000135,
-  "lon": -122.059123,
+  "lat": 37.000137,
+  "lon": -122.059071,
   "aliases": [
+   "Lot 114",
    "Parking 114",
    "114"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-119-r9248990",
-  "name": "Lot 119",
+  "id": "lot-115",
+  "name": "Lot 115 Carriage House",
+  "short": "Lot 115",
   "kind": "parking",
-  "lat": 36.999703,
-  "lon": -122.051519,
-  "aliases": [],
-  "source": "osm"
- },
- {
-  "id": "lot-120-w191037623",
-  "name": "Lot 120",
-  "kind": "parking",
-  "lat": 36.996425,
-  "lon": -122.059262,
+  "lat": 36.980333,
+  "lon": -122.051849,
   "aliases": [
-   "Parking 120",
-   "120"
+   "Lot 115",
+   "Parking 115",
+   "115"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-121-w190667765",
-  "name": "Lot 121",
+  "id": "lot-116",
+  "name": "Lot 116 Campus Facilities",
+  "short": "Lot 116",
   "kind": "parking",
-  "lat": 36.998542,
-  "lon": -122.059434,
+  "lat": 36.980949,
+  "lon": -122.051908,
   "aliases": [
+   "Lot 116",
+   "Parking 116",
+   "116"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-117a",
+  "name": "Lot 117A Admissions",
+  "short": "Lot 117A",
+  "kind": "parking",
+  "lat": 36.979418,
+  "lon": -122.054432,
+  "aliases": [
+   "Lot 117A",
+   "Parking 117A",
+   "117A"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-117b",
+  "name": "Lot 117B Cook House",
+  "short": "Lot 117B",
+  "kind": "parking",
+  "lat": 36.978621,
+  "lon": -122.054329,
+  "aliases": [
+   "Lot 117B",
+   "Parking 117B",
+   "117B"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-118",
+  "name": "Lot 118 Granary",
+  "short": "Lot 118",
+  "kind": "parking",
+  "lat": 36.977444,
+  "lon": -122.05253,
+  "aliases": [
+   "Lot 118",
+   "Parking 118",
+   "118"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-119",
+  "name": "Lot 119 Merrill College",
+  "short": "Lot 119",
+  "kind": "parking",
+  "lat": 36.9997,
+  "lon": -122.05161,
+  "aliases": [
+   "Lot 119",
+   "Parking 119",
+   "119"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-120a",
+  "name": "Lot 120A Lower McHenry Library",
+  "short": "Lot 120A",
+  "kind": "parking",
+  "lat": 36.995265,
+  "lon": -122.060247,
+  "aliases": [
+   "Lot 120A",
+   "Parking 120A",
+   "120A"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-120b",
+  "name": "Lot 120B Upper McHenry Library",
+  "short": "Lot 120B",
+  "kind": "parking",
+  "lat": 36.99616,
+  "lon": -122.059861,
+  "aliases": [
+   "Lot 120B",
+   "Parking 120B",
+   "120B"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-121",
+  "name": "Lot 121 Biomed/Science Library",
+  "short": "Lot 121",
+  "kind": "parking",
+  "lat": 36.999604,
+  "lon": -122.060765,
+  "aliases": [
+   "Lot 121",
    "Parking 121",
    "121"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-123-w190668708",
-  "name": "Lot 123",
+  "id": "lot-122",
+  "name": "Lot 122 Barn Theater",
+  "short": "Lot 122",
   "kind": "parking",
-  "lat": 37.001372,
-  "lon": -122.061293,
+  "lat": 36.977971,
+  "lon": -122.054181,
   "aliases": [
+   "Lot 122",
+   "Parking 122",
+   "122"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-123",
+  "name": "Lot 123 Heat Plant",
+  "short": "Lot 123",
+  "kind": "parking",
+  "lat": 37.001417,
+  "lon": -122.061104,
+  "aliases": [
+   "Lot 123",
    "Parking 123",
    "123"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-124-w189256607",
-  "name": "Lot 124",
+  "id": "lot-124",
+  "name": "Lot 124 Porter College",
+  "short": "Lot 124",
   "kind": "parking",
-  "lat": 36.99437,
-  "lon": -122.064252,
+  "lat": 36.994348,
+  "lon": -122.064179,
   "aliases": [
+   "Lot 124",
    "Parking 124",
    "124"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-125-w189128615",
-  "name": "Lot 125",
+  "id": "lot-125",
+  "name": "Lot 125 Porter College",
+  "short": "Lot 125",
   "kind": "parking",
-  "lat": 36.993869,
-  "lon": -122.064764,
+  "lat": 36.993752,
+  "lon": -122.064563,
   "aliases": [
+   "Lot 125",
    "Parking 125",
    "125"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-128-w189460420",
-  "name": "Lot 128",
+  "id": "lot-126",
+  "name": "Lot 126 Arts",
+  "short": "Lot 126",
   "kind": "parking",
-  "lat": 36.999422,
-  "lon": -122.058345,
+  "lat": 36.993495,
+  "lon": -122.0615,
   "aliases": [
+   "Lot 126",
+   "Parking 126",
+   "126"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-127",
+  "name": "Lot 127 West Remote",
+  "short": "Lot 127",
+  "kind": "parking",
+  "lat": 36.988513,
+  "lon": -122.065826,
+  "aliases": [
+   "Lot 127",
+   "Parking 127",
+   "127"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-128",
+  "name": "Lot 128 Health Center",
+  "short": "Lot 128",
+  "kind": "parking",
+  "lat": 36.999419,
+  "lon": -122.057922,
+  "aliases": [
+   "Lot 128",
    "Parking 128",
    "128"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-129-w46271627",
-  "name": "Lot 129",
+  "id": "lot-129",
+  "name": "Lot 129 Family Student Housing",
+  "short": "Lot 129",
   "kind": "parking",
-  "lat": 36.991047,
-  "lon": -122.067079,
+  "lat": 36.99102,
+  "lon": -122.067049,
   "aliases": [
+   "Lot 129",
    "Parking 129",
    "129"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-130-w46271629",
-  "name": "Lot 130",
+  "id": "lot-130",
+  "name": "Lot 130 Family Student Housing",
+  "short": "Lot 130",
   "kind": "parking",
-  "lat": 36.990805,
-  "lon": -122.067692,
+  "lat": 36.990766,
+  "lon": -122.067558,
   "aliases": [
+   "Lot 130",
    "Parking 130",
    "130"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-131-w46271669",
-  "name": "Lot 131",
+  "id": "lot-131",
+  "name": "Lot 131 Family Student Housing",
+  "short": "Lot 131",
   "kind": "parking",
-  "lat": 36.991209,
-  "lon": -122.067706,
+  "lat": 36.991183,
+  "lon": -122.067666,
   "aliases": [
+   "Lot 131",
    "Parking 131",
    "131"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-132-w46271652",
-  "name": "Lot 132",
+  "id": "lot-132",
+  "name": "Lot 132 Family Student Housing",
+  "short": "Lot 132",
   "kind": "parking",
-  "lat": 36.990822,
-  "lon": -122.068358,
+  "lat": 36.990801,
+  "lon": -122.068322,
   "aliases": [
+   "Lot 132",
    "Parking 132",
    "132"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-133-w46271625",
-  "name": "Lot 133",
+  "id": "lot-133",
+  "name": "Lot 133 Family Student Housing",
+  "short": "Lot 133",
   "kind": "parking",
-  "lat": 36.991206,
-  "lon": -122.068426,
+  "lat": 36.991288,
+  "lon": -122.068442,
   "aliases": [
+   "Lot 133",
    "Parking 133",
    "133"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-134-w46271639",
-  "name": "Lot 134",
+  "id": "lot-134",
+  "name": "Lot 134 Family Student Housing",
+  "short": "Lot 134",
   "kind": "parking",
-  "lat": 36.990475,
-  "lon": -122.068802,
+  "lat": 36.990612,
+  "lon": -122.068733,
   "aliases": [
+   "Lot 134",
    "Parking 134",
    "134"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-135-w46271667",
-  "name": "Lot 135",
+  "id": "lot-135",
+  "name": "Lot 135 Family Student Housing",
+  "short": "Lot 135",
   "kind": "parking",
-  "lat": 36.991913,
-  "lon": -122.067668,
+  "lat": 36.991909,
+  "lon": -122.067665,
   "aliases": [
+   "Lot 135",
    "Parking 135",
    "135"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-136-w46271694",
-  "name": "Lot 136",
+  "id": "lot-136",
+  "name": "Lot 136 Family Student Housing",
+  "short": "Lot 136",
   "kind": "parking",
-  "lat": 36.992628,
-  "lon": -122.067538,
+  "lat": 36.992611,
+  "lon": -122.067521,
   "aliases": [
+   "Lot 136",
    "Parking 136",
    "136"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-138-w190300844",
-  "name": "Lot 138",
+  "id": "lot-137",
+  "name": "Lot 137 Central Garage",
+  "short": "Lot 137",
   "kind": "parking",
-  "lat": 36.999863,
-  "lon": -122.063956,
+  "lat": 36.979846,
+  "lon": -122.053581,
   "aliases": [
+   "Lot 137",
+   "Parking 137",
+   "137"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-138",
+  "name": "Lot 138 Baskin Engineering",
+  "short": "Lot 138",
+  "kind": "parking",
+  "lat": 36.999924,
+  "lon": -122.063975,
+  "aliases": [
+   "Lot 138",
    "Parking 138",
    "138"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-139-w189765352",
-  "name": "Lot 139",
+  "id": "lot-139a",
+  "name": "Lot 139A Engineering 2",
+  "short": "Lot 139A",
   "kind": "parking",
-  "lat": 37.001432,
-  "lon": -122.062458,
+  "lat": 37.001459,
+  "lon": -122.062501,
   "aliases": [
-   "Parking 139",
-   "139"
+   "Lot 139A",
+   "Parking 139A",
+   "139A"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-140-w190670774",
-  "name": "Lot 140",
+  "id": "lot-139b",
+  "name": "Lot 139B Communications",
+  "short": "Lot 139B",
   "kind": "parking",
-  "lat": 36.994763,
-  "lon": -122.061565,
+  "lat": 37.000645,
+  "lon": -122.061971,
   "aliases": [
+   "Lot 139B",
+   "Parking 139B",
+   "139B"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-140",
+  "name": "Lot 140 Foundry",
+  "short": "Lot 140",
+  "kind": "parking",
+  "lat": 36.995301,
+  "lon": -122.061331,
+  "aliases": [
+   "Lot 140",
    "Parking 140",
    "140"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-143-w189267855",
-  "name": "Lot 143",
+  "id": "lot-141",
+  "name": "Lot 141 Kerr Hall",
+  "short": "Lot 141",
   "kind": "parking",
-  "lat": 36.997024,
-  "lon": -122.06707,
+  "lat": 36.996426,
+  "lon": -122.061714,
   "aliases": [
+   "Lot 141",
+   "Parking 141",
+   "141"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-142",
+  "name": "Lot 142 Kresge College",
+  "short": "Lot 142",
+  "kind": "parking",
+  "lat": 36.998694,
+  "lon": -122.066496,
+  "aliases": [
+   "Lot 142",
+   "Parking 142",
+   "142"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-143",
+  "name": "Lot 143 Kresge College",
+  "short": "Lot 143",
+  "kind": "parking",
+  "lat": 36.997047,
+  "lon": -122.066946,
+  "aliases": [
+   "Lot 143",
    "Parking 143",
    "143"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-144-w191005261",
-  "name": "Lot 144",
+  "id": "lot-144",
+  "name": "Lot 144 Oakes College",
+  "short": "Lot 144",
   "kind": "parking",
-  "lat": 36.990404,
-  "lon": -122.063384,
+  "lat": 36.990399,
+  "lon": -122.06338,
   "aliases": [
+   "Lot 144",
    "Parking 144",
    "144"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-145-w189267856",
-  "name": "Lot 145",
+  "id": "lot-145",
+  "name": "Lot 145 Kresge College",
+  "short": "Lot 145",
   "kind": "parking",
-  "lat": 36.997313,
-  "lon": -122.067239,
+  "lat": 36.9973,
+  "lon": -122.067256,
   "aliases": [
+   "Lot 145",
    "Parking 145",
    "145"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-146-w189772841",
-  "name": "Lot 146",
+  "id": "lot-146",
+  "name": "Lot 146 Rachel Carson College",
+  "short": "Lot 146",
   "kind": "parking",
-  "lat": 36.992412,
-  "lon": -122.064525,
+  "lat": 36.992538,
+  "lon": -122.064315,
   "aliases": [
+   "Lot 146",
    "Parking 146",
    "146"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-152-w185890509",
-  "name": "Lot 152",
+  "id": "lot-147",
+  "name": "Lot 147 Kresge College",
+  "short": "Lot 147",
   "kind": "parking",
-  "lat": 37.00212,
-  "lon": -122.053607,
+  "lat": 36.996809,
+  "lon": -122.065191,
   "aliases": [
+   "Lot 147",
+   "Parking 147",
+   "147"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-149",
+  "name": "Lot 149 Heller Extension",
+  "short": "Lot 149",
+  "kind": "parking",
+  "lat": 37.000845,
+  "lon": -122.064445,
+  "aliases": [
+   "Lot 149",
+   "Parking 149",
+   "149"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-150a",
+  "name": "Lot 150A North Perimeter",
+  "short": "Lot 150A",
+  "kind": "parking",
+  "lat": 37.002105,
+  "lon": -122.065607,
+  "aliases": [
+   "Lot 150A",
+   "Parking 150A",
+   "150A"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-150b",
+  "name": "Lot 150B North Perimeter",
+  "short": "Lot 150B",
+  "kind": "parking",
+  "lat": 37.002904,
+  "lon": -122.065957,
+  "aliases": [
+   "Lot 150B",
+   "Parking 150B",
+   "150B"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-151",
+  "name": "Lot 151 Cardiff House",
+  "short": "Lot 151",
+  "kind": "parking",
+  "lat": 36.979569,
+  "lon": -122.051709,
+  "aliases": [
+   "Lot 151",
+   "Parking 151",
+   "151"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-152",
+  "name": "Lot 152 Crown/Merrill Apartments",
+  "short": "Lot 152",
+  "kind": "parking",
+  "lat": 37.002112,
+  "lon": -122.053558,
+  "aliases": [
+   "Lot 152",
    "Parking 152",
    "152"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-153-w185890511",
-  "name": "Lot 153",
+  "id": "lot-153",
+  "name": "Lot 153 Crown/Merrill Apartments",
+  "short": "Lot 153",
   "kind": "parking",
-  "lat": 37.002104,
-  "lon": -122.054307,
+  "lat": 37.002097,
+  "lon": -122.054267,
   "aliases": [
+   "Lot 153",
    "Parking 153",
    "153"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-154-w185890506",
-  "name": "Lot 154",
+  "id": "lot-154",
+  "name": "Lot 154 Crown/Merrill Apartments",
+  "short": "Lot 154",
   "kind": "parking",
-  "lat": 37.002135,
-  "lon": -122.054822,
+  "lat": 37.002134,
+  "lon": -122.054809,
   "aliases": [
+   "Lot 154",
    "Parking 154",
    "154"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-155-w190098064",
-  "name": "Lot 155",
+  "id": "lot-155",
+  "name": "Lot 155 Crown/Merrill Apartments",
+  "short": "Lot 155",
   "kind": "parking",
-  "lat": 37.00226,
-  "lon": -122.05404,
+  "lat": 37.002255,
+  "lon": -122.054012,
   "aliases": [
+   "Lot 155",
    "Parking 155",
    "155"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-156-w129132314",
-  "name": "Lot 156",
+  "id": "lot-156",
+  "name": "Lot 156 Fire House",
+  "short": "Lot 156",
   "kind": "parking",
-  "lat": 37.002169,
-  "lon": -122.055484,
+  "lat": 37.002149,
+  "lon": -122.055516,
   "aliases": [
+   "Lot 156",
    "Parking 156",
    "156"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-157-w191007840",
-  "name": "Lot 157",
+  "id": "lot-157",
+  "name": "Lot 157 Graduate Student Housing",
+  "short": "Lot 157",
   "kind": "parking",
-  "lat": 36.999983,
-  "lon": -122.064597,
+  "lat": 36.999974,
+  "lon": -122.064686,
   "aliases": [
+   "Lot 157",
    "Parking 157",
    "157"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-158-w191008010",
-  "name": "Lot 158",
+  "id": "lot-158",
+  "name": "Lot 158 Redwood Grove Apartments",
+  "short": "Lot 158",
   "kind": "parking",
-  "lat": 36.998261,
-  "lon": -122.064471,
+  "lat": 36.998253,
+  "lon": -122.064467,
   "aliases": [
+   "Lot 158",
    "Parking 158",
    "158"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-159-w191008505",
-  "name": "Lot 159",
+  "id": "lot-159",
+  "name": "Lot 159 Redwood Grove Apartments",
+  "short": "Lot 159",
   "kind": "parking",
-  "lat": 36.997217,
-  "lon": -122.063866,
+  "lat": 36.997203,
+  "lon": -122.063908,
   "aliases": [
+   "Lot 159",
    "Parking 159",
    "159"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-160-w46208387",
-  "name": "Lot 160",
+  "id": "lot-160",
+  "name": "Lot 160 Oakes College",
+  "short": "Lot 160",
   "kind": "parking",
-  "lat": 36.990182,
-  "lon": -122.064874,
+  "lat": 36.990177,
+  "lon": -122.064819,
   "aliases": [
+   "Lot 160",
    "Parking 160",
    "160"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-161-w189773709",
-  "name": "Lot 161",
+  "id": "lot-161",
+  "name": "Lot 161 Oakes College",
+  "short": "Lot 161",
   "kind": "parking",
-  "lat": 36.989972,
-  "lon": -122.065016,
+  "lat": 36.989959,
+  "lon": -122.064976,
   "aliases": [
+   "Lot 161",
    "Parking 161",
    "161"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-162-w189773852",
-  "name": "Lot 162",
+  "id": "lot-162",
+  "name": "Lot 162 Oakes College",
+  "short": "Lot 162",
   "kind": "parking",
-  "lat": 36.990196,
-  "lon": -122.065743,
+  "lat": 36.990172,
+  "lon": -122.065703,
   "aliases": [
+   "Lot 162",
    "Parking 162",
    "162"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-163-w193221017",
-  "name": "Lot 163",
+  "id": "lot-163",
+  "name": "Lot 163 Cowell Provost",
+  "short": "Lot 163",
   "kind": "parking",
-  "lat": 36.996104,
-  "lon": -122.05473,
+  "lat": 36.996108,
+  "lon": -122.054765,
   "aliases": [
+   "Lot 163",
    "Parking 163",
    "163"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-164-w191011367",
-  "name": "Lot 164",
+  "id": "lot-164",
+  "name": "Lot 164 John R. Lewis College",
+  "short": "Lot 164",
   "kind": "parking",
-  "lat": 37.000757,
-  "lon": -122.059278,
+  "lat": 37.000747,
+  "lon": -122.059239,
   "aliases": [
+   "Lot 164",
    "Parking 164",
    "164"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-165-w191011372",
-  "name": "Lot 165",
+  "id": "lot-165",
+  "name": "Lot 165 John R. Lewis College",
+  "short": "Lot 165",
   "kind": "parking",
-  "lat": 37.001775,
-  "lon": -122.059335,
+  "lat": 37.001722,
+  "lon": -122.059538,
   "aliases": [
+   "Lot 165",
    "Parking 165",
    "165"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-166-w40876692",
-  "name": "Lot 166",
+  "id": "lot-166",
+  "name": "Lot 166 College Nine",
+  "short": "Lot 166",
   "kind": "parking",
-  "lat": 37.001481,
-  "lon": -122.057976,
+  "lat": 37.001756,
+  "lon": -122.057655,
   "aliases": [
+   "Lot 166",
    "Parking 166",
    "166"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-168-w189774372",
-  "name": "Lot 168",
+  "id": "lot-167",
+  "name": "Lot 167 College Nine",
+  "short": "Lot 167",
   "kind": "parking",
-  "lat": 36.985332,
-  "lon": -122.055505,
+  "lat": 37.003277,
+  "lon": -122.058827,
   "aliases": [
+   "Lot 167",
+   "Parking 167",
+   "167"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-168",
+  "name": "Lot 168 Agroecology",
+  "short": "Lot 168",
+  "kind": "parking",
+  "lat": 36.985322,
+  "lon": -122.055474,
+  "aliases": [
+   "Lot 168",
    "Parking 168",
    "168"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "lot-169-w189775646",
-  "name": "Lot 169",
+  "id": "lot-169",
+  "name": "Lot 169 The Village",
+  "short": "Lot 169",
   "kind": "parking",
-  "lat": 36.98684,
-  "lon": -122.05542,
+  "lat": 36.986803,
+  "lon": -122.05536,
   "aliases": [
+   "Lot 169",
    "Parking 169",
    "169"
   ],
-  "source": "osm"
+  "source": "taps"
  },
  {
-  "id": "north-perimeter-w37092494",
-  "name": "North Perimeter",
+  "id": "lot-170",
+  "name": "Lot 170 Hay Barn",
+  "short": "Lot 170",
   "kind": "parking",
-  "lat": 37.002612,
-  "lon": -122.065744,
-  "aliases": [],
-  "source": "osm"
+  "lat": 36.981076,
+  "lon": -122.054402,
+  "aliases": [
+   "Lot 170",
+   "Parking 170",
+   "170"
+  ],
+  "source": "taps"
  },
  {
-  "id": "performing-arts-parking-r12145111",
-  "name": "Performing Arts Parking",
+  "id": "lot-172",
+  "name": "Lot 172 Early Education Center",
+  "short": "Lot 172",
   "kind": "parking",
-  "lat": 36.993477,
-  "lon": -122.061649,
-  "aliases": [],
-  "source": "osm"
+  "lat": 36.983652,
+  "lon": -122.05121,
+  "aliases": [
+   "Lot 172",
+   "Parking 172",
+   "172"
+  ],
+  "source": "taps"
  },
  {
-  "id": "west-remote-parking-lot-r12145112",
-  "name": "West Remote Parking Lot",
+  "id": "lot-173",
+  "name": "Lot 173 ARC Center and Baskin Arts",
+  "short": "Lot 173",
   "kind": "parking",
-  "lat": 36.988531,
-  "lon": -122.065859,
-  "aliases": [],
-  "source": "osm"
+  "lat": 36.994397,
+  "lon": -122.058993,
+  "aliases": [
+   "Lot 173",
+   "Parking 173",
+   "173"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-201",
+  "name": "Lot 201 Seymour Center",
+  "short": "Lot 201",
+  "kind": "parking",
+  "lat": 36.949702,
+  "lon": -122.065029,
+  "aliases": [
+   "Lot 201",
+   "Parking 201",
+   "201"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-202",
+  "name": "Lot 202 Seymour Center 2",
+  "short": "Lot 202",
+  "kind": "parking",
+  "lat": 36.948989,
+  "lon": -122.065376,
+  "aliases": [
+   "Lot 202",
+   "Parking 202",
+   "202"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-203",
+  "name": "Lot 203 Ocean Health Building",
+  "short": "Lot 203",
+  "kind": "parking",
+  "lat": 36.950137,
+  "lon": -122.065655,
+  "aliases": [
+   "Lot 203",
+   "Parking 203",
+   "203"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-204",
+  "name": "Lot 204 Conservation Annex",
+  "short": "Lot 204",
+  "kind": "parking",
+  "lat": 36.953336,
+  "lon": -122.065812,
+  "aliases": [
+   "Lot 204",
+   "Parking 204",
+   "204"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-205",
+  "name": "Lot 205 CBB South",
+  "short": "Lot 205",
+  "kind": "parking",
+  "lat": 36.952544,
+  "lon": -122.064783,
+  "aliases": [
+   "Lot 205",
+   "Parking 205",
+   "205"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-206",
+  "name": "Lot 206 CBB North",
+  "short": "Lot 206",
+  "kind": "parking",
+  "lat": 36.953544,
+  "lon": -122.064636,
+  "aliases": [
+   "Lot 206",
+   "Parking 206",
+   "206"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-207",
+  "name": "Lot 207 CSC Entry",
+  "short": "Lot 207",
+  "kind": "parking",
+  "lat": 36.955051,
+  "lon": -122.062781,
+  "aliases": [
+   "Lot 207",
+   "Parking 207",
+   "207"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-301",
+  "name": "Lot 301 Westside Research Park",
+  "short": "Lot 301",
+  "kind": "parking",
+  "lat": 36.955216,
+  "lon": -122.058271,
+  "aliases": [
+   "Lot 301",
+   "Parking 301",
+   "301"
+  ],
+  "source": "taps"
+ },
+ {
+  "id": "lot-302",
+  "name": "Lot 302 WRP Special Events",
+  "short": "Lot 302",
+  "kind": "parking",
+  "lat": 36.957743,
+  "lon": -122.058231,
+  "aliases": [
+   "Lot 302",
+   "Parking 302",
+   "302"
+  ],
+  "source": "taps"
  },
  {
   "id": "college-nine-apartment-building-1",

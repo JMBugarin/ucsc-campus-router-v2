@@ -1,5 +1,6 @@
 import type { AppServices } from '@/app-services';
 import type { IconName } from '@/components/icon';
+import { lotOf } from '@/features/parking/parking-lots';
 import { isRoom, place, placeFor, placeFromHousing, placeFromStop, type Place } from '@/features/search/place';
 import { GeoPoint } from '@/lib/campus/geo';
 import { NameIndex } from '@/lib/campus/housing';
@@ -88,12 +89,13 @@ const mapNames = new NameIndex(
     .map(({ id, name, aliases, subtitle, kind }) => ({ id, name: plain(name), aliases: [...aliases, subtitle ?? '', kindNames[kind]].map(plain) })),
 );
 
-/** The places that the app knows only from the map, such as cafés and parking lots, best match first. */
+/** The places that the app knows only from the map, such as cafés, best match first. The lots are last: many have a college's name. */
 export const searchMapPlaces = (s: Data, query: string) =>
   placesOf(
     s,
     mapNames
       .search(plain(query), 12)
       .map(([p]) => p.id)
-      .filter((id) => !s.campus().buildings.has(id)),
+      .filter((id) => !s.campus().buildings.has(id))
+      .sort((a, b) => Number(lotOf(a) !== null) - Number(lotOf(b) !== null)),
   );
