@@ -21,14 +21,16 @@ const validDate = (d: string) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.te
 const periods = (p: unknown) => Array.isArray(p) && p.every(pair => Array.isArray(pair) && pair.length === 2 &&
   pair.every(Number.isInteger) && pair[0] >= 0 && pair[0] < 1440 && pair[1] > pair[0] && pair[1] <= pair[0] + 1440)
 const official = (url: string) => typeof url === 'string' &&
-  /^https:\/\/((basicneeds\.ucsc\.edu|dining\.ucsc\.edu|library\.ucsc\.edu|goslugs\.com|iveta\.com|nutrition\.sa\.ucsc\.edu)\/|order\.toasttab\.com\/online\/iveta-campus-llc-1156-high-st$)/.test(url)
+  /^https:\/\/(basicneeds\.ucsc\.edu|dining\.ucsc\.edu|library\.ucsc\.edu|goslugs\.com|iveta\.com|nutrition\.sa\.ucsc\.edu)\//.test(url)
+const ivetaMenu = 'https://order.toasttab.com/online/iveta-campus-llc-1156-high-st'
 
 export function isSnapshot(value: unknown): value is Snapshot {
   const data = value as Snapshot
   return !!data && validDate(data.read) && validDate(data.through) && data.read <= data.through &&
     !!data.places && typeof data.places === 'object' && !Array.isArray(data.places) &&
-    Object.keys(data.places).length > 0 && Object.values(data.places).every(h =>
-      !!h && official(h.source) && typeof h.provider === 'string' && (!h.menu || official(h.menu)) &&
+    Object.keys(data.places).length > 0 && Object.entries(data.places).every(([id, h]) =>
+      !!h && official(h.source) && typeof h.provider === 'string' &&
+      (h.menu === undefined || (id === 'cafe-iveta-n395037306' ? h.menu === ivetaMenu : official(h.menu))) &&
       (h.closed === undefined || typeof h.closed === 'boolean') && (!h.through || validDate(h.through)) &&
       // A read date in the future would hold back each later read.
       (h.read === undefined || (validDate(h.read) && h.read <= data.read)) &&

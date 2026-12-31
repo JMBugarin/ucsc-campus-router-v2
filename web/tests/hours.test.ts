@@ -119,3 +119,13 @@ it('follows overlapping hours in either order, including multiple overnight peri
   expect(at('2026-12-08T08:30Z', { ...h, exceptions: { '2026-12-07': [[1200, 1560], [1260, 1980]] } })).toBe('Open until 9 AM')
   expect(at('2026-12-08T08:30Z', { ...h, exceptions: { '2026-12-07': [] } })).toBe('Closed, opens 1 AM')
 })
+
+it('reserves the exact Ivéta menu for its place', () => {
+  const id = 'cafe-iveta-n395037306'
+  const iveta = bundled.places[id]
+  const valid = (key: string, menu?: string) => isSnapshot({ ...bundled, places: { [key]: { ...iveta, menu } } })
+  expect(valid(id)).toBe(true)
+  expect(valid(id, 'https://dining.ucsc.edu/locations-hours/oakes-cafe/')).toBe(false)
+  expect(valid(id, '')).toBe(false)
+  expect(valid('cafe', iveta.menu)).toBe(false)
+})
