@@ -103,8 +103,9 @@ const dayAfter = (iso: string) => isoDate(dayOf(iso).add(dayMs));
 
 /** The present quarter: the first one that still has a class ahead, or else an event, or else the last one. */
 export function currentSchedule(schedules: readonly Schedule[], today: string): Schedule | null {
-  const ahead = (of: (m: Meeting) => boolean) => schedules.filter((s) => s.end >= today && s.meetings.some((m) => m.endDate >= today && of(m))).at(-1);
-  return ahead((m) => !m.isEvent) ?? ahead((m) => meetsBetween(m, today, m.endDate)) ?? schedules[0] ?? null;
+  const ahead = (of: (m: Meeting, q: Quarter) => boolean) =>
+    schedules.filter((s) => s.end >= today && s.meetings.some((m) => m.endDate >= today && of(m, s))).at(-1);
+  return ahead((m) => !m.isEvent) ?? ahead((m, q) => meetsBetween(m, later(today, q.start), q.end)) ?? schedules[0] ?? null;
 }
 
 /** What the map marks: the present quarter, and the events in the break before it. */

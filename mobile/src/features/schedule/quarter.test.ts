@@ -107,3 +107,12 @@ it('suggests the first quarter without classes', () => {
   expect(next('2026-10-12', [fall.copyWith({ component: eventType })])).toBe('Fall 2026');
   expect(next('2026-12-30', [fall, winter])).toBe('Spring 2027');
 });
+
+it('shows the January dinner when the only Fall event next meets in Winter', () => {
+  const today = '2026-12-30';
+  const weekly = club('2026-12-28', '2027-01-31').copyWith({ location: '' });
+  const dinner = club('2027-01-01', '2027-01-01', []).copyWith({ course: 'Dinner', location: 'Kresge Acad 3201' });
+  const schedules = schedulesOf([weekly, dinner], today);
+  expect(currentSchedule(schedules, today)?.name).toBe('Winter 2027');
+  expect(presentMeetings(schedules, today)).toContain(dinner);
+});
