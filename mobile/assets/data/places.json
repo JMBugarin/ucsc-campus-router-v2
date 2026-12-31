@@ -150,8 +150,8 @@
   "name": "Communications Building",
   "kind": "academic",
   "subtitle": "Science and Engineering Hill",
-  "lat": 37.000718,
-  "lon": -122.061001,
+  "lat": 37.000847,
+  "lon": -122.061427,
   "aliases": [
    "Communications",
    "Communications Bldg"
@@ -244,8 +244,8 @@
   "name": "Elena Baskin Building A",
   "kind": "academic",
   "subtitle": "Elena Baskin Visual Arts Center",
-  "lat": 36.993783,
-  "lon": -122.05763,
+  "lat": 36.994843,
+  "lon": -122.061127,
   "aliases": [
    "Elena Baskin A",
    "Elena Baskin Bldg A",
@@ -258,8 +258,8 @@
   "name": "Elena Baskin Building C",
   "kind": "academic",
   "subtitle": "Elena Baskin Visual Arts Center",
-  "lat": 36.99393,
-  "lon": -122.057951,
+  "lat": 36.994801,
+  "lon": -122.060826,
   "aliases": [
    "Elena Baskin Bldg C",
    "Elena Baskin C",
@@ -273,8 +273,8 @@
   "name": "Elena Baskin Building F",
   "kind": "academic",
   "subtitle": "Elena Baskin Visual Arts Center",
-  "lat": 36.995333,
-  "lon": -122.063215,
+  "lat": 36.994571,
+  "lon": -122.060701,
   "aliases": [
    "Elena Baskin Bldg F",
    "Elena Baskin F",
@@ -287,8 +287,8 @@
   "name": "Elena Baskin Building G",
   "kind": "academic",
   "subtitle": "Elena Baskin Visual Arts Center",
-  "lat": 36.994233,
-  "lon": -122.059993,
+  "lat": 36.994397,
+  "lon": -122.060537,
   "aliases": [
    "Elena Baskin Bldg G",
    "Elena Baskin G",
@@ -301,8 +301,8 @@
   "name": "Elena Baskin Building I",
   "kind": "academic",
   "subtitle": "Elena Baskin Visual Arts Center",
-  "lat": 36.99517,
-  "lon": -122.062015,
+  "lat": 36.994592,
+  "lon": -122.060106,
   "aliases": [
    "Elena Baskin Bldg I",
    "Elena Baskin I",
@@ -315,8 +315,8 @@
   "name": "Elena Baskin Building J",
   "kind": "academic",
   "subtitle": "Elena Baskin Visual Arts Center",
-  "lat": 36.994537,
-  "lon": -122.060884,
+  "lat": 36.994337,
+  "lon": -122.060223,
   "aliases": [
    "Elena Baskin Bldg J",
    "Elena Baskin J",
@@ -329,8 +329,8 @@
   "name": "Elena Baskin Building L",
   "kind": "academic",
   "subtitle": "Elena Baskin Visual Arts Center",
-  "lat": 36.993627,
-  "lon": -122.058641,
+  "lat": 36.994412,
+  "lon": -122.061232,
   "aliases": [
    "Elena Baskin Bldg L",
    "Elena Baskin L",
@@ -343,8 +343,8 @@
   "name": "Elena Baskin Building M",
   "kind": "academic",
   "subtitle": "Elena Baskin Visual Arts Center",
-  "lat": 36.994456,
-  "lon": -122.060622,
+  "lat": 36.994649,
+  "lon": -122.06126,
   "aliases": [
    "Elena Baskin Bldg M",
    "Elena Baskin M",
@@ -357,8 +357,8 @@
   "name": "Elena Baskin Building P",
   "kind": "academic",
   "subtitle": "Elena Baskin Visual Arts Center",
-  "lat": 36.994862,
-  "lon": -122.060667,
+  "lat": 36.995048,
+  "lon": -122.061281,
   "aliases": [
    "Elena Baskin Bldg P",
    "Elena Baskin P",
@@ -385,8 +385,8 @@
   "name": "Gamelan Studio",
   "kind": "academic",
   "subtitle": "Music Center Neighborhood",
-  "lat": 36.993523,
-  "lon": -122.061001,
+  "lat": 36.993367,
+  "lon": -122.060486,
   "aliases": [
    "Music Center Gamelan Studio"
   ],
@@ -397,8 +397,8 @@
   "name": "Hahn Art Facility",
   "kind": "academic",
   "subtitle": "Stevenson College",
-  "lat": 36.998118,
-  "lon": -122.053401,
+  "lat": 36.9979,
+  "lon": -122.052682,
   "aliases": [
    "Art East"
   ],
@@ -436,8 +436,8 @@
   "name": "Humanities Auditorium",
   "kind": "academic",
   "subtitle": "Humanities Center",
-  "lat": 36.998723,
-  "lon": -122.055491,
+  "lat": 36.998412,
+  "lon": -122.054464,
   "aliases": [
    "Hum Aud",
    "Hum Auditorium",
@@ -524,8 +524,8 @@
   "name": "Kresge College Annex Building B",
   "kind": "academic",
   "subtitle": "Kresge College",
-  "lat": 36.997806,
-  "lon": -122.067433,
+  "lat": 36.997216,
+  "lon": -122.065487,
   "aliases": [
    "Kresge Annex B",
    "Kresge Annex Bldg B",
@@ -542,8 +542,8 @@
   "name": "Kresge College Classroom Building",
   "kind": "academic",
   "subtitle": "Kresge College",
-  "lat": 36.997536,
-  "lon": -122.064684,
+  "lat": 36.997867,
+  "lon": -122.065776,
   "aliases": [
    "Kresge Classroom",
    "Kresge Classroom Bldg",
@@ -600,8 +600,8 @@
   "name": "Nat Sci Paleo-Magnetic Lab",
   "kind": "academic",
   "subtitle": "Science and Engineering Hill",
-  "lat": 37.001881,
-  "lon": -122.062112,
+  "lat": 37.001707,
+  "lon": -122.06154,
   "aliases": [
    "Paleo-Magnetic Lab",
    "Surge #2",
@@ -701,8 +701,8 @@
   "name": "Sinsheimer Laboratories",
   "kind": "academic",
   "subtitle": "Science and Engineering Hill",
-  "lat": 36.998806,
-  "lon": -122.061898,
+  "lat": 36.99875,
+  "lon": -122.061714,
   "aliases": [
    "Sinsheimer Lab",
    "Sinsheimer Labs",
@@ -764,8 +764,8 @@
   "name": "Theater Arts B Drama",
   "kind": "academic",
   "subtitle": "Theater Arts Center",
-  "lat": 36.994619,
-  "lon": -122.061357,
+  "lat": 36.995019,
+  "lon": -122.062675,
   "aliases": [
    "Theater Arts B",
    "Theater Arts Unit B"
@@ -777,8 +777,8 @@
   "name": "Theater Arts C Studio",
   "kind": "academic",
   "subtitle": "Theater Arts Center",
-  "lat": 36.995075,
-  "lon": -122.062069,
+  "lat": 36.995169,
+  "lon": -122.06238,
   "aliases": [
    "Theater Arts C",
    "Theater Arts Unit C"
@@ -790,8 +790,8 @@
   "name": "Theater Arts D Student Production",
   "kind": "academic",
   "subtitle": "Theater Arts Center",
-  "lat": 36.994358,
-  "lon": -122.05999,
+  "lat": 36.995049,
+  "lon": -122.062272,
   "aliases": [
    "Theater Arts D",
    "Theater Arts Unit D"
@@ -803,8 +803,8 @@
   "name": "Theater Arts E Classroom",
   "kind": "academic",
   "subtitle": "Theater Arts Center",
-  "lat": 36.994861,
-  "lon": -122.061386,
+  "lat": 36.995079,
+  "lon": -122.062105,
   "aliases": [
    "Theater Arts E Clrm",
    "Theater Arts E",
@@ -817,8 +817,8 @@
   "name": "Theater Arts Foundry",
   "kind": "academic",
   "subtitle": "Theater Arts Center",
-  "lat": 36.995383,
-  "lon": -122.062081,
+  "lat": 36.99546,
+  "lon": -122.062334,
   "aliases": [],
   "source": "ucsc-facilities"
  },
@@ -827,8 +827,8 @@
   "name": "Theater Arts H 2nd Stage",
   "kind": "academic",
   "subtitle": "Theater Arts Center",
-  "lat": 36.994619,
-  "lon": -122.061743,
+  "lat": 36.994647,
+  "lon": -122.061834,
   "aliases": [
    "Theater Arts H",
    "Theater Arts Unit H"
@@ -840,8 +840,8 @@
   "name": "Theater Arts L Experimental Theater",
   "kind": "academic",
   "subtitle": "Theater Arts Center",
-  "lat": 36.995295,
-  "lon": -122.062092,
+  "lat": 36.995252,
+  "lon": -122.06195,
   "aliases": [
    "Experimental Theater",
    "Theater Arts L",
@@ -880,8 +880,8 @@
   "name": "Visual Arts Research Facility",
   "kind": "academic",
   "subtitle": "Rachel Carson College",
-  "lat": 36.991606,
-  "lon": -122.061771,
+  "lat": 36.992513,
+  "lon": -122.064763,
   "aliases": [],
   "source": "ucsc-facilities"
  },
@@ -890,8 +890,8 @@
   "name": "Cowell College Library",
   "kind": "library",
   "subtitle": "Cowell College",
-  "lat": 36.996769,
-  "lon": -122.053156,
+  "lat": 36.99689,
+  "lon": -122.053553,
   "aliases": [
    "Cowell College Lib",
    "Cowell Lib",
@@ -905,8 +905,8 @@
   "name": "Crown College Library",
   "kind": "library",
   "subtitle": "Crown College",
-  "lat": 36.999561,
-  "lon": -122.054182,
+  "lat": 36.999772,
+  "lon": -122.054876,
   "aliases": [
    "Crown College Lib",
    "Crown Lib",
@@ -919,8 +919,8 @@
   "name": "Kresge College Library",
   "kind": "library",
   "subtitle": "Kresge College",
-  "lat": 36.998534,
-  "lon": -122.067382,
+  "lat": 36.99798,
+  "lon": -122.065557,
   "aliases": [
    "Kresge College Lib",
    "Kresge Lib",
@@ -947,8 +947,8 @@
   "name": "Merrill College Library",
   "kind": "library",
   "subtitle": "Merrill College",
-  "lat": 36.999345,
-  "lon": -122.053213,
+  "lat": 36.999377,
+  "lon": -122.053321,
   "aliases": [
    "Merrill College Lib",
    "Merrill Lib",
@@ -991,8 +991,8 @@
   "name": "Stevenson College Library",
   "kind": "library",
   "subtitle": "Stevenson College",
-  "lat": 36.997775,
-  "lon": -122.05367,
+  "lat": 36.997107,
+  "lon": -122.051466,
   "aliases": [
    "Stevenson College Lib",
    "Stevenson Lib",
@@ -1001,13 +1001,19 @@
   "source": "ucsc-facilities"
  },
  {
-  "id": "stevenson-library",
-  "name": "Stevenson Library",
+  "id": "stevenson-college-music-practice",
+  "name": "Stevenson College Music Practice",
   "kind": "library",
-  "lat": 36.997066,
-  "lon": -122.051482,
-  "aliases": [],
-  "source": "osm"
+  "subtitle": "Stevenson College",
+  "lat": 36.997985,
+  "lon": -122.050807,
+  "aliases": [
+   "Stevenson Music Practice",
+   "Music Practice",
+   "Stevenson College Study Rooms",
+   "Stevenson Study Rooms"
+  ],
+  "source": "ucsc-facilities"
  },
  {
   "id": "banana-joe-s-n497392843",
@@ -1250,8 +1256,8 @@
   "name": "Academic Resource Center Multipurpose Building",
   "kind": "landmark",
   "subtitle": "Central Core",
-  "lat": 36.9942,
-  "lon": -122.059221,
+  "lat": 36.994116,
+  "lon": -122.058945,
   "aliases": [
    "Acad Resource Center Multipurpose",
    "Acad Resource Center Multipurpose Bldg",
@@ -1279,8 +1285,8 @@
   "name": "Athletics & Recreation Activities Building",
   "kind": "landmark",
   "subtitle": "OPERS Eastside",
-  "lat": 36.9939,
-  "lon": -122.055116,
+  "lat": 36.993814,
+  "lon": -122.054834,
   "aliases": [
    "Athletics & Recreation Activities",
    "Athletics & Recreation Activities Bldg",
@@ -1296,8 +1302,8 @@
   "name": "Athletics & Recreation Fitness Center",
   "kind": "landmark",
   "subtitle": "OPERS Eastside",
-  "lat": 36.99367,
-  "lon": -122.054817,
+  "lat": 36.993591,
+  "lon": -122.054556,
   "aliases": [
    "OPERS Fitness Center",
    "Fitness Center",
@@ -1310,8 +1316,8 @@
   "name": "Athletics & Recreation Tennis Building",
   "kind": "landmark",
   "subtitle": "OPERS Eastside",
-  "lat": 36.995513,
-  "lon": -122.057694,
+  "lat": 36.994539,
+  "lon": -122.054481,
   "aliases": [
    "Athletics & Recreation Tennis",
    "Athletics & Recreation Tennis Bldg",
@@ -1334,8 +1340,8 @@
   "name": "Bay Tree Bookstore",
   "kind": "landmark",
   "subtitle": "Quarry Plaza",
-  "lat": 36.997905,
-  "lon": -122.055222,
+  "lat": 36.997991,
+  "lon": -122.055506,
   "aliases": [],
   "source": "ucsc-facilities"
  },
@@ -1362,8 +1368,8 @@
   "name": "Cowell College Commons",
   "kind": "landmark",
   "subtitle": "Cowell College",
-  "lat": 36.997024,
-  "lon": -122.052875,
+  "lat": 36.997037,
+  "lon": -122.052918,
   "aliases": [
    "Cowell Commons",
    "Cowell Coffee Shop",
@@ -1385,8 +1391,8 @@
   "name": "East Field House",
   "kind": "landmark",
   "subtitle": "OPERS Eastside",
-  "lat": 36.994495,
-  "lon": -122.054996,
+  "lat": 36.994473,
+  "lon": -122.054926,
   "aliases": [],
   "source": "ucsc-facilities"
  },
@@ -1414,8 +1420,8 @@
   "name": "Environmental Health and Safety Facility",
   "kind": "landmark",
   "subtitle": "North Campus",
-  "lat": 36.996249,
-  "lon": -122.063194,
+  "lat": 36.996236,
+  "lon": -122.063152,
   "aliases": [
    "EH&S Facility"
   ],
@@ -1436,8 +1442,8 @@
   "name": "Fieldhouse West",
   "kind": "landmark",
   "subtitle": "Rachel Carson College",
-  "lat": 36.991573,
-  "lon": -122.064682,
+  "lat": 36.991403,
+  "lon": -122.064124,
   "aliases": [
    "West Fieldhouse",
    "West Field House"
@@ -1449,8 +1455,8 @@
   "name": "Graduate Commons",
   "kind": "landmark",
   "subtitle": "Quarry Plaza",
-  "lat": 36.998154,
-  "lon": -122.055778,
+  "lat": 36.998162,
+  "lon": -122.055804,
   "aliases": [
    "Joe's",
    "Joe's Pizza",
@@ -1491,8 +1497,8 @@
   "name": "Kresge College Academic Center",
   "kind": "landmark",
   "subtitle": "Kresge College",
-  "lat": 36.998702,
-  "lon": -122.065244,
+  "lat": 36.998992,
+  "lon": -122.0662,
   "aliases": [
    "Kresge Acad Center",
    "Kresge Academic Center",
@@ -1507,8 +1513,8 @@
   "name": "Kresge College Lounge",
   "kind": "landmark",
   "subtitle": "Kresge College",
-  "lat": 36.997085,
-  "lon": -122.065731,
+  "lat": 36.997456,
+  "lon": -122.066955,
   "aliases": [
    "Kresge Lounge",
    "Kresge College Triplets",
@@ -1540,8 +1546,8 @@
   "name": "Merrill College Common",
   "kind": "landmark",
   "subtitle": "Merrill College",
-  "lat": 37.001274,
-  "lon": -122.057281,
+  "lat": 37.000171,
+  "lon": -122.053644,
   "aliases": [
    "Merrill Common",
    "Merrill Commons",
@@ -1555,8 +1561,8 @@
   "name": "Merrill College Faculty Common",
   "kind": "landmark",
   "subtitle": "Merrill College",
-  "lat": 36.999823,
-  "lon": -122.05492,
+  "lat": 36.999451,
+  "lon": -122.053695,
   "aliases": [
    "Merrill Faculty Common",
    "Merrill Lounge"
@@ -1568,8 +1574,8 @@
   "name": "Merrill College Plaza",
   "kind": "landmark",
   "subtitle": "Merrill College",
-  "lat": 37.000134,
-  "lon": -122.053256,
+  "lat": 37.000169,
+  "lon": -122.05337,
   "aliases": [
    "Merrill Plaza"
   ],
@@ -1580,8 +1586,8 @@
   "name": "Merrill College Recreation Room",
   "kind": "landmark",
   "subtitle": "Merrill College",
-  "lat": 37.00108,
-  "lon": -122.055459,
+  "lat": 37.0006,
+  "lon": -122.053874,
   "aliases": [
    "Merrill Recreation Room",
    "Cantu Queer Center",
@@ -1597,8 +1603,8 @@
   "name": "Merrill Garden House",
   "kind": "landmark",
   "subtitle": "Merrill College",
-  "lat": 36.99994,
-  "lon": -122.05457,
+  "lat": 36.998998,
+  "lon": -122.051463,
   "aliases": [
    "Garden House",
    "Chadwick Garden Chalet",
@@ -1612,8 +1618,8 @@
   "name": "Merrill Ming Ong Computer Lab",
   "kind": "landmark",
   "subtitle": "Merrill College",
-  "lat": 37.000297,
-  "lon": -122.054219,
+  "lat": 36.999712,
+  "lon": -122.052289,
   "aliases": [
    "Ming Ong Computer Lab"
   ],
@@ -1624,8 +1630,8 @@
   "name": "Oakes College Tutorial Commons",
   "kind": "landmark",
   "subtitle": "Oakes College",
-  "lat": 36.989363,
-  "lon": -122.063517,
+  "lat": 36.989292,
+  "lon": -122.063283,
   "aliases": [
    "Oakes Tutorial Commons",
    "Tutorial Commons",
@@ -1728,8 +1734,8 @@
   "name": "Stevenson College Commons",
   "kind": "landmark",
   "subtitle": "Stevenson College",
-  "lat": 36.997074,
-  "lon": -122.052197,
+  "lat": 36.997122,
+  "lon": -122.052356,
   "aliases": [
    "Stevenson Commons",
    "Stevenson Event Center",
@@ -1753,8 +1759,8 @@
   "name": "Student Union",
   "kind": "landmark",
   "subtitle": "Quarry Plaza",
-  "lat": 36.998061,
-  "lon": -122.056489,
+  "lat": 36.997897,
+  "lon": -122.055948,
   "aliases": [],
   "source": "ucsc-facilities"
  },
@@ -1763,8 +1769,8 @@
   "name": "Theater Arts A Main Stage",
   "kind": "landmark",
   "subtitle": "Theater Arts Center",
-  "lat": 36.994741,
-  "lon": -122.062376,
+  "lat": 36.994757,
+  "lon": -122.062429,
   "aliases": [
    "Theater Arts A",
    "Theater Arts Unit A"
@@ -1776,8 +1782,8 @@
   "name": "Theater Arts K Costume",
   "kind": "landmark",
   "subtitle": "Theater Arts Center",
-  "lat": 36.994016,
-  "lon": -122.060595,
+  "lat": 36.99452,
+  "lon": -122.06226,
   "aliases": [
    "Theater Arts K",
    "Theater Arts Unit K"
@@ -2690,8 +2696,8 @@
   "short": "Apartment Building 1",
   "kind": "housing",
   "subtitle": "College Nine",
-  "lat": 37.001906,
-  "lon": -122.058924,
+  "lat": 37.002126,
+  "lon": -122.059651,
   "aliases": [
    "C9 Apartment Building 1",
    "C9 Apt 1",
@@ -2720,8 +2726,8 @@
   "short": "Apartment Building 2",
   "kind": "housing",
   "subtitle": "College Nine",
-  "lat": 37.002445,
-  "lon": -122.059072,
+  "lat": 37.002375,
+  "lon": -122.058841,
   "aliases": [
    "C9 Apartment Building 2",
    "C9 Apt 2",
@@ -2750,8 +2756,8 @@
   "short": "Apartment Building 3",
   "kind": "housing",
   "subtitle": "College Nine",
-  "lat": 37.002635,
-  "lon": -122.058299,
+  "lat": 37.002779,
+  "lon": -122.058775,
   "aliases": [
    "C9 Apartment Building 3",
    "C9 Apt 3",
@@ -2780,8 +2786,8 @@
   "short": "Apartment Building 4",
   "kind": "housing",
   "subtitle": "College Nine",
-  "lat": 37.003806,
-  "lon": -122.060688,
+  "lat": 37.003089,
+  "lon": -122.058324,
   "aliases": [
    "C9 Apartment Building 4",
    "C9 Apt 4",
@@ -2810,8 +2816,8 @@
   "short": "International Learning Center",
   "kind": "housing",
   "subtitle": "College Nine · International Learning Center",
-  "lat": 37.002888,
-  "lon": -122.056966,
+  "lat": 37.003353,
+  "lon": -122.058498,
   "aliases": [
    "International Learning Center",
    "C9 Apartment Building 5",
@@ -2841,8 +2847,8 @@
   "short": "Hague House",
   "kind": "housing",
   "subtitle": "College Nine · Hague House",
-  "lat": 37.002083,
-  "lon": -122.058539,
+  "lat": 37.001676,
+  "lon": -122.057197,
   "aliases": [
    "Hague House",
    "C9 Residence Hall 1",
@@ -2863,8 +2869,8 @@
   "short": "Gandhi House",
   "kind": "housing",
   "subtitle": "College Nine · Gandhi House",
-  "lat": 37.000924,
-  "lon": -122.056385,
+  "lat": 37.001125,
+  "lon": -122.057049,
   "aliases": [
    "Gandhi House",
    "C9 Residence Hall 2",
@@ -2885,8 +2891,8 @@
   "short": "Geneva House",
   "kind": "housing",
   "subtitle": "College Nine · Geneva House",
-  "lat": 37.00157,
-  "lon": -122.057793,
+  "lat": 37.001475,
+  "lon": -122.057477,
   "aliases": [
    "Geneva House",
    "C9 Residence Hall 3",
@@ -2907,8 +2913,8 @@
   "short": "Adams House",
   "kind": "housing",
   "subtitle": "Cowell College",
-  "lat": 36.996691,
-  "lon": -122.052195,
+  "lat": 36.997261,
+  "lon": -122.054076,
   "aliases": [
    "Adams House",
    "Adams",
@@ -2923,8 +2929,8 @@
   "short": "Apartment Building 1",
   "kind": "housing",
   "subtitle": "Cowell College",
-  "lat": 36.997059,
-  "lon": -122.055453,
+  "lat": 36.996892,
+  "lon": -122.0549,
   "aliases": [
    "Cowell Apartment Building 1",
    "Cowell Apt 1",
@@ -2941,8 +2947,8 @@
   "short": "Apartment Building 2",
   "kind": "housing",
   "subtitle": "Cowell College",
-  "lat": 36.996729,
-  "lon": -122.055654,
+  "lat": 36.996557,
+  "lon": -122.055086,
   "aliases": [
    "Cowell Apartment Building 2",
    "Cowell Apt 2",
@@ -2959,8 +2965,8 @@
   "short": "Apartment Building 3",
   "kind": "housing",
   "subtitle": "Cowell College",
-  "lat": 36.996466,
-  "lon": -122.055464,
+  "lat": 36.996223,
+  "lon": -122.054662,
   "aliases": [
    "Cowell Apartment Building 3",
    "Cowell Apt 3",
@@ -2977,8 +2983,8 @@
   "short": "Beard House",
   "kind": "housing",
   "subtitle": "Cowell College",
-  "lat": 36.996044,
-  "lon": -122.052751,
+  "lat": 36.996574,
+  "lon": -122.0545,
   "aliases": [
    "Beard House",
    "Beard",
@@ -2993,8 +2999,8 @@
   "short": "Morison House",
   "kind": "housing",
   "subtitle": "Cowell College",
-  "lat": 36.996112,
-  "lon": -122.05188,
+  "lat": 36.996841,
+  "lon": -122.054286,
   "aliases": [
    "Morison House",
    "Morison",
@@ -3009,8 +3015,8 @@
   "short": "Parkman House",
   "kind": "housing",
   "subtitle": "Cowell College",
-  "lat": 36.997199,
-  "lon": -122.053849,
+  "lat": 36.997384,
+  "lon": -122.05446,
   "aliases": [
    "Parkman House",
    "Parkman",
@@ -3025,8 +3031,8 @@
   "short": "Parrington House",
   "kind": "housing",
   "subtitle": "Cowell College",
-  "lat": 36.99702,
-  "lon": -122.056254,
+  "lat": 36.996389,
+  "lon": -122.054173,
   "aliases": [
    "Parrington House",
    "Parrington",
@@ -3041,8 +3047,8 @@
   "short": "Prescott House",
   "kind": "housing",
   "subtitle": "Cowell College",
-  "lat": 36.997754,
-  "lon": -122.056855,
+  "lat": 36.997077,
+  "lon": -122.054622,
   "aliases": [
    "Prescott House",
    "Prescott",
@@ -3057,8 +3063,8 @@
   "short": "Cowell Scholars House",
   "kind": "housing",
   "subtitle": "Cowell College · Cowell Scholars House",
-  "lat": 36.997855,
-  "lon": -122.055256,
+  "lat": 36.997643,
+  "lon": -122.054555,
   "aliases": [
    "Cowell Scholars House",
    "French House",
@@ -3076,8 +3082,8 @@
   "short": "Turner House",
   "kind": "housing",
   "subtitle": "Cowell College",
-  "lat": 36.996418,
-  "lon": -122.053128,
+  "lat": 36.99664,
+  "lon": -122.053861,
   "aliases": [
    "Turner House",
    "Turner",
@@ -3092,8 +3098,8 @@
   "short": "Descartes House",
   "kind": "housing",
   "subtitle": "Crown College",
-  "lat": 36.999834,
-  "lon": -122.056402,
+  "lat": 36.999277,
+  "lon": -122.054565,
   "aliases": [
    "Descartes House",
    "Descartes",
@@ -3108,8 +3114,8 @@
   "short": "Galen House",
   "kind": "housing",
   "subtitle": "Crown College",
-  "lat": 37.000234,
-  "lon": -122.055078,
+  "lat": 37.00023,
+  "lon": -122.055065,
   "aliases": [
    "Galen House",
    "Galen",
@@ -3124,8 +3130,8 @@
   "short": "Galileo House",
   "kind": "housing",
   "subtitle": "Crown College",
-  "lat": 36.999198,
-  "lon": -122.053131,
+  "lat": 36.999593,
+  "lon": -122.054435,
   "aliases": [
    "Galileo House",
    "Galileo",
@@ -3140,8 +3146,8 @@
   "short": "Gauss House",
   "kind": "housing",
   "subtitle": "Crown College",
-  "lat": 36.999851,
-  "lon": -122.05604,
+  "lat": 36.999465,
+  "lon": -122.054765,
   "aliases": [
    "Gauss House",
    "Gauss",
@@ -3156,8 +3162,8 @@
   "short": "Harvey House",
   "kind": "housing",
   "subtitle": "Crown College",
-  "lat": 37.001008,
-  "lon": -122.05867,
+  "lat": 36.999958,
+  "lon": -122.055208,
   "aliases": [
    "Harvey House",
    "Harvey",
@@ -3172,8 +3178,8 @@
   "short": "Leonardo House",
   "kind": "housing",
   "subtitle": "Crown College",
-  "lat": 37.002061,
-  "lon": -122.06087,
+  "lat": 37.000376,
+  "lon": -122.055311,
   "aliases": [
    "Leonardo House",
    "Leonardo",
@@ -3188,8 +3194,8 @@
   "short": "Maxwell House",
   "kind": "housing",
   "subtitle": "Crown College",
-  "lat": 36.999936,
-  "lon": -122.054864,
+  "lat": 37.000124,
+  "lon": -122.055482,
   "aliases": [
    "Maxwell House",
    "Maxwell",
@@ -3204,8 +3210,8 @@
   "short": "Rutherford House",
   "kind": "housing",
   "subtitle": "Crown College",
-  "lat": 36.998552,
-  "lon": -122.05127,
+  "lat": 36.999434,
+  "lon": -122.05418,
   "aliases": [
    "Rutherford House",
    "Rutherford",
@@ -3220,8 +3226,8 @@
   "short": "Building 1",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.001926,
-  "lon": -122.054731,
+  "lat": 37.001938,
+  "lon": -122.054769,
   "aliases": [
    "Crown Merrill Building 1",
    "Crown Merrill 1",
@@ -3240,8 +3246,8 @@
   "short": "Building 2",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.002257,
-  "lon": -122.055718,
+  "lat": 37.001864,
+  "lon": -122.054423,
   "aliases": [
    "Crown Merrill Building 2",
    "Crown Merrill 2",
@@ -3260,8 +3266,8 @@
   "short": "Building 3",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.001637,
-  "lon": -122.053817,
+  "lat": 37.001745,
+  "lon": -122.054174,
   "aliases": [
    "Crown Merrill Building 3",
    "Crown Merrill 3",
@@ -3280,8 +3286,8 @@
   "short": "Building 4",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.001373,
-  "lon": -122.05209,
+  "lat": 37.00192,
+  "lon": -122.053894,
   "aliases": [
    "Crown Merrill Building 4",
    "Crown Merrill 4",
@@ -3300,8 +3306,8 @@
   "short": "Building 5",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.00099,
-  "lon": -122.050418,
+  "lat": 37.001934,
+  "lon": -122.053531,
   "aliases": [
    "Crown Merrill Building 5",
    "Crown Merrill 5",
@@ -3320,8 +3326,8 @@
   "short": "Building 6",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.001497,
-  "lon": -122.054054,
+  "lat": 37.001558,
+  "lon": -122.054254,
   "aliases": [
    "Crown Merrill Building 6",
    "Crown Merrill 6",
@@ -3340,8 +3346,8 @@
   "short": "Building 7",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.001279,
-  "lon": -122.053595,
+  "lat": 37.001389,
+  "lon": -122.05396,
   "aliases": [
    "Crown Merrill Building 7",
    "Crown Merrill 7",
@@ -3360,8 +3366,8 @@
   "short": "Building 8",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.001576,
-  "lon": -122.053074,
+  "lat": 37.001705,
+  "lon": -122.053498,
   "aliases": [
    "Crown Merrill Building 8",
    "Crown Merrill 8",
@@ -3380,8 +3386,8 @@
   "short": "Building 9",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.001674,
-  "lon": -122.05288,
+  "lat": 37.001612,
+  "lon": -122.052677,
   "aliases": [
    "Crown Merrill Building 9",
    "Crown Merrill 9",
@@ -3400,8 +3406,8 @@
   "short": "Building 10",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.002025,
-  "lon": -122.054789,
+  "lat": 37.001475,
+  "lon": -122.052972,
   "aliases": [
    "Crown Merrill Building 10",
    "Crown Merrill 10",
@@ -3420,8 +3426,8 @@
   "short": "Building 11",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.000067,
-  "lon": -122.048463,
+  "lat": 37.00134,
+  "lon": -122.052665,
   "aliases": [
    "Crown Merrill Building 11",
    "Crown Merrill 11",
@@ -3440,8 +3446,8 @@
   "short": "Building 12",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.000669,
-  "lon": -122.048733,
+  "lat": 37.001785,
+  "lon": -122.052412,
   "aliases": [
    "Crown Merrill Building 12",
    "Crown Merrill 12",
@@ -3460,8 +3466,8 @@
   "short": "Building 13",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.002414,
-  "lon": -122.05479,
+  "lat": 37.001816,
+  "lon": -122.052816,
   "aliases": [
    "Crown Merrill Building 13",
    "Crown Merrill 13",
@@ -3480,8 +3486,8 @@
   "short": "Building 14",
   "kind": "housing",
   "subtitle": "Crown/Merrill Apartments",
-  "lat": 37.002626,
-  "lon": -122.054833,
+  "lat": 37.002012,
+  "lon": -122.052809,
   "aliases": [
    "Crown Merrill Building 14",
    "Crown Merrill 14",
@@ -3500,8 +3506,8 @@
   "short": "A 1-4",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.991106,
-  "lon": -122.066876,
+  "lat": 36.991099,
+  "lon": -122.066852,
   "aliases": [
    "FSH A 1-4",
    "Family Housing A 1-4"
@@ -3514,8 +3520,8 @@
   "short": "A 5-7",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.99036,
-  "lon": -122.064833,
+  "lat": 36.990926,
+  "lon": -122.066698,
   "aliases": [
    "FSH A 5-7",
    "Family Housing A 5-7"
@@ -3528,8 +3534,8 @@
   "short": "A 8-12",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.991051,
-  "lon": -122.067735,
+  "lat": 36.990791,
+  "lon": -122.066878,
   "aliases": [
    "FSH A 8-12",
    "Family Housing A 8-12"
@@ -3542,8 +3548,8 @@
   "short": "A 13-18",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.990715,
-  "lon": -122.067236,
+  "lat": 36.990704,
+  "lon": -122.067201,
   "aliases": [
    "FSH A 13-18",
    "Family Housing A 13-18"
@@ -3556,8 +3562,8 @@
   "short": "A 19-21",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.991695,
-  "lon": -122.069899,
+  "lat": 36.990875,
+  "lon": -122.067191,
   "aliases": [
    "FSH A 19-21",
    "Family Housing A 19-21"
@@ -3570,8 +3576,8 @@
   "short": "B 1-2",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.989871,
-  "lon": -122.063974,
+  "lat": 36.990901,
+  "lon": -122.067371,
   "aliases": [
    "FSH B 1-2",
    "Family Housing B 1-2"
@@ -3584,8 +3590,8 @@
   "short": "B 3-6",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.990567,
-  "lon": -122.06761,
+  "lat": 36.990474,
+  "lon": -122.067301,
   "aliases": [
    "FSH B 3-6",
    "Family Housing B 3-6"
@@ -3598,8 +3604,8 @@
   "short": "B 7-9",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.991449,
-  "lon": -122.071161,
+  "lat": 36.990285,
+  "lon": -122.067321,
   "aliases": [
    "FSH B 7-9",
    "Family Housing B 7-9"
@@ -3612,8 +3618,8 @@
   "short": "B 10-12",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.990383,
-  "lon": -122.067506,
+  "lat": 36.990382,
+  "lon": -122.0675,
   "aliases": [
    "FSH B 10-12",
    "Family Housing B 10-12"
@@ -3626,8 +3632,8 @@
   "short": "B 13-19",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.990033,
-  "lon": -122.066554,
+  "lat": 36.990412,
+  "lon": -122.067804,
   "aliases": [
    "FSH B 13-19",
    "Family Housing B 13-19"
@@ -3640,8 +3646,8 @@
   "short": "B 20-23",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.990806,
-  "lon": -122.068816,
+  "lat": 36.990531,
+  "lon": -122.067911,
   "aliases": [
    "FSH B 20-23",
    "Family Housing B 20-23"
@@ -3654,8 +3660,8 @@
   "short": "B 24-28",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.991097,
-  "lon": -122.068943,
+  "lat": 36.990738,
+  "lon": -122.067756,
   "aliases": [
    "FSH B 24-28",
    "Family Housing B 24-28"
@@ -3668,8 +3674,8 @@
   "short": "C 1-5",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.989643,
-  "lon": -122.062854,
+  "lat": 36.991162,
+  "lon": -122.067866,
   "aliases": [
    "FSH C 1-5",
    "Family Housing C 1-5"
@@ -3682,8 +3688,8 @@
   "short": "C 6-7 and E 19",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.992514,
-  "lon": -122.072381,
+  "lat": 36.991232,
+  "lon": -122.06815,
   "aliases": [
    "FSH C 6-7 and E 19",
    "Family Housing C 6-7 and E 19"
@@ -3696,8 +3702,8 @@
   "short": "C 8-16",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.992265,
-  "lon": -122.070421,
+  "lat": 36.991468,
+  "lon": -122.067791,
   "aliases": [
    "FSH C 8-16",
    "Family Housing C 8-16"
@@ -3710,8 +3716,8 @@
   "short": "C 17-23",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.991059,
-  "lon": -122.066762,
+  "lat": 36.991268,
+  "lon": -122.067453,
   "aliases": [
    "FSH C 17-23",
    "Family Housing C 17-23"
@@ -3724,8 +3730,8 @@
   "short": "D 1-6",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.98986,
-  "lon": -122.065277,
+  "lat": 36.990716,
+  "lon": -122.068101,
   "aliases": [
    "FSH D 1-6",
    "Family Housing D 1-6"
@@ -3738,8 +3744,8 @@
   "short": "D 7-9",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.988658,
-  "lon": -122.062817,
+  "lat": 36.990254,
+  "lon": -122.068083,
   "aliases": [
    "FSH D 7-9",
    "Family Housing D 7-9"
@@ -3752,8 +3758,8 @@
   "short": "D 10-14",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.990265,
-  "lon": -122.06787,
+  "lat": 36.990374,
+  "lon": -122.068229,
   "aliases": [
    "FSH D 10-14",
    "Family Housing D 10-14"
@@ -3766,8 +3772,8 @@
   "short": "D 15-21",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.990435,
-  "lon": -122.067823,
+  "lat": 36.990616,
+  "lon": -122.068421,
   "aliases": [
    "FSH D 15-21",
    "Family Housing D 15-21"
@@ -3780,8 +3786,8 @@
   "short": "E 1-5",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.990501,
-  "lon": -122.067045,
+  "lat": 36.991025,
+  "lon": -122.068773,
   "aliases": [
    "FSH E 1-5",
    "Family Housing E 1-5"
@@ -3794,8 +3800,8 @@
   "short": "E 6-9",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.99129,
-  "lon": -122.068871,
+  "lat": 36.99123,
+  "lon": -122.068672,
   "aliases": [
    "FSH E 6-9",
    "Family Housing E 6-9"
@@ -3808,8 +3814,8 @@
   "short": "E 10-13",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.991147,
-  "lon": -122.067747,
+  "lat": 36.99139,
+  "lon": -122.06855,
   "aliases": [
    "FSH E 10-13",
    "Family Housing E 10-13"
@@ -3822,8 +3828,8 @@
   "short": "F 1-5",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.991129,
-  "lon": -122.071296,
+  "lat": 36.990282,
+  "lon": -122.068503,
   "aliases": [
    "FSH F 1-5",
    "Family Housing F 1-5"
@@ -3836,8 +3842,8 @@
   "short": "F 6-10",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.99035,
-  "lon": -122.069105,
+  "lat": 36.990053,
+  "lon": -122.068125,
   "aliases": [
    "FSH F 6-10",
    "Family Housing F 6-10"
@@ -3850,8 +3856,8 @@
   "short": "F 11-14",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.990304,
-  "lon": -122.069069,
+  "lat": 36.990103,
+  "lon": -122.068404,
   "aliases": [
    "FSH F 11-14",
    "Family Housing F 11-14"
@@ -3864,8 +3870,8 @@
   "short": "F 15-17",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.989258,
-  "lon": -122.065792,
+  "lat": 36.99012,
+  "lon": -122.068635,
   "aliases": [
    "FSH F 15-17",
    "Family Housing F 15-17"
@@ -3878,8 +3884,8 @@
   "short": "F 18-23",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.990878,
-  "lon": -122.071404,
+  "lat": 36.990145,
+  "lon": -122.068984,
   "aliases": [
    "FSH F 18-23",
    "Family Housing F 18-23"
@@ -3892,8 +3898,8 @@
   "short": "F 24-29",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.991164,
-  "lon": -122.071617,
+  "lat": 36.990376,
+  "lon": -122.069018,
   "aliases": [
    "FSH F 24-29",
    "Family Housing F 24-29"
@@ -3906,8 +3912,8 @@
   "short": "F 30-33",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.990455,
-  "lon": -122.068548,
+  "lat": 36.990584,
+  "lon": -122.068974,
   "aliases": [
    "FSH F 30-33",
    "Family Housing F 30-33"
@@ -3920,8 +3926,8 @@
   "short": "G 1-4",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.991705,
-  "lon": -122.067533,
+  "lat": 36.991724,
+  "lon": -122.067594,
   "aliases": [
    "FSH G 1-4",
    "Family Housing G 1-4"
@@ -3934,8 +3940,8 @@
   "short": "G 5-8",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.990038,
-  "lon": -122.062115,
+  "lat": 36.99179,
+  "lon": -122.067896,
   "aliases": [
    "FSH G 5-8",
    "Family Housing G 5-8"
@@ -3948,8 +3954,8 @@
   "short": "G 9-11",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.992259,
-  "lon": -122.069944,
+  "lat": 36.991687,
+  "lon": -122.068055,
   "aliases": [
    "FSH G 9-11",
    "Family Housing G 9-11"
@@ -3962,8 +3968,8 @@
   "short": "G 12-14",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.992492,
-  "lon": -122.06896,
+  "lat": 36.992038,
+  "lon": -122.067463,
   "aliases": [
    "FSH G 12-14",
    "Family Housing G 12-14"
@@ -3976,8 +3982,8 @@
   "short": "G 15-16",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.991993,
-  "lon": -122.067323,
+  "lat": 36.992088,
+  "lon": -122.067638,
   "aliases": [
    "FSH G 15-16",
    "Family Housing G 15-16"
@@ -3990,8 +3996,8 @@
   "short": "G 17-21",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.992728,
-  "lon": -122.069131,
+  "lat": 36.992291,
+  "lon": -122.067692,
   "aliases": [
    "FSH G 17-21",
    "Family Housing G 17-21"
@@ -4004,8 +4010,8 @@
   "short": "H 1-13",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.992799,
-  "lon": -122.06864,
+  "lat": 36.992558,
+  "lon": -122.067846,
   "aliases": [
    "FSH H 1-13",
    "Family Housing H 1-13"
@@ -4018,8 +4024,8 @@
   "short": "H 14-18",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.992192,
-  "lon": -122.064843,
+  "lat": 36.993004,
+  "lon": -122.067524,
   "aliases": [
    "FSH H 14-18",
    "Family Housing H 14-18"
@@ -4032,8 +4038,8 @@
   "short": "H 19-22",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.99349,
-  "lon": -122.069428,
+  "lat": 36.992837,
+  "lon": -122.067273,
   "aliases": [
    "FSH H 19-22",
    "Family Housing H 19-22"
@@ -4046,8 +4052,8 @@
   "short": "H 23-29",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.992052,
-  "lon": -122.065646,
+  "lat": 36.992532,
+  "lon": -122.067229,
   "aliases": [
    "FSH H 23-29",
    "Family Housing H 23-29"
@@ -4060,8 +4066,8 @@
   "short": "H 30-33",
   "kind": "housing",
   "subtitle": "Family Student Housing",
-  "lat": 36.991649,
-  "lon": -122.064872,
+  "lat": 36.99235,
+  "lon": -122.067183,
   "aliases": [
    "FSH H 30-33",
    "Family Housing H 30-33"
@@ -4074,8 +4080,8 @@
   "short": "Heller Housing 1",
   "kind": "housing",
   "subtitle": "Graduate Student Housing · Heller Housing 1",
-  "lat": 37.000019,
-  "lon": -122.067156,
+  "lat": 36.999315,
+  "lon": -122.064835,
   "aliases": [
    "Heller Housing 1",
    "Grad Housing 1",
@@ -4089,8 +4095,8 @@
   "short": "Heller Housing 2",
   "kind": "housing",
   "subtitle": "Graduate Student Housing · Heller Housing 2",
-  "lat": 37.000231,
-  "lon": -122.067006,
+  "lat": 36.999517,
+  "lon": -122.064649,
   "aliases": [
    "Heller Housing 2",
    "Grad Housing 2",
@@ -4104,8 +4110,8 @@
   "short": "Heller Housing 3",
   "kind": "housing",
   "subtitle": "Graduate Student Housing · Heller Housing 3",
-  "lat": 37.000341,
-  "lon": -122.066689,
+  "lat": 36.999776,
+  "lon": -122.064822,
   "aliases": [
    "Heller Housing 3",
    "Grad Housing 3",
@@ -4119,8 +4125,8 @@
   "short": "Heller Housing 4",
   "kind": "housing",
   "subtitle": "Graduate Student Housing · Heller Housing 4",
-  "lat": 36.997883,
-  "lon": -122.058464,
+  "lat": 36.999748,
+  "lon": -122.064617,
   "aliases": [
    "Graduate Housing Laundry",
    "Heller Housing 4",
@@ -4135,8 +4141,8 @@
   "short": "Residence Hall 4",
   "kind": "housing",
   "subtitle": "John R. Lewis College",
-  "lat": 37.000448,
-  "lon": -122.057356,
+  "lat": 37.000727,
+  "lon": -122.058276,
   "aliases": [
    "JRL Residence Hall 4",
    "JRL Res Hall 4",
@@ -4162,8 +4168,8 @@
   "short": "Residence Hall 5",
   "kind": "housing",
   "subtitle": "John R. Lewis College",
-  "lat": 37.000644,
-  "lon": -122.059567,
+  "lat": 37.000255,
+  "lon": -122.058285,
   "aliases": [
    "JRL Residence Hall 5",
    "JRL Res Hall 5",
@@ -4189,8 +4195,8 @@
   "short": "Residence Hall 6",
   "kind": "housing",
   "subtitle": "John R. Lewis College",
-  "lat": 37.000816,
-  "lon": -122.059354,
+  "lat": 37.000602,
+  "lon": -122.058647,
   "aliases": [
    "JRL Residence Hall 6",
    "JRL Res Hall 6",
@@ -4216,8 +4222,8 @@
   "short": "Apartment Building J",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.996598,
-  "lon": -122.066206,
+  "lat": 36.996432,
+  "lon": -122.065659,
   "aliases": [
    "Kresge Apartment Building J",
    "Kresge Apt J",
@@ -4234,8 +4240,8 @@
   "short": "Apartment Building K",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.996593,
-  "lon": -122.065636,
+  "lat": 36.996718,
+  "lon": -122.066048,
   "aliases": [
    "Kresge Apartment Building K",
    "Kresge Apt K",
@@ -4252,8 +4258,8 @@
   "short": "House 01",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.997627,
-  "lon": -122.066935,
+  "lat": 36.997555,
+  "lon": -122.066698,
   "aliases": [
    "Kresge House 01",
    "Kresge House 1"
@@ -4266,8 +4272,8 @@
   "short": "House 02",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.997622,
-  "lon": -122.066149,
+  "lat": 36.997673,
+  "lon": -122.066317,
   "aliases": [
    "Kresge House 02",
    "Kresge House 2"
@@ -4280,8 +4286,8 @@
   "short": "House 03",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.998464,
-  "lon": -122.068447,
+  "lat": 36.99772,
+  "lon": -122.065994,
   "aliases": [
    "Kresge House 03",
    "Kresge House 3"
@@ -4294,8 +4300,8 @@
   "short": "House 04",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.997785,
-  "lon": -122.065413,
+  "lat": 36.997973,
+  "lon": -122.066034,
   "aliases": [
    "Kresge House 04",
    "Kresge House 4"
@@ -4308,8 +4314,8 @@
   "short": "House 05",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.997401,
-  "lon": -122.06378,
+  "lat": 36.998144,
+  "lon": -122.066235,
   "aliases": [
    "Kresge House 05",
    "Kresge House 5"
@@ -4322,8 +4328,8 @@
   "short": "House 06",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.998425,
-  "lon": -122.066225,
+  "lat": 36.998398,
+  "lon": -122.066135,
   "aliases": [
    "Kresge House 06",
    "Kresge House 6"
@@ -4336,8 +4342,8 @@
   "short": "House 08",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.998651,
-  "lon": -122.067146,
+  "lat": 36.99825,
+  "lon": -122.065823,
   "aliases": [
    "Kresge House 08",
    "Kresge House 8"
@@ -4350,8 +4356,8 @@
   "short": "House 09",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.99825,
-  "lon": -122.067361,
+  "lat": 36.99769,
+  "lon": -122.065513,
   "aliases": [
    "Kresge House 09",
    "Kresge House 9"
@@ -4364,8 +4370,8 @@
   "short": "House 10",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.997187,
-  "lon": -122.064914,
+  "lat": 36.997401,
+  "lon": -122.065621,
   "aliases": [
    "Kresge House 10"
   ],
@@ -4377,8 +4383,8 @@
   "short": "House 11",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.997501,
-  "lon": -122.066487,
+  "lat": 36.997376,
+  "lon": -122.066073,
   "aliases": [
    "Kresge House 11"
   ],
@@ -4390,8 +4396,8 @@
   "short": "Residence Hall A",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.998223,
-  "lon": -122.068367,
+  "lat": 36.997781,
+  "lon": -122.06691,
   "aliases": [
    "Kresge Res Hall A",
    "Kresge Hall A",
@@ -4405,8 +4411,8 @@
   "short": "Residence Hall B",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.997828,
-  "lon": -122.065572,
+  "lat": 36.998148,
+  "lon": -122.066627,
   "aliases": [
    "Kresge Res Hall B",
    "Kresge Hall B",
@@ -4420,8 +4426,8 @@
   "short": "Residence Hall C",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.99842,
-  "lon": -122.066236,
+  "lat": 36.998508,
+  "lon": -122.066524,
   "aliases": [
    "Kresge Res Hall C",
    "Kresge Hall C",
@@ -4435,8 +4441,8 @@
   "short": "Lorde-Studds",
   "kind": "housing",
   "subtitle": "Merrill College · Lorde-Studds",
-  "lat": 37.00075,
-  "lon": -122.054577,
+  "lat": 37.000365,
+  "lon": -122.053307,
   "aliases": [
    "Lorde-Studds",
    "Kochiyama",
@@ -4454,8 +4460,8 @@
   "short": "Gandhi-Kahlo",
   "kind": "housing",
   "subtitle": "Merrill College · Gandhi-Kahlo",
-  "lat": 36.999726,
-  "lon": -122.05175,
+  "lat": 37.000028,
+  "lon": -122.052748,
   "aliases": [
    "Gandhi-Kahlo",
    "Ghandi-Kahlo",
@@ -4472,8 +4478,8 @@
   "short": "Chavez-Menchu",
   "kind": "housing",
   "subtitle": "Merrill College · Chavez-Menchu",
-  "lat": 37.000898,
-  "lon": -122.055198,
+  "lat": 37.000021,
+  "lon": -122.052305,
   "aliases": [
    "Chavez-Menchu",
    "Chávez-Menchú",
@@ -4490,8 +4496,8 @@
   "short": "DuBois",
   "kind": "housing",
   "subtitle": "Merrill College · DuBois",
-  "lat": 37.000198,
-  "lon": -122.052799,
+  "lat": 36.999968,
+  "lon": -122.052042,
   "aliases": [
    "DuBois",
    "Du Bois",
@@ -4508,8 +4514,8 @@
   "short": "Biko House",
   "kind": "housing",
   "subtitle": "Oakes College · Biko House",
-  "lat": 36.988747,
-  "lon": -122.064345,
+  "lat": 36.989089,
+  "lon": -122.065473,
   "aliases": [
    "Biko House",
    "Biko",
@@ -4524,8 +4530,8 @@
   "short": "Hong Lim House",
   "kind": "housing",
   "subtitle": "Oakes College · Hong Lim House",
-  "lat": 36.989524,
-  "lon": -122.065511,
+  "lat": 36.989357,
+  "lon": -122.064958,
   "aliases": [
    "Hong Lim House",
    "Hong-Lim",
@@ -4540,8 +4546,8 @@
   "short": "Bayit Wiesel House",
   "kind": "housing",
   "subtitle": "Oakes College · Bayit Wiesel House",
-  "lat": 36.989404,
-  "lon": -122.064846,
+  "lat": 36.989278,
+  "lon": -122.064428,
   "aliases": [
    "Bayit Wiesel House",
    "Bayit Wiesel",
@@ -4556,8 +4562,8 @@
   "short": "Casa Huerta",
   "kind": "housing",
   "subtitle": "Oakes College · Casa Huerta",
-  "lat": 36.989244,
-  "lon": -122.06609,
+  "lat": 36.988907,
+  "lon": -122.064976,
   "aliases": [
    "Casa Huerta",
    "Case Huerta",
@@ -4572,8 +4578,8 @@
   "short": "Frida Kahlo",
   "kind": "housing",
   "subtitle": "Oakes College · Frida Kahlo",
-  "lat": 36.990442,
-  "lon": -122.066669,
+  "lat": 36.989712,
+  "lon": -122.06426,
   "aliases": [
    "Frida Kahlo",
    "A Block apartments",
@@ -4589,8 +4595,8 @@
   "short": "Frida Kahlo",
   "kind": "housing",
   "subtitle": "Oakes College · Frida Kahlo",
-  "lat": 36.990038,
-  "lon": -122.064583,
+  "lat": 36.98994,
+  "lon": -122.06426,
   "aliases": [
    "Frida Kahlo",
    "A Block apartments",
@@ -4606,8 +4612,8 @@
   "short": "Frida Kahlo",
   "kind": "housing",
   "subtitle": "Oakes College · Frida Kahlo",
-  "lat": 36.990559,
-  "lon": -122.065563,
+  "lat": 36.990091,
+  "lon": -122.064018,
   "aliases": [
    "Frida Kahlo",
    "A Block apartments",
@@ -4623,8 +4629,8 @@
   "short": "Casa Shabazz",
   "kind": "housing",
   "subtitle": "Oakes College · Casa Shabazz",
-  "lat": 36.990216,
-  "lon": -122.064613,
+  "lat": 36.98987,
+  "lon": -122.06347,
   "aliases": [
    "Casa Shabazz",
    "B Block apartments",
@@ -4640,8 +4646,8 @@
   "short": "Casa Shabazz",
   "kind": "housing",
   "subtitle": "Oakes College · Casa Shabazz",
-  "lat": 36.989584,
-  "lon": -122.061844,
+  "lat": 36.99014,
+  "lon": -122.063676,
   "aliases": [
    "Casa Shabazz",
    "B Block apartments",
@@ -4657,8 +4663,8 @@
   "short": "Harvey Milk",
   "kind": "housing",
   "subtitle": "Oakes College · Harvey Milk",
-  "lat": 36.989021,
-  "lon": -122.063017,
+  "lat": 36.988987,
+  "lon": -122.062905,
   "aliases": [
    "Harvey Milk",
    "C Block apartments",
@@ -4674,8 +4680,8 @@
   "short": "Liliukalani-Minami",
   "kind": "housing",
   "subtitle": "Oakes College · Liliukalani-Minami",
-  "lat": 36.988798,
-  "lon": -122.06377,
+  "lat": 36.988742,
+  "lon": -122.063584,
   "aliases": [
    "Liliukalani-Minami",
    "D Block apartments",
@@ -4690,8 +4696,8 @@
   "short": "Liliukalani-Minami",
   "kind": "housing",
   "subtitle": "Oakes College · Liliukalani-Minami",
-  "lat": 36.988456,
-  "lon": -122.062204,
+  "lat": 36.988753,
+  "lon": -122.063182,
   "aliases": [
    "Liliukalani-Minami",
    "D Block apartments",
@@ -4706,8 +4712,8 @@
   "short": "Apartment Building E",
   "kind": "housing",
   "subtitle": "Porter College",
-  "lat": 36.995341,
-  "lon": -122.064088,
+  "lat": 36.995614,
+  "lon": -122.064988,
   "aliases": [
    "Porter Apartment Building E",
    "Porter Apt E",
@@ -4724,8 +4730,8 @@
   "short": "Apartment Building F",
   "kind": "housing",
   "subtitle": "Porter College",
-  "lat": 36.996333,
-  "lon": -122.065733,
+  "lat": 36.996091,
+  "lon": -122.064936,
   "aliases": [
    "Porter Apartment Building F",
    "Porter Apt F",
@@ -4742,8 +4748,8 @@
   "short": "Apartment Building G",
   "kind": "housing",
   "subtitle": "Porter College",
-  "lat": 36.995583,
-  "lon": -122.064588,
+  "lat": 36.995798,
+  "lon": -122.065296,
   "aliases": [
    "Porter Apartment Building G",
    "Porter Apt G",
@@ -4760,8 +4766,8 @@
   "short": "Apartment Building H",
   "kind": "housing",
   "subtitle": "Porter College",
-  "lat": 36.9962,
-  "lon": -122.065352,
+  "lat": 36.99618,
+  "lon": -122.065288,
   "aliases": [
    "Porter Apartment Building H",
    "Porter Apt H",
@@ -4778,8 +4784,8 @@
   "short": "House A",
   "kind": "housing",
   "subtitle": "Porter College",
-  "lat": 36.99483,
-  "lon": -122.064917,
+  "lat": 36.994857,
+  "lon": -122.065004,
   "aliases": [
    "Porter House A",
    "Porter Building A",
@@ -4794,8 +4800,8 @@
   "short": "House B",
   "kind": "housing",
   "subtitle": "Porter College",
-  "lat": 36.99477,
-  "lon": -122.065147,
+  "lat": 36.994932,
+  "lon": -122.06568,
   "aliases": [
    "Porter House B",
    "Porter Building B",
@@ -4810,8 +4816,8 @@
   "short": "Apartment Building 1",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.991848,
-  "lon": -122.06268,
+  "lat": 36.992316,
+  "lon": -122.064223,
   "aliases": [
    "RCC Apartment Building 1",
    "RCC Apt 1",
@@ -4858,8 +4864,8 @@
   "short": "Apartment Building 2",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.992147,
-  "lon": -122.063588,
+  "lat": 36.992202,
+  "lon": -122.06377,
   "aliases": [
    "RCC Apartment Building 2",
    "RCC Apt 2",
@@ -4906,8 +4912,8 @@
   "short": "Apartment Building 3",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.990905,
-  "lon": -122.062756,
+  "lat": 36.991181,
+  "lon": -122.063665,
   "aliases": [
    "RCC Apartment Building 3",
    "RCC Apt 3",
@@ -4954,8 +4960,8 @@
   "short": "Apartment Building 4",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.991708,
-  "lon": -122.06565,
+  "lat": 36.991029,
+  "lon": -122.06341,
   "aliases": [
    "RCC Apartment Building 4",
    "RCC Apt 4",
@@ -5002,8 +5008,8 @@
   "short": "Apartment Building 5",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.991061,
-  "lon": -122.064498,
+  "lat": 36.990812,
+  "lon": -122.063677,
   "aliases": [
    "RCC Apartment Building 5",
    "RCC Apt 5",
@@ -5050,8 +5056,8 @@
   "short": "Apartment Building 6",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.990927,
-  "lon": -122.064229,
+  "lat": 36.990857,
+  "lon": -122.063997,
   "aliases": [
    "RCC Apartment Building 6",
    "RCC Apt 6",
@@ -5098,8 +5104,8 @@
   "short": "Dorm A-Garden",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.990509,
-  "lon": -122.063502,
+  "lat": 36.991109,
+  "lon": -122.065483,
   "aliases": [
    "RCC Dorm A-Garden",
    "RCC A Garden",
@@ -5128,8 +5134,8 @@
   "short": "Dorm A-L-Building",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.991238,
-  "lon": -122.065707,
+  "lat": 36.991072,
+  "lon": -122.065158,
   "aliases": [
    "RCC Dorm A-L-Building",
    "RCC A Building",
@@ -5164,8 +5170,8 @@
   "short": "Dorm B-Garden",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.991609,
-  "lon": -122.066759,
+  "lat": 36.990853,
+  "lon": -122.064267,
   "aliases": [
    "RCC Dorm B-Garden",
    "RCC B Garden",
@@ -5194,8 +5200,8 @@
   "short": "Dorm B-L-Building",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.99076,
-  "lon": -122.06392,
+  "lat": 36.990953,
+  "lon": -122.064556,
   "aliases": [
    "RCC Dorm B-L-Building",
    "RCC B Building",
@@ -5230,8 +5236,8 @@
   "short": "Dorm C-Garden",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.991167,
-  "lon": -122.067121,
+  "lat": 36.990685,
+  "lon": -122.06553,
   "aliases": [
    "RCC Dorm C-Garden",
    "RCC C Garden",
@@ -5260,8 +5266,8 @@
   "short": "Dorm C-L-Building",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.990653,
-  "lon": -122.065254,
+  "lat": 36.990636,
+  "lon": -122.065196,
   "aliases": [
    "RCC Dorm C-L-Building",
    "RCC C Building",
@@ -5296,8 +5302,8 @@
   "short": "Dorm D-Garden",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.990188,
-  "lon": -122.063579,
+  "lat": 36.990465,
+  "lon": -122.064493,
   "aliases": [
    "RCC Dorm D-Garden",
    "RCC D Garden",
@@ -5326,8 +5332,8 @@
   "short": "Dorm D-L-Building",
   "kind": "housing",
   "subtitle": "Rachel Carson College",
-  "lat": 36.990429,
-  "lon": -122.064399,
+  "lat": 36.990552,
+  "lon": -122.064804,
   "aliases": [
    "RCC Dorm D-L-Building",
    "RCC D Building",
@@ -5362,8 +5368,8 @@
   "short": "Redwood Grove 12",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.996289,
-  "lon": -122.061629,
+  "lat": 36.997024,
+  "lon": -122.064054,
   "aliases": [
    "Redwood Grove 12",
    "Redwood Grove Building 12",
@@ -5377,8 +5383,8 @@
   "short": "Redwood Grove 13",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.998363,
-  "lon": -122.067277,
+  "lat": 36.997417,
+  "lon": -122.064154,
   "aliases": [
    "Redwood Grove 13",
    "Redwood Grove Building 13",
@@ -5392,8 +5398,8 @@
   "short": "Redwood Grove 14",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.996589,
-  "lon": -122.06059,
+  "lat": 36.997645,
+  "lon": -122.064075,
   "aliases": [
    "Redwood Grove 14",
    "Redwood Grove Building 14",
@@ -5407,8 +5413,8 @@
   "short": "Redwood Grove 15",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.999435,
-  "lon": -122.069151,
+  "lat": 36.99797,
+  "lon": -122.064318,
   "aliases": [
    "Redwood Grove 15",
    "Redwood Grove Building 15",
@@ -5422,8 +5428,8 @@
   "short": "Redwood Grove 16",
   "kind": "housing",
   "subtitle": "Kresge College",
-  "lat": 36.998729,
-  "lon": -122.065284,
+  "lat": 36.998566,
+  "lon": -122.064746,
   "aliases": [
    "Redwood Grove 16",
    "Redwood Grove Building 16",
@@ -5437,8 +5443,8 @@
   "short": "Casa Novena",
   "kind": "housing",
   "subtitle": "Stevenson College · Casa Novena",
-  "lat": 36.996871,
-  "lon": -122.0535,
+  "lat": 36.996531,
+  "lon": -122.05238,
   "aliases": [
    "Casa Novena",
    "Novena",
@@ -5458,8 +5464,8 @@
   "short": "Casa Decima",
   "kind": "housing",
   "subtitle": "Stevenson College · Casa Decima",
-  "lat": 36.996119,
-  "lon": -122.05245,
+  "lat": 36.996105,
+  "lon": -122.052403,
   "aliases": [
    "Casa Decima",
    "Decima",
@@ -5479,8 +5485,8 @@
   "short": "Casa Decima Primera",
   "kind": "housing",
   "subtitle": "Stevenson College · Casa Decima Primera",
-  "lat": 36.996665,
-  "lon": -122.05421,
+  "lat": 36.996216,
+  "lon": -122.052727,
   "aliases": [
    "Casa Decima Primera",
    "Decima Primera",
@@ -5500,8 +5506,8 @@
   "short": "Casa Primera",
   "kind": "housing",
   "subtitle": "Stevenson College · Casa Primera",
-  "lat": 36.997716,
-  "lon": -122.052094,
+  "lat": 36.997575,
+  "lon": -122.051628,
   "aliases": [
    "Stevenson College Casa Primera",
    "Casa Primera",
@@ -5517,8 +5523,8 @@
   "short": "Casa Segunda",
   "kind": "housing",
   "subtitle": "Stevenson College · Casa Segunda",
-  "lat": 36.998108,
-  "lon": -122.052295,
+  "lat": 36.997791,
+  "lon": -122.05125,
   "aliases": [
    "Stevenson College Casa Segunda",
    "Casa Segunda",
@@ -5534,8 +5540,8 @@
   "short": "Casa Tercera",
   "kind": "housing",
   "subtitle": "Stevenson College · Casa Tercera",
-  "lat": 36.998006,
-  "lon": -122.052601,
+  "lat": 36.997531,
+  "lon": -122.051034,
   "aliases": [
    "Stevenson College Casa Tercera",
    "Casa Tercera",
@@ -5551,8 +5557,8 @@
   "short": "Casa Cuarta",
   "kind": "housing",
   "subtitle": "Stevenson College · Casa Cuarta",
-  "lat": 36.996915,
-  "lon": -122.049923,
+  "lat": 36.997353,
+  "lon": -122.051367,
   "aliases": [
    "Stevenson College Casa Cuarta",
    "Casa Cuarta",
@@ -5568,8 +5574,8 @@
   "short": "Casa Quinta",
   "kind": "housing",
   "subtitle": "Stevenson College · Casa Quinta",
-  "lat": 36.996597,
-  "lon": -122.051832,
+  "lat": 36.996496,
+  "lon": -122.051498,
   "aliases": [
    "Stevenson College Casa Quinta",
    "Casa Quinta",
@@ -5585,8 +5591,8 @@
   "short": "Casa Sexta",
   "kind": "housing",
   "subtitle": "Stevenson College · Casa Sexta",
-  "lat": 36.996323,
-  "lon": -122.051947,
+  "lat": 36.996198,
+  "lon": -122.051535,
   "aliases": [
    "Stevenson College Casa Sexta",
    "Casa Sexta",
@@ -5602,8 +5608,8 @@
   "short": "Casa Septima",
   "kind": "housing",
   "subtitle": "Stevenson College · Casa Septima",
-  "lat": 36.99589,
-  "lon": -122.050581,
+  "lat": 36.996313,
+  "lon": -122.051977,
   "aliases": [
    "Stevenson College Casa Septima",
    "Casa Septima",
@@ -5619,8 +5625,8 @@
   "short": "Casa Octava",
   "kind": "housing",
   "subtitle": "Stevenson College · Casa Octava",
-  "lat": 36.99621,
-  "lon": -122.050705,
+  "lat": 36.996573,
+  "lon": -122.051901,
   "aliases": [
    "Stevenson College Casa Octava",
    "Casa Octava",
@@ -5636,8 +5642,8 @@
   "short": "B1",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.986671,
-  "lon": -122.055367,
+  "lat": 36.98658,
+  "lon": -122.055066,
   "aliases": [
    "Village B1",
    "The Village B1",
@@ -5651,8 +5657,8 @@
   "short": "B2",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.9865,
-  "lon": -122.055422,
+  "lat": 36.986408,
+  "lon": -122.055118,
   "aliases": [
    "Village B2",
    "The Village B2",
@@ -5666,8 +5672,8 @@
   "short": "B3",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.986809,
-  "lon": -122.056022,
+  "lat": 36.986582,
+  "lon": -122.055273,
   "aliases": [
    "Village B3",
    "The Village B3",
@@ -5681,8 +5687,8 @@
   "short": "C1",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.9872,
-  "lon": -122.055961,
+  "lat": 36.987013,
+  "lon": -122.055344,
   "aliases": [
    "Village C1",
    "The Village C1",
@@ -5696,8 +5702,8 @@
   "short": "C2",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.987148,
-  "lon": -122.05506,
+  "lat": 36.98721,
+  "lon": -122.055266,
   "aliases": [
    "Village C2",
    "The Village C2",
@@ -5711,8 +5717,8 @@
   "short": "C3",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.987308,
-  "lon": -122.055089,
+  "lat": 36.987391,
+  "lon": -122.055363,
   "aliases": [
    "Village C3",
    "The Village C3",
@@ -5726,8 +5732,8 @@
   "short": "C4",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.988079,
-  "lon": -122.056857,
+  "lat": 36.98762,
+  "lon": -122.055342,
   "aliases": [
    "Village C4",
    "The Village C4",
@@ -5741,8 +5747,8 @@
   "short": "C5",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.988041,
-  "lon": -122.057182,
+  "lat": 36.987427,
+  "lon": -122.055154,
   "aliases": [
    "Village C5",
    "The Village C5",
@@ -5756,8 +5762,8 @@
   "short": "C6",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.987932,
-  "lon": -122.056074,
+  "lat": 36.987643,
+  "lon": -122.055119,
   "aliases": [
    "Village C6",
    "The Village C6",
@@ -5771,8 +5777,8 @@
   "short": "D1",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.988841,
-  "lon": -122.057747,
+  "lat": 36.988224,
+  "lon": -122.055711,
   "aliases": [
    "Village D1",
    "The Village D1",
@@ -5786,8 +5792,8 @@
   "short": "D2",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.988394,
-  "lon": -122.055864,
+  "lat": 36.988336,
+  "lon": -122.055675,
   "aliases": [
    "Village D2",
    "The Village D2",
@@ -5801,8 +5807,8 @@
   "short": "E1",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.988596,
-  "lon": -122.055568,
+  "lat": 36.988609,
+  "lon": -122.055613,
   "aliases": [
    "Village E1",
    "The Village E1",
@@ -5816,8 +5822,8 @@
   "short": "E2",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.988966,
-  "lon": -122.05616,
+  "lat": 36.988792,
+  "lon": -122.055585,
   "aliases": [
    "Village E2",
    "The Village E2",
@@ -5831,8 +5837,8 @@
   "short": "E3",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.989053,
-  "lon": -122.056082,
+  "lat": 36.988936,
+  "lon": -122.055697,
   "aliases": [
    "Village E3",
    "The Village E3",
@@ -5846,8 +5852,8 @@
   "short": "E4",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.988954,
-  "lon": -122.05652,
+  "lat": 36.988736,
+  "lon": -122.0558,
   "aliases": [
    "Village E4",
    "The Village E4",
@@ -5861,8 +5867,8 @@
   "short": "F1",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.988707,
-  "lon": -122.055394,
+  "lat": 36.988663,
+  "lon": -122.055247,
   "aliases": [
    "Village F1",
    "The Village F1",
@@ -5876,8 +5882,8 @@
   "short": "F2",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.989121,
-  "lon": -122.056321,
+  "lat": 36.988827,
+  "lon": -122.055352,
   "aliases": [
    "Village F2",
    "The Village F2",
@@ -5891,8 +5897,8 @@
   "short": "F3",
   "kind": "housing",
   "subtitle": "The Village",
-  "lat": 36.988525,
-  "lon": -122.0542,
+  "lat": 36.988811,
+  "lon": -122.055144,
   "aliases": [
    "Village F3",
    "The Village F3",
