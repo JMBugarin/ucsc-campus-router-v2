@@ -1,6 +1,6 @@
 import { screen } from 'expo-router/testing-library';
 
-import { openApp, tapText } from '@/test/app';
+import { addBy, openApp, tapText } from '@/test/app';
 import { classRow, course, myUcscPage } from '@/test/ocr-pages';
 import { TestRig } from '@/test/rig';
 
@@ -36,7 +36,7 @@ it('keeps every cancelled calendar event in a scrollable result', async () => {
     `BEGIN:VEVENT\nSUMMARY:${name}\nSTATUS:CANCELLED\nEND:VEVENT`), 'END:VCALENDAR'].join('\n');
   rig.schedule.importCalendar = async (text) => ({ ...parseIcs(text), locations: [] });
   await openApp(rig, 'schedule');
-  await tapText('Calendar file');
+  await addBy('Calendar file');
   await checkDialog('Added 0 classes', names.map((name) => `Skipped "${name}" (cancelled).`));
 });
 
@@ -55,7 +55,7 @@ it('shows the complete explanation and every note for a picture with no classes'
     release: async () => {},
   };
   await openApp(rig, 'schedule');
-  await tapText('Read a picture');
+  await addBy('Read a picture');
   expect(screen.getByText("I couldn't find any classes in that picture. Try a screenshot of your class list, like MyUCSC's Class Schedule page, or paste the text instead.")).toBeOnTheScreen();
   await checkDialog('No classes found', parsed.notes);
 });

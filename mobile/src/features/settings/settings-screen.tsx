@@ -14,11 +14,14 @@ import { Divider } from '@/components/surfaces';
 import { Text } from '@/components/text';
 import { activityOn, participantCode } from '@/features/activity/activity';
 import { useChooseHome } from '@/features/navigation/tabs';
+import { parkingFile } from '@/features/parking/parking-lots';
+import { ParkingPermitSetting } from '@/features/parking/parking-permit-setting';
 import { valueOf } from '@/lib/async-value';
 import { usePhoneLook } from '@/theme/accessibility';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 
+import { readText } from '../../../../web/src/data/parking';
 import type { AppearanceMode } from './settings';
 import { useSaveSetting } from './use-save-setting';
 
@@ -90,7 +93,7 @@ export function SettingsScreen() {
         subtitle={
           home === null
             ? 'Not set. Pick your dorm or apartment, then tap Set as home.'
-            : `${home.short ?? home.name} · ${home.area}. The map and Today offer the walk home.`
+            : `${home.short ?? home.name} · ${home.area}. Your schedule offers the walk home.`
         }>
         {home === null ? (
           <OutlinedButton label="Choose" icon="home" onPress={chooseHome} />
@@ -98,6 +101,7 @@ export function SettingsScreen() {
           <OutlinedButton label="Remove" icon="close" onPress={() => save(s.home.set(null))} />
         )}
       </Setting>
+      <ParkingPermitSetting />
       <SwitchRow
         title="Reduce motion"
         subtitle={phone.still ? phoneDecides : undefined}
@@ -158,7 +162,7 @@ export function SettingsScreen() {
           ? 'Your schedule is saved only on this phone. There is no account.'
           : 'Your schedule is saved only on this phone. There is no account and no server.'}
       </Line>
-      <Line>The app never asks for your location. Walk there hands the destination to your maps app, which finds where you are.</Line>
+      <Line>Only “My location” asks for your location. It stays on this phone. Following stops when you leave the map.</Line>
       <Line>When you read a schedule from a picture, the phone reads it and the picture goes nowhere.</Line>
       <Line>
         The map downloads its tiles and label fonts from OpenFreeMap (tiles.openfreemap.org) and its hill shading from Terrain
@@ -173,13 +177,14 @@ export function SettingsScreen() {
       <Heading>Data and credits</Heading>
       <Line>
         The map is OpenFreeMap with OpenMapTiles, and its hill shading comes from Mapzen terrain tiles. Building outlines, doors,
-        colleges, dining, parking, and some of the stops and landmarks are © OpenStreetMap contributors (ODbL). Room names and
+        colleges, dining, and some of the stops and landmarks are © OpenStreetMap contributors (ODbL). Room names and
         positions, homes and the other landmarks come from the public UCSC classroom directory and campus map.
       </Line>
       <Line>
         {buses ? 'Most bus stops and all bus times' : 'Most bus stops'} are open data from Santa Cruz METRO (CC BY 4.0), which does
         not endorse this app.
       </Line>
+      <Line>Parking lots, permits and prices come from UCSC Transportation and Parking Services, read {readText(parkingFile)}.</Line>
       <Heading>Limits</Heading>
       <Line>A pin can be wrong: check the room number on your schedule.</Line>
       <Line>Not affiliated with or endorsed by UC Santa Cruz.</Line>

@@ -35,7 +35,8 @@ export function prepareNetwork(file: MetroFile): Network {
     for (let b = a + 1; b < file.stops.length; b++) {
       const sa = file.stops[a]
       const sb = file.stops[b]
-      if (Math.abs(sa[2] - sb[2]) > 0.004) continue
+      const delta = sa[2] - sb[2]
+      if (delta > 0.004 || delta < -0.004) continue
       const d = haversine(sa[2], sa[3], sb[2], sb[3])
       if (d <= TRANSFER_M) {
         const secs = Math.round((d * DETOUR) / WALK_SPEED)
@@ -118,14 +119,16 @@ export function earliest(net: Network, day: Day, depart: number, access: Map<num
     let found: TripRef | null = null
     let foundAt = Infinity
     for (let i = 0; i < p.t.length; i++) {
-      const [svc, start, prof] = p.t[i]
-      for (const [ok, shift] of [[today[svc], 0], [yesterday[svc], 86400]] as const) {
-        if (!ok) continue
-        const dep = start + p.p[prof][pos] - shift
-        if (dep >= after && dep < foundAt) {
-          found = { trip: i, shift }
-          foundAt = dep
-        }
+      const trip = p.t[i]
+      const svc = trip[0]
+      const departure = trip[1] + p.p[trip[2]][pos]
+      if (today[svc] && departure >= after && departure < foundAt) {
+        found = { trip: i, shift: 0 }
+        foundAt = departure
+      }
+      if (yesterday[svc] && departure - 86400 >= after && departure - 86400 < foundAt) {
+        found = { trip: i, shift: 86400 }
+        foundAt = departure - 86400
       }
     }
     return found
@@ -226,17 +229,21 @@ export function earliest(net: Network, day: Day, depart: number, access: Map<num
 
 /** A few journeys leaving at or after `depart`, each catching a later first bus than the one before. */
 export function leaveAt(net: Network, day: Day, depart: number, access: Map<number, number>, egress: Map<number, number>, count = 3, mustRide = false): Journey[] {
+  return Array.from(leaving(net, day, depart, access, egress, count, mustRide))
+}
+
+export function* leaving(net: Network, day: Day, depart: number, access: Map<number, number>, egress: Map<number, number>, count = 3, mustRide = false): Generator<Journey> {
   const out: Journey[] = []
   let t = depart
   for (let i = 0; i < count; i++) {
     const j = earliest(net, day, t, access, egress, 2, mustRide)
     if (!j || out.some((o) => o.arrives === j.arrives && o.departs === j.departs)) break
     out.push(j)
+    yield j
     const firstBus = j.legs.find((l) => l.kind === 'bus')!
     const walkIn = j.legs[0].kind === 'walk' ? j.legs[0].seconds : 0
     t = firstBus.departs - walkIn + 60
   }
-  return out
 }
 
 /**

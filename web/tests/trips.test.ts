@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import { buildGraph } from '../src/routing/graph'
 import { endpointOf, planRoute, type Plan } from '../src/routing/plan'
 import { prepareNetwork, type MetroFile } from '../src/transit/raptor'
-import { planTrips, tripGeoJSON } from '../src/transit/trip'
+import { pacificClock } from '../src/transit/schedule'
+import { planTrips, tripGeoJSON, tripSearch } from '../src/transit/trip'
 import { parsePointId, pointId, searchAddresses } from '../src/data/geocode'
 import type { GraphFile, PlacesFile } from '../src/data/types'
 import { goesToCampus, walkingWins, wednesdayAt } from './season'
@@ -15,6 +16,30 @@ const net = prepareNetwork(metro)
 const be152 = endpointOf(places.find((p) => p.id === 'baskin-engineering-152')!)
 const downtown = { id: pointId(36.9719, -122.0263), name: 'Downtown', lat: 36.9719, lon: -122.0263 }
 const at = (time: string) => new Date(wednesdayAt(time)).getTime()
+
+describe('trips on the days when the clocks change', () => {
+  const always = prepareNetwork({
+    ...metro, feed: { ...metro.feed, end: '20281231' },
+    services: metro.services.map((x) => ({ ...x, a: '20260101', z: '20281231', add: [], del: [] })),
+  })
+  const first = (iso: string) => {
+    const work = tripSearch(always, g, downtown, be152, { kind: 'leave', at: Date.parse(iso) }, false, null, null, true)
+    let next = work.next()
+    while (!next.done) next = work.next()
+    const bus = next.value[0].parts.find((p) => p.kind === 'bus')!
+    return [next.value[0].leave, bus.departs, bus.arrives, next.value[0].arrive].map((ms) => pacificClock(new Date(ms)))
+  }
+  it.each([
+    ['the evening before spring', '2027-03-13T23:59:00-08:00', '2027-03-20T23:59:00-07:00', '20270314'],
+    ['the night of spring', '2027-03-14T01:55:00-08:00', '2027-03-21T01:55:00-07:00', '20270314'],
+    ['the evening before fall', '2027-11-06T23:59:00-07:00', '2027-11-13T23:59:00-08:00', '20271107'],
+    ['the night of fall', '2027-11-07T00:55:00-07:00', '2027-11-14T00:55:00-08:00', '20271107'],
+  ])('%s, buses leave at the times of any other Sunday', (_, change, usual, date) => {
+    const times = first(change)
+    expect(times[1].date).toBe(date)
+    expect(times.map((t) => t.secs)).toEqual(first(usual).map((t) => t.secs))
+  })
+})
 
 describe('trips from off campus', () => {
   it('leave now: walk to a stop, ride, walk the campus paths to the room door', () => {

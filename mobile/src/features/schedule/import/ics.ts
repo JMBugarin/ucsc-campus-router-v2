@@ -1,4 +1,4 @@
-import { Term } from '@/lib/campus/terms';
+import type { Dates } from '@/lib/campus/terms';
 import { dartAddMicrosExact, floorMs } from '@/lib/dart/date';
 import { notNull } from '@/lib/dart/json';
 import { dartIntParse, dartIntParseBig, dartIntTryParse, dartTrim, wrap64 } from '@/lib/dart/num';
@@ -8,7 +8,7 @@ import { pacific, YearMonthDay } from '@/lib/time/pacific';
 import { TZDateTime } from '@/lib/time/tz-date-time';
 import { getLocation, Location, UTC } from '@/lib/time/zone';
 
-import { Meeting } from '../meeting';
+import { eventType, Meeting } from '../meeting';
 import { cleanMeetingJson, maxMeetings, ScheduleError } from './clean';
 
 export const maxIcsChars = 1000000;
@@ -24,8 +24,9 @@ const zoneAliases: Record<string, string> = {
   PST8PDT: 'America/Los_Angeles',
 };
 const icsDayCodes: Record<string, number> = { MO: 0, TU: 1, WE: 2, TH: 3, FR: 4, SA: 5, SU: 6 };
+const coursePattern = /\b[A-Z][A-Z&]{1,4}\s?\d{1,3}[A-Z]{0,2}\b/;
 const componentPattern =
-  /^(?<course>.*?)[\s:\-\u2013\u2014]+(?<component>Lecture|Discussion|Laboratory|Lab|Seminar|Section|Studio)\b/i;
+  /^(?:(?<course>.*?)[\s:\-\u2013\u2014]+)?(?<component>Lecture|Discussion|Laboratory|Lab|Seminar|Section|Studio)\b/i;
 const durationPattern = /^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/;
 
 type Prop = { readonly name: string; readonly params: Map<string, string>; readonly value: string };
@@ -158,7 +159,7 @@ const two = (n: number) => String(n).padStart(2, '0');
 
 const title = (s: string) => (s === '' ? s : dartToUpperCase(s[0]!) + dartToLowerCase(s.substring(1)));
 
-function eventToMeeting(props: readonly Prop[], term: Term | null, reader: Reader): Meeting | null {
+function eventToMeeting(props: readonly Prop[], termOn: TermOn, reader: Reader): Meeting | null {
   const notes = reader.notes;
   const first = (name: string) => props.find((p) => p.name === name) ?? null;
   const summaryRaw = first('SUMMARY');
@@ -253,6 +254,7 @@ function eventToMeeting(props: readonly Prop[], term: Term | null, reader: Reade
       }
     }
     if (until === null) {
+      const term = termOn(iso(startDate));
       if (term !== null) {
         const termEnd = notNull(ymd(term.end.replaceAll('-', '')), 'termEnd');
         until = termEnd.isAfter(startDay) ? termEnd : startDay;
@@ -279,8 +281,8 @@ function eventToMeeting(props: readonly Prop[], term: Term | null, reader: Reade
   );
   if (/^https?:\/\//i.test(location)) location = 'Online';
   const match = componentPattern.exec(name);
-  const course = match !== null ? dartTrim(match.groups!.course!) : name;
-  const component = match !== null ? title(match.groups!.component!) : '';
+  const course = dartTrim(match?.groups?.course ?? name);
+  const component = match?.groups?.course ? title(match.groups.component!) : match || coursePattern.test(name) ? '' : eventType;
   try {
     const label = course === '' ? name : course;
     return cleanMeetingJson({
@@ -315,7 +317,10 @@ function joined(a: Meeting, b: Meeting): Meeting {
  * repeats, a changed single day, all-day or overnight events, cancelled events) is left out and named in the notes,
  * never guessed.
  */
-export function parseIcs(text: string, term: Term | null = null): { meetings: Meeting[]; notes: string[] } {
+/** The term that ends an event without an end of its own, for the first day of the event. */
+export type TermOn = (startDate: string) => Dates | null;
+
+export function parseIcs(text: string, term: Dates | null | TermOn = null): { meetings: Meeting[]; notes: string[] } {
   if (dartTrim(text) === '') throw new ScheduleError('choose a calendar (.ics) file first');
   if (text.length > maxIcsChars) throw new ScheduleError('that calendar file is too large');
   if (!dartToUpperCase(text).includes('BEGIN:VCALENDAR')) throw new ScheduleError("that doesn't look like a calendar (.ics) file");
@@ -323,7 +328,7 @@ export function parseIcs(text: string, term: Term | null = null): { meetings: Me
   const events = readEvents(text);
   const found = new Map<string, Meeting>();
   for (const props of events.slice(0, maxEvents)) {
-    const meeting = eventToMeeting(props, term, reader);
+    const meeting = eventToMeeting(props, typeof term === 'function' ? term : () => term, reader);
     if (meeting === null) continue;
     const key = [
       meeting.course,

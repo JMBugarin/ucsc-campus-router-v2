@@ -21,10 +21,12 @@ type ButtonProps = {
   icon?: IconName;
   /** What a screen reader says, when it should differ from the label. */
   accessibilityLabel?: string;
+  /** Whether it is on, for one of a few choices. */
+  selected?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-function Button({ variant, label, onPress, icon, accessibilityLabel, style }: ButtonProps & { variant: Variant }) {
+function Button({ variant, label, onPress, icon, accessibilityLabel, selected, style }: ButtonProps & { variant: Variant }) {
   const { colors: c } = useTheme();
   const limit = useContext(LabelLimit);
   const enabled = typeof onPress === 'function';
@@ -32,6 +34,7 @@ function Button({ variant, label, onPress, icon, accessibilityLabel, style }: Bu
   const face = (pressed: boolean): ViewStyle => {
     if (!enabled) return { backgroundColor: c.fillOff };
     if (variant === 'primary') return { backgroundImage: `linear-gradient(to bottom, ${c.accentFill}, ${c.accentFillEnd})`, boxShadow: 'inset 0px 1px 0px #FFFFFF57' };
+    if (selected && !pressed) return { backgroundColor: c.accentTint, ...edge(c.accentLine) };
     if (variant === 'secondary') return { backgroundColor: pressed ? c.fillPress : c.fill, ...edge(c.separator) };
     return { backgroundColor: pressed ? c.fillPress : 'transparent' };
   };
@@ -39,7 +42,7 @@ function Button({ variant, label, onPress, icon, accessibilityLabel, style }: Bu
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled: !enabled }}
+      accessibilityState={{ disabled: !enabled, selected }}
       disabled={!enabled}
       onPress={enabled ? onPress : undefined}
       hitSlop={{ top: touchInset, bottom: touchInset }}

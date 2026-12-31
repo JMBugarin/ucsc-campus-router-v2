@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { extendCampus } from './lower-campus.mjs'
 import { buildRooms } from './rooms.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -59,12 +60,17 @@ for (const [key, pts] of Object.entries(shapeFile.shapes).sort(([x], [y]) => x.l
   for (const [la, lo] of pts) shapes.pts.push(round(la), round(lo))
   shapes.off.push(shapes.pts.length / 2)
 }
+const heights = new Map(csv('lower_campus.csv').map(([lat, lon, ele]) => [lat + ',' + lon, ele?.trim() ? +ele : NaN]))
+extendCampus(nodes, edges, shapes, JSON.parse(readFileSync(join(out, 'town.json'), 'utf8')), metres)
+const ele = nodes.map(([lat, lon, height]) => height ?? heights.get(lat.toFixed(5) + ',' + lon.toFixed(5)))
+const unknown = ele.filter((h) => !Number.isFinite(h)).length
+if (unknown) throw new Error(`Missing graph heights (${unknown}). Run data-pipeline/fetch_elevation.py --lower-campus`)
 writeFileSync(
   join(out, 'graph.json'),
   JSON.stringify({
     lat: nodes.map((n) => round(n[0])),
     lon: nodes.map((n) => round(n[1])),
-    ele: nodes.map((n) => n[2]),
+    ele,
     edges,
     shapes,
   }),
@@ -143,6 +149,9 @@ for (const e of osm) {
   if (!name || lat == null) continue
   const id = slug(name) + '-' + key(e)
 
+  if (name === 'University of California Santa Cruz Arboretum' || name === 'Westlake') {
+    add({ id: slug(name), name, kind: 'landmark', lat, lon, aliases: name === 'Westlake' ? [] : ['UCSC Arboretum'], source: 'osm', osm: key(e) })
+  }
   if (t.amenity === 'college' && COLLEGE_NAMES[name]) {
     add({ id: slug(name), name, kind: 'college', lat, lon, aliases: COLLEGE_NAMES[name], source: 'osm', osm: key(e) })
     continue
@@ -160,15 +169,6 @@ for (const e of osm) {
   }
   if (t.highway === 'bus_stop') {
     add({ id, name: name + ' stop', kind: 'transit', lat, lon, aliases: [name], subtitle: 'Campus', source: 'osm', osm: key(e) })
-    continue
-  }
-  if (t.amenity === 'parking' && e.type !== 'node') {
-    const numeric = /^\d{3}$/.test(name)
-    const big = /remote|core west|performing|hahn|north perimeter|parking lot/i.test(name)
-    if (!numeric && !big) continue
-    const label = numeric ? `Lot ${name}` : name.replace(/^Parking Lot (\d+)$/i, 'Lot $1')
-    if ([...used].some((u) => u.startsWith(slug(label) + '-') || u === slug(label))) continue
-    add({ id: slug(label) + '-' + key(e), name: label, kind: 'parking', lat, lon, aliases: numeric ? [`Parking ${name}`, name] : [], source: 'osm', osm: key(e) })
     continue
   }
   if (t.place === 'locality' && name === 'Science Hill') {
@@ -205,6 +205,12 @@ for (const e of osm) {
   if (t.building === 'dormitory' && e.type !== 'node' && /house|hall$/i.test(name) && false) continue
 }
 
+const metro = JSON.parse(readFileSync(join(out, 'metro.json'), 'utf8'))
+for (const [id, name, aliases] of [['1033', 'Main Entrance', ['Bay and High', 'Main Gate']], ['1034', 'Coolidge Drive & Hagar Court', ['Lower Campus']]]) {
+  const stop = metro.stops.find(([code]) => code === id)
+  if (stop) add({ id: slug(name), name, aliases, lat: stop[2], lon: stop[3], kind: 'landmark', source: 'metro-gtfs' })
+}
+
 // METRO stops from the GTFS schedule (built by build-transit.mjs); OSM stops they cover are dropped
 try {
   const transit = JSON.parse(readFileSync(join(out, 'transit.json'), 'utf8'))
@@ -221,6 +227,11 @@ try {
   }
 } catch {
   console.log('no transit.json: run npm run schedule for METRO stops')
+}
+
+for (const { id, name, lat, lng } of JSON.parse(readFileSync(join(out, 'parking.json'), 'utf8')).lots) {
+  const [short, number] = /^Lot (\S+)/.exec(name)
+  add({ id, name, short, kind: 'parking', lat, lon: lng, aliases: [short, `Parking ${number}`, number], source: 'taps' })
 }
 
 // OSM features that restate a curated building (same words, within 120 m) are dropped

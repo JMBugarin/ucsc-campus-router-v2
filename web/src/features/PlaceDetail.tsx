@@ -7,6 +7,7 @@ import { AuditPanel } from './AuditPanel'
 import { RoomFeedback } from './Feedback'
 import { TRANSIT_LINKS } from '../data/campus'
 import { kindName } from './Browse'
+import { ParkingCard } from './ParkingCard'
 import { Departures } from './Departures'
 import type { TransitData, Clock } from '../transit/schedule'
 import type { LiveState } from '../transit/useTransit'
@@ -180,6 +181,7 @@ export function PlaceDetail(props: DetailProps) {
           This place is outside the campus path network, so walking directions are not available.
         </GlassBanner>
       )}
+      {place.kind === 'parking' && <ParkingCard key={place.id} id={place.id} />}
       {groups.length > 0 && (
         <section aria-label="Classrooms">
           <SectionLabel>Classrooms</SectionLabel>
@@ -187,7 +189,7 @@ export function PlaceDetail(props: DetailProps) {
         </section>
       )}
       <dl className="facts">
-        {place.aliases.length > 0 && (
+        {place.aliases.length > 0 && place.kind !== 'parking' && (
           <>
             <dt>Also known as</dt>
             <dd>{place.aliases.slice(0, place.kind === 'housing' ? 3 : 6).join(', ')}</dd>
@@ -198,7 +200,7 @@ export function PlaceDetail(props: DetailProps) {
           {place.lat.toFixed(5)}, {place.lon.toFixed(5)}
         </dd>
         <dt>Source</dt>
-        <dd>{place.source === 'osm' ? 'OpenStreetMap' : place.source === 'metro-gtfs' ? 'Santa Cruz METRO GTFS' : place.source === 'ucsc-facilities' ? 'UCSC campus map' : 'UCSC classroom data + OpenStreetMap'}</dd>
+        <dd>{place.source === 'osm' ? 'OpenStreetMap' : place.source === 'metro-gtfs' ? 'Santa Cruz METRO GTFS' : place.source === 'ucsc-facilities' ? 'UCSC campus map' : place.source === 'taps' ? 'UCSC Transportation and Parking Services' : 'UCSC classroom data + OpenStreetMap'}</dd>
       </dl>
       {place.stops && transit && now && live && <Departures data={transit} stopIds={place.stops} now={now} live={live} />}
       {place.kind === 'transit' && !place.stops && (
@@ -212,15 +214,6 @@ export function PlaceDetail(props: DetailProps) {
             METRO
           </a>{' '}
           for buses.
-        </GlassBanner>
-      )}
-      {place.kind === 'parking' && (
-        <GlassBanner tone="warning" title="Check permit rules">
-          Whether you can park here depends on your permit and the time of day. See{' '}
-          <a href="https://transportation.ucsc.edu/" target="_blank" rel="noopener">
-            Transportation &amp; Parking Services
-          </a>
-          .
         </GlassBanner>
       )}
     </article>

@@ -2,13 +2,12 @@ import * as maplibre from '@maplibre/maplibre-react-native';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 import { BackHandler, Dimensions, StyleSheet, type ViewStyle } from 'react-native';
 
-import { walkTarget } from '@/features/directions/directions';
 import type { Tab } from '@/features/navigation/tabs';
 import { placeFor } from '@/features/search/place';
 import type { SearchRepository } from '@/features/search/search-repository';
 import { GeoPoint } from '@/lib/campus/geo';
 import { doubleTap, goToTab, openApp, settle, tap, tapLabel, tapText } from '@/test/app';
-import { meeting, mondayNoon, testCampus, testHousing } from '@/test/helpers';
+import { meeting, mondayNoon, testCampus } from '@/test/helpers';
 import { FakeTransit } from '@/test/fakes';
 import { onItsSide } from '@/test/landscape';
 import { TestRig } from '@/test/rig';
@@ -37,7 +36,6 @@ async function tapMarker(marker: GeoJSON.Feature | Promise<GeoJSON.Feature[]>) {
   await settle();
 }
 const cafe: GeoJSON.Feature = { type: 'Feature', properties: { id: 'banana-joe-s-n497392843' }, geometry: { type: 'Point', coordinates: [-122.05, 37] } };
-const destinations = (urls: readonly string[]) => urls.map((u) => new URL(u).searchParams.get('daddr'));
 
 const [window, device] = [Dimensions.get('window'), Dimensions.get('screen')];
 beforeEach(() => {
@@ -84,9 +82,40 @@ describe('Map tab', () => {
 
     await tapLabel('Clear search');
     await tapText('Apartment Building 2 · College Nine');
-    await tapText('Walk home');
-    const home = testHousing.byId('college-nine-apartment-building-2')!;
-    expect(destinations(rig.urls.opened)).toEqual([`${home.point.lat},${home.point.lon}`]);
+    await tapText('Directions');
+    expect(screen.getByText('Start from')).toBeOnTheScreen();
+    expect(rig.urls.opened).toEqual([]);
+  });
+
+  it.each([320, 360])('routes from home and offers a destination-only link at %i points', async (width) => {
+    Dimensions.set({ window: { width, height: 680, scale: 3, fontScale: 3.57 }, screen: device });
+    const rig = new TestRig({
+      prefs: { home_place: 'college-nine-apartment-building-2', appearance: 'dark' },
+      now: Date.parse('2027-01-11T03:00:00-08:00'),
+    });
+    await openApp(rig, 'map');
+    await tapText('McHenry Library');
+    await tapText('Directions');
+    await tapText('Home');
+    await settle();
+    expect(screen.getByText(/min · Leave .* · Arrive/)).toBeOnTheScreen();
+    expect(screen.getByText(/No buses running/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Bus', disabled: true })).toBeOnTheScreen();
+    expect(screen.getByTestId('source-directions', { includeHiddenElements: true }).props.data.features.length).toBeGreaterThan(0);
+    expect(rig.urls.opened).toHaveLength(0);
+    await tapText('Open in Apple Maps');
+    const url = new URL(rig.urls.opened[0]!);
+    expect(url.searchParams.has('daddr')).toBe(true);
+    expect(url.searchParams.has('saddr')).toBe(false);
+  });
+
+  it('starts from a bus stop, also without the transit service', async () => {
+    const services = await openApp(new TestRig(), 'map');
+    await tapText('McHenry Library');
+    await tapText('Directions');
+    await type('science hill');
+    await tapText('Science Hill stop');
+    expect(services.directions.state?.from?.label).toMatch(/Science Hill/);
   });
 
   it('without a home it lists every home under its college', async () => {
@@ -109,19 +138,13 @@ describe('Map tab', () => {
     // No published plan confirms Kresge's floors yet, so none is shown rather than one guessed.
     expect(screen.queryByText(/Floor/)).toBeNull();
     expect(screen.getByText('Not checked on foot yet.')).toBeOnTheScreen();
-    expect(screen.getByText(/Walk there ends at the door nearest the room/)).toBeOnTheScreen();
+    expect(screen.getByText(/Directions end at the door nearest the room/)).toBeOnTheScreen();
     expect(pins('selected')).toHaveLength(1);
     expect(cameraCalls.at(-1)).toMatchObject({ method: 'flyTo', options: { zoom: 17.2 } });
 
-    await tapText('Walk there');
-    const target = walkTarget(testCampus, 'Kresge College Academic Building 3201')!;
-    const spot = `${target.point.lat},${target.point.lon}`;
-    expect(destinations(rig.urls.opened)).toEqual([spot]);
-
-    await tapText('Bus');
-    const bus = new URL(rig.urls.opened.at(-1)!);
-    expect(bus.searchParams.get('dirflg')).toBe('r');
-    expect(bus.searchParams.get('daddr')).toBe(spot);
+    await tapText('Directions');
+    expect(screen.getByText('Start from')).toBeOnTheScreen();
+    expect(rig.urls.opened).toEqual([]);
   });
 
   it('abbreviations and typos find the room', async () => {
@@ -164,19 +187,19 @@ describe('Map tab', () => {
     expect(flagged.length).toBeGreaterThan(0);
     await tap(flagged[0]!);
     expect(screen.getByText(/the pin marks the building/)).toBeOnTheScreen();
-    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    expect(screen.getByText('Directions')).toBeOnTheScreen();
   });
 
   it('clearing the search closes the place', async () => {
     await openApp(new TestRig(), 'map');
     await type('BE 152');
     await tapText('Jack Baskin Engineering 152');
-    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    expect(screen.getByText('Directions')).toBeOnTheScreen();
     await tapLabel('Clear search');
-    expect(screen.queryByText('Walk there')).toBeNull();
+    expect(screen.queryByText('Directions')).toBeNull();
   });
 
-  describe("today's classes, on the map behind Today", () => {
+  describe("the classes of a day, on the map behind it", () => {
     const openDay = () =>
       openApp(
         new TestRig({
@@ -200,14 +223,12 @@ describe('Map tab', () => {
       await tapMarker(pins('classes')[0]!);
       expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();
       expect(opened('Kresge College Academic Building 3201')).toBeOnTheScreen();
-      expect(screen.getByText('Walk there')).toBeOnTheScreen();
+      expect(screen.getByText('Directions')).toBeOnTheScreen();
       expect([pins('classes'), pins('selected')]).toEqual([[], [expect.anything()]]);
       expect(height()).toBe('Half');
 
-      await goToTab('Today');
-      expect([pins('classes').length, pins('selected')]).toEqual([2, []]);
       await goToTab('Schedule');
-      expect([...pins('classes'), ...pins('selected')]).toEqual([]);
+      expect([pins('classes').length, pins('selected')]).toEqual([2, []]);
       await goToTab('Map');
       expect(opened('Kresge College Academic Building 3201')).toBeOnTheScreen();
     });
@@ -218,7 +239,7 @@ describe('Map tab', () => {
       expect(map.props.accessibilityActions).toHaveLength(2);
       await fireEvent(map, 'accessibilityAction', { nativeEvent: { actionName: 'Kresge College Academic Building 3201' } });
       await settle();
-      expect(screen.getByText('Walk there')).toBeOnTheScreen();
+      expect(screen.getByText('Directions')).toBeOnTheScreen();
     });
   });
 
@@ -229,13 +250,14 @@ describe('Map tab', () => {
     await tapMarker(cafe);
     expect(opened("Banana Joe's")).toBeOnTheScreen();
     expect(screen.getByText('Dining · Café')).toBeOnTheScreen();
-    await tapText('Walk there');
-    expect(destinations(rig.urls.opened)).toHaveLength(1);
+    await tapText('Directions');
+    expect(screen.getByText('Start from')).toBeOnTheScreen();
+    expect(rig.urls.opened).toEqual([]);
     expect(counted).not.toHaveBeenCalled();
   });
 
-  it.each(['Schedule', 'Settings'])('a marker tapped on Today does not take the student back from %s', async (tab) => {
-    const s = await openApp(new TestRig(), 'today');
+  it.each(['Map', 'Settings'])('a marker tapped on Schedule does not take the student back from %s', async (tab) => {
+    const s = await openApp(new TestRig(), 'schedule');
     const answer = Promise.withResolvers<GeoJSON.Feature[]>();
     await tapMarker(answer.promise);
     await goToTab(tab);
@@ -245,8 +267,8 @@ describe('Map tab', () => {
     expect(s.focusedPlace.state).toBeNull();
   });
 
-  it.each<[string, Tab, () => Promise<void>]>([
-    ['another day', 'today', () => tapLabel('Next day')],
+  it.each<[string, Tab | 'day', () => Promise<void>]>([
+    ['another day', 'day', () => tapLabel('Next day')],
     ['a category', 'map', () => tapLabel('Dining')],
     ['a search', 'map', () => type('kresge')],
   ])('a marker tapped before %s does not open', async (_, tab, next) => {
@@ -266,14 +288,14 @@ describe('Map tab', () => {
     await tapLabel('Show XYZ 10 Lecture on the map');
     expect(services.focusedPlace.getSnapshot()?.label).toBe('Kresge College Academic Building 3201');
     expect(opened('Kresge College Academic Building 3201')).toBeOnTheScreen();
-    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    expect(screen.getByText('Directions')).toBeOnTheScreen();
     expect(cameraCalls.at(-1)).toMatchObject({ method: 'flyTo', options: { zoom: 17.2 } });
   });
 
   it('a place focused before the map has loaded moves the camera once it loads', async () => {
     const focus = placeFor(testCampus, 'Kresge Acad 3201')!;
     await openApp(new TestRig(), 'map', (s) => s.focusedPlace.focus(focus));
-    expect(screen.getByText('Walk there')).toBeOnTheScreen();
+    expect(screen.getByText('Directions')).toBeOnTheScreen();
     expect(cameraCalls).toEqual([{ method: 'flyTo', options: expect.objectContaining({ zoom: 17.2 }) }]);
   });
 
@@ -340,7 +362,7 @@ describe('Map tab', () => {
         await fireEvent.press(screen.getByLabelText('Back'));
         jest.advanceTimersByTime(1);
       });
-      expect(screen.queryByText('Walk there')).toBeNull();
+      expect(screen.queryByText('Directions')).toBeNull();
       expect(cameraCalls).toEqual([]);
     });
   });
@@ -401,7 +423,7 @@ describe('Map tab', () => {
     await type('BE 152');
     await tapText('Jack Baskin Engineering 152');
     await type('c9');
-    expect(screen.queryByText('Walk there')).toBeNull();
+    expect(screen.queryByText('Directions')).toBeNull();
     expect(screen.getByText('College Nine Apartment Building 1')).toBeOnTheScreen();
     expect(pins('selected')).toEqual([]);
   });
@@ -453,7 +475,9 @@ describe('Map tab', () => {
   it('a class from Today is not among the places of a category that was chosen before', async () => {
     await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'map');
     await tapChip('Dining');
-    await goToTab('Today');
+    await goToTab('Schedule');
+    await tapLabel('Fall 2026, XYZ 10');
+    await tapText('Day');
     await tapLabel('Show XYZ 10 Lecture on the map');
     expect(onTheMap().length).toBeGreaterThan(1);
     await tapLabel('Back');
@@ -473,7 +497,7 @@ describe('Map tab', () => {
     await type('cafe');
     expect(screen.getByText('Blue Note Café')).toBeOnTheScreen();
     await type('lot 139');
-    expect(screen.getByText('Lot 139')).toBeOnTheScreen();
+    expect(screen.getByText('Lot 139A Engineering 2')).toBeOnTheScreen();
     expect(screen.queryByText(/Can't find your room/)).toBeNull();
     await type('mchenry library');
     expect(screen.getAllByText('McHenry Library')).toHaveLength(1);
@@ -496,8 +520,8 @@ describe('Map tab', () => {
     await openApp(new TestRig({ transit: new FakeTransit() }), 'map');
     await type('kresge college');
     await tapText('Kresge College stop');
-    const texts = screen.getAllByText(/^(Walk there|Next buses|Coordinates)$/).map((node) => node.props.children as string);
-    expect(texts).toEqual(['Walk there', 'Next buses', 'Coordinates']);
+    const texts = screen.getAllByText(/^(Directions|Next buses|Coordinates)$/).map((node) => node.props.children as string);
+    expect(texts).toEqual(['Directions', 'Next buses', 'Coordinates']);
   });
 
   describe("Android's back button", () => {
@@ -522,7 +546,7 @@ describe('Map tab', () => {
       await type('BE 152');
       await tapText('Jack Baskin Engineering 152');
       expect(await press()).toBe(true);
-      expect(screen.queryByText('Walk there')).toBeNull();
+      expect(screen.queryByText('Directions')).toBeNull();
       expect(screen.getByText('Jack Baskin Engineering 152')).toBeOnTheScreen();
       expect(await press()).toBe(true);
       expect(opened('Popular')).toBeOnTheScreen();
@@ -565,7 +589,7 @@ describe('Map tab', () => {
     const { left, width } = StyleSheet.flatten(screen.getByTestId('panel').props.style as ViewStyle)!;
     expect(cameraCalls.at(-1)).toMatchObject({ options: { padding: { left: (left as number) + (width as number), bottom: 0 } } });
     const list = screen.container.queryAll((n) => n.type === 'RCTScrollView' && within(n).queryByText('McHenry Library 1340') !== null).at(-1)!;
-    expect(within(list).getByText('Walk there')).toBeOnTheScreen();
+    expect(within(list).getByText('Directions')).toBeOnTheScreen();
     expect(within(list).getByText('Easy to find')).toBeOnTheScreen();
     await phone.upright();
   });
@@ -586,7 +610,9 @@ describe('Map tab', () => {
   });
 
   it('is hidden from a screen reader only while the panel covers it', async () => {
-    await openApp(new TestRig(), 'schedule');
+    await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'schedule');
+    expect(screen.getByLabelText('Zoom in')).toBeOnTheScreen();
+    await tapLabel('Fall 2026, XYZ 10');
     expect(screen.queryByLabelText('Zoom in')).toBeNull();
     expect(screen.getByLabelText('Zoom in', { includeHiddenElements: true })).toBeTruthy();
     await goToTab('Settings');
@@ -614,12 +640,12 @@ describe('the text of a place', () => {
 
   it('rounds the distance from the door to 5 m and gives a direction', () => {
     const door = new GeoPoint(36.99, -122.06);
-    expect(fromDoor(door, door)).toBe('Walk there ends at the door nearest the room.');
+    expect(fromDoor(door, door)).toBe('Directions end at the door nearest the room.');
     expect(fromDoor(door, new GeoPoint(36.99006, -122.06))).toBe(
-      'Walk there ends at the door nearest the room; the room is about 5 m north of it.',
+      'Directions end at the door nearest the room; the room is about 5 m north of it.',
     );
     expect(fromDoor(door, new GeoPoint(36.9898, -122.06))).toBe(
-      'Walk there ends at the door nearest the room; the room is about 20 m south of it.',
+      'Directions end at the door nearest the room; the room is about 20 m south of it.',
     );
   });
 });

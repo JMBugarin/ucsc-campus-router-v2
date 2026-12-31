@@ -38,7 +38,7 @@ const destination = (target: WalkTarget) => `${doubleToString(target.point.lat)}
 
 /**
  * A link that opens walking directions to [target] in the phone's maps app, starting from where the phone is.
- * Apple Maps on iPhones, Google Maps elsewhere. The app never learns where the phone is.
+ * Apple Maps on iPhones, Google Maps elsewhere. The link omits the starting point.
  */
 export function walkingDirectionsUri(target: WalkTarget, android: boolean): string {
   return android

@@ -51,7 +51,7 @@ The address of the web map's transit service holds the server's IP address. Give
 
 ## Data
 
-`assets/data/` is a copy of `../data/`. Two files come from the web map instead (`../web/public/data/places.json`): `places.json` has its places without the rooms, and `stops.json` has its bus stops. After a change to either source, run `../scripts/sync_app_data.sh`. A test fails when the copies differ.
+`assets/data/` is a copy of `../data/`. Three files come from the web map instead (`../web/public/data/`): `places.json` has its places without the rooms, and `stops.json` has its bus stops. `parking.json` is the web map's own file of parking lots. After a change to either source, run `../scripts/sync_app_data.sh`. A test fails when the copies differ.
 
 `api/openapi.yaml` is a copy of the contract in [classmap-transit](https://github.com/JMBugarin/classmap-transit/blob/main/api/openapi.yaml). When the contract changes, copy it again and run `npm run api:types`.
 
@@ -69,7 +69,13 @@ The map asks two hosts: `tiles.openfreemap.org` for map tiles and label fonts, a
 
 ## How it behaves
 
-**Walk there** ends at the door checked for the room in `data/rooms.json`. Without one it takes the door nearest the room, then the main entrance, then any entrance, then the room, then the middle of the building. Only the destination goes to the maps app.
+**Directions** opens on the Map tab from a place, Next or Home. The first tap on My location asks for permission. After that, directions start from the phone's position at once, and Change gives the list of starts back: Home, or any place that the search finds. The app waits up to 8 seconds for a position good to 100 m. It uses one good to 500 m and says that it is rough, and it takes nothing worse. Without permission the list stays as it is.
+
+**Follow route** keeps your position on the map and names the current step while the map is in front. A drag frees the map, and Follow my location holds it again. Off the line by 35 m on foot, or by 150 m for 20 seconds on a bus, the app plans again from where you are. Arrival ends the watch.
+
+Walk and Bus share the website’s planner. Metro bundles the campus graph, town graph and METRO timetable from `web/public/data`. Planning reads them locally on demand. Rebuild the app to ship a new timetable or native location module. Times are Pacific and scheduled. If no bus comes within 90 minutes, Bus is gray with "No buses running" and the time of the next one, if the timetable has one. If buses run but save no walking, it says that instead. The app saves your last tap on Walk or Bus. A walk under five minutes opens on Walk, and so does a trip without a bus, and neither changes what is saved. A tap holds until you close directions. The lower campus has no heights, so its walks count as flat.
+
+**The walk** ends at the door checked for the room in `data/rooms.json`. Without one it takes the door nearest the room, then the main entrance, then any entrance, then the room, then the middle of the building. The optional Apple Maps or Google Maps link and Today’s external shortcuts pass only the destination and mode.
 
 **Reminders** are local notifications, one before each class over the next seven days, without holidays and skipped days. The app plans them again when the schedule or the settings change and when you come back to it, so open it about once a week. An iPhone keeps at most 64 pending notifications, so the app sets the 60 soonest. On Android they come on time with the Alarms & reminders permission and can be a few minutes late without it.
 
