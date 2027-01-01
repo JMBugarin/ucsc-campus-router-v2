@@ -42,7 +42,7 @@ export function DriveWatch() {
     };
     const listener = AppState.addEventListener('change', change);
     if (AppState.currentState === 'active') change('active');
-    const stop = foregroundWatch(true, (fix) => s.driving.update(fix), () => s.driving.lose());
+    const stop = foregroundWatch(true, (fix) => s.driving.update(fix), () => s.driving.lose(), 0);
     return () => {
       stop();
       listener.remove();

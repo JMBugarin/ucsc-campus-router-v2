@@ -14,7 +14,8 @@ export type Position = { lat: number; lon: number; accuracy: number; at: number;
 /** A phone can first repeat where it was hours ago. */
 const oldMs = { following: 20_000, finding: 60_000 };
 
-export function foregroundWatch(following: boolean, receive: (fix: Position) => void, failed: () => void) {
+/** [step] is how far the phone moves before it tells again. With 0 it also tells that it stands still. */
+export function foregroundWatch(following: boolean, receive: (fix: Position) => void, failed: () => void, step = 3) {
   let generation = 0;
   let watch: Location.LocationSubscription | undefined;
   const pause = () => {
@@ -30,7 +31,7 @@ export function foregroundWatch(following: boolean, receive: (fix: Position) => 
       if (current === generation) failed();
     };
     void Location.watchPositionAsync(
-      following ? { accuracy: Location.Accuracy.High, distanceInterval: 3, timeInterval: 1000 } : { accuracy: Location.Accuracy.Balanced },
+      following ? { accuracy: Location.Accuracy.High, distanceInterval: step, timeInterval: 1000 } : { accuracy: Location.Accuracy.Balanced },
       ({ coords, timestamp }) => {
         if (current !== generation || Date.now() - timestamp > (following ? oldMs.following : oldMs.finding)) return;
         receive({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy ?? Infinity, heading: coords.heading, speed: coords.speed, at: timestamp });

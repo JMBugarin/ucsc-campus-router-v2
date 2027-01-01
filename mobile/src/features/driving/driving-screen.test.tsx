@@ -116,8 +116,7 @@ test('a drive turns the map, speaks, keeps the screen on, and becomes a walk', a
 
   cameraCalls.length = 0;
   const [lon, lat] = points.at(-1)!;
-  await fix(lat, lon, null, 3);
-  await fix(lat, lon, null, 3);
+  for (let i = 0; i < 5; i++) await fix(lat, lon, null, 3);
   await settle(2000);
   expect(KeepAwake.deactivateKeepAwake).toHaveBeenCalledTimes(1);
   expect(services.driving.state).toBeNull();
@@ -179,8 +178,7 @@ test('a drive to a lot goes to that lot and ends there', async () => {
   expect(drives.routes.map((route) => [route.lot.id, route.walk.length])).toEqual([[lot.id, 0]]);
   await go(services);
   const [lon, lat] = trackOf(services.driving.state!.route).points.at(-1)!;
-  await fix(lat, lon, null, 3);
-  await fix(lat, lon, null, 3);
+  for (let i = 0; i < 5; i++) await fix(lat, lon, null, 3);
   expect(services.driving.state).toBeNull();
   expect(screen.getByText(`You’ve arrived at ${lot.name}`)).toBeOnTheScreen();
   expect(screen.queryByLabelText('End route')).toBeNull();

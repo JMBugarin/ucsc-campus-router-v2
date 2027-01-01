@@ -7,7 +7,7 @@ import { PrefTypeError, type Prefs } from '@/lib/storage/prefs';
 import { Store } from '@/lib/store';
 
 import { finish, type PlanDrive, type RuleOf } from './drives';
-import { angleBetween, callsAt, moveOn, nextStep, secondsLeft, trackOf, type Track } from './progress';
+import { angleBetween, callsAt, moveOn, nextStep, secondsLeft, trackOf, type Spot, type Track } from './progress';
 
 const mutedKey = 'drive_muted';
 /** A car this far from the line, or going the other way, has left the route when it stays so for a few seconds. */
@@ -23,11 +23,19 @@ const roughMetres = 100;
 const topSpeed = 50;
 /** A car that moved and gives no position for this long may be past its next turn. */
 const silentMs = 10_000;
-/** A car has entered its lot this close to the end of the line, or off the line this close to the middle of the lot. */
-const entranceMetres = 25;
+/** Only a position this good can tell a lot from the road beside it. */
+const sharpMetres = 30;
+/** A car this slow, in metres a second, may be in its lot, and one this slow may have parked. */
+const slowSpeed = 5;
+const stillSpeed = 2;
+/** In the lot: this close to its middle on the line, or off the line. */
+const middleMetres = 25;
 const insideMetres = 40;
-/** A car that stands this long beside its lot and off the line has parked. */
-const standingMs = 20_000;
+const endMetres = 10;
+const insideMs = 3000;
+/** Parked near the middle of the lot: off the line, or on it, where it can also be a light. */
+const besideMs = 30_000;
+const standingMs = 90_000;
 
 /** Whether no car gets from [a] to [b] in the time between them. */
 const impossible = (a: Fix, b: Fix) => metres(a, b) > (topSpeed * Math.max(0, b.at - a.at)) / 1000 + a.accuracy + b.accuracy + 30;
@@ -93,8 +101,8 @@ export class Driving extends Store<DrivingState | null> {
   /** A position that no car could have reached, which counts once a second one agrees. */
   private jump?: Fix;
   private paused = false;
-  /** The app was away, and the car may have parked since. */
-  private back = false;
+  /** Since when each sign of a parked car has held without a gap. */
+  private signs: { inside?: number; beside?: number; standing?: number } = {};
   /** The kinds of parking that the voice has told for this lot. */
   private kinds = new Set<string>();
   /** Whether this person could park at the lot when the route was made. */
@@ -115,7 +123,6 @@ export class Driving extends Store<DrivingState | null> {
     this.turn++;
     this.triedAt = -Infinity;
     this.paused = false;
-    this.back = false;
     this.heard = 0;
     this.speed = 0;
     this.jump = undefined;
@@ -148,7 +155,6 @@ export class Driving extends Store<DrivingState | null> {
   resume() {
     // What the voice was about to say may never have been heard.
     if (this.paused) this.told = { step: -1, early: false, now: false, both: false };
-    this.back ||= this.paused;
     this.paused = false;
   }
 
@@ -157,12 +163,6 @@ export class Driving extends Store<DrivingState | null> {
     const s = this.state;
     if (!s || this.paused || s.arrived) return;
     if (!s.lost && this.speed > 2 && now - this.heard > silentMs) return this.lose();
-    const { lot } = s.route;
-    if (!s.lost && !s.busy && s.fix && this.offSince !== undefined && this.speed <= 2 && now - this.heard >= standingMs
-      && metres(s.fix, { lat: lot.lat, lon: lot.lng }) <= nearMetres) {
-      this.state = { ...s, arrived: s.fix };
-      return;
-    }
     const parked = now + secondsLeft(this.track, this.along) * 1000;
     if (parked > s.parked) {
       this.state = { ...s, parked, arrive: parked + (s.route.arrive - s.route.parked) };
@@ -197,23 +197,22 @@ export class Driving extends Store<DrivingState | null> {
     const jumped = this.jump !== undefined && impossible(before, fix);
     this.jump = undefined;
     if (!s.lost && !worthKeeping(s.fix ?? null, fix)) return;
+    if (s.lost || fix.at - this.heard > silentMs) this.signs = {};
     this.heard = fix.at;
     const seconds = s.fix ? Math.max(1, (fix.at - s.fix.at) / 1000) : 1;
-    const speed = (this.speed = Math.max(0, fix.speed ?? (s.fix ? metres(s.fix, fix) / seconds : 0)));
+    const speed = (this.speed = fix.speed != null && fix.speed >= 0 ? fix.speed : s.fix ? metres(s.fix, fix) / seconds : 0);
     const lotDistance = metres(fix, { lat: s.route.lot.lat, lon: s.route.lot.lng });
-    // Somebody who opens the app again beside the lot has parked there meanwhile.
-    const parkedAway = this.back && speed < 3 && lotDistance <= nearMetres;
-    this.back = false;
     const heading = drivingHeading(fix.heading, speed);
     const spot = moveOn(track, fix, this.along, s.fix ? speed * seconds : 0, heading, !s.fix || jumped || this.offSince !== undefined || seconds > silentMs / 1000);
     const off = spot === null || spot.off > Math.max(offMetres, Math.min(80, fix.accuracy)) || (heading !== null && angleBetween(heading, spot.bearing) > 120);
+    const parkedNow = this.hasParked(fix, speed, lotDistance, spot);
     if (off) {
       this.offSince ??= fix.at;
       const car = { lat: fix.lat, lon: fix.lon, bearing: heading ?? s.car?.bearing ?? 0 };
       const near = s.near && lotDistance <= leftMetres;
-      const inside = parkedAway || ((near || speed < 5) && fix.accuracy <= 50 && lotDistance <= insideMetres);
-      this.state = { ...s, fix, car, near, lost: false, arrived: inside ? fix : undefined };
-      if (inside) return;
+      const arrived = parkedNow ? fix : undefined;
+      this.state = { ...s, fix, car, near, lost: false, arrived };
+      if (arrived) return;
       if (fix.at - this.offSince >= offMs && !near && !s.busy && this.clock() - this.triedAt >= retryMs) void this.again(fix, heading);
       return;
     }
@@ -233,7 +232,28 @@ export class Driving extends Store<DrivingState | null> {
     };
     this.judge(fix, heading);
     if (!this.state.busy && canDriveTo(this.state.route)) this.tell(nextStep(track, along), toNext, speed);
-    if (!this.state.busy && fix.accuracy <= 50 && (left <= entranceMetres || parkedAway)) this.state = { ...this.state, arrived: fix };
+    if (!this.state.busy && parkedNow) this.state = { ...this.state, arrived: fix };
+  }
+
+  /** Whether the car is in its lot. One position, a fast one or silence never tells. */
+  private hasParked(fix: Fix, speed: number, lotDistance: number, spot: Spot | null): boolean {
+    const { points, length } = this.track;
+    const { lot } = this.state!.route;
+    const [lon, lat] = points.at(-1)!;
+    const aside = spot === null || spot.off > Math.max(15, fix.accuracy);
+    const atEnd = spot !== null && length - spot.along <= endMetres;
+    const pastEnd = atEnd && aside && lotDistance < metres({ lat, lon }, { lat: lot.lat, lon: lot.lng }) - endMetres;
+    const inside = lotDistance <= (aside || atEnd ? insideMetres : middleMetres) || pastEnd;
+    const sharp = fix.accuracy <= sharpMetres;
+    const still = sharp && speed <= stillSpeed && lotDistance <= nearMetres;
+    const since = (holds: boolean, before?: number) => (holds ? (before ?? fix.at) : undefined);
+    const signs = (this.signs = {
+      inside: since(sharp && speed < slowSpeed && inside, this.signs.inside),
+      beside: since(still && aside, this.signs.beside),
+      standing: since(still, this.signs.standing),
+    });
+    const held = (from: number | undefined, ms: number) => from !== undefined && fix.at - from >= ms;
+    return held(signs.inside, insideMs) || held(signs.beside, besideMs) || held(signs.standing, standingMs);
   }
 
   /** Keeps the rule of the lot true for when the car comes there, and looks for another lot when it no longer fits. */
@@ -261,6 +281,7 @@ export class Driving extends Store<DrivingState | null> {
     this.track = trackOf(route);
     this.along = 0;
     this.offSince = undefined;
+    if (!same) this.signs = {};
     this.told = { step: -1, early: false, now: false, both: false };
     const next = nextStep(this.track, 0);
     this.state = {

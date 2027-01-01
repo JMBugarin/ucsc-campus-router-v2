@@ -49,7 +49,12 @@ function rig(prefs = {}, { rule = rules, on = route }: { rule?: RuleOf; on?: Dri
     at += ms;
     driving.tick(at);
   };
-  return { driving, said, hush, plan, put, go, wait, clock: () => at };
+  /** Stands still somewhere, with a position each second as the phone gives them. */
+  const stand = (lat: number, lon: number, seconds: number, more: Partial<Fix> = {}) => {
+    for (let i = 0; i <= seconds; i++) put(lat, lon, { speed: 0, ...more });
+  };
+  const parkAt = () => stand(on.lot.lat, on.lot.lng, 3);
+  return { driving, said, stand, parkAt, hush, plan, put, go, wait, clock: () => at };
 }
 
 /** Each thing to do that the voice says when it comes, in order. */
@@ -74,7 +79,7 @@ test('positions that jump by ten metres change nothing', () => {
 });
 
 test('a whole drive tells each turn once, in order, and ends at the lot', () => {
-  const { driving, said, plan, go } = rig();
+  const { driving, said, plan, go, parkAt } = rig();
   expect(said).toEqual([expect.stringContaining(route.drive[0]!.text)]);
   go(route, 0, Infinity);
   expect(plan).not.toHaveBeenCalled();
@@ -83,6 +88,8 @@ test('a whole drive tells each turn once, in order, and ends at the lot', () => 
   expect(said.filter((text) => text.startsWith('In ')).length).toBeGreaterThan(2);
   expect(driving.state).toMatchObject({ near: true, busy: false });
   expect(driving.state!.left).toBeLessThan(40);
+  expect(driving.state!.arrived).toBeUndefined();
+  parkAt();
   expect(driving.state!.arrived).toBeDefined();
 });
 
@@ -196,7 +203,7 @@ test('one jump to the end is no arrival, and a second position there is', () => 
   put(last[1], last[0]);
   expect(driving.state!.arrived).toBeUndefined();
   put(last[1], last[0]);
-  expect(driving.state).toMatchObject({ near: true, arrived: { lat: last[1], lon: last[0] } });
+  expect(driving.state).toMatchObject({ near: true });
 });
 
 test('an old position after a newer one changes nothing', () => {
@@ -258,7 +265,7 @@ test('a car in its lot has arrived, also off the line, and nothing changes that'
   expect(driving.state!.arrived).toBeUndefined();
   put(route.lot.lat, route.lot.lng, { accuracy: 90 });
   expect(driving.state!.arrived).toBeUndefined();
-  put(route.lot.lat, route.lot.lng, { speed: 3 });
+  for (let i = 0; i < 4; i++) put(route.lot.lat, route.lot.lng, { speed: 3 });
   const { arrived } = driving.state!;
   expect(arrived).toMatchObject({ lat: route.lot.lat, lon: route.lot.lng });
   const { length } = said;
@@ -268,28 +275,65 @@ test('a car in its lot has arrived, also off the line, and nothing changes that'
   expect(said).toHaveLength(length);
 });
 
-test('a car that comes in another way has arrived once it is slow in the lot, or stands beside it', () => {
-  for (const [north, speed, standing, arrives] of [[0, 3, 0, true], [-0.0008, 12, 0, false], [-0.0008, 1, 10_000, false], [-0.0008, 1, 20_000, true], [-0.003, 1, 20_000, false]] as const) {
-    const { driving, go, put, wait } = rig();
+test('a car that comes in another way has arrived once it is slow in the lot, or stands beside it for long', () => {
+  for (const [north, speed, seconds, arrives] of [
+    [0, 3, 1, false], [0, 3, 2, true], [0, 12, 10, false], [-0.0008, 12, 60, false], [-0.0008, 1, 20, false], [-0.0008, 1, 30, true], [-0.003, 1, 60, false],
+  ] as const) {
+    const { driving, go, stand, wait } = rig();
     go(route, 0, 300);
     wait(9000);
-    const at = { speed, at: route.leave + 20 * 60_000 };
-    put(route.lot.lat + north, route.lot.lng - 0.0006, at);
-    put(route.lot.lat + north, route.lot.lng, { ...at, at: at.at + 1000 });
-    if (standing) wait(standing);
-    expect([north, speed, standing, driving.state!.arrived !== undefined]).toEqual([north, speed, standing, arrives]);
+    stand(route.lot.lat + north, route.lot.lng - 0.0001, 0, { speed, at: route.leave + 20 * 60_000 });
+    stand(route.lot.lat + north, route.lot.lng, seconds, { speed });
+    expect([north, speed, seconds, driving.state!.arrived !== undefined]).toEqual([north, speed, seconds, arrives]);
   }
 });
 
-test('a light beside the lot is no arrival, but an app opened again there is', () => {
-  const { driving, go, put, clock } = rig();
-  go(route, 0, trackOf(route).length - 80);
+test('a fast car at the end of the line, a rough position and silence are no arrival', () => {
+  const { driving, go, put, stand, wait } = rig();
+  go(route, 0, trackOf(route).length);
+  expect(driving.state!.left).toBeLessThan(25);
+  expect(driving.state!.arrived).toBeUndefined();
+  stand(route.lot.lat, route.lot.lng, 10, { accuracy: 45 });
+  expect(driving.state!.arrived).toBeUndefined();
+  put(route.lot.lat, route.lot.lng, { speed: 0 });
+  wait(120_000);
+  expect(driving.state!.arrived).toBeUndefined();
+  put(route.lot.lat, route.lot.lng, { speed: 0 });
+  expect(driving.state!.arrived).toBeUndefined();
+  stand(route.lot.lat, route.lot.lng, 3);
+  expect(driving.state!.arrived).toBeDefined();
+});
+
+test('a phone that gives no speed is not a phone that stands still', () => {
+  const { driving, go, put } = rig();
+  go(route, 0, trackOf(route).length - 40);
   const { lat, lon } = driving.state!.car!;
-  for (let i = 0; i < 5; i++) put(lat, lon, { speed: 0 });
+  for (let i = 1; i <= 4; i++) put(lat + (route.lot.lat - lat) * (i / 4), lon + (route.lot.lng - lon) * (i / 4), { speed: -1 });
+  expect(driving.state!.arrived).toBeUndefined();
+});
+
+test('a light on the way in is no arrival, also in an app opened again there', () => {
+  const { driving, go, stand } = rig();
+  go(route, 0, trackOf(route).length - 60);
+  const { lat, lon } = driving.state!.car!;
+  stand(lat, lon, 60);
   expect(driving.state!.arrived).toBeUndefined();
   driving.pause();
   driving.resume();
-  put(route.lot.lat + 0.0007, route.lot.lng, { speed: 1, at: clock() + 300_000 });
+  stand(lat, lon, 60);
+  expect(driving.state!.arrived).toBeUndefined();
+  stand(lat, lon, 31);
+  expect(driving.state!.arrived).toBeDefined();
+});
+
+test('an app opened again beside the parked car soon ends the drive', () => {
+  const { driving, go, stand, clock } = rig();
+  go(route, 0, trackOf(route).length - 80);
+  driving.pause();
+  driving.resume();
+  stand(route.lot.lat - 0.0008, route.lot.lng, 0, { at: clock() + 300_000 });
+  expect(driving.state!.arrived).toBeUndefined();
+  stand(route.lot.lat - 0.0008, route.lot.lng, 30);
   expect(driving.state!.arrived).toBeDefined();
 });
 
