@@ -268,6 +268,19 @@ test('a car in its lot has arrived, also off the line, and nothing changes that'
   expect(said).toHaveLength(length);
 });
 
+test('a car that comes in another way has arrived once it is slow in the lot, or stands beside it', () => {
+  for (const [north, speed, standing, arrives] of [[0, 3, 0, true], [-0.0008, 12, 0, false], [-0.0008, 1, 10_000, false], [-0.0008, 1, 20_000, true], [-0.003, 1, 20_000, false]] as const) {
+    const { driving, go, put, wait } = rig();
+    go(route, 0, 300);
+    wait(9000);
+    const at = { speed, at: route.leave + 20 * 60_000 };
+    put(route.lot.lat + north, route.lot.lng - 0.0006, at);
+    put(route.lot.lat + north, route.lot.lng, { ...at, at: at.at + 1000 });
+    if (standing) wait(standing);
+    expect([north, speed, standing, driving.state!.arrived !== undefined]).toEqual([north, speed, standing, arrives]);
+  }
+});
+
 test('a light beside the lot is no arrival, but an app opened again there is', () => {
   const { driving, go, put, clock } = rig();
   go(route, 0, trackOf(route).length - 80);

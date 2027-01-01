@@ -26,6 +26,8 @@ const silentMs = 10_000;
 /** A car has entered its lot this close to the end of the line, or off the line this close to the middle of the lot. */
 const entranceMetres = 25;
 const insideMetres = 40;
+/** A car that stands this long beside its lot and off the line has parked. */
+const standingMs = 20_000;
 
 /** Whether no car gets from [a] to [b] in the time between them. */
 const impossible = (a: Fix, b: Fix) => metres(a, b) > (topSpeed * Math.max(0, b.at - a.at)) / 1000 + a.accuracy + b.accuracy + 30;
@@ -155,6 +157,12 @@ export class Driving extends Store<DrivingState | null> {
     const s = this.state;
     if (!s || this.paused || s.arrived) return;
     if (!s.lost && this.speed > 2 && now - this.heard > silentMs) return this.lose();
+    const { lot } = s.route;
+    if (!s.lost && !s.busy && s.fix && this.offSince !== undefined && this.speed <= 2 && now - this.heard >= standingMs
+      && metres(s.fix, { lat: lot.lat, lon: lot.lng }) <= nearMetres) {
+      this.state = { ...s, arrived: s.fix };
+      return;
+    }
     const parked = now + secondsLeft(this.track, this.along) * 1000;
     if (parked > s.parked) {
       this.state = { ...s, parked, arrive: parked + (s.route.arrive - s.route.parked) };
@@ -203,7 +211,7 @@ export class Driving extends Store<DrivingState | null> {
       this.offSince ??= fix.at;
       const car = { lat: fix.lat, lon: fix.lon, bearing: heading ?? s.car?.bearing ?? 0 };
       const near = s.near && lotDistance <= leftMetres;
-      const inside = parkedAway || (near && fix.accuracy <= 50 && lotDistance <= insideMetres);
+      const inside = parkedAway || ((near || speed < 5) && fix.accuracy <= 50 && lotDistance <= insideMetres);
       this.state = { ...s, fix, car, near, lost: false, arrived: inside ? fix : undefined };
       if (inside) return;
       if (fix.at - this.offSince >= offMs && !near && !s.busy && this.clock() - this.triedAt >= retryMs) void this.again(fix, heading);
