@@ -1,6 +1,6 @@
 import { Store } from '@/lib/store';
 
-import type { Category } from '../../../../web/src/design/tokens';
+import type { Category } from '@/theme/colors';
 import type { Place } from '../search/place';
 
 /** What the search of the Map page lists: the results for [text], else the places of [category]. */

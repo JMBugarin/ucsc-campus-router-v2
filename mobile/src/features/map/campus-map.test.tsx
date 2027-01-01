@@ -11,7 +11,7 @@ import { TestRig } from '@/test/rig';
 import { deviceAccessibility, LookProvider } from '@/theme/accessibility';
 
 import { CampusMap } from './campus-map';
-import { campusPlaces, kindOf, placeFromMarker } from './campus-places';
+import { campusPlaces, kindOf, markedPlaces, placeFromMarker } from './campus-places';
 import { layersOf, lngLatOf, mapStyles } from './map-style';
 
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: jest.fn(() => 'light') }));
@@ -75,8 +75,8 @@ afterEach(() => jest.restoreAllMocks());
 describe('campus map', () => {
   it("shows the web map's places, with parking apart so that it clusters", async () => {
     await open();
-    expect(features('places').length + features('parking').length).toBe(campusPlaces.length);
-    expect(kinds('places')).toEqual(['academic', 'college', 'dining', 'housing', 'landmark', 'library', 'transit']);
+    expect(features('places').length + features('parking').length).toBe(markedPlaces(null, false).length);
+    expect(kinds('places')).toEqual(['academic', 'college', 'dining', 'ebike', 'housing', 'landmark', 'library', 'transit']);
     expect(kinds('parking')).toEqual(['parking']);
     expect(screen.getByTestId('source-parking').props).toMatchObject({ cluster: true, clusterRadius: 44, clusterMaxZoom: 16 });
     expect(screen.getByTestId('layer-place-pin-minor').props.minzoom).toBe(15.8);

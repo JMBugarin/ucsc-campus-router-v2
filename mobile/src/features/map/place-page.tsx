@@ -7,7 +7,8 @@ import { Icon } from '@/components/icon';
 import { usePanel } from '@/components/panel';
 import { Card, SectionLabel } from '@/components/surfaces';
 import { Text } from '@/components/text';
-import { walkTarget, type WalkTarget } from '@/features/directions/directions';
+import { StationCard } from '@/features/bikes/station-card';
+import { homeTarget, walkTarget, type WalkTarget } from '@/features/directions/directions';
 import { roomPlaceId } from '@/features/feedback/easy-rooms';
 import { RoomFeedback } from '@/features/feedback/room-feedback';
 import { tabPaths } from '@/features/navigation/tabs';
@@ -25,7 +26,7 @@ import { type } from '@/theme/typography';
 import { useTheme } from '@/theme/use-theme';
 
 import { lotFacts } from '../../../../web/src/data/parking';
-import { campusPlaceOf, kindLine } from './campus-places';
+import { campusPlaceOf, kindLine, kindOf } from './campus-places';
 import { HoursCard } from './hours-card';
 
 const accessText: Record<string, string> = {
@@ -61,6 +62,7 @@ const sources: Record<string, string> = {
   'metro-gtfs': 'Santa Cruz METRO GTFS',
   'ucsc-facilities': 'UCSC campus map',
   taps: 'UCSC Transportation and Parking Services',
+  bcycle: 'Santa Cruz BCycle',
 };
 const classroomData = 'UCSC classroom data + OpenStreetMap';
 
@@ -91,7 +93,7 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
     ? walkTarget(campus, place.query)
     : place.point === null
       ? null
-      : { label: place.label, point: place.point };
+      : place.isHousing ? homeTarget(place.label, place.point, place.buildingName) : { label: place.label, point: place.point };
   const isHome = place.isHousing && home === place.buildingId;
   const guide = whole ? null : campus.resolve(place.query).guide;
   const about = [kindLine(place), campus.roomFloor(place.buildingId, place.room)?.text, guide?.wing].filter((part) => part != null);
@@ -113,6 +115,7 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
       {target !== null ? <FilledButton label="Directions" icon="route" onPress={() => s.directions.open(place.until === undefined ? target : { ...target, until: place.until })} /> : null}
       {!isRoom(place) ? <HoursCard key={place.buildingId} id={place.buildingId} /> : null}
       <ParkingCard id={place.buildingId} />
+      {kindOf(place) === 'ebike' && shown ? <StationCard id={place.buildingId} /> : null}
       {place.isHousing ? (
         <OutlinedButton
           label={isHome ? 'Remove home' : 'Set as home'}

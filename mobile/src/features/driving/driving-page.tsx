@@ -5,6 +5,7 @@ import { FilledButton, IconButton, OutlinedButton, TextButton } from '@/componen
 import { PanelPage, usePanel } from '@/components/panel';
 import { Text } from '@/components/text';
 import { findPosition, type Position } from '@/features/directions/location';
+import { AllSteps } from '@/features/directions/steps';
 import { useSaveSetting } from '@/features/settings/use-save-setting';
 import { timeText } from '@/lib/time/pacific';
 
@@ -26,6 +27,7 @@ export function DrivingPage({ drive }: { drive: DrivingState }) {
   const floating = useFloatingBanner();
   const { to, route, left, parked, arrive, near, stopped } = drive;
   const { lot } = route;
+  const step = route.drive.indexOf(drive.next);
   /** What the phone knows of a car that is not at its lot. */
   const [parking, setParking] = useState<'finding' | { car: Position | null; far: number } | null>(null);
   const cancel = useRef<() => void>(undefined);
@@ -71,6 +73,7 @@ export function DrivingPage({ drive }: { drive: DrivingState }) {
       </> : near ? <FilledButton label={parking ? 'Finding your car…' : 'I parked'} icon="walk" onPress={parking ? null : park} />
         : <OutlinedButton label={parking ? 'Finding your car…' : 'I parked'} icon="walk" onPress={parking ? null : park} />}
       {stopped && <TextButton label="Still looking for a space" onPress={() => s.driving.resume()} />}
+      <AllSteps route={route} mode="drive" now={step < 0 ? undefined : step} />
       <TextButton label="End drive" onPress={end} />
     </PanelPage>
   );

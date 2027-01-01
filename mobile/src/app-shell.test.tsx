@@ -42,7 +42,7 @@ it('opens Map at the root and refreshes the clock and reminders once per return'
 it('starts on the map, with or without classes', async () => {
   await openApp(new TestRig({ stored: [meeting()], now: mondayNoon }), 'first');
   expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();
-  expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Schedule', 'Map', 'Settings']);
+  expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual(['Map', 'Schedule', 'Settings']);
   await screen.unmount();
   await openApp(new TestRig({ now: mondayNoon }), 'first');
   expect(screen.getByRole('tab', { name: 'Map', selected: true })).toBeOnTheScreen();

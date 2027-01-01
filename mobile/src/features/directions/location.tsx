@@ -77,6 +77,10 @@ const problems = {
   imprecise: 'Precise location is off. Choose a start below.',
 };
 
+/** A start where the phone is, or null for a position that is no help. */
+export const startAt = (fix: Position | null): Start | null => fix === null || fix.accuracy > roughMetres ? null
+  : { label: 'My location', point: new GeoPoint(fix.lat, fix.lon), rough: fix.accuracy > goodMetres, heading: fix.heading, speed: fix.speed, accuracy: fix.accuracy };
+
 /** Starts from where the phone is. With [auto] it does so by itself, if the student allowed that before. */
 export function MyLocation({ auto, onStart }: { auto: boolean; onStart: (start: Start) => void }) {
   const [status, setStatus] = useState<'idle' | 'waiting' | keyof typeof problems>('idle');
@@ -92,8 +96,9 @@ export function MyLocation({ auto, onStart }: { auto: boolean; onStart: (start: 
       setStatus('waiting');
       cancel.current = findPosition((fix) => {
         if (fix === null) return setStatus('failed');
-        if (fix.accuracy > roughMetres) return setStatus('imprecise');
-        onStart({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon), rough: fix.accuracy > goodMetres, heading: fix.heading, speed: fix.speed, accuracy: fix.accuracy });
+        const start = startAt(fix);
+        if (start === null) return setStatus('imprecise');
+        onStart(start);
       });
     };
     permission.then(({ granted }) => answered(granted), () => answered(false));

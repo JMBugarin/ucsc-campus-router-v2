@@ -101,7 +101,7 @@ describe('Map tab', () => {
     await tapText('Home');
     await settle();
     expect(screen.getByText(/^\d+ min$/)).toBeOnTheScreen();
-    expect(screen.getByText(/Leave .* · Arrive/)).toBeOnTheScreen();
+    expect(screen.getByText(/^\d+:\d\d AM ETA$/)).toBeOnTheScreen();
     expect(screen.getByText(/No buses running/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Bus', disabled: true })).toBeOnTheScreen();
     expect(screen.getByTestId('source-directions', { includeHiddenElements: true }).props.data.features.length).toBeGreaterThan(0);
@@ -498,9 +498,20 @@ describe('Map tab', () => {
   };
   const tapChip = (name: string) => tap(screen.getByRole('button', { name }));
 
+  it('racks are on the map only behind their chip, apart from the rentals', async () => {
+    await openApp(new TestRig(), 'map');
+    expect(onTheMap()).toContain('ebike');
+    expect(onTheMap()).not.toContain('bike');
+    await tapChip('Bike racks');
+    expect(onTheMap()).toEqual(['bike']);
+    await tapChip('Bike racks');
+    await tapChip('E-bikes');
+    expect(onTheMap()).toEqual(['ebike']);
+  });
+
   it('a chip lists its places and hides the others from the map, until it is tapped again', async () => {
     await openApp(new TestRig(), 'map');
-    const chips = ['Academic', 'Colleges', 'Libraries', 'Dining', 'Landmarks', 'Transit', 'Parking', 'Housing'];
+    const chips = ['Academic', 'Colleges', 'Libraries', 'Dining', 'Landmarks', 'Transit', 'Parking', 'Housing', 'Bike racks', 'E-bikes'];
     for (const name of chips) expect(screen.getByRole('button', { name, selected: false })).toBeOnTheScreen();
     await tapChip('Dining');
     expect(onTheMap()).toEqual(['dining']);

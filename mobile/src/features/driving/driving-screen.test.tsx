@@ -5,6 +5,7 @@ import * as Speech from 'expo-speech';
 import { act, screen } from 'expo-router/testing-library';
 import { AppState, Dimensions, type AppStateStatus } from 'react-native';
 
+import type { AppServices } from '@/app-services';
 import type { Tab } from '@/features/navigation/tabs';
 import { goToTab, openApp, settle, tapLabel, tapText } from '@/test/app';
 import { TestRig } from '@/test/rig';
@@ -60,9 +61,10 @@ async function planned([lat, lon]: readonly [number, number] = morrissey, tab: T
   await settle(2000);
   return services;
 }
+const go = (services: AppServices) => tapLabel(`Go to ${services.directions.state!.options!.drive!.lot.name}`);
 async function driving() {
   const services = await planned();
-  await tapText('Start driving');
+  await go(services);
   return services;
 }
 
@@ -71,16 +73,15 @@ test('shows the lots with their rules, and a tap chooses another', async () => {
   const { drives, drive } = services.directions.state!.options!;
   if (drives?.kind !== 'ready') throw new Error('no lots');
   expect(screen.getByRole('button', { name: 'Drive', selected: true })).toBeOnTheScreen();
-  expect(screen.getByText(/^Drive \d+ min · Park 4 min · Walk \d+ min$/)).toBeOnTheScreen();
   for (const { lot, parking } of drives.routes) {
-    expect(screen.getByText(lot.name)).toBeOnTheScreen();
+    expect(screen.getByText(new RegExp(`^${lot.name} · \\d+ min walk$`))).toBeOnTheScreen();
     expect(screen.getAllByText(new RegExp(parking.label)).length).toBeGreaterThan(0);
   }
   const other = drives.routes[1]!;
   expect(drive).not.toBe(other);
-  await tapText(other.lot.name);
+  await tapText(new RegExp(`^${other.lot.name} · `));
   expect(services.directions.state?.route).toBe(other);
-  expect(screen.getByRole('button', { name: new RegExp(other.lot.name), selected: true })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: new RegExp(`${other.lot.name} · `), selected: true })).toBeOnTheScreen();
 });
 
 test('offers the maps app from outside the roads', async () => {
@@ -122,7 +123,7 @@ test('a drive turns the map, speaks, keeps the screen on, and becomes a walk', a
   expect(KeepAwake.deactivateKeepAwake).toHaveBeenCalledTimes(1);
   expect(services.driving.state).toBeNull();
   expect(services.directions.state).toMatchObject({ mode: 'walk', following: true, to: { label: 'McHenry Library' } });
-  expect(screen.getByText('Stop following')).toBeOnTheScreen();
+  expect(screen.getByLabelText('End route')).toBeOnTheScreen();
   expect(cameraCalls.some(({ options }) => options.pitch === 0 && options.bearing === 0)).toBe(true);
   expect(cameraCalls.at(-1)!.options.pitch ?? 0).toBe(0);
 });
@@ -144,9 +145,9 @@ test('mute is one tap, and End gives the plan back', async () => {
 
 test('the location stops in the background and comes back', async () => {
   const listen = jest.spyOn(AppState, 'addEventListener');
-  await planned();
+  const services = await planned();
   const before = listen.mock.calls.length;
-  await tapText('Start driving');
+  await go(services);
   const change = (state: AppStateStatus) => act(async () => {
     AppState.currentState = state;
     for (const [name, call] of listen.mock.calls.slice(before)) if (name === 'change') call(state);

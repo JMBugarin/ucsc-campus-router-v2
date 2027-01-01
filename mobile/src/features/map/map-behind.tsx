@@ -114,6 +114,7 @@ export function MapBehind({ page, onMove }: { page: 'index' | 'schedule' | 'sett
         selected={onMap ? place : null}
         classPins={classPins}
         category={onMap ? category : null}
+        riding={onMap && session?.mode === 'bike'}
         cover={cover}
         controls={{ top, right: Math.max(safe.right, space.sm) }}
         onSelect={open}

@@ -8,7 +8,14 @@ export type WalkTarget = {
   readonly point: GeoPoint;
   /** When the class there ends, for how long a car stays. */
   readonly until?: number;
+  /** A home with parking for who lives there. */
+  readonly ownParking?: boolean;
 };
+
+export const endpoint = ({ label, point, ownParking }: WalkTarget) => ({ name: label, lat: point.lat, lon: point.lon, ownParking });
+
+/** A home in town has parking of its own. On campus the rules of the lots count. */
+export const homeTarget = (label: string, point: GeoPoint, area: string): WalkTarget => ({ label, point, ...(area === 'Off campus' && { ownParking: true }) });
 
 /**
  * The door to walk to for [location] (a schedule-style place such as `Kresge Acad 3201`), or null when it is online,
@@ -66,4 +73,11 @@ export function drivingDirectionsUri(target: WalkTarget, android: boolean): stri
   return android
     ? dartHttpsUri('www.google.com', '/maps/dir/', { api: '1', destination: destination(target), travelmode: 'driving' })
     : dartHttpsUri('maps.apple.com', '/', { daddr: destination(target), dirflg: 'd' });
+}
+
+/** A link that opens bike directions to [target] in the phone's maps app. */
+export function bikeDirectionsUri(target: WalkTarget, android: boolean): string {
+  return android
+    ? dartHttpsUri('www.google.com', '/maps/dir/', { api: '1', destination: destination(target), travelmode: 'bicycling' })
+    : dartHttpsUri('maps.apple.com', '/directions', { destination: destination(target), mode: 'cycling' });
 }

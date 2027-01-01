@@ -59,7 +59,7 @@ describe('with the permission from before', () => {
     expect(services.directions.state).toMatchObject({ from: { label: 'My location', rough: false }, live: true });
     expect(remove).toHaveBeenCalledTimes(1);
     expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
-    await tapText('From My location · Change');
+    await tapLabel('From My location. Change');
     expect(screen.getByText('Start from')).toBeOnTheScreen();
     expect(screen.getByText('My location')).toBeOnTheScreen();
     expect(Location.watchPositionAsync).toHaveBeenCalledTimes(1);
@@ -98,7 +98,7 @@ describe('with the permission from before', () => {
 
   test('stops looking once the student closes directions', async () => {
     await openDirections();
-    await tapLabel('Back');
+    await tapLabel('Close');
     expect(remove).toHaveBeenCalledTimes(1);
     await settle(8000);
     expect(remove).toHaveBeenCalledTimes(1);

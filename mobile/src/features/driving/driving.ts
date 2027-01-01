@@ -2,7 +2,7 @@ import { drivingHeading, metres, worthKeeping, type Fix } from '../../../../web/
 import { spokenDistance } from '../../../../web/src/routing/distances';
 import type { DriveRoute, DriveStep } from '../../../../web/src/routing/drive-types';
 import { arrivalText } from '../../../../web/src/routing/stay';
-import type { WalkTarget } from '@/features/directions/directions';
+import { endpoint, type WalkTarget } from '@/features/directions/directions';
 import { PrefTypeError, type Prefs } from '@/lib/storage/prefs';
 import { Store } from '@/lib/store';
 
@@ -287,7 +287,7 @@ export class Driving extends Store<DrivingState | null> {
       const first = async (lot?: string) => {
         const plan = await finish(
           this.plan({
-            from: { name: 'My location', lat: fix.lat, lon: fix.lon }, to: { name: to.label, lat: to.point.lat, lon: to.point.lon },
+            from: { name: 'My location', lat: fix.lat, lon: fix.lon }, to: endpoint(to),
             leave: this.clock(), until: to.until, lot, heading, accuracy: fix.accuracy, enRoute: true,
           }),
           () => turn === this.turn,

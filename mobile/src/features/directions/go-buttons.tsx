@@ -5,10 +5,10 @@ import { usePanel } from '@/components/panel';
 import { useSnackbar } from '@/components/snackbar';
 import { useSelectTab } from '@/features/navigation/tabs';
 
-import { drivingDirectionsUri, transitDirectionsUri, walkingDirectionsUri, type WalkTarget } from './directions';
+import { bikeDirectionsUri, drivingDirectionsUri, transitDirectionsUri, walkingDirectionsUri, type WalkTarget } from './directions';
 
-/** Opens walking, bus or driving directions in the maps app, or says it could not. */
-export function useOpenDirections(): Record<'walk' | 'bus' | 'drive', (target: WalkTarget) => Promise<void>> {
+/** Opens walking, bus, bike or driving directions in the maps app, or says it could not. */
+export function useOpenDirections(): Record<'walk' | 'bus' | 'drive' | 'bike', (target: WalkTarget) => Promise<void>> {
   const { openUrl } = useServices();
   const snackbar = useSnackbar();
   const android = Platform.OS === 'android';
@@ -24,6 +24,7 @@ export function useOpenDirections(): Record<'walk' | 'bus' | 'drive', (target: W
   return {
     walk: (target) => open(walkingDirectionsUri(target, android)),
     bus: (target) => open(transitDirectionsUri(target, android)),
+    bike: (target) => open(bikeDirectionsUri(target, android)),
     drive: (target) => open(drivingDirectionsUri(target, android)),
   };
 }

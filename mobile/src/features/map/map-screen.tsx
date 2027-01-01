@@ -19,13 +19,15 @@ import { MissingRoom } from '@/features/feedback/room-feedback';
 import { tabPaths } from '@/features/navigation/tabs';
 import { useParking } from '@/features/parking/parking-lots';
 import { placeFromHousing, placeFromStop, type Place } from '@/features/search/place';
-import { categoryColors, type Category } from '@/theme/colors';
+import { GeoPoint } from '@/lib/campus/geo';
+import { bikeCategories, categoryColors, type Category } from '@/theme/colors';
 import { space } from '@/theme/scale';
 import { type } from '@/theme/typography';
 
 import { CATEGORY_LABEL } from '../../../../web/src/design/tokens';
 import { kindIcon, kindLine, kindOf, placesIn, popularPlaces, searchMapPlaces } from './campus-places';
 import { usePlaceHours } from './hours-card';
+import { campusCenter } from './map-style';
 import { PlacePage } from './place-page';
 
 type Results =
@@ -165,6 +167,12 @@ export function MapScreen() {
   );
 }
 
+const campusMiddle = new GeoPoint(campusCenter[1], campusCenter[0]);
+/** The names of the chips. */
+const chipNames: Record<Category, string> = { ...CATEGORY_LABEL, bike: 'Bike racks', ebike: 'E-bikes' };
+/** As many racks as somebody would read. The map has them all. */
+const longestList = 60;
+
 const categories = (Object.keys(categoryColors) as Category[]).filter((c) => c !== 'room');
 
 /** The kinds of places. A chip that is on lists its places and hides the others from the map. */
@@ -177,7 +185,7 @@ function Chips({ selected, onPick }: { selected: Category | null; onPick: (categ
       accessibilityLabel="Categories"
       contentContainerStyle={styles.chips}>
       {categories.map((c) => (
-        <FilterChip key={c} icon={kindIcon(c)} label={CATEGORY_LABEL[c]} selected={selected === c} onPress={() => onPick(selected === c ? null : c)} />
+        <FilterChip key={c} icon={kindIcon(c)} label={chipNames[c]} selected={selected === c} onPress={() => onPick(selected === c ? null : c)} />
       ))}
     </ScrollView>
   );
@@ -258,6 +266,13 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 function CategoryPlaces({ category, onChoose }: { category: Category; onChoose: (p: Place) => void }) {
   const s = useServices();
   const places = useMemo(() => placesIn(s, category), [s, category]);
+  if (bikeCategories.includes(category)) {
+    const far = (p: Place) => p.point!.metresTo(campusMiddle);
+    return <>
+      <PlaceRows places={[...places].sort((a, b) => far(a) - far(b)).slice(0, longestList)} onChoose={onChoose} />
+      {places.length > longestList && <Text variant="bodySmall" style={styles.message}>More are on the map.</Text>}
+    </>;
+  }
   if (category !== 'housing') return <PlaceRows places={places} onChoose={onChoose} />;
   const areas = new Map<string, Place[]>();
   for (const p of places) areas.set(p.buildingName, [...(areas.get(p.buildingName) ?? []), p]);
