@@ -77,10 +77,16 @@ function useNoRackNotice(session: Session, visible: boolean) {
 }
 
 /** Keeps the times true while the page is open. A trip from where the phone is starts from its new position. */
-function useFreshTimes(visible: boolean) {
+function useFreshTimes(visible: boolean, session: Session) {
   const { directions, clock, now } = useServices();
   const minute = useStore(now);
   const late = directions.left(Math.max(minute, clock()));
+  const bus = visible && session.mode === 'bus' && !session.following && !late ? session.route : undefined;
+  useEffect(() => {
+    if (!bus) return;
+    const timer = setTimeout(() => now.refresh(), Math.max(0, bus.leave + 1 - clock()));
+    return () => clearTimeout(timer);
+  }, [bus, clock, now]);
   useEffect(() => {
     if (!visible || !directions.stale(clock())) return;
     if (!directions.state?.live) return directions.refresh(clock());
@@ -104,7 +110,7 @@ export function DirectionsPage({ session, results }: {
   const external = useOpenDirections();
   const visible = usePathname() === tabPaths.map;
   const following = visible && session.following;
-  const { now, late } = useFreshTimes(visible);
+  const { now, late } = useFreshTimes(visible, session);
   useNoRackNotice(session, visible);
   useEffect(() => {
     if (following) return foregroundWatch(true, fix => s.directions.update(fix), () => s.directions.follow(false, true));
@@ -149,7 +155,7 @@ export function DirectionsPage({ session, results }: {
           : <Text>{busy || route ? 'Planning…' : 'No route found'}</Text>}
         {nextBus && mode !== 'drive' && mode !== 'bike' && <Text variant="bodySmall">{nextBus}</Text>}
         {/* Nobody is led along a route from elsewhere, so its steps are here to read. */}
-        {!live && route && <AllSteps key={mode} route={route} mode={mode} />}
+        {!live && route && !late && <AllSteps key={mode} route={route} mode={mode} />}
       </> : <>
         <Text variant="labelLarge">To {to.label}</Text>
         <Text>Start from</Text>

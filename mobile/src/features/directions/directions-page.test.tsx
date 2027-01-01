@@ -100,13 +100,26 @@ test('a bus that has left has no GO, and the next one takes its place', async ()
   const services = await home('bus');
   const { leave } = services.directions.state!.route!;
   const looked = jest.mocked(Location.watchPositionAsync).mock.calls.length;
-  await pass(services, leave - Date.now() + minute);
+  await pass(services, leave - Date.now() - 25_000);
+  expect(screen.getByLabelText('Go')).toBeOnTheScreen();
+  await settle(30_000);
   expect(screen.queryByLabelText('Go')).toBeNull();
   expect(screen.queryByText(new RegExp(`Leave ${time(leave)}`))).toBeNull();
   expect(jest.mocked(Location.watchPositionAsync).mock.calls.length).toBeGreaterThan(looked);
   await fix(library);
   expect(services.directions.state!.route!.leave).toBeGreaterThan(leave);
   expect(screen.getByLabelText('Go')).toBeOnTheScreen();
+});
+
+test('expanded steps disappear when a bus from a fixed start expires', async () => {
+  const services = await home('bus');
+  const { directions } = services;
+  await act(() => directions.start(directions.state!.from!, Date.now()));
+  await settle(3000);
+  await tapText('All steps');
+  expect(screen.getByText('Hide steps')).toBeOnTheScreen();
+  await settle(directions.state!.route!.leave - Date.now() + 1);
+  expect(screen.queryByText('Hide steps')).toBeNull();
 });
 
 test('the steps come with GO, behind a button', async () => {
