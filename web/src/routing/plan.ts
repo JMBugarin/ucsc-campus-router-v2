@@ -64,6 +64,11 @@ function partSeconds(g: Graph, a: number, b: number, from: number, to: number): 
   const e2 = e >= 0 ? e : forward ? edgeIndex(g, b, a) : edgeIndex(g, a, b)
   return Math.abs(to - from) * edgeSeconds(g, forward ? a : b, e2)
 }
+function directSeconds(g: Graph, o: EdgeSnap, d: EdgeSnap): number {
+  if (o.a === d.a && o.b === d.b) return partSeconds(g, o.a, o.b, o.t, d.t)
+  if (o.a === d.b && o.b === d.a) return partSeconds(g, o.a, o.b, o.t, 1 - d.t)
+  return Infinity
+}
 const kindOf = (g: Graph, a: number, b: number) => {
   const e = edgeIndex(g, a, b)
   return g.kind[e >= 0 ? e : edgeIndex(g, b, a)] as EdgeKind
@@ -95,11 +100,8 @@ export function planRoute(g: Graph, a: Endpoint, b: Endpoint, opt: { avoidStairs
       const options: [number, number, number][] = [
         [cost[da] + partSeconds(g, da, db, 0, s), da, da],
         [cost[db] + partSeconds(g, da, db, 1, s), db, db],
+        [directSeconds(g, o.s, d.s), -1, -1],
       ]
-      if (Math.min(oa, ob) === Math.min(da, db) && Math.max(oa, ob) === Math.max(da, db)) {
-        const s2 = da === oa ? s : 1 - s
-        options.push([partSeconds(g, oa, ob, t, s2), -1, -1])
-      }
       for (const [sec, end] of options) {
         if (!Number.isFinite(sec)) continue
         const total = sec + conn
@@ -218,7 +220,7 @@ export function walkSeconds(g: Graph, from: [number, number], targets: [number, 
     const d = nearestOnEdges(g, la, lo)
     if (!d || d.dist > MAX_SNAP_M) return Infinity
     const along = Math.min(cost[d.a] + partSeconds(g, d.a, d.b, 0, d.t), cost[d.b] + partSeconds(g, d.a, d.b, 1, d.t))
-    return along + (o.dist + d.dist) / CONNECTOR_SPEED
+    return Math.min(along, directSeconds(g, o, d)) + (o.dist + d.dist) / CONNECTOR_SPEED
   })
 }
 

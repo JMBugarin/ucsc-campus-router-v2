@@ -4,7 +4,7 @@ import type { GraphFile } from '../src/data/types'
 import { BIKE_COLOR, LOCK_MS, RACK_WALK_S, bikeSpeed, createBikePlanner } from '../src/routing/bike'
 import type { Rack } from '../src/routing/bike-types'
 import { buildGraph, edgeIndex, haversine } from '../src/routing/graph'
-import { planRoute } from '../src/routing/plan'
+import { planRoute, walkSeconds } from '../src/routing/plan'
 
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8'))
 const data = (name: string) => json(`public/data/${name}.json`)
@@ -57,8 +57,8 @@ it('takes the rack with the shortest walk to the door', () => {
   expect(route.arrive - noon).toBeGreaterThan(LOCK_MS)
 })
 
-it('goes to the rack that somebody chose, not to one on the way', () => {
-  const rack = racks.find((r) => r.id === 'rack-n2054080159')!
+it.each(['rack-n2054080159', 'rack-n1206758239'])('goes to the chosen rack %s', (id) => {
+  const rack = racks.find((r) => r.id === id)!
   const route = ride(hilltop, { name: 'Bike rack', lat: rack.lat, lon: rack.lon })!
   expect(route.rack!.id).toBe(rack.id)
   expect(route.walkSeconds).toBeLessThan(10)
@@ -92,7 +92,11 @@ describe('the network', () => {
       const at = (lat: number, i: number) => ({ id: `${lat}${i}`, name: '', lat, lon: tiny.lon[i] })
       const [low, high] = [at(37.0002, 2), at(37.0008, 2)]
       const [with_, against] = flip ? [[low, high], [high, low]] : [[high, low], [low, high]]
-      expect('error' in planRoute(g, with_[0], with_[1])).toBe(false)
+      const direct = planRoute(g, with_[0], with_[1])
+      if ('error' in direct) throw Error('no route')
+      const batch = ([a, b]: typeof with_) => walkSeconds(g, [a.lat, a.lon], [[b.lat, b.lon]])[0]
+      expect(batch(with_)).toBeCloseTo(direct.seconds)
+      expect(batch(against)).toBe(Infinity)
       expect(planRoute(g, against[0], against[1])).toEqual({ error: 'no-route' })
       expect('error' in planRoute(g, at(37, 0), at(37.001, 2))).toBe(!flip)
       expect('error' in planRoute(g, at(37.001, 2), at(37, 0))).toBe(flip)
