@@ -38,7 +38,8 @@ export function LotCards({ plan, chosen, now, onGo }: { plan: DrivePlan; chosen?
   }
   if (!chosen) return null;
   const paid = plan.routes.some(({ parking }) => parking.kind === 'pay');
-  const none = plan.noneAllowed || plan.routes.every(({ parking }) => parking.kind === 'pay');
+  const address = chosen.lot.own !== undefined;
+  const none = !address && (plan.noneAllowed || plan.routes.every(({ parking }) => parking.kind === 'pay'));
   return (
     <View>
       {none && <Text style={styles.note}>{paid ? 'No free lot fits your stay. The nearest paid one is first.' : 'No lot here fits your stay. Check the signs.'}</Text>}
@@ -50,7 +51,7 @@ export function LotCards({ plan, chosen, now, onGo }: { plan: DrivePlan; chosen?
           onSelect={plan.routes.length > 1 ? () => s.directions.chooseLot(route) : undefined}
           onGo={onGo && canDriveTo(route) ? () => onGo(route) : undefined} goLabel={`Go to ${route.lot.name}`} />
       ))}
-      {!chosen.lot.own && <Text variant="labelMedium">The sign at the lot decides.</Text>}
+      {!address && <Text variant="labelMedium">The sign at the lot decides.</Text>}
     </View>
   );
 }

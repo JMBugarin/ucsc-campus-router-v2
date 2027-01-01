@@ -89,12 +89,12 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
   const home = useStore(s.home);
   const campus = s.campus();
   const whole = !campus.buildings.has(place.buildingId);
+  const isHome = place.isHousing && home === place.buildingId;
   const target: WalkTarget | null = !whole
     ? walkTarget(campus, place.query)
     : place.point === null
       ? null
-      : place.isHousing ? homeTarget(place.label, place.point, place.buildingName) : { label: place.label, point: place.point, lot: lotOf(place.buildingId)?.id };
-  const isHome = place.isHousing && home === place.buildingId;
+      : place.isHousing ? homeTarget(place.label, place.point, place.buildingName, isHome) : { label: place.label, point: place.point, lot: lotOf(place.buildingId)?.id };
   const guide = whole ? null : campus.resolve(place.query).guide;
   const about = [kindLine(place), campus.roomFloor(place.buildingId, place.room)?.text, guide?.wing].filter((part) => part != null);
   return (

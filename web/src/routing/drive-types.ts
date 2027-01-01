@@ -41,8 +41,8 @@ export interface Lot {
   lat: number
   lng: number
   entrance?: { lat: number; lng: number }
-  /** of the home that somebody drives to, not of the campus */
-  own?: true
+  /** a home off campus, not a lot: whether this person lives there */
+  own?: boolean
 }
 export interface Parking {
   kind: 'free' | 'pay' | 'permit' | 'closed' | 'unknown'

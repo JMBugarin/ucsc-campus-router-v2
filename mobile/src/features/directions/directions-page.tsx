@@ -80,12 +80,13 @@ function useNoRackNotice(session: Session, visible: boolean) {
 function useFreshTimes(visible: boolean) {
   const { directions, clock, now } = useServices();
   const minute = useStore(now);
+  const late = directions.left(Math.max(minute, clock()));
   useEffect(() => {
     if (!visible || !directions.stale(clock())) return;
     if (!directions.state?.live) return directions.refresh(clock());
     return findPosition((fix) => directions.refresh(clock(), startAt(fix) ?? undefined));
-  }, [visible, minute, directions, clock]);
-  return minute;
+  }, [visible, minute, late, directions, clock]);
+  return { now: minute, late };
 }
 
 /** Where to start, and then the ways from there. [results] lists the places for a search. */
@@ -103,7 +104,7 @@ export function DirectionsPage({ session, results }: {
   const external = useOpenDirections();
   const visible = usePathname() === tabPaths.map;
   const following = visible && session.following;
-  const now = useFreshTimes(visible);
+  const { now, late } = useFreshTimes(visible);
   useNoRackNotice(session, visible);
   useEffect(() => {
     if (following) return foregroundWatch(true, fix => s.directions.update(fix), () => s.directions.follow(false, true));
@@ -143,9 +144,9 @@ export function DirectionsPage({ session, results }: {
               s.driving.begin(to, drive);
               show('half');
             } : undefined} />
-          : route ? <RouteCard route={route} mode={mode} now={now} facts={facts} lines={linesOf(mode, options!)}
-              onGo={live && !busy ? () => s.directions.follow(true) : undefined} />
-          : <Text>{busy ? 'Planning…' : 'No route found'}</Text>}
+          : route && !late ? <RouteCard route={route} mode={mode} now={now} facts={facts} lines={linesOf(mode, options!)}
+              onGo={live && !busy ? () => s.directions.go(s.clock()) : undefined} />
+          : <Text>{busy || route ? 'Planning…' : 'No route found'}</Text>}
         {nextBus && mode !== 'drive' && mode !== 'bike' && <Text variant="bodySmall">{nextBus}</Text>}
         {/* Nobody is led along a route from elsewhere, so its steps are here to read. */}
         {!live && route && <AllSteps key={mode} route={route} mode={mode} />}
@@ -158,7 +159,7 @@ export function DirectionsPage({ session, results }: {
         {query.trim() && results(query.trim(), choose)}
       </>}
       <TextButton label={Platform.OS === 'android' ? 'Open in Google Maps' : 'Open in Apple Maps'}
-        onPress={() => void external[mode](mode === 'drive' && options?.drive && !to.ownParking && !to.lot ? lotTarget(options.drive.lot) : to)} />
+        onPress={() => void external[mode](mode === 'drive' && options?.drive && to.ownParking === undefined && !to.lot ? lotTarget(options.drive.lot) : to)} />
     </PanelPage>
   );
 }

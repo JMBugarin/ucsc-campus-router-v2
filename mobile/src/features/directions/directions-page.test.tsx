@@ -1,5 +1,5 @@
 import * as Location from 'expo-location';
-import { act, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { AppState } from 'react-native';
 
 import type { AppServices } from '@/app-services';
@@ -79,6 +79,34 @@ test('makes a new plan from the new position after five minutes', async () => {
   const { route, from } = services.directions.state!;
   expect(from?.point.lat).toBe(36.9905);
   expect(route!.leave).toBeGreaterThanOrEqual(noon + 6 * minute);
+});
+
+test('a visitor is not told to park where only residents may', async () => {
+  const services = await openApp(new TestRig({ prefs: { directions_mode: 'drive' } }), 'map');
+  await fireEvent.changeText(screen.getByPlaceholderText('Search a room or building'), 'Hilltop Apartments');
+  await settle();
+  await tapText('Hilltop Apartments');
+  await tapText('Directions');
+  await fix(library);
+  const { route } = services.directions.state!;
+  expect(route!.steps.at(-1)!.text).toMatch(/^Arrive at Hilltop Apartments\. We don’t know/);
+  expect(screen.getByText('We don’t know where visitors can park')).toBeOnTheScreen();
+  expect(screen.queryByText(/Resident parking|No lot here|The sign at the lot/)).toBeNull();
+  await tapLabel('Go to Hilltop Apartments');
+  expect(services.driving.state?.route.allowed).toBe(false);
+});
+
+test('a bus that has left has no GO, and the next one takes its place', async () => {
+  const services = await home('bus');
+  const { leave } = services.directions.state!.route!;
+  const looked = jest.mocked(Location.watchPositionAsync).mock.calls.length;
+  await pass(services, leave - Date.now() + minute);
+  expect(screen.queryByLabelText('Go')).toBeNull();
+  expect(screen.queryByText(new RegExp(`Leave ${time(leave)}`))).toBeNull();
+  expect(jest.mocked(Location.watchPositionAsync).mock.calls.length).toBeGreaterThan(looked);
+  await fix(library);
+  expect(services.directions.state!.route!.leave).toBeGreaterThan(leave);
+  expect(screen.getByLabelText('Go')).toBeOnTheScreen();
 });
 
 test('the steps come with GO, behind a button', async () => {

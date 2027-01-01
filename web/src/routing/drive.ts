@@ -25,8 +25,8 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
   return function* ({ from, to, leave, permit, until, lot: only, heading, accuracy }): Generator<Promise<unknown> | undefined, DrivePlan> {
     campus ??= buildGraph(files.campus())
     yield
-    const lots: readonly Lot[] = to.ownParking ? [{ id: 'own', name: to.name, lat: to.lat, lng: to.lon, own: true }] : parking.lots().filter((l) => (to.lot ?? only) === undefined || l.id === (to.lot ?? only))
-    const isPlace = (lot: Lot) => !!lot.own || lot.id === to.lot
+    const lots: readonly Lot[] = to.ownParking !== undefined ? [{ id: 'own', name: to.name, lat: to.lat, lng: to.lon, own: to.ownParking }] : parking.lots().filter((l) => (to.lot ?? only) === undefined || l.id === (to.lot ?? only))
+    const isPlace = (lot: Lot) => lot.own !== undefined || lot.id === to.lot
     const door: [number, number] = [to.lat, to.lon]
     const spots = lots.map((l): [number, number] => [l.lat, l.lng])
     let graph = campus
