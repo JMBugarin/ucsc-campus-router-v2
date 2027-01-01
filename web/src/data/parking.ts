@@ -227,11 +227,11 @@ function byTheRules(lot: Lot, arrive: Date, leave: Date, permit: Permit): Parkin
     if (!open && !pay) return unknown('Reserved, medical and disabled spaces only.')
     const next = [blocksIn(lot.hours, holidayRules, end, end + 21 * DAY)[0], night ? blocksIn(night, allDays, end, end + 2 * DAY)[0] : undefined]
       .flatMap((b) => (b ? [b.day * DAY + b.from] : []))
-    const label = now ? 'Free now' : 'Free'
-    const only = !open ? 'Paid spaces only' : !rider ? null : pay && isOpen(lot) ? 'Motorcycle and paid spaces only' : 'Motorcycle spaces only'
-    if (next.length === 0) return { kind: 'free', label, ...(only && { detail: `${only}.` }) }
+    const only = !open ? 'paid' : !rider ? null : pay && isOpen(lot) ? 'motorcycle and paid' : 'motorcycle'
+    const detail = only && { detail: `In the ${only} spaces only.` }
+    if (next.length === 0) return { kind: 'free', label: now ? 'Free now' : 'Free', ...detail }
     const until = Math.min(...next)
-    return { kind: 'free', label, detail: `${only ? `${only}, until` : 'Until'} ${whenText(until, start)}.`, until: instantOf(until) }
+    return { kind: 'free', label: `Free until ${whenText(until, start)}`, ...detail, until: instantOf(until) }
   }
 
   const first = enforced[0]!
