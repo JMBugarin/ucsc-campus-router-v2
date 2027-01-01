@@ -14,12 +14,14 @@ export type Position = { lat: number; lon: number; accuracy: number; at: number;
 /** A phone can first repeat where it was hours ago. */
 const oldMs = { following: 20_000, finding: 60_000 };
 
-/** [step] is how far the phone moves before it tells again. With 0 it also tells that it stands still. */
-export function foregroundWatch(following: boolean, receive: (fix: Position) => void, failed: () => void, step = 3) {
+export function foregroundWatch(following: boolean, receive: (fix: Position) => void, failed: () => void, driving?: () => boolean) {
+  let timer: ReturnType<typeof setTimeout>;
+  let latest = 0;
   let generation = 0;
   let watch: Location.LocationSubscription | undefined;
   const pause = () => {
     generation++;
+    clearTimeout(timer);
     watch?.remove();
     watch = undefined;
   };
@@ -27,15 +29,40 @@ export function foregroundWatch(following: boolean, receive: (fix: Position) => 
     pause();
     if (state !== 'active') return;
     const current = generation;
+    const active = () => current === generation && AppState.currentState === 'active' && (!driving || driving());
     const error = () => {
-      if (current === generation) failed();
+      if (active()) failed();
     };
+    let pending: Promise<Location.LocationObject> | undefined;
+    const schedule = () => {
+      if (!driving || pending || !active()) return;
+      clearTimeout(timer);
+      timer = setTimeout(request, 3000);
+    };
+    const position = ({ coords, timestamp }: Location.LocationObject) => {
+      if (!active() || Date.now() - timestamp > (following ? oldMs.following : oldMs.finding)) return;
+      if (driving && timestamp <= latest) return;
+      latest = timestamp;
+      schedule();
+      receive({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy ?? Infinity, heading: coords.heading, speed: coords.speed, at: timestamp });
+    };
+    function request() {
+      if (!active()) return;
+      const result = Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      pending = result;
+      const done = (fix?: Location.LocationObject) => {
+        if (!active() || result !== pending) return;
+        if (fix) position(fix);
+        pending = undefined;
+        schedule();
+      };
+      timer = setTimeout(done, 10_000);
+      void result.then(done, () => done());
+    }
+    schedule();
     void Location.watchPositionAsync(
-      following ? { accuracy: Location.Accuracy.High, distanceInterval: step, timeInterval: 1000 } : { accuracy: Location.Accuracy.Balanced },
-      ({ coords, timestamp }) => {
-        if (current !== generation || Date.now() - timestamp > (following ? oldMs.following : oldMs.finding)) return;
-        receive({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy ?? Infinity, heading: coords.heading, speed: coords.speed, at: timestamp });
-      },
+      following ? { accuracy: Location.Accuracy.High, distanceInterval: driving ? 0 : 3, timeInterval: 1000 } : { accuracy: Location.Accuracy.Balanced },
+      position,
       error,
     ).then((sub) => {
       if (current === generation) watch = sub;

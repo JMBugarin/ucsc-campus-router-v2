@@ -43,6 +43,7 @@ const impossible = (a: Fix, b: Fix) => metres(a, b) > (topSpeed * Math.max(0, b.
 export type Voice = { say: (text: string) => void; hush: () => void };
 
 export type DrivingState = {
+  id: number;
   to: WalkTarget;
   route: DriveRoute;
   /** The car on the line of the route, or beside it when it is off the route. */
@@ -147,6 +148,8 @@ export class Driving extends Store<DrivingState | null> {
     if (!this.state) return;
     this.turn++;
     this.paused = true;
+    this.jump = undefined;
+    this.signs = {};
     this.triedAt = -Infinity;
     this.voice.hush();
     this.state = { ...this.state, busy: false, lost: true };
@@ -197,7 +200,7 @@ export class Driving extends Store<DrivingState | null> {
     const jumped = this.jump !== undefined && impossible(before, fix);
     this.jump = undefined;
     if (!s.lost && !worthKeeping(s.fix ?? null, fix)) return;
-    if (s.lost || fix.at - this.heard > silentMs) this.signs = {};
+    if (s.lost || fix.at - this.heard > 20_000) this.signs = {};
     this.heard = fix.at;
     const seconds = s.fix ? Math.max(1, (fix.at - s.fix.at) / 1000) : 1;
     const speed = (this.speed = fix.speed != null && fix.speed >= 0 ? fix.speed : s.fix ? metres(s.fix, fix) / seconds : 0);
@@ -273,7 +276,7 @@ export class Driving extends Store<DrivingState | null> {
     if (fix && !rule.allowed && this.fits && route.walk.length > 0 && !s.busy && this.clock() - this.triedAt >= retryMs) void this.again(fix, heading, true);
   }
 
-  private take(to: WalkTarget, route: DriveRoute, same = false) {
+  private take(to: WalkTarget, route: DriveRoute, same = false, id = this.turn) {
     this.fits = route.allowed;
     if (!same) this.kinds.clear();
     this.kinds.add(route.parking.kind);
@@ -285,7 +288,7 @@ export class Driving extends Store<DrivingState | null> {
     this.told = { step: -1, early: false, now: false, both: false };
     const next = nextStep(this.track, 0);
     this.state = {
-      to, route, next: route.drive[next]!, toNext: this.track.starts[next]!, left: this.track.length,
+      id, to, route, next: route.drive[next]!, toNext: this.track.starts[next]!, left: this.track.length,
       parked: route.parked + delay, arrive: route.arrive + delay, near: false, busy: false, lost: false,
     };
   }
@@ -348,7 +351,7 @@ export class Driving extends Store<DrivingState | null> {
       return;
     }
     const { fix: last, car } = this.state;
-    this.take(to, found, found.lot.id === route.lot.id);
+    this.take(to, found, found.lot.id === route.lot.id, this.state.id);
     this.state = { ...this.state, fix: last, car };
     this.say((found.lot.id === route.lot.id ? 'New route. ' : `New route to ${found.lot.name}. `) + this.first());
   }

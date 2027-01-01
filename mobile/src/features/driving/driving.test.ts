@@ -304,6 +304,14 @@ test('a fast car at the end of the line, a rough position and silence are no arr
   expect(driving.state!.arrived).toBeDefined();
 });
 
+test.each([15_000, 21_000])('parking evidence across a gap of %i ms', (gap) => {
+  const { driving, stand, put, clock } = rig();
+  stand(route.lot.lat, route.lot.lng, 1);
+  expect(driving.state!.arrived).toBeUndefined();
+  put(route.lot.lat, route.lot.lng, { speed: 0, at: clock() + gap });
+  expect(!!driving.state!.arrived).toBe(gap <= 20_000);
+});
+
 test('a phone that gives no speed is not a phone that stands still', () => {
   const { driving, go, put } = rig();
   go(route, 0, trackOf(route).length - 40);

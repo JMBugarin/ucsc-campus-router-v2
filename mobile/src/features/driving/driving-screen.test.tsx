@@ -20,6 +20,7 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(),
   getForegroundPermissionsAsync: jest.fn(),
   watchPositionAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn(),
   Accuracy: { High: 4, Balanced: 3 },
 }));
 
@@ -34,6 +35,7 @@ const size = (width: number, height: number, fontScale: number) => Dimensions.se
 beforeEach(() => {
   jest.useFakeTimers({ now: noon });
   jest.clearAllMocks();
+  jest.mocked(Location.getCurrentPositionAsync).mockReset().mockRejectedValue(new Error('unavailable'));
   cameraCalls.length = 0;
   size(402, 874, 1);
   jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue({ granted: true } as Location.LocationPermissionResponse);
@@ -142,6 +144,54 @@ test('mute is one tap, and End gives the plan back', async () => {
   expect(KeepAwake.deactivateKeepAwake).toHaveBeenCalledTimes(1);
 });
 
+const position = (latitude: number, longitude: number, timestamp = Date.now()) => ({
+  coords: { latitude, longitude, accuracy: 8, altitude: null, altitudeAccuracy: null, heading: null, speed: 0 },
+  timestamp,
+});
+
+test('one jump to the lot and fresh positions there start the walk', async () => {
+  const services = await driving();
+  const { lat, lng } = services.driving.state!.route.lot;
+  const ask = jest.mocked(Location.getCurrentPositionAsync).mockImplementation(async () => position(lat, lng));
+  await fix(lat, lng);
+  expect(ask).not.toHaveBeenCalled();
+  await settle(2500);
+  expect(ask).toHaveBeenCalledWith({ accuracy: Location.Accuracy.High });
+  expect(services.driving.state?.fix?.lat).toBe(lat);
+  await settle(3000);
+  expect(services.driving.state).toBeNull();
+  await settle(6000);
+  expect(ask).toHaveBeenCalledTimes(2);
+});
+
+test('failed, repeated and timed out positions cannot park the car or prevent a retry', async () => {
+  const services = await driving();
+  const { lat, lng } = services.driving.state!.route.lot;
+  const old = position(lat, lng);
+  await fix(lat, lng);
+  const ask = jest.mocked(Location.getCurrentPositionAsync)
+    .mockRejectedValueOnce(new Error('unavailable'))
+    .mockResolvedValueOnce(old)
+    .mockImplementationOnce(() => new Promise(() => {}));
+  await settle(13_000);
+  expect(ask).toHaveBeenCalledTimes(3);
+  expect(services.driving.state!.fix).toBeUndefined();
+  ask.mockImplementation(async () => position(lat, lng));
+  await settle(16_000);
+  expect(services.driving.state).toBeNull();
+});
+
+test('a late position from a previous drive is ignored', async () => {
+  const { driving: car } = await driving();
+  const { to, route } = car.state!;
+  let answer!: (fix: Location.LocationObject) => void;
+  jest.mocked(Location.getCurrentPositionAsync).mockImplementationOnce(() => new Promise(resolve => { answer = resolve; }));
+  await settle(3200);
+  await act(() => { car.end(); car.begin(to, route); });
+  await act(async () => answer(position(...morrissey)));
+  expect(car.state!.fix).toBeUndefined();
+});
+
 test('the location stops in the background and comes back', async () => {
   const listen = jest.spyOn(AppState, 'addEventListener');
   const services = await planned();
@@ -153,12 +203,19 @@ test('the location stops in the background and comes back', async () => {
   });
   const starts = jest.mocked(Location.watchPositionAsync).mock.calls.length;
   remove.mockClear();
+  let answer!: (fix: Location.LocationObject) => void;
+  const ask = jest.mocked(Location.getCurrentPositionAsync).mockImplementationOnce(() => new Promise(resolve => { answer = resolve; }));
+  await settle(3200);
   await change('background');
+  await settle(12_000);
+  expect(ask).toHaveBeenCalledTimes(1);
   expect(remove).toHaveBeenCalled();
   expect(KeepAwake.deactivateKeepAwake).toHaveBeenCalledTimes(1);
   expect(Speech.stop).toHaveBeenCalled();
   expect(jest.mocked(Location.watchPositionAsync)).toHaveBeenCalledTimes(starts);
   await change('active');
+  await act(async () => answer(position(...morrissey)));
+  expect(services.driving.state!.fix).toBeUndefined();
   expect(jest.mocked(Location.watchPositionAsync).mock.calls.length).toBe(starts + 1);
   expect(KeepAwake.activateKeepAwakeAsync).toHaveBeenCalledTimes(2);
   expect(screen.getAllByLabelText('Looking for your location…')).toHaveLength(1);
