@@ -10,9 +10,11 @@ export type WalkTarget = {
   readonly until?: number;
   /** A home with parking for who lives there. */
   readonly ownParking?: boolean;
+  /** The parking lot that this place is. */
+  readonly lot?: string;
 };
 
-export const endpoint = ({ label, point, ownParking }: WalkTarget) => ({ name: label, lat: point.lat, lon: point.lon, ownParking });
+export const endpoint = ({ label, point, ownParking, lot }: WalkTarget) => ({ name: label, lat: point.lat, lon: point.lon, ownParking, lot });
 
 /** A home in town has parking of its own. On campus the rules of the lots count. */
 export const homeTarget = (label: string, point: GeoPoint, area: string): WalkTarget => ({ label, point, ...(area === 'Off campus' && { ownParking: true }) });

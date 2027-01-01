@@ -65,7 +65,7 @@ export interface DriveRoute extends Route {
   /** whether this person may leave the car there */
   allowed: boolean
   drive: DriveStep[]
-  /** the walk from the lot; `steps` has it after the drive */
+  /** the walk from the lot, or none for a drive to the lot itself; `steps` has it after the drive */
   walk: Step[]
   walkSeconds: number
   /** when the car reaches the lot */

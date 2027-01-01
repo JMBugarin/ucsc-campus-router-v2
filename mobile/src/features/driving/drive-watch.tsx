@@ -7,11 +7,22 @@ import { foregroundWatch } from '@/features/directions/location';
 
 const tag = 'drive';
 
-/** Follows the car and keeps the screen on during a drive, on every tab and only while the app is in front. */
+/**
+ * Follows the car and keeps the screen on during a drive, on every tab and only while the app is in front. At the
+ * lot the walk begins by itself, or the trip ends where there is none.
+ */
 export function DriveWatch() {
   const s = useServices();
   const drive = useStore(s.driving);
-  const driving = drive !== null && !drive.stopped;
+  const driving = drive !== null;
+  const arrived = drive?.arrived;
+  useEffect(() => {
+    const at = s.driving.state;
+    if (!arrived || !at) return;
+    s.driving.finish();
+    if (at.route.walk.length > 0) s.directions.walkOn(at.to, arrived);
+    else s.directions.arrive(at.to);
+  }, [arrived, s]);
   useEffect(() => {
     if (!driving) return;
     let timer: ReturnType<typeof setInterval> | undefined;

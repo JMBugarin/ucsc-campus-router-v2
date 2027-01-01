@@ -158,7 +158,7 @@ export function DirectionsPage({ session, results }: {
         {query.trim() && results(query.trim(), choose)}
       </>}
       <TextButton label={Platform.OS === 'android' ? 'Open in Google Maps' : 'Open in Apple Maps'}
-        onPress={() => void external[mode](mode === 'drive' && options?.drive && !to.ownParking ? lotTarget(options.drive.lot) : to)} />
+        onPress={() => void external[mode](mode === 'drive' && options?.drive && !to.ownParking && !to.lot ? lotTarget(options.drive.lot) : to)} />
     </PanelPage>
   );
 }

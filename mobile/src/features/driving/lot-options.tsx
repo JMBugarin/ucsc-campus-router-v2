@@ -11,13 +11,11 @@ import { space } from '@/theme/scale';
 
 import { driveDistance } from '../../../../web/src/routing/distances';
 import type { DrivePlan, DriveRoute, Lot } from '../../../../web/src/routing/drive-types';
+import { canDriveTo } from './driving';
 
 export const lotTarget = ({ name, lat, lng, entrance }: Lot): WalkTarget => ({ label: name, point: new GeoPoint(entrance?.lat ?? lat, entrance?.lng ?? lng) });
 
 export const parkingText = ({ parking }: DriveRoute) => [parking.label, parking.detail].filter(Boolean).join(' · ');
-
-/** Whether to drive there: this person may park, or only the sign knows. */
-export const canDriveTo = ({ allowed, parking }: DriveRoute) => allowed || parking.kind === 'unknown';
 
 /** The lots to drive to, or why there is none. */
 export function LotCards({ plan, chosen, now, onGo }: { plan: DrivePlan; chosen?: DriveRoute; now: number; onGo?: (drive: DriveRoute) => void }) {
@@ -47,7 +45,7 @@ export function LotCards({ plan, chosen, now, onGo }: { plan: DrivePlan; chosen?
       {plan.routes.map((route) => (
         <RouteCard key={route.lot.id} route={route} mode="drive" now={now}
           facts={[driveDistance(route.metres)]}
-          lines={route.lot.own ? [parkingText(route)] : [`${route.lot.name} · ${minutesText(route.walkSeconds * 1000)} walk`, parkingText(route)]}
+          lines={route.walk.length === 0 ? [parkingText(route)] : [`${route.lot.name} · ${minutesText(route.walkSeconds * 1000)} walk`, parkingText(route)]}
           selected={plan.routes.length > 1 ? route.lot.id === chosen.lot.id : undefined}
           onSelect={plan.routes.length > 1 ? () => s.directions.chooseLot(route) : undefined}
           onGo={onGo && canDriveTo(route) ? () => onGo(route) : undefined} goLabel={`Go to ${route.lot.name}`} />

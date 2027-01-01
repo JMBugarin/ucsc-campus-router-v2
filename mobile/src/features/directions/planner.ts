@@ -183,19 +183,18 @@ export class Directions extends Store<Session | null> {
     if (this.state?.options) this.state = { ...this.state, options: { ...this.state.options, drive }, route: drive, lot: drive.lot.id };
   }
 
-  /** The walk from the parked car. The way that the student chose for the next trip stays. */
+  /** The walk from the lot. The way that the student chose for the next trip stays. */
   walkOn(to: WalkTarget, car: Fix) {
     this.stop();
     this.state = { to, mode: 'walk', picked: 'walk' };
     this.latestAt = car.at;
-    this.start({ label: 'Your car', point: new GeoPoint(car.lat, car.lon) }, car.at, true, car);
+    this.start(locationStart(car), car.at, true, car);
   }
 
-  /** The walk from a lot where the student says the car is. */
-  walkFrom(to: WalkTarget, lot: Start, at: number) {
+  /** The end of a drive to a place with no walk from the car. */
+  arrive(to: WalkTarget) {
     this.stop();
-    this.state = { to, mode: 'walk', picked: 'walk' };
-    this.start(lot, at);
+    this.state = { to, mode: 'drive', arrived: true };
   }
 
   follow(following: boolean, lost = false) {

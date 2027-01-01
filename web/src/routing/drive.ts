@@ -25,7 +25,8 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
   return function* ({ from, to, leave, permit, until, lot: only, heading, accuracy }): Generator<Promise<unknown> | undefined, DrivePlan> {
     campus ??= buildGraph(files.campus())
     yield
-    const lots: readonly Lot[] = to.ownParking ? [{ id: 'own', name: to.name, lat: to.lat, lng: to.lon, own: true }] : parking.lots().filter((l) => only === undefined || l.id === only)
+    const lots: readonly Lot[] = to.ownParking ? [{ id: 'own', name: to.name, lat: to.lat, lng: to.lon, own: true }] : parking.lots().filter((l) => (to.lot ?? only) === undefined || l.id === (to.lot ?? only))
+    const isPlace = (lot: Lot) => !!lot.own || lot.id === to.lot
     const door: [number, number] = [to.lat, to.lon]
     const spots = lots.map((l): [number, number] => [l.lat, l.lng])
     let graph = campus
@@ -89,7 +90,7 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
     })
     if (!reached.length) return outside()
 
-    const open = reached.filter((l) => l.parking.kind !== 'closed').sort((a, b) => a.total - b.total)
+    const open = reached.filter((l) => l.parking.kind !== 'closed' || isPlace(l.lot)).sort((a, b) => a.total - b.total)
     if (!open.length) return { kind: 'none', near: true, partial: reached.length < near.length || undefined }
     const mine = open.filter((l) => l.allowed)
     let offered = [...mine, ...open.filter((l) => !l.allowed && l.parking.kind === 'unknown')].slice(0, LOTS_SHOWN)
@@ -101,11 +102,11 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
 
     const routes: DriveRoute[] = []
     for (const { lot, parking: rule, allowed, drive, parked, walk } of offered) {
-      const begin = parked + (lot.own ? 0 : PARK_MS)
+      const begin = parked + (isPlace(lot) ? 0 : PARK_MS)
       const plan = planRoute(graph, { id: 'lot', name: lot.name, lat: lot.lat, lon: lot.lng }, { ...to, id: 'to' })
       yield
-      const onFoot = lot.own ? [] : 'error' in plan ? [{ text: 'Walk to ' + to.name, line: [[lot.lng, lot.lat], [to.lon, to.lat]] as [number, number][] }] : walkSteps(plan, to.name)
-      const walkS = lot.own ? 0 : 'error' in plan ? walk : plan.seconds
+      const onFoot = isPlace(lot) ? [] : 'error' in plan ? [{ text: 'Walk to ' + to.name, line: [[lot.lng, lot.lat], [to.lon, to.lat]] as [number, number][] }] : walkSteps(plan, to.name)
+      const walkS = isPlace(lot) ? 0 : 'error' in plan ? walk : plan.seconds
       const turns = driveSteps(r, drive, arrivalText(lot, { parking: rule, allowed }))
       yield
       routes.push({

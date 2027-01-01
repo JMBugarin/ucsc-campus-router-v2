@@ -93,7 +93,7 @@ export function PlacePage({ place, onBack }: { place: Place; onBack: () => void 
     ? walkTarget(campus, place.query)
     : place.point === null
       ? null
-      : place.isHousing ? homeTarget(place.label, place.point, place.buildingName) : { label: place.label, point: place.point };
+      : place.isHousing ? homeTarget(place.label, place.point, place.buildingName) : { label: place.label, point: place.point, lot: lotOf(place.buildingId)?.id };
   const isHome = place.isHousing && home === place.buildingId;
   const guide = whole ? null : campus.resolve(place.query).guide;
   const about = [kindLine(place), campus.roomFloor(place.buildingId, place.room)?.text, guide?.wing].filter((part) => part != null);
