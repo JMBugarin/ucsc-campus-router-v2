@@ -5,7 +5,9 @@ import { isRoom, place, placeFor, placeFromHousing, placeFromStop, type Place } 
 import { GeoPoint } from '@/lib/campus/geo';
 import { NameIndex } from '@/lib/campus/housing';
 
-import type { Category } from '../../../../web/src/design/tokens';
+import type { Category } from '@/theme/colors';
+
+import type { Rack } from '../../../../web/src/routing/bike-types';
 
 /** A place with a marker on the map (`assets/data/places.json`, from the web map). */
 export type CampusPlace = {
@@ -21,7 +23,26 @@ export type CampusPlace = {
 };
 
 export const campusPlaces: readonly CampusPlace[] = require('../../../assets/data/places.json');
-const byId = new Map(campusPlaces.map((p) => [p.id, p]));
+
+type BikeFile = { racks: (Rack & { near?: string })[]; stations: { id: string; name: string; lat: number; lon: number }[] };
+const bikes: BikeFile = require('../../../assets/data/bikes.json');
+
+/** Where to lock a bike, and where to rent an electric one (`assets/data/bikes.json`). */
+export const bikePlaces: readonly CampusPlace[] = [
+  ...bikes.racks.map(({ id, lat, lon, near, spaces, covered }): CampusPlace => ({
+    id, lat, lon, kind: 'bike', name: near ? `Bike rack, ${near}` : 'Bike rack', short: 'Bike rack', aliases: [], source: 'osm',
+    subtitle: [spaces && `${spaces} spaces`, covered && 'Covered'].filter(Boolean).join(' · ') || undefined,
+  })),
+  ...bikes.stations.map(({ id, name, lat, lon }): CampusPlace => ({
+    id, lat, lon, kind: 'ebike', name: `E-bikes, ${name}`, short: name, aliases: ['BCycle', 'Electric bikes'], source: 'bcycle', subtitle: 'BCycle',
+  })),
+];
+const everyPlace = [...campusPlaces, ...bikePlaces];
+const byId = new Map(everyPlace.map((p) => [p.id, p]));
+
+/** What the map marks: one [category], or else everything but the racks, which are in the way until somebody rides. */
+export const markedPlaces = (category: Category | null, riding: boolean): readonly CampusPlace[] =>
+  everyPlace.filter((p) => (category === null ? riding || p.kind !== 'bike' : p.kind === category));
 
 export const kindOf = (p: Place): Category => (isRoom(p) ? 'room' : (byId.get(p.buildingId)?.kind ?? 'academic'));
 
@@ -37,6 +58,8 @@ const kindNames: Record<Category, string> = {
   parking: 'Parking',
   room: 'Classroom',
   housing: 'Housing',
+  bike: 'Bike rack',
+  ebike: 'E-bike rental',
 };
 
 /** What [p] is, in the words of the web app. */
@@ -74,7 +97,9 @@ export function placeFromMarker(s: Data, id: string): Place | null {
 const placesOf = (s: Data, ids: readonly string[]) => ids.flatMap((id) => placeFromMarker(s, id) ?? []);
 
 /** The places behind a category chip. */
-export const placesIn = (s: Data, category: Category) => placesOf(s, campusPlaces.filter((p) => p.kind === category).map((p) => p.id));
+export const placesIn = (s: Data, category: Category) => placesOf(s, markedPlaces(category, false).map((p) => p.id));
+
+const bikeNames = new NameIndex(bikePlaces.map(({ id, name, aliases, kind }) => ({ id, name, aliases: [...aliases, kindNames[kind]] })));
 
 /** The popular places of the web app. */
 export const popularPlaces = (s: Data) =>
@@ -89,11 +114,14 @@ const mapNames = new NameIndex(
     .map(({ id, name, aliases, subtitle, kind }) => ({ id, name: plain(name), aliases: [...aliases, subtitle ?? '', kindNames[kind]].map(plain) })),
 );
 
-/** The places that the app knows only from the map, such as cafés, best match first. The lots are last: many have a college's name. */
+/**
+ * The places that the app knows only from the map, such as cafés, best match first. The lots are last: many have a
+ * college's name. Racks and rentals have such names too, so they answer only somebody who asks for a bike.
+ */
 export const searchMapPlaces = (s: Data, query: string) =>
   placesOf(
     s,
-    mapNames
+    (/bike|cycle|rack/i.test(query) ? bikeNames : mapNames)
       .search(plain(query), 12)
       .map(([p]) => p.id)
       .filter((id) => !s.campus().buildings.has(id))

@@ -47,8 +47,8 @@ export default function TabsLayout() {
       onDetent={(detent) => setHeight(tab, detent)}
       behind={<MapBehind page={tab} onMove={() => setHeight(tab, 'peek')} />}>
       <Tabs backBehavior="initialRoute" tabBar={(props) => <PanelTabs {...props} />} screenOptions={{ headerShown: false, lazy: false, sceneStyle: styles.clear }}>
-        <Tabs.Screen name="schedule" options={{ title: 'Schedule' }} />
         <Tabs.Screen name="index" options={{ title: 'Map' }} />
+        <Tabs.Screen name="schedule" options={{ title: 'Schedule' }} />
         <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
       </Tabs>
     </Panel>

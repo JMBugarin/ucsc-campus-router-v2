@@ -165,7 +165,7 @@ test('the walk from the car keeps the saved Drive', async () => {
   const car = { lat: 36.9995, lon: -122.0645, accuracy: 5, heading: null, at: noon };
   d.walkOn(science, car);
   await done();
-  expect(d.state).toMatchObject({ mode: 'walk', following: true, live: true, busy: false, from: { label: 'Your car' } });
+  expect(d.state).toMatchObject({ mode: 'walk', following: true, live: true, busy: false, from: { label: 'My location' } });
   expect(d.state?.route).toBe(d.state?.options?.walk);
   expect(prefs.getString('directions_mode')).toBe('drive');
 });

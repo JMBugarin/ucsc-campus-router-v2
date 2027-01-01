@@ -108,10 +108,10 @@ const w = (stops: [number, number][]): ExpressionSpecification => ['interpolate'
 const ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const
 const ROUTE_LINE: FilterSpecification = ['in', ['get', 'kind'], ['literal', ['walk', 'bus']]]
 
-const RANK: Record<string, number> = { college: 0, library: 1, landmark: 2, academic: 3, dining: 4, transit: 5, parking: 6, room: 7, housing: 8 }
+const RANK: Record<string, number> = { college: 0, library: 1, landmark: 2, academic: 3, dining: 4, transit: 5, parking: 6, room: 7, housing: 8, ebike: 9, bike: 10 }
 
 /** Places as the layers below read them. */
-export function placeFeatures(places: readonly Pick<Place, 'id' | 'name' | 'short' | 'kind' | 'lat' | 'lon'>[]): GeoJSON.FeatureCollection {
+export function placeFeatures(places: readonly (Pick<Place, 'id' | 'name' | 'short' | 'lat' | 'lon'> & { kind: string })[]): GeoJSON.FeatureCollection {
   return {
     type: 'FeatureCollection',
     features: places.map((p) => ({

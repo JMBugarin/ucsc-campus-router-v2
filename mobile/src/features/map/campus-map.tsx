@@ -21,12 +21,13 @@ import { useParking } from '@/features/parking/parking-lots';
 import type { Place } from '@/features/search/place';
 import { GeoPoint } from '@/lib/campus/geo';
 import { useReduceMotion } from '@/theme/accessibility';
+import type { Category } from '@/theme/colors';
 import { useTheme } from '@/theme/use-theme';
 
-import { CameraMotion, type Category } from '../../../../web/src/design/tokens';
+import { CameraMotion } from '../../../../web/src/design/tokens';
 import { placeFeatures, type Theme } from '../../../../web/src/map/style';
 import type { Route } from '../../../../web/src/routing/itinerary';
-import { campusPlaces, kindOf, placeFromMarker } from './campus-places';
+import { kindOf, markedPlaces, placeFromMarker } from './campus-places';
 import { MapControls } from './map-controls';
 import { campusCenter, campusZoom, carView, driveMinZoom, fitted, layersOf, lngLatOf, mapStyles, parkingClusters, placeZoom, zoomLimits } from './map-style';
 
@@ -41,6 +42,8 @@ const markers = {
   'pin-parking': require('../../../assets/images/map/pin-parking.png'),
   'pin-room': require('../../../assets/images/map/pin-room.png'),
   'pin-housing': require('../../../assets/images/map/pin-housing.png'),
+  'pin-bike': require('../../../assets/images/map/pin-bike.png'),
+  'pin-ebike': require('../../../assets/images/map/pin-ebike.png'),
 } satisfies Record<`pin-${Category}`, number>;
 
 /**
@@ -114,6 +117,7 @@ export function CampusMap({
   selected,
   classPins,
   category = null,
+  riding = false,
   cover,
   controls = { top: 0, right: 0 },
   onSelect,
@@ -129,6 +133,8 @@ export function CampusMap({
   classPins: readonly ClassPin[];
   /** Shows the places of one kind only, at every zoom. */
   category?: Category | null;
+  /** Marks the bike racks too. */
+  riding?: boolean;
   /** Points at each edge that something covers. */
   cover: ViewPadding;
   /** Where the toolbar is. */
@@ -301,12 +307,12 @@ export function CampusMap({
     if (place !== null) onSelect(place);
   };
 
-  const onTheMap = category === null ? campusPlaces : campusPlaces.filter((p) => p.kind === category);
+  const onTheMap = markedPlaces(category, riding);
   const data: Record<(typeof sources)[number]['of'], GeoJSON.FeatureCollection> = {
     parking: placeFeatures(
       onTheMap.filter((p) => p.kind === 'parking').map((p) => ({ ...p, name: [p.short ?? p.name, parkingNow(p.id)?.label].join('\n') })),
     ),
-    places: placeFeatures(onTheMap.filter((p) => p.kind !== 'parking')),
+    places: placeFeatures(onTheMap.filter((p) => p.kind !== 'parking').map((p) => (p.kind === 'bike' ? { ...p, name: 'Bike rack' } : p))),
     classes: {
       type: 'FeatureCollection',
       features: classPins.flatMap(({ place, label, next }) =>

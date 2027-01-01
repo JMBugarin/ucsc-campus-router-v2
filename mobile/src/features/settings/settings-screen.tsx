@@ -172,6 +172,7 @@ export function SettingsScreen() {
         A drive uses the measured speeds on Highway 1 and part of Highway 17 from Caltrans (pems.dot.ca.gov). It sees your
         network address, never where you go.
       </Line>
+      <Line>The page of an e-bike station asks BCycle (gbfs.bcycle.com) how many bikes are there. It sees your network address, never your location.</Line>
       {buses ? (
         <Line>
           Bus times come from the Classmap bus service. It sees which stop you open and your network address, never your schedule or
@@ -190,6 +191,7 @@ export function SettingsScreen() {
         not endorse this app.
       </Line>
       <Line>Parking lots, permits and prices come from UCSC Transportation and Parking Services, read {readText(parkingFile)}.</Line>
+      <Line>Streets and paths for bikes and the bike racks are © OpenStreetMap contributors (ODbL). E-bike stations come from Santa Cruz BCycle.</Line>
       <Heading>Limits</Heading>
       <Line>A pin can be wrong: check the room number on your schedule.</Line>
       <Line>Not affiliated with or endorsed by UC Santa Cruz.</Line>

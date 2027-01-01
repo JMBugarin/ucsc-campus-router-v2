@@ -139,9 +139,14 @@ export const categoryColors = {
   parking: '#6F7D92',
   room: '#1F5FAE',
   housing: '#C2577A',
+  bike: '#55751A',
+  ebike: '#D1341C',
 } as const;
 
 export type Category = keyof typeof categoryColors;
+
+/** The kinds that only the phone has. */
+export const bikeCategories: readonly Category[] = ['bike', 'ebike'];
 
 /** The color of a category for an icon on its tile: with black in the light theme and white in the dark one, for contrast. */
 export const categoryInk = (category: Category, dark: boolean): string => {

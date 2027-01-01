@@ -14,11 +14,14 @@ export type Position = { lat: number; lon: number; accuracy: number; at: number;
 /** A phone can first repeat where it was hours ago. */
 const oldMs = { following: 20_000, finding: 60_000 };
 
-export function foregroundWatch(following: boolean, receive: (fix: Position) => void, failed: () => void) {
+export function foregroundWatch(following: boolean, receive: (fix: Position) => void, failed: () => void, driving?: () => boolean) {
+  let timer: ReturnType<typeof setTimeout>;
+  let latest = 0;
   let generation = 0;
   let watch: Location.LocationSubscription | undefined;
   const pause = () => {
     generation++;
+    clearTimeout(timer);
     watch?.remove();
     watch = undefined;
   };
@@ -26,15 +29,40 @@ export function foregroundWatch(following: boolean, receive: (fix: Position) => 
     pause();
     if (state !== 'active') return;
     const current = generation;
+    const active = () => current === generation && AppState.currentState === 'active' && (!driving || driving());
     const error = () => {
-      if (current === generation) failed();
+      if (active()) failed();
     };
+    let pending: Promise<Location.LocationObject> | undefined;
+    const schedule = () => {
+      if (!driving || pending || !active()) return;
+      clearTimeout(timer);
+      timer = setTimeout(request, 3000);
+    };
+    const position = ({ coords, timestamp }: Location.LocationObject) => {
+      if (!active() || Date.now() - timestamp > (following ? oldMs.following : oldMs.finding)) return;
+      if (driving && timestamp <= latest) return;
+      latest = timestamp;
+      schedule();
+      receive({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy ?? Infinity, heading: coords.heading, speed: coords.speed, at: timestamp });
+    };
+    function request() {
+      if (!active()) return;
+      const result = Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      pending = result;
+      const done = (fix?: Location.LocationObject) => {
+        if (!active() || result !== pending) return;
+        if (fix) position(fix);
+        pending = undefined;
+        schedule();
+      };
+      timer = setTimeout(done, 10_000);
+      void result.then(done, () => done());
+    }
+    schedule();
     void Location.watchPositionAsync(
-      following ? { accuracy: Location.Accuracy.High, distanceInterval: 3, timeInterval: 1000 } : { accuracy: Location.Accuracy.Balanced },
-      ({ coords, timestamp }) => {
-        if (current !== generation || Date.now() - timestamp > (following ? oldMs.following : oldMs.finding)) return;
-        receive({ lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy ?? Infinity, heading: coords.heading, speed: coords.speed, at: timestamp });
-      },
+      following ? { accuracy: Location.Accuracy.High, distanceInterval: driving ? 0 : 3, timeInterval: 1000 } : { accuracy: Location.Accuracy.Balanced },
+      position,
       error,
     ).then((sub) => {
       if (current === generation) watch = sub;
@@ -53,7 +81,7 @@ const goodMetres = 100;
 const roughMetres = 500;
 
 /** The best position of the first eight seconds, or the first good one. */
-export function findPosition(done: (fix: Position | null) => void, accept?: (fix: Position) => boolean): () => void {
+export function findPosition(done: (fix: Position | null) => void): () => void {
   let best: Position | null = null;
   const end = () => {
     clearTimeout(timer);
@@ -65,7 +93,6 @@ export function findPosition(done: (fix: Position | null) => void, accept?: (fix
   };
   const timer = setTimeout(finish, 8000);
   const stop = foregroundWatch(false, (fix) => {
-    if (accept && !accept(fix)) return;
     if (best === null || fix.accuracy < best.accuracy) best = fix;
     if (fix.accuracy <= goodMetres) finish();
   }, finish);
@@ -76,6 +103,10 @@ const problems = {
   failed: 'Location unavailable. Choose a start below.',
   imprecise: 'Precise location is off. Choose a start below.',
 };
+
+/** A start where the phone is, or null for a position that is no help. */
+export const startAt = (fix: Position | null): Start | null => fix === null || fix.accuracy > roughMetres ? null
+  : { label: 'My location', point: new GeoPoint(fix.lat, fix.lon), rough: fix.accuracy > goodMetres, heading: fix.heading, speed: fix.speed, accuracy: fix.accuracy };
 
 /** Starts from where the phone is. With [auto] it does so by itself, if the student allowed that before. */
 export function MyLocation({ auto, onStart }: { auto: boolean; onStart: (start: Start) => void }) {
@@ -92,8 +123,9 @@ export function MyLocation({ auto, onStart }: { auto: boolean; onStart: (start: 
       setStatus('waiting');
       cancel.current = findPosition((fix) => {
         if (fix === null) return setStatus('failed');
-        if (fix.accuracy > roughMetres) return setStatus('imprecise');
-        onStart({ label: 'My location', point: new GeoPoint(fix.lat, fix.lon), rough: fix.accuracy > goodMetres, heading: fix.heading, speed: fix.speed, accuracy: fix.accuracy });
+        const start = startAt(fix);
+        if (start === null) return setStatus('imprecise');
+        onStart(start);
       });
     };
     permission.then(({ granted }) => answered(granted), () => answered(false));

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { parse, ratio } from '@/test/contrast';
-import { categoryColors, type Category } from '@/theme/colors';
+import { bikeCategories, categoryColors, type Category } from '@/theme/colors';
 
 import { CATEGORY_COLOR } from '../../../web/src/design/tokens';
 
@@ -28,6 +28,7 @@ it.each(categories.flatMap((c) => ['', '@2x', '@3x'].map((size) => [c, size] as 
   expect(ratio('#FFFFFF', parse(categoryColors[category]).rgb)).toBeGreaterThanOrEqual(3);
 });
 
-it('only the landmark has another color than on the web', () => {
-  expect(categories.filter((c) => categoryColors[c] !== CATEGORY_COLOR[c].toUpperCase())).toEqual(['landmark']);
+it('only the landmark has another color than on the web, which has no bikes', () => {
+  const web: Partial<Record<Category, string>> = CATEGORY_COLOR;
+  expect(categories.filter((c) => categoryColors[c] !== web[c]?.toUpperCase())).toEqual(['landmark', ...bikeCategories]);
 });

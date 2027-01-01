@@ -19,7 +19,7 @@ describe('housing', () => {
     expect(ids.size).toBe(testHousing.all.length);
     expect(testHousing.all.length).toBeGreaterThan(150);
     for (const h of testHousing.all) {
-      expect([h.name, h.point.lat >= 36.97 && h.point.lat <= 37.01]).toEqual([h.name, true]);
+      if (h.area !== 'Off campus') expect([h.name, h.point.lat >= 36.97 && h.point.lat <= 37.01]).toEqual([h.name, true]);
       expect([h.name, h.point.lon >= -122.075 && h.point.lon <= -122.04]).toEqual([h.name, true]);
     }
     expect(testHousing.byId('crown-college-galileo-house')?.short).toBe('Galileo House');

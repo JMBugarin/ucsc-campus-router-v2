@@ -2,7 +2,8 @@ import type { Map as MLMap } from 'maplibre-gl'
 import { ICON_PATHS } from '../design/icons'
 import { CATEGORY_COLOR, type Category } from '../design/tokens'
 
-const GLYPH: Record<Category, keyof typeof ICON_PATHS> = {
+/** The last two are on the phone only. */
+const GLYPH: Record<Category | 'bike' | 'ebike', keyof typeof ICON_PATHS> = {
   academic: 'academic',
   college: 'college',
   library: 'library',
@@ -12,6 +13,8 @@ const GLYPH: Record<Category, keyof typeof ICON_PATHS> = {
   parking: 'parking',
   room: 'door',
   housing: 'home',
+  bike: 'bike',
+  ebike: 'ebike',
 }
 
 /** Round, flat category marker with a white rim: legible on forest, roads and buildings alike. The phone app has them as files. */

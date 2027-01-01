@@ -1,33 +1,24 @@
-import { Platform, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { useServices } from '@/app-services';
 import { OutlinedButton } from '@/components/buttons';
-import { ListRow } from '@/components/rows';
 import { Text } from '@/components/text';
 import type { WalkTarget } from '@/features/directions/directions';
 import { useOpenDirections } from '@/features/directions/go-buttons';
 import { GeoPoint } from '@/lib/campus/geo';
-import { timeText } from '@/lib/time/pacific';
+import { minutesText, RouteCard } from '@/features/directions/route-cards';
+import { space } from '@/theme/scale';
 
+import { driveDistance } from '../../../../web/src/routing/distances';
 import type { DrivePlan, DriveRoute, Lot } from '../../../../web/src/routing/drive-types';
+import { canDriveTo } from './driving';
 
 export const lotTarget = ({ name, lat, lng, entrance }: Lot): WalkTarget => ({ label: name, point: new GeoPoint(entrance?.lat ?? lat, entrance?.lng ?? lng) });
 
 export const parkingText = ({ parking }: DriveRoute) => [parking.label, parking.detail].filter(Boolean).join(' · ');
 
-const minutes = (ms: number) => Math.max(1, Math.round(ms / 60_000));
-
-/** Whether to drive there: this person may park, or only the sign knows. */
-export const canDriveTo = ({ allowed, parking }: DriveRoute) => allowed || parking.kind === 'unknown';
-
-/** What a drive takes: "Drive 12 min · Park 4 min · Walk 6 min". */
-function partsText({ leave, parked, arrive, walkSeconds }: DriveRoute) {
-  const walk = walkSeconds * 1000;
-  return `Drive ${minutes(parked - leave)} min · Park ${minutes(arrive - parked - walk)} min · Walk ${minutes(walk)} min`;
-}
-
 /** The lots to drive to, or why there is none. */
-export function LotOptions({ plan, chosen }: { plan: DrivePlan; chosen?: DriveRoute }) {
+export function LotCards({ plan, chosen, now, onGo }: { plan: DrivePlan; chosen?: DriveRoute; now: number; onGo?: (drive: DriveRoute) => void }) {
   const s = useServices();
   const { drive } = useOpenDirections();
   if (plan.kind === 'rematch') return <Text>We can’t tell which road you’re on. Choose My location again.</Text>;
@@ -47,16 +38,22 @@ export function LotOptions({ plan, chosen }: { plan: DrivePlan; chosen?: DriveRo
   }
   if (!chosen) return null;
   const paid = plan.routes.some(({ parking }) => parking.kind === 'pay');
-  const none = plan.noneAllowed || plan.routes.every(({ parking }) => parking.kind === 'pay');
+  const address = chosen.lot.own !== undefined;
+  const none = !address && (plan.noneAllowed || plan.routes.every(({ parking }) => parking.kind === 'pay'));
   return (
     <View>
-      <Text variant="labelLarge">{partsText(chosen)}</Text>
-      {none && <Text>{paid ? 'No free lot fits your stay. The nearest paid one is first.' : 'No lot here fits your stay. Check the signs.'}</Text>}
+      {none && <Text style={styles.note}>{paid ? 'No free lot fits your stay. The nearest paid one is first.' : 'No lot here fits your stay. Check the signs.'}</Text>}
       {plan.routes.map((route) => (
-        <ListRow key={route.lot.id} flush icon="parking" category="parking" title={route.lot.name} selected={route.lot.id === chosen.lot.id}
-          subtitle={`${parkingText(route)}\n${minutes(route.walkSeconds * 1000)} min walk · Arrive ${timeText(route.arrive)}`} onPress={() => s.directions.chooseLot(route)} />
+        <RouteCard key={route.lot.id} route={route} mode="drive" now={now}
+          facts={[driveDistance(route.metres)]}
+          lines={route.walk.length === 0 ? [parkingText(route)] : [`${route.lot.name} · ${minutesText(route.walkSeconds * 1000)} walk`, parkingText(route)]}
+          selected={plan.routes.length > 1 ? route.lot.id === chosen.lot.id : undefined}
+          onSelect={plan.routes.length > 1 ? () => s.directions.chooseLot(route) : undefined}
+          onGo={onGo && canDriveTo(route) ? () => onGo(route) : undefined} goLabel={`Go to ${route.lot.name}`} />
       ))}
-      <Text variant="labelMedium">The sign at the lot decides.</Text>
+      {!address && <Text variant="labelMedium">The sign at the lot decides.</Text>}
     </View>
   );
 }
+
+const styles = StyleSheet.create({ note: { marginBottom: space.xs } });

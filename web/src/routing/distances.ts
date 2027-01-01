@@ -1,7 +1,7 @@
 const MILE = 1609.344
 const FOOT = 0.3048
 
-/** Distances for a driver, in the units of the road signs. */
+/** Distances on the way, in the units of the road signs. */
 export function driveDistance(m: number): string {
   if (m < 0.1 * MILE) return `${Math.max(50, Math.round(m / FOOT / 50) * 50)} ft`
   const miles = m / MILE

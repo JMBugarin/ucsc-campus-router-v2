@@ -108,6 +108,14 @@ it('keeps to one lot for a new route', async () => {
   expect(routes.map((r) => r.lot.id)).toEqual(['crown'])
 })
 
+it('ends at a lot that is the place itself, whatever its rule', async () => {
+  const crown = { name: 'Crown Merrill', lat: 37.001, lon: -122.0545, lot: 'crown' }
+  for (const rule of [pay, permit, { kind: 'closed', label: 'No parking at night' } as Parking]) {
+    const { routes } = ready(await plan(source({ crown: rule }, pay), { to: crown }))
+    expect(routes.map((r) => [r.lot.id, r.parking.kind, r.walk.length, r.arrive - r.parked])).toEqual([['crown', rule.kind, 0, 0]])
+  }
+})
+
 it('drives to the entrance of a lot', async () => {
   const entrance = { lat: 36.99052, lng: -122.05231 }
   const parking = { ...source({}, pay), lots: () => [{ ...lots[0], entrance }] }

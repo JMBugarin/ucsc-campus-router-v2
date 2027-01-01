@@ -5,7 +5,7 @@ import { openApp, tap, tapText } from '@/test/app';
 import { meeting } from '@/test/helpers';
 import { TestRig } from '@/test/rig';
 
-const next = 'Next: CSE 101';
+const next = /^Next: CSE 101/;
 const rig = (now: string, location?: string) => new TestRig({
   stored: [meeting({ course: 'CSE 101', location })], now: Date.parse(now),
 });
@@ -19,6 +19,21 @@ test.each(['2026-12-03T23:59:00-08:00', '2026-12-04T00:01:00-08:00'])('opens the
 test('has the final next after the last class', async () => {
   await openApp(rig('2026-12-05T00:01:00-08:00'), 'map');
   expect(screen.getByText(next)).toBeOnTheScreen();
+});
+
+test.each([
+  ['2026-12-04T00:01:00-08:00', 'Next: CSE 101'],
+  ['2026-12-03T23:59:00-08:00', 'Next: CSE 101 · Fri'],
+  ['2026-09-10T12:00:00-07:00', 'Next: CSE 101 · Sep 25'],
+])('says when the next class is at %s', async (now, label) => {
+  await openApp(rig(now), 'map');
+  expect(screen.getByText(label)).toBeOnTheScreen();
+});
+
+test('leads to the schedule while there is no class to go to', async () => {
+  await openApp(new TestRig(), 'map');
+  await tapText('Add classes');
+  expect(screen.getByRole('tab', { name: 'Schedule', selected: true })).toBeOnTheScreen();
 });
 
 test('hides the next class after finals and offers to set home', async () => {
@@ -38,7 +53,7 @@ test('does not offer home as the start of the way home', async () => {
 
 test('never guesses an unknown room', async () => {
   await openApp(rig('2026-12-03T23:59:00-08:00', 'TBA'), 'map');
-  expect(screen.getByText('Next: CSE 101 · Room unknown')).toBeOnTheScreen();
+  expect(screen.getByText('Next: CSE 101 · Fri · Room unknown')).toBeOnTheScreen();
 });
 
 test('goes to a room of a building without a room list', async () => {

@@ -14,8 +14,8 @@ describe('a lot at a moment', () => {
   it('is paid until the exact end of its hours, and free from then to the exact start', () => {
     expect(now('104', '2027-01-20 16:59')).toMatchObject({ kind: 'pay', until: at('2027-01-20 17:00') })
     expect(now('104', '2027-01-20 16:59:59').kind).toBe('pay')
-    expect(now('104', '2027-01-20 17:00')).toEqual({ kind: 'free', label: 'Free now', detail: 'Until Thu 7 AM.', until: at('2027-01-21 07:00') })
-    expect(now('104', '2027-01-21 06:59:59')).toMatchObject({ kind: 'free', detail: 'Until 7 AM.' })
+    expect(now('104', '2027-01-20 17:00')).toEqual({ kind: 'free', label: 'Free until Thu 7 AM', until: at('2027-01-21 07:00') })
+    expect(now('104', '2027-01-21 06:59:59')).toMatchObject({ kind: 'free', label: 'Free until 7 AM' })
     expect(now('104', '2027-01-21 07:00').kind).toBe('pay')
   })
 
@@ -37,18 +37,18 @@ describe('a lot at a moment', () => {
   })
 
   it('is free on a weekend only where the hours say so', () => {
-    expect(now('104', '2027-01-23 12:00')).toMatchObject({ kind: 'free', detail: 'Until Mon 7 AM.' })
+    expect(now('104', '2027-01-23 12:00')).toMatchObject({ kind: 'free', label: 'Free until Mon 7 AM' })
     expect(now('126', '2027-01-23 12:00')).toMatchObject({ kind: 'pay', detail: '$5.50 flat (visitors $11), plus $0.25 per payment. Free after 8:30 PM.' })
     expect(now('110', '2027-01-24 12:00').kind).toBe('permit')
     expect(now('166', '2027-01-24 03:00').kind).toBe('permit')
   })
 
   it('is free on a holiday, but not where a permit is always needed', () => {
-    expect(now('104', '2027-01-18 12:00')).toMatchObject({ kind: 'free', detail: 'Until Tue 7 AM.' })
+    expect(now('104', '2027-01-18 12:00')).toMatchObject({ kind: 'free', label: 'Free until Tue 7 AM' })
     expect(now('126', '2027-01-18 12:00').kind).toBe('free')
     expect(now('166', '2027-01-18 12:00').kind).toBe('permit')
-    expect(now('104', '2026-12-30 12:00')).toMatchObject({ kind: 'free', detail: 'Until Mon 7 AM.' })
-    expect(now('104', '2026-12-24 12:00').detail).toBe('Until Jan 4, 7 AM.')
+    expect(now('104', '2026-12-30 12:00')).toMatchObject({ kind: 'free', label: 'Free until Mon 7 AM' })
+    expect(now('104', '2026-12-24 12:00').label).toBe('Free until Jan 4, 7 AM')
   })
 
   it('says to check the sign where the rules are not known', () => {
@@ -56,12 +56,12 @@ describe('a lot at a moment', () => {
       expect(p).toMatchObject({ kind: 'unknown', label: 'Check the sign' })
       expect(canPark(p)).toBe(false)
     }
-    expect(now('120a', '2027-01-23 12:00')).toMatchObject({ kind: 'free', detail: 'Paid spaces only, until Mon 7 AM.' })
+    expect(now('120a', '2027-01-23 12:00')).toMatchObject({ kind: 'free', label: 'Free until Mon 7 AM', detail: 'In the paid spaces only.' })
   })
 
   it('is closed at night, for visitors and for construction', () => {
     expect(now('203', '2027-01-20 03:00', 'A')).toMatchObject({ kind: 'closed', detail: 'Nobody may park here from 12 AM to 6 AM.' })
-    expect(now('203', '2027-01-20 20:00')).toMatchObject({ kind: 'free', detail: 'Until midnight.' })
+    expect(now('203', '2027-01-20 20:00')).toMatchObject({ kind: 'free', label: 'Free until midnight' })
     expect(now('207', '2027-01-23 12:00').kind).toBe('closed')
     expect(now('302', '2027-01-23 12:00', 'A').kind).toBe('closed')
   })
@@ -69,7 +69,7 @@ describe('a lot at a moment', () => {
 
 describe('a stay', () => {
   it('that crosses from free to paid is not free', () => {
-    expect(stay('104', '2027-01-20 06:00', '2027-01-20 07:00')).toMatchObject({ kind: 'free', label: 'Free' })
+    expect(stay('104', '2027-01-20 06:00', '2027-01-20 07:00')).toMatchObject({ kind: 'free', label: 'Free until 7 AM' })
     expect(stay('104', '2027-01-20 06:00', '2027-01-20 08:00')).toMatchObject({ kind: 'pay', cost: 3 })
     expect(stay('115', '2027-01-20 06:00', '2027-01-20 07:01').kind).toBe('permit')
     expect(stay('104', '2027-01-20 16:00', '2027-01-20 20:00')).toMatchObject({ kind: 'pay', cost: 3 })
@@ -165,12 +165,12 @@ describe('a motorcycle', () => {
   })
   it('pays where the lot has paid spaces but no motorcycle spaces', () => {
     expect(now('160', '2027-01-20 10:00', 'MC').kind).toBe('pay')
-    expect(now('160', '2027-01-20 21:00', 'MC')).toMatchObject({ kind: 'free', detail: 'Paid spaces only, until Thu 7 AM.' })
+    expect(now('160', '2027-01-20 21:00', 'MC')).toMatchObject({ kind: 'free', label: 'Free until Thu 7 AM', detail: 'In the paid spaces only.' })
   })
   it('uses its own spaces with its permit, and after the hours', () => {
     expect(now('114', '2027-01-20 10:00', 'MC')).toMatchObject({ permitted: true, detail: 'Motorcycle permit, motorcycle spaces only. Free after 8:30 PM.' })
-    expect(now('114', '2027-01-20 21:00', 'MC').detail).toBe('Motorcycle spaces only, until Thu 7 AM.')
-    expect(now('104', '2027-01-20 21:00', 'RMC').detail).toBe('Motorcycle and paid spaces only, until Thu 7 AM.')
+    expect(now('114', '2027-01-20 21:00', 'MC')).toMatchObject({ label: 'Free until Thu 7 AM', detail: 'In the motorcycle spaces only.' })
+    expect(now('104', '2027-01-20 21:00', 'RMC')).toMatchObject({ label: 'Free until Thu 7 AM', detail: 'In the motorcycle and paid spaces only.' })
     expect(now('114', '2027-01-20 10:00', 'RMC')).toMatchObject({ label: 'Permit needed' })
     expect(now('112', '2027-01-20 17:00', 'RMC').kind).toBe('permit')
     expect(now('106', '2027-01-20 21:00', 'MC').kind).toBe('free')

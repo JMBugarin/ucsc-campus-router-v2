@@ -9,7 +9,7 @@ import { ListRow } from '@/components/rows';
 import { useSnackbar } from '@/components/snackbar';
 import { Card, ClassCard, nameInset, type ClassRole, type ClassRoom } from '@/components/surfaces';
 import { SpokenHeading, Text } from '@/components/text';
-import { walkTarget } from '@/features/directions/directions';
+import { homeTarget, walkTarget } from '@/features/directions/directions';
 import { useDirectionsTo } from '@/features/directions/go-buttons';
 import { useChooseHome, useSelectTab } from '@/features/navigation/tabs';
 import { AcademicDates } from '@/features/schedule/academic-dates';
@@ -87,7 +87,7 @@ function HeadHome({ last }: { last: Occurrence }) {
   return (
     <Card style={styles.home}>
       <ListRow flush icon="home" category="housing" title={`Head home after ${last.label}`} subtitle={`${home.short ?? home.name} · ${home.area}`} />
-      <FilledButton label="Directions home" icon="home" onPress={() => directionsTo({ label: home.name, point: home.point })} />
+      <FilledButton label="Directions home" icon="home" onPress={() => directionsTo(homeTarget(home.name, home.point, home.area))} />
     </Card>
   );
 }

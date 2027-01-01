@@ -12,7 +12,13 @@ export interface Rule {
   allowed: boolean
 }
 
+const resident: Rule = { parking: { kind: 'permit', label: 'Resident parking' }, allowed: true }
+
+/** Somebody's home, for a visitor. */
+const visitor: Rule = { parking: { kind: 'unknown', label: 'We don’t know where visitors can park' }, allowed: false }
+
 export function ruleAt(source: ParkingSource, lot: Lot, arrive: number, until: number | undefined, permit: string | null): Rule {
+  if (lot.own !== undefined) return lot.own ? resident : visitor
   const parking = source.parkingAt(lot, new Date(arrive), new Date(leaveLot(arrive, until)), permit)
   return { parking, allowed: source.canPark(parking) }
 }

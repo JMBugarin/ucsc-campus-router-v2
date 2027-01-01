@@ -4892,6 +4892,21 @@
   "source": "ucsc-facilities"
  },
  {
+  "id": "hilltop-apartments",
+  "name": "Hilltop Apartments",
+  "short": "Hilltop",
+  "kind": "housing",
+  "subtitle": "Off campus",
+  "lat": 36.963385,
+  "lon": -122.058095,
+  "aliases": [
+   "The Hilltop",
+   "Hilltop",
+   "Hilltop Apts"
+  ],
+  "source": "osm"
+ },
+ {
   "id": "john-r-lewis-college-residence-hall-4",
   "name": "John R. Lewis College Residence Hall 4",
   "short": "Residence Hall 4",

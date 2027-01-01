@@ -59,8 +59,7 @@ it('tells how to pay, opens AMP Park, and gives the ways there', async () => {
 it('is free at night, without a way to pay', async () => {
   await openApp(new TestRig({ now: mondayNight }), 'map');
   await openLot('Lot 104 East Remote');
-  expect(heading('Free now')).toBeOnTheScreen();
-  expect(screen.getByText('Until Tue 7 AM.')).toBeOnTheScreen();
+  expect(heading('Free until Tue 7 AM')).toBeOnTheScreen();
   expect(screen.queryByText('Open AMP Park')).toBeNull();
 });
 
