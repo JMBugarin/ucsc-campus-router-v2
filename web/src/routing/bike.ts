@@ -66,6 +66,17 @@ export function createBikePlanner(files: { bike: () => GraphFile; campus: () => 
     yield
     const door: [number, number] = [to.lat, to.lon]
     const near = files.racks().filter((r) => haversine(r.lat, r.lon, ...door) < RACK_WALK_S * 1.5)
+    const locked = (rack: Rack, ride: Plan, walkSeconds: number, steps: Step[]) => ({
+      leave: at, arrive: at + Math.round((ride.seconds + walkSeconds) * 1000) + LOCK_MS, rack, metres: ride.meters, walkSeconds,
+      steps: [...rideSteps(ride, 'the bike rack'), ...steps],
+    })
+    const atDoor = near.map((rack) => ({ rack, metres: haversine(rack.lat, rack.lon, ...door) }))
+      .filter(({ metres }) => metres <= 3).sort((a, b) => a.metres - b.metres)
+    for (const { rack, metres } of atDoor) {
+      const ride = planRoute(bike, from, { id: 'rack', name: 'the bike rack', lat: rack.lat, lon: rack.lon })
+      if ('error' in ride) continue
+      return locked(rack, ride, metres / walkSpeed(0, false), [{ text: `Walk to ${to.name}`, line: [[rack.lon, rack.lat], flip(door)] }])
+    }
     const spots = near.map((r): [number, number] => [r.lat, r.lon])
     let walks = spots.length ? walksTo(campus, door, spots) : []
     let feet = campus
@@ -88,10 +99,7 @@ export function createBikePlanner(files: { bike: () => GraphFile; campus: () => 
         const walk = planRoute(feet, { id: 'rack', name: 'the bike rack', lat: rack.lat, lon: rack.lon }, to)
         yield
         if ('error' in ride || 'error' in walk) continue
-        return {
-          leave: at, arrive: at + Math.round((ride.seconds + walk.seconds) * 1000) + LOCK_MS, rack, metres: ride.meters, walkSeconds: walk.seconds,
-          steps: [...rideSteps(ride, 'the bike rack'), ...walkSteps(walk, to.name)],
-        }
+        return locked(rack, ride, walk.seconds, walkSteps(walk, to.name))
       }
     }
     const ride = planRoute(bike, from, to)

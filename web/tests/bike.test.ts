@@ -25,7 +25,7 @@ const minutes = (r: { leave: number; arrive: number }) => (r.arrive - r.leave) /
 
 it('rides from home to the rack by the door, locks the bike and walks', () => {
   const up = ride(hilltop, baskin)!
-  expect(up.rack).toBeDefined()
+  expect(up.rack?.id).toBe('rack-n506391357')
   expect(up.walkSeconds).toBeLessThan(RACK_WALK_S)
   const rides = up.steps.filter((s) => s.color)
   expect(rides.every((s) => s.color === BIKE_COLOR)).toBe(true)
@@ -57,11 +57,16 @@ it('takes the rack with the shortest walk to the door', () => {
   expect(route.arrive - noon).toBeGreaterThan(LOCK_MS)
 })
 
-it.each(['rack-n2054080159', 'rack-n1206758239'])('goes to the chosen rack %s', (id) => {
+it.each(['rack-n2054080159', 'rack-n1206758239', 'rack-n2326461966'])('goes to the chosen rack %s', (id) => {
   const rack = racks.find((r) => r.id === id)!
   const route = ride(hilltop, { name: 'Bike rack', lat: rack.lat, lon: rack.lon })!
   expect(route.rack!.id).toBe(rack.id)
   expect(route.walkSeconds).toBeLessThan(10)
+})
+
+it('keeps the rack for Social Sciences 1 110 near a different rack', () => {
+  const room = data('places').places.find((p: { id: string }) => p.id === 'social-sciences-1-110')
+  expect(ride(hilltop, room)?.rack?.id).toBe('rack-n2278945884')
 })
 
 it('has no ride from far outside the streets it knows', () => {
