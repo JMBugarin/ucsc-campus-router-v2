@@ -12,8 +12,6 @@ export const BIKE_COLOR = '#E8590C'
 export const LOCK_MS = 60_000
 /** A rack further than this from the door is not near it. */
 export const RACK_WALK_S = 5 * 60
-/** A rack a little further on can save a detour around a building. */
-const RACK_SLACK_S = 60
 const WALK: EdgeKind = 1
 const TRAIL: EdgeKind = 3
 
@@ -53,6 +51,12 @@ function rideSteps(plan: Plan, end: string): Step[] {
 
 export function createBikePlanner(files: { bike: () => GraphFile; campus: () => GraphFile; town: () => GraphFile; racks: () => readonly Rack[] }): BikePlanner {
   let bike: Graph, campus: Graph, town: Graph
+  const turned = new Map<Graph, Graph>()
+  /** The seconds from each of [spots] to [door], from one search that starts at the door with every slope turned. */
+  const walksTo = (g: Graph, door: [number, number], spots: [number, number][]) => {
+    if (!turned.has(g)) turned.set(g, { ...g, speed: (slope, kind) => walkSpeed(-slope, kind === WALK) })
+    return walkSeconds(turned.get(g)!, door, spots)
+  }
   return function* (start, end, at) {
     const from = { ...start, id: 'from' }
     const to = { ...end, id: 'to' }
@@ -63,23 +67,22 @@ export function createBikePlanner(files: { bike: () => GraphFile; campus: () => 
     const door: [number, number] = [to.lat, to.lon]
     const near = files.racks().filter((r) => haversine(r.lat, r.lon, ...door) < RACK_WALK_S * 1.5)
     const spots = near.map((r): [number, number] => [r.lat, r.lon])
-    let walks = spots.length ? walkSeconds(campus, door, spots) : []
+    let walks = spots.length ? walksTo(campus, door, spots) : []
     let feet = campus
     if (spots.length && !walks.some(Number.isFinite)) {
       yield
       feet = town ??= buildGraph(files.town())
       yield
-      walks = walkSeconds(feet, door, spots)
+      walks = walksTo(feet, door, spots)
     }
     yield
-    const closest = Math.min(...walks)
-    if (closest <= RACK_WALK_S) {
+    if (Math.min(...walks) <= RACK_WALK_S) {
       const rides = walkSeconds(bike, [from.lat, from.lon], spots)
       yield
       const tried = near
-        .map((rack, i) => ({ rack, walk: walks[i]!, total: walks[i]! + rides[i]! }))
-        .filter((r) => r.walk <= closest + RACK_SLACK_S && Number.isFinite(r.total))
-        .sort((a, b) => a.total - b.total)
+        .map((rack, i) => ({ rack, walk: walks[i]!, ride: rides[i]! }))
+        .filter((r) => r.walk <= RACK_WALK_S && Number.isFinite(r.ride))
+        .sort((a, b) => a.walk - b.walk || a.ride - b.ride)
       for (const { rack } of tried) {
         const ride = planRoute(bike, from, { id: 'rack', name: 'the bike rack', lat: rack.lat, lon: rack.lon })
         const walk = planRoute(feet, { id: 'rack', name: 'the bike rack', lat: rack.lat, lon: rack.lon }, to)

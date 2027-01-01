@@ -77,6 +77,8 @@ export interface GraphFile {
   shapes?: { pairs: number[]; off: number[]; pts: number[] }
   /** of a bike network: the edges to ride only from a to b, and the name of each edge (-1 for none) */
   oneway?: number[]
+  /** those of them where nobody may walk a bike back */
+  noback?: number[]
   names?: string[]
   name?: number[]
 }

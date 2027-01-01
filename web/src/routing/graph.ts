@@ -21,10 +21,12 @@ export interface Graph {
   names?: Map<number, string>
   /** m/s for a slope (rise / run), where it is not that of a walker */
   speed?: (slope: number, kind: EdgeKind) => number
+  /** some edges go one way only, also on foot */
+  strict?: boolean
 }
 
 export function buildGraph(file: GraphFile): Graph {
-  const f = file.undirected ? { ...file, edges: mirrored(file.edges, new Set(file.oneway)) } : file
+  const f = file.undirected ? { ...file, edges: mirrored(file.edges, new Set(file.oneway), new Set(file.noback)) } : file
   const n = f.lat.length
   const m = f.edges.length / 4
   const off = new Uint32Array(n + 1)
@@ -52,25 +54,21 @@ export function buildGraph(file: GraphFile): Graph {
   }
   const pairs: [number, number][] = []
   for (let u = 0; u < n; u++) for (let e = off[u]; e < off[u + 1]; e++) if (to[e] > u) pairs.push([u, to[e]])
+  for (const i of (file.undirected && file.noback) || []) if (file.edges[4 * i] > file.edges[4 * i + 1]) pairs.push([file.edges[4 * i + 1], file.edges[4 * i]])
   const names = file.name && new Map(file.name.flatMap((at, i): [number, string][] => {
     const [a, b] = [file.edges[4 * i], file.edges[4 * i + 1]]
     return at < 0 ? [] : [[Math.min(a, b) * n + Math.max(a, b), file.names![at]]]
   }))
-  return { n, names, lat: Float64Array.from(f.lat), lon: Float64Array.from(f.lon), ele: Float32Array.from(f.ele), off, to, len, kind, shape, pairs }
+  return { n, names, strict: !!file.noback?.length, lat: Float64Array.from(f.lat), lon: Float64Array.from(f.lon), ele: Float32Array.from(f.ele), off, to, len, kind, shape, pairs }
 }
 
 /** Against a one-way street people walk the bike, which is kind 1 in a bike network. */
-function mirrored(edges: number[], oneway: Set<number>): number[] {
-  const out = new Array<number>(edges.length * 2)
+function mirrored(edges: number[], oneway: Set<number>, noback: Set<number>): number[] {
+  const out: number[] = []
   for (let i = 0; i < edges.length; i += 4) {
-    out[2 * i] = edges[i]
-    out[2 * i + 1] = edges[i + 1]
-    out[2 * i + 2] = edges[i + 2]
-    out[2 * i + 3] = edges[i + 3]
-    out[2 * i + 4] = edges[i + 1]
-    out[2 * i + 5] = edges[i]
-    out[2 * i + 6] = edges[i + 2]
-    out[2 * i + 7] = oneway.has(i / 4) ? 1 : edges[i + 3]
+    const [a, b, metres, kind] = [edges[i], edges[i + 1], edges[i + 2], edges[i + 3]]
+    out.push(a, b, metres, kind)
+    if (!noback.has(i / 4)) out.push(b, a, metres, oneway.has(i / 4) ? 1 : kind)
   }
   return out
 }

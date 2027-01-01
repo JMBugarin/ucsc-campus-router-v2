@@ -44,6 +44,7 @@ class Ride(unittest.TestCase):
         self.assertIsNone(bike.ride({"highway": "service", "access": "private"}))
         self.assertIsNone(bike.ride({"highway": "primary", "bicycle": "no"}))
         self.assertIsNone(bike.ride({"highway": "path", "bicycle": "no", "foot": "no"}))
+        self.assertIsNone(bike.ride({"highway": "residential", "bicycle": "dismount", "foot": "no"}))
         self.assertIsNotNone(bike.ride({"highway": "service", "access": "private", "bicycle": "yes"}))
 
     def test_one_way(self):
@@ -65,6 +66,10 @@ class Network(unittest.TestCase):
         g = graph(way(1, [1, 2], "residential", oneway="-1"), way(2, [2, 3], "residential"))
         self.assertEqual(g["oneway"], [0])
         self.assertEqual(g["edges"][:2], [1, 0])
+
+    def test_nobody_walks_back_where_walking_is_closed(self):
+        g = graph(way(1, [1, 2], "residential", oneway="yes", bicycle="yes", foot="no"), way(2, [2, 3], "residential", oneway="yes"))
+        self.assertEqual((g["oneway"], g["noback"]), ([0, 1], [0]))
 
     def test_rides_rather_than_walks_between_the_same_junctions(self):
         g = graph(way(1, [1, 2], "footway"), way(2, [1, 5, 2], "residential"), way(3, [2, 3], "residential"))

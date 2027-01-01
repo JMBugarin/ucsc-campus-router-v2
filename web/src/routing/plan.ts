@@ -60,6 +60,7 @@ const edgeLen = (g: Graph, a: number, b: number) => {
 function partSeconds(g: Graph, a: number, b: number, from: number, to: number): number {
   const forward = to >= from
   const e = forward ? edgeIndex(g, a, b) : edgeIndex(g, b, a)
+  if (e < 0 && g.strict) return from === to ? 0 : Infinity
   const e2 = e >= 0 ? e : forward ? edgeIndex(g, b, a) : edgeIndex(g, a, b)
   return Math.abs(to - from) * edgeSeconds(g, forward ? a : b, e2)
 }

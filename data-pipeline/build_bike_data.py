@@ -7,7 +7,7 @@ Usage (from data-pipeline/):
 Writes two files:
 - web/public/data/bike.json: the map's graph format with each street once ("undirected": true), heights,
   street names, and the edges that a bike may ride only as drawn ("oneway"). The other way along those,
-  and along paths for walkers, the rider walks the bike. kind is 0 bike path, 1 walk the bike, 2 road,
+  and along paths for walkers, the rider walks the bike, except where nobody may walk ("noback"). kind is 0 bike path, 1 walk the bike, 2 road,
   3 trail. Steps, motorways and private ways are left out.
 - mobile/assets/data/bikes.json: public racks from OpenStreetMap, and the Santa Cruz BCycle stations,
   where people rent electric bikes. How many bikes a station has now comes from BCycle's live feed.
@@ -37,6 +37,7 @@ BBOX = (-122.085, 36.945, -121.93, 37.065)
 WAYS = ("cycleway|path|track|footway|pedestrian|residential|living_street|service|unclassified|road|tertiary|"
         "tertiary_link|secondary|secondary_link|primary|primary_link")
 ALLOWED = {"yes", "designated", "permissive"}
+CLOSED = {"no", "private"}
 PATH, WALK, ROAD, TRAIL = range(4)
 
 
@@ -76,10 +77,10 @@ def ride(tags):
     for_walkers = highway in ("footway", "pedestrian", "path")
     if tags.get("access") in ("private", "no") and bicycle not in ALLOWED:
         return None
-    if bicycle in ("no", "private") and (not for_walkers or tags.get("foot") in ("no", "private")):
+    if bicycle in ("no", "private") and not for_walkers:
         return None
     if bicycle in ("no", "private", "dismount") or (highway in ("footway", "pedestrian") and bicycle not in ALLOWED):
-        return WALK, 0
+        return None if tags.get("foot") in CLOSED else (WALK, 0)
     if highway in ROADS and highway != "track":
         kind = ROAD
     elif highway == "track" or (highway == "path" and bicycle != "designated" and tags.get("surface") not in ("asphalt", "concrete", "paved")):
@@ -117,18 +118,20 @@ def network(osm, heights):
             # Of two ways between the same junctions, the one to ride, then the shorter one.
             rank = (kind == WALK, length)
             if key not in edges or rank < edges[key][0]:
-                edges[key] = (rank, seg, kind, bool(oneway), tags.get("name") or tags.get("ref") or "")
+                edges[key] = (rank, seg, kind, bool(oneway), tags.get("foot") in CLOSED, tags.get("name") or tags.get("ref") or "")
     ids = sorted(largest(edges))
     index = {n: i for i, n in enumerate(ids)}
-    out = {"edges": [], "oneway": [], "names": [], "name": []}
+    out = {"edges": [], "oneway": [], "noback": [], "names": [], "name": []}
     pairs, off, pts = [], [0], []
     named = {"": -1}
-    for (a, _), (rank, seg, kind, oneway, name) in sorted(edges.items()):
+    for (a, _), (rank, seg, kind, oneway, no_walk, name) in sorted(edges.items()):
         if a not in index:
             continue
         first, last = index[seg[0]], index[seg[-1]]
         if oneway:
             out["oneway"].append(len(out["edges"]) // 4)
+            if no_walk:
+                out["noback"].append(len(out["edges"]) // 4)
         out["edges"] += [first, last, round(rank[1]), kind]
         if name not in named:
             named[name] = len(out["names"])

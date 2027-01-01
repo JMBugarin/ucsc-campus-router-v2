@@ -49,12 +49,19 @@ it('goes to the door where no rack is near', () => {
   expect(ride(hilltop, baskin, [{ id: 'far', lat: 36.9774, lon: -122.0536 }])!.rack).toBeUndefined()
 })
 
-it('takes the rack with the shortest walk, unless one a minute further on is quicker', () => {
+it('takes the rack with the shortest walk to the door', () => {
   const near: Rack = { id: 'near', lat: baskin.lat, lon: baskin.lon }
   const far: Rack = { id: 'far', lat: 36.9985, lon: -122.0615 }
   expect(ride(hilltop, baskin, [far, near])!.rack!.id).toBe('near')
   const route = ride(hilltop, baskin, [near])!
   expect(route.arrive - noon).toBeGreaterThan(LOCK_MS)
+})
+
+it('goes to the rack that somebody chose, not to one on the way', () => {
+  const rack = racks.find((r) => r.id === 'rack-n2054080159')!
+  const route = ride(hilltop, { name: 'Bike rack', lat: rack.lat, lon: rack.lon })!
+  expect(route.rack!.id).toBe(rack.id)
+  expect(route.walkSeconds).toBeLessThan(10)
 })
 
 it('has no ride from far outside the streets it knows', () => {
@@ -77,6 +84,19 @@ describe('the network', () => {
     expect(against.seconds).toBeGreaterThan(with_.seconds * 2)
     expect(with_.path.map((p) => [p.kind, p.street])).toEqual([[2, undefined], [2, 'Bay Street']])
     expect(against.path.map((p) => p.kind)).toEqual([2, 1])
+  })
+  it('goes only one way where nobody may walk back', () => {
+    for (const flip of [false, true]) {
+      const edges = flip ? [0, 1, 89, 2, 1, 2, 111, 2] : tiny.edges
+      const g = { ...buildGraph({ ...tiny, edges, noback: [1] }), speed: bikeSpeed }
+      const at = (lat: number, i: number) => ({ id: `${lat}${i}`, name: '', lat, lon: tiny.lon[i] })
+      const [low, high] = [at(37.0002, 2), at(37.0008, 2)]
+      const [with_, against] = flip ? [[low, high], [high, low]] : [[high, low], [low, high]]
+      expect('error' in planRoute(g, with_[0], with_[1])).toBe(false)
+      expect(planRoute(g, against[0], against[1])).toEqual({ error: 'no-route' })
+      expect('error' in planRoute(g, at(37, 0), at(37.001, 2))).toBe(!flip)
+      expect('error' in planRoute(g, at(37.001, 2), at(37, 0))).toBe(flip)
+    }
   })
   it('is slow up a hill, quick down it, and walks where it must', () => {
     expect(bikeSpeed(0.08, 2)).toBeLessThan(bikeSpeed(0, 2) / 2)
