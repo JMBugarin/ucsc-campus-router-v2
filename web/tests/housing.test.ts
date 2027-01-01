@@ -42,8 +42,8 @@ describe('housing', () => {
   it('routes to each building on the campus paths', () => {
     const be = endpointOf(places.find((p) => p.id === 'baskin-engineering')!)
     let ok = 0
-    for (const h of housing) if (!('error' in planRoute(g, be, endpointOf(h)))) ok++
-    expect(ok).toBe(housing.length)
+    for (const h of housing.filter((h) => h.subtitle !== 'Off campus')) if (!('error' in planRoute(g, be, endpointOf(h)))) ok++
+    expect(ok).toBe(housing.length - 1)
     const c9 = planRoute(g, be, endpointOf(housing.find((h) => h.name === 'College Nine Apartment Building 2')!))
     expect('error' in c9).toBe(false)
   })

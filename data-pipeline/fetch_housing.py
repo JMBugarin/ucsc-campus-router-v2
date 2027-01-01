@@ -5,7 +5,7 @@ Usage (from data-pipeline/):
 
 Source: the same public "facilities" layer behind https://maps.ucsc.edu/ that fetch_facilities.py reads,
 keeping the residential buildings people live in (residence halls, houses, apartments) and leaving out
-provost houses, garages, lounges, dining and service buildings and off-campus sites. Each building gets
+provost houses, garages, lounges, dining and service buildings and off-campus sites, except those in IN_TOWN. Each building gets
 the names students use for it ("C9 Apt 2", "Casa Primera", "Merrill DuBois") so search finds it, and up to
 four points on its outline so a route can end at whichever side of the building is quickest to reach.
 Standard library only.
@@ -49,6 +49,20 @@ MERRILL_WINGS = {
     "Merrill College House C": ["Chavez-Menchu", "Chávez-Menchú"],
     "Merrill College House D": ["DuBois", "Du Bois"],
 }
+
+
+# apartments in town where many students live, from OpenStreetMap; the campus map does not have them
+IN_TOWN = [{
+    "id": "hilltop-apartments",
+    "asset": "osm-way-220378544",
+    "name": "Hilltop Apartments",
+    "short": "Hilltop",
+    "area": "Off campus",
+    "aliases": ["The Hilltop", "Hilltop", "Hilltop Apts"],
+    "lat": 36.963385,
+    "lon": -122.058095,
+    "approach": [[36.963385, -122.058095]],
+}]
 
 
 def slug(text):
@@ -172,10 +186,11 @@ def main():
     data = json.loads(get(f"{LAYER}?{query}"))
     if "error" in data or data.get("exceededTransferLimit"):
         raise SystemExit(f"unexpected facilities response: {data.get('error', 'truncated')}")
-    rows = parse(data["features"])
+    rows = parse(data["features"]) + IN_TOWN
     out = ROOT / "data" / "housing.json"
     out.write_text(json.dumps({"source": "https://maps.ucsc.edu/ (facilities layer, UCSC PPDO); wing names from the "
-                                         "Merrill College map", "buildings": rows}, indent=1, ensure_ascii=False) + "\n",
+                                         "Merrill College map; Hilltop Apartments from OpenStreetMap",
+                               "buildings": rows}, indent=1, ensure_ascii=False) + "\n",
                    encoding="utf-8")
     print(f"wrote {len(rows)} residential buildings to {out}")
 

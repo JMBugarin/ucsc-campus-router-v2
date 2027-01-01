@@ -1,5 +1,5 @@
 {
- "source": "https://maps.ucsc.edu/ (facilities layer, UCSC PPDO); wing names from the Merrill College map",
+ "source": "https://maps.ucsc.edu/ (facilities layer, UCSC PPDO); wing names from the Merrill College map; Hilltop Apartments from OpenStreetMap",
  "buildings": [
   {
    "id": "college-nine-apartment-building-1",
@@ -6204,6 +6204,26 @@
     [
      36.9888296,
      -122.0552692
+    ]
+   ]
+  },
+  {
+   "id": "hilltop-apartments",
+   "asset": "osm-way-220378544",
+   "name": "Hilltop Apartments",
+   "short": "Hilltop",
+   "area": "Off campus",
+   "aliases": [
+    "The Hilltop",
+    "Hilltop",
+    "Hilltop Apts"
+   ],
+   "lat": 36.963385,
+   "lon": -122.058095,
+   "approach": [
+    [
+     36.963385,
+     -122.058095
     ]
    ]
   }

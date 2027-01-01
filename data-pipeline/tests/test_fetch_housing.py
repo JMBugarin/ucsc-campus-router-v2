@@ -66,10 +66,11 @@ class CommittedDataTest(unittest.TestCase):
         self.assertEqual(len({r["id"] for r in rows}), len(rows))
         names = {r["name"] for r in rows}
         for must in ["College Nine Apartment Building 2", "Crown College Galileo House", "Stevenson College House 1",
-                     "Rachel Carson College Dorm A-L-Building", "Kresge Residence Hall A", "Village Housing B1"]:
+                     "Rachel Carson College Dorm A-L-Building", "Kresge Residence Hall A", "Village Housing B1", "Hilltop Apartments"]:
             self.assertIn(must, names)
         for r in rows:
-            self.assertTrue(36.97 < r["lat"] < 37.01 and -122.075 < r["lon"] < -122.04, r["name"])
+            south = 36.95 if r["area"] == "Off campus" else 36.97
+            self.assertTrue(south < r["lat"] < 37.01 and -122.075 < r["lon"] < -122.04, r["name"])
             self.assertTrue(1 <= len(r["approach"]) <= 4, r["name"])
 
 

@@ -75,4 +75,8 @@ export interface GraphFile {
   undirected?: boolean
   /** bends between joined nodes: pairs (a < b, flat), offsets into pts, and the points (lat, lon flat) from a to b */
   shapes?: { pairs: number[]; off: number[]; pts: number[] }
+  /** of a bike network: the edges to ride only from a to b, and the name of each edge (-1 for none) */
+  oneway?: number[]
+  names?: string[]
+  name?: number[]
 }

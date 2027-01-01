@@ -299,7 +299,7 @@ for (const h of housing) {
     subtitle: h.known_as ? `${h.area} · ${h.known_as}` : h.area,
     short: h.short,
     entrances: h.approach.map(([la, lo]) => [round(la), round(lo)]),
-    source: 'ucsc-facilities',
+    source: h.asset.startsWith('osm') ? 'osm' : 'ucsc-facilities',
   })
 }
 
