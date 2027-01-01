@@ -8,7 +8,7 @@ It has run on iPhone simulators and an Android emulator ([screen checks](screens
 |---|---|
 | Room and building search | Working, offline: abbreviations, partial names, typos. Every official classroom name (87 of 87) resolves to its building and room |
 | Quarter cards, week and day view, own events | Working, offline, from the saved schedule and the clock. Handles holidays, skipped days and clock changes |
-| Directions | Map plans walks and scheduled METRO trips on the phone, including lower campus, where hills do not count in the walking time yet. Follow a route from My location or choose a start. Drive goes to a parking lot and then on foot, with spoken turns; it has not been tried in a car yet. |
+| Directions | Map plans walks and scheduled METRO trips on the phone, including lower campus, where hills do not count in the walking time yet. Follow a route from My location or choose a start. Drive goes to a parking lot and then on foot, with spoken turns; it has not been tried in a car yet. Bike goes to the rack nearest the door; it has not been tried on a bike yet. |
 | Schedule import | Paste, calendar file, by hand and photo import work on both. Photo import was measured on invented schedules ([results](photo-import.md)), not on a real schedule or a camera photo |
 | Reminders | Planned from the schedule when the app opens. Delivered on time on both, on Android also after a restart |
 | Bus stops, room feedback | Bus times match the live service's own answers. Feedback was tried against a stand-in server. A build without the service's address hides the live times, the Bus stops shortcut and the feedback. Its map still lists the stops. No build profile sets the address yet |
