@@ -23,6 +23,7 @@ export type PlanError = 'no-path-near-origin' | 'no-path-near-destination' | 'no
 export interface Piece {
   kind: EdgeKind
   pts: [number, number][]
+  street?: string
 }
 
 export interface Plan {
@@ -66,6 +67,7 @@ const kindOf = (g: Graph, a: number, b: number) => {
   const e = edgeIndex(g, a, b)
   return g.kind[e >= 0 ? e : edgeIndex(g, b, a)] as EdgeKind
 }
+const streetOf = (g: Graph, a: number, b: number) => g.names?.get(Math.min(a, b) * g.n + Math.max(a, b))
 
 /** The fastest walk between two places: from wherever each meets the mapped paths, along the real shape of the paths. */
 export function planRoute(g: Graph, a: Endpoint, b: Endpoint, opt: { avoidStairs?: boolean } = {}): Plan | { error: PlanError } {
@@ -137,8 +139,8 @@ function assemble(
     // both ends on the same path
     const { a, b, t } = o.s
     const s2 = d.s.a === a ? d.s.t : 1 - d.s.t
-    const k = kindOf(g, a, b)
-    path.push({ kind: k, pts: cutEdge(g, a, b, t, s2) })
+    const k = s2 < t ? kindOf(g, b, a) : kindOf(g, a, b)
+    path.push({ kind: k, pts: cutEdge(g, a, b, t, s2), street: streetOf(g, a, b) })
     const m = Math.abs(s2 - t) * edgeLen(g, a, b)
     climb(s2 > t ? a : b, s2 > t ? b : a, Math.abs(s2 - t))
     route = { nodes: [], meters: m, seconds: 0, gain: 0, loss: 0, steps: [{ kind: k, meters: m, seconds: 0 }], stairsMeters: k === 1 ? m : 0, hasStairs: k === 1 }
@@ -154,20 +156,20 @@ function assemble(
     route = describePath(g, nodes, edges, 0)
     const { a: oa, b: ob, t } = o.s
     const startFrac = start === oa ? t : 1 - t
-    const startKind = kindOf(g, oa, ob)
+    const startKind = start === oa ? kindOf(g, ob, oa) : kindOf(g, oa, ob)
     const startM = startFrac * edgeLen(g, oa, ob)
     climb(start === oa ? ob : oa, start, startFrac)
     const { a: da, b: db, t: s } = d.s
     const endFrac = end === da ? s : 1 - s
-    const endKind = kindOf(g, da, db)
+    const endKind = end === da ? kindOf(g, da, db) : kindOf(g, db, da)
     const endM = endFrac * edgeLen(g, da, db)
     climb(end, end === da ? db : da, endFrac)
-    if (startM > 0.5) path.push({ kind: startKind, pts: cutEdge(g, oa, ob, t, start === oa ? 0 : 1) })
+    if (startM > 0.5) path.push({ kind: startKind, pts: cutEdge(g, oa, ob, t, start === oa ? 0 : 1), street: streetOf(g, oa, ob) })
     for (let i = 0; i + 1 < nodes.length; i++) {
       const pts = cutEdge(g, nodes[i], nodes[i + 1], 0, 1)
-      path.push({ kind: g.kind[edges[i]] as EdgeKind, pts })
+      path.push({ kind: g.kind[edges[i]] as EdgeKind, pts, street: streetOf(g, nodes[i], nodes[i + 1]) })
     }
-    if (endM > 0.5) path.push({ kind: endKind, pts: cutEdge(g, da, db, end === da ? 0 : 1, s) })
+    if (endM > 0.5) path.push({ kind: endKind, pts: cutEdge(g, da, db, end === da ? 0 : 1, s), street: streetOf(g, da, db) })
     const steps = [...route.steps]
     const addStep = (kind: EdgeKind, m: number, atStart: boolean) => {
       if (m <= 0.5) return

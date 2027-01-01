@@ -25,7 +25,7 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
   return function* ({ from, to, leave, permit, until, lot: only, heading, accuracy }): Generator<Promise<unknown> | undefined, DrivePlan> {
     campus ??= buildGraph(files.campus())
     yield
-    const lots = parking.lots().filter((l) => only === undefined || l.id === only)
+    const lots: readonly Lot[] = to.ownParking ? [{ id: 'own', name: to.name, lat: to.lat, lng: to.lon, own: true }] : parking.lots().filter((l) => only === undefined || l.id === only)
     const door: [number, number] = [to.lat, to.lon]
     const spots = lots.map((l): [number, number] => [l.lat, l.lng])
     let graph = campus
@@ -101,11 +101,11 @@ export function createDrivePlanner(files: DriveFiles, parking: ParkingSource, sp
 
     const routes: DriveRoute[] = []
     for (const { lot, parking: rule, allowed, drive, parked, walk } of offered) {
-      const begin = parked + PARK_MS
+      const begin = parked + (lot.own ? 0 : PARK_MS)
       const plan = planRoute(graph, { id: 'lot', name: lot.name, lat: lot.lat, lon: lot.lng }, { ...to, id: 'to' })
       yield
-      const onFoot = 'error' in plan ? [{ text: 'Walk to ' + to.name, line: [[lot.lng, lot.lat], [to.lon, to.lat]] as [number, number][] }] : walkSteps(plan, to.name)
-      const walkS = 'error' in plan ? walk : plan.seconds
+      const onFoot = lot.own ? [] : 'error' in plan ? [{ text: 'Walk to ' + to.name, line: [[lot.lng, lot.lat], [to.lon, to.lat]] as [number, number][] }] : walkSteps(plan, to.name)
+      const walkS = lot.own ? 0 : 'error' in plan ? walk : plan.seconds
       const turns = driveSteps(r, drive, arrivalText(lot, { parking: rule, allowed }))
       yield
       routes.push({

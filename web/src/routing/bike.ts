@@ -1,0 +1,98 @@
+import type { GraphFile } from '../data/types'
+import type { BikePlanner, Rack } from './bike-types'
+import { driveDistance } from './distances'
+import { buildGraph, haversine, walkSpeed, type EdgeKind, type Graph } from './graph'
+import type { Point, Step } from './itinerary'
+import { steps as walkSteps } from './phone'
+import { planRoute, walkSeconds, type Plan } from './plan'
+
+/** Clear of the blue of a walk and the purple of a drive. */
+export const BIKE_COLOR = '#E8590C'
+/** To lock the bike. */
+export const LOCK_MS = 60_000
+/** A rack further than this from the door is not near it. */
+export const RACK_WALK_S = 5 * 60
+/** A rack a little further on can save a detour around a building. */
+const RACK_SLACK_S = 60
+const WALK: EdgeKind = 1
+const TRAIL: EdgeKind = 3
+
+/** m/s of somebody who rides to class: about 10 mph on the flat, slow up the hill and with the brakes on down it. */
+export function bikeSpeed(slope: number, kind: EdgeKind): number {
+  if (kind === WALK) return walkSpeed(slope, false)
+  const s = Math.max(-0.25, Math.min(0.25, slope))
+  const flat = kind === TRAIL ? 3 : 4.6
+  return Math.max(1.2, s > 0 ? flat / (1 + 16 * s) : Math.min(flat * 1.5, flat * (1 - 5 * s)))
+}
+
+const flip = ([lat, lon]: [number, number]): Point => [lon, lat]
+const words = ['Ride the bike path', 'Walk your bike', 'Ride along the road', 'Ride the trail']
+
+function rideSteps(plan: Plan, end: string): Step[] {
+  const result: Step[] = []
+  let last = ''
+  let metres = 0
+  for (const { kind, street, pts } of plan.path) {
+    const text = kind !== WALK && street ? `Ride on ${street}` : words[kind]!
+    if (text !== last) {
+      result.push({ text, line: [], color: BIKE_COLOR })
+      last = text
+      metres = 0
+    }
+    const step = result.at(-1)!
+    step.line.push(...pts.map(flip))
+    for (let i = 1; i < pts.length; i++) metres += haversine(...pts[i - 1]!, ...pts[i]!)
+    step.text = `${text} · ${driveDistance(metres)}`
+  }
+  if (!result.length) result.push({ text: 'Walk your bike', line: [], color: BIKE_COLOR })
+  result[0]!.line.unshift(flip(plan.originPoint))
+  result.at(-1)!.line.push(flip(plan.destPoint))
+  result.at(-1)!.text += ` to ${end}`
+  return result
+}
+
+export function createBikePlanner(files: { bike: () => GraphFile; campus: () => GraphFile; town: () => GraphFile; racks: () => readonly Rack[] }): BikePlanner {
+  let bike: Graph, campus: Graph, town: Graph
+  return function* (start, end, at) {
+    const from = { ...start, id: 'from' }
+    const to = { ...end, id: 'to' }
+    bike ??= { ...buildGraph(files.bike()), speed: bikeSpeed }
+    yield
+    campus ??= buildGraph(files.campus())
+    yield
+    const door: [number, number] = [to.lat, to.lon]
+    const near = files.racks().filter((r) => haversine(r.lat, r.lon, ...door) < RACK_WALK_S * 1.5)
+    const spots = near.map((r): [number, number] => [r.lat, r.lon])
+    let walks = spots.length ? walkSeconds(campus, door, spots) : []
+    let feet = campus
+    if (spots.length && !walks.some(Number.isFinite)) {
+      yield
+      feet = town ??= buildGraph(files.town())
+      yield
+      walks = walkSeconds(feet, door, spots)
+    }
+    yield
+    const closest = Math.min(...walks)
+    if (closest <= RACK_WALK_S) {
+      const rides = walkSeconds(bike, [from.lat, from.lon], spots)
+      yield
+      const tried = near
+        .map((rack, i) => ({ rack, walk: walks[i]!, total: walks[i]! + rides[i]! }))
+        .filter((r) => r.walk <= closest + RACK_SLACK_S && Number.isFinite(r.total))
+        .sort((a, b) => a.total - b.total)
+      for (const { rack } of tried) {
+        const ride = planRoute(bike, from, { id: 'rack', name: 'the bike rack', lat: rack.lat, lon: rack.lon })
+        const walk = planRoute(feet, { id: 'rack', name: 'the bike rack', lat: rack.lat, lon: rack.lon }, to)
+        yield
+        if ('error' in ride || 'error' in walk) continue
+        return {
+          leave: at, arrive: at + Math.round((ride.seconds + walk.seconds) * 1000) + LOCK_MS, rack, metres: ride.meters, walkSeconds: walk.seconds,
+          steps: [...rideSteps(ride, 'the bike rack'), ...walkSteps(walk, to.name)],
+        }
+      }
+    }
+    const ride = planRoute(bike, from, to)
+    if ('error' in ride) return null
+    return { leave: at, arrive: at + Math.round(ride.seconds * 1000), metres: ride.meters, walkSeconds: 0, steps: rideSteps(ride, to.name) }
+  }
+}

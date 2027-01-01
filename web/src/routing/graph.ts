@@ -17,10 +17,14 @@ export interface Graph {
   shape: Map<number, [number, number][]>
   /** each joined pair once, a < b */
   pairs: [number, number][]
+  /** names of streets, keyed like `shape` */
+  names?: Map<number, string>
+  /** m/s for a slope (rise / run), where it is not that of a walker */
+  speed?: (slope: number, kind: EdgeKind) => number
 }
 
 export function buildGraph(file: GraphFile): Graph {
-  const f = file.undirected ? { ...file, edges: mirrored(file.edges) } : file
+  const f = file.undirected ? { ...file, edges: mirrored(file.edges, new Set(file.oneway)) } : file
   const n = f.lat.length
   const m = f.edges.length / 4
   const off = new Uint32Array(n + 1)
@@ -48,10 +52,15 @@ export function buildGraph(file: GraphFile): Graph {
   }
   const pairs: [number, number][] = []
   for (let u = 0; u < n; u++) for (let e = off[u]; e < off[u + 1]; e++) if (to[e] > u) pairs.push([u, to[e]])
-  return { n, lat: Float64Array.from(f.lat), lon: Float64Array.from(f.lon), ele: Float32Array.from(f.ele), off, to, len, kind, shape, pairs }
+  const names = file.name && new Map(file.name.flatMap((at, i): [number, string][] => {
+    const [a, b] = [file.edges[4 * i], file.edges[4 * i + 1]]
+    return at < 0 ? [] : [[Math.min(a, b) * n + Math.max(a, b), file.names![at]]]
+  }))
+  return { n, names, lat: Float64Array.from(f.lat), lon: Float64Array.from(f.lon), ele: Float32Array.from(f.ele), off, to, len, kind, shape, pairs }
 }
 
-function mirrored(edges: number[]): number[] {
+/** Against a one-way street people walk the bike, which is kind 1 in a bike network. */
+function mirrored(edges: number[], oneway: Set<number>): number[] {
   const out = new Array<number>(edges.length * 2)
   for (let i = 0; i < edges.length; i += 4) {
     out[2 * i] = edges[i]
@@ -61,7 +70,7 @@ function mirrored(edges: number[]): number[] {
     out[2 * i + 4] = edges[i + 1]
     out[2 * i + 5] = edges[i]
     out[2 * i + 6] = edges[i + 2]
-    out[2 * i + 7] = edges[i + 3]
+    out[2 * i + 7] = oneway.has(i / 4) ? 1 : edges[i + 3]
   }
   return out
 }
@@ -272,7 +281,8 @@ export function edgeSeconds(g: Graph, from: number, e: number): number {
   const to = g.to[e]
   const run = g.len[e]
   const rise = elevationChange(g, from, to)
-  return run / walkSpeed(run > 0 ? rise / run : 0, g.kind[e] === 1)
+  const slope = run > 0 ? rise / run : 0
+  return run / (g.speed ? g.speed(slope, g.kind[e] as EdgeKind) : walkSpeed(slope, g.kind[e] === 1))
 }
 
 /** Walking times to every node from seed nodes that each start with a time already spent (multi-source Dijkstra). */
