@@ -274,7 +274,19 @@ export class Directions extends Store<Session | null> {
   stale(at: number): boolean {
     const s = this.state;
     if (!s?.options || !s.from || s.busy || s.following || this.quiet) return false;
-    return (s.mode === 'bus' && !!s.route && at > s.route.leave) || at - this.plannedAt >= staleMs;
+    return this.left(at) || at - this.plannedAt >= staleMs;
+  }
+
+  /** Whether the bus trip on the screen had to start before [at]. */
+  left(at: number): boolean {
+    const s = this.state;
+    return s?.mode === 'bus' && !s.following && !!s.route && at > s.route.leave;
+  }
+
+  /** Begins the route on the screen, or looks for the next bus when it is too late for this one. */
+  go(at: number) {
+    if (this.left(at)) this.refresh(at);
+    else this.follow(true);
   }
 
   /** Plans the same trip again for [at], with the old plan on the screen until the new one is there. */

@@ -96,6 +96,29 @@ describe('a plan that stays open', () => {
     expect(d.state!.route!.leave).toBeGreaterThanOrEqual(leave + minute);
   });
 
+  test('GO for a bus that has left looks for the next one', () => {
+    const { d } = trip('bus');
+    const { leave } = d.state!.route!;
+    expect(d.left(leave)).toBe(false);
+    d.refresh(leave + minute);
+    d.go(leave + minute);
+    expect(d.state?.following).toBeFalsy();
+    jest.runAllTimers();
+    expect(d.state!.route!.leave).toBeGreaterThanOrEqual(leave + minute);
+    expect(d.left(leave + minute)).toBe(false);
+    d.go(leave + minute);
+    expect(d.state?.following).toBe(true);
+  });
+
+  test('a switch to a bus that has left finds the next one', () => {
+    const { d } = trip('bus');
+    const { leave } = d.state!.route!;
+    void d.choose('walk');
+    expect(d.left(leave + minute)).toBe(false);
+    void d.choose('bus');
+    expect(d.left(leave + minute)).toBe(true);
+  });
+
   test('does not change a route that the student follows', () => {
     const { d } = trip('walk');
     d.follow(true);
