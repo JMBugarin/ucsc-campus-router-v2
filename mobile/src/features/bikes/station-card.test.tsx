@@ -7,9 +7,9 @@ import { bikePlaces } from '../map/campus-places';
 import { stationStatus } from './stations';
 
 const station = bikePlaces.find(({ kind }) => kind === 'ebike')!;
-const reply = (bikes: number, renting = 1) => ({
+const reply = (bikes: number, renting = 1, age = 0) => ({
   ok: true,
-  json: async () => ({ data: { stations: [{ station_id: station.id, num_bikes_available: bikes, num_docks_available: 1, is_renting: renting }] } }),
+  json: async () => ({ last_updated: Date.now() / 1000 - age, data: { stations: [{ station_id: station.id, num_bikes_available: bikes, num_docks_available: 1, is_renting: renting }] } }),
 }) as Response;
 const answer = jest.fn<Promise<Response>, []>();
 const before = global.fetch;
@@ -68,6 +68,26 @@ test('says when a station does not rent and when the numbers do not come', async
   answer.mockRejectedValue(new Error('offline'));
   await minute();
   expect(screen.getByText('Live numbers are not available')).toBeOnTheScreen();
+});
+
+test('an answer that does not come in time takes the old count away', async () => {
+  answer.mockResolvedValue(reply(4));
+  const { minute } = await open();
+  answer.mockImplementation((...args: unknown[]) => new Promise((_, reject) => {
+    (args[1] as RequestInit).signal!.addEventListener('abort', () => reject(new Error('aborted')));
+  }));
+  await minute();
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(11_000);
+  });
+  await settle();
+  expect(screen.queryByText('4 e-bikes to rent')).toBeNull();
+  expect(screen.getByText('Live numbers are not available')).toBeOnTheScreen();
+});
+
+test.each([[reply(-1), null], [reply(1.5), null], [reply(4, 1, 3600), null], [reply(4, 1, 60), 4]])('takes only recent whole numbers', async (given, bikes) => {
+  answer.mockResolvedValue(given);
+  expect((await stationStatus(station.id))?.bikes ?? null).toBe(bikes);
 });
 
 test('takes no answer without numbers', async () => {
